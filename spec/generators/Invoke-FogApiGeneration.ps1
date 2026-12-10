@@ -204,8 +204,14 @@ if ($UpdateWarningBaseline) {
             $baseline.classes.PSObject.Properties.Remove($class)
         }
     }
-    $baseline.documentVersion = (Get-Content -LiteralPath $document -Raw |
-        ConvertFrom-Json).info.version
+    # The FOG release the document came from: info.x-fog-version on a server
+    # with fogproject ADR 0050, info.version on an older one.
+    $documentInfo = (Get-Content -LiteralPath $document -Raw | ConvertFrom-Json).info
+    $baseline.documentVersion = if ($documentInfo.'x-fog-version') {
+        $documentInfo.'x-fog-version'
+    } else {
+        $documentInfo.version
+    }
     $baseline | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $baselineFile -Encoding utf8
     Write-Host "warning baseline updated: $baselineFile" -ForegroundColor Yellow
     Write-Host '  say in the commit message why each number moved.' -ForegroundColor Yellow
