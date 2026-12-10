@@ -235,7 +235,7 @@
         "plugin", "pxemenuoptions", "snapinjob", "snapintask", "tasklog",
         "taskstate", "tasktype", "usertracking", "hostautologout",
         "hostscreensetting", "filedeletequeue", "role", "rolepermission",
-        "usergroup"
+        "usergroup", "architecture"
       ]
     },
     "5": {

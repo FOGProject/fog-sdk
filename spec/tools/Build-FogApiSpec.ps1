@@ -445,7 +445,13 @@ foreach ($name in $thinWrappers.Keys) { $thinWrapperOps[$thinWrappers[$name].ope
 
 foreach ($class in $snapshotClasses) {
     $tierKey = $tierOfClass[$class]
-    if (-not $tierDefs.ContainsKey($tierKey)) { continue }
+    # A class in no tier has no key. Add-Problem already recorded it in the tier block, so skip it and let the problem list print.
+    if ($null -eq $tierKey -or -not $tierDefs.ContainsKey($tierKey)) { continue }
+    # No operationId carried the class suffix, so the loop above recorded nothing for this class. Say so by name rather than dereference null.
+    if (-not $classOperations.ContainsKey($class)) {
+        Add-Problem "class '$class' has no operation whose operationId is routeName + '$($class.Substring(0, 1).ToUpperInvariant() + $class.Substring(1))', so no generic route could be resolved for it. The snapshot's operationId format may not match what this builder expects."
+        continue
+    }
     $wanted = $tierDefs[$tierKey]
     foreach ($routeName in $wanted) {
         if (-not $classOperations[$class].ContainsKey($routeName)) {
