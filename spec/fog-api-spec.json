@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-1.6.json",
-    "fogVersion": "1.6.0-beta.3894",
+    "fogVersion": "1.6.0-beta.4219",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.0.3"
   },
@@ -81,22 +81,75 @@
         "hookevent",
         "notifyevent",
         "keysequence",
-        "nodefailure"
+        "nodefailure",
+        "architecture"
       ]
     }
   },
   "stats": {
-    "snapshotClasses": 51,
-    "snapshotOperations": 517,
-    "tieredClasses": 51,
-    "candidateOps": 166,
-    "toGenerate": 161,
+    "snapshotClasses": 52,
+    "snapshotOperations": 528,
+    "tieredClasses": 52,
+    "candidateOps": 168,
+    "toGenerate": 163,
     "skippedNameTaken": 5,
     "replacesThinWrapper": 10,
     "fixedRoutes": 15,
     "handWritten": 57
   },
   "functions": [
+    {
+      "functionName": "Get-FogArchitecture",
+      "status": "generate",
+      "blockedBy": null,
+      "replaces": null,
+      "aliases": [
+        "Get-FogArchitectures"
+      ],
+      "suppressedAliases": [],
+      "verb": "Get",
+      "noun": "FogArchitecture",
+      "operationId": "Architecture_Get",
+      "routeName": "indiv",
+      "mergedOperations": [
+        "Architecture_List"
+      ],
+      "class": "architecture",
+      "tier": "3",
+      "method": "GET",
+      "path": "/architecture/{id}",
+      "permission": "image.view",
+      "summary": "Get one architecture by id",
+      "l1Function": "Get-FogObject",
+      "coreObject": "architecture",
+      "schema": "Architecture",
+      "onFogFifteen": false,
+      "fifteenPath": null
+    },
+    {
+      "functionName": "Find-FogArchitecture",
+      "status": "generate",
+      "blockedBy": null,
+      "replaces": null,
+      "aliases": [],
+      "suppressedAliases": [],
+      "verb": "Find",
+      "noun": "FogArchitecture",
+      "operationId": "Architecture_Search",
+      "routeName": "search",
+      "mergedOperations": [],
+      "class": "architecture",
+      "tier": "3",
+      "method": "GET",
+      "path": "/architecture/search/{item}",
+      "permission": "image.view",
+      "summary": "Search architecture",
+      "l1Function": "Find-FogObject",
+      "coreObject": "architecture",
+      "schema": "Architecture",
+      "onFogFifteen": false,
+      "fifteenPath": null
+    },
     {
       "functionName": "Get-FogFileDeleteQueue",
       "status": "generate",
@@ -108,10 +161,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogFileDeleteQueue",
-      "operationId": "indivFiledeletequeue",
+      "operationId": "FileDeleteQueue_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listFiledeletequeue"
+        "FileDeleteQueue_List"
       ],
       "class": "filedeletequeue",
       "tier": "3",
@@ -121,7 +174,7 @@
       "summary": "Get one filedeletequeue by id",
       "l1Function": "Get-FogObject",
       "coreObject": "filedeletequeue",
-      "schema": "Filedeletequeue",
+      "schema": "FileDeleteQueue",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -136,10 +189,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogGroup",
-      "operationId": "indivGroup",
+      "operationId": "Group_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listGroup"
+        "Group_List"
       ],
       "class": "group",
       "tier": "1",
@@ -162,7 +215,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogGroup",
-      "operationId": "createGroup",
+      "operationId": "Group_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "group",
@@ -186,7 +239,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogGroup",
-      "operationId": "updateGroup",
+      "operationId": "Group_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "group",
@@ -210,7 +263,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogGroup",
-      "operationId": "deleteGroup",
+      "operationId": "Group_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "group",
@@ -234,7 +287,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogGroup",
-      "operationId": "searchGroup",
+      "operationId": "Group_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "group",
@@ -258,7 +311,7 @@
       "suppressedAliases": [],
       "verb": "Start",
       "noun": "FogGroupTask",
-      "operationId": "taskGroup",
+      "operationId": "Group_CreateTask",
       "routeName": "task",
       "mergedOperations": [],
       "class": "group",
@@ -282,7 +335,7 @@
       "suppressedAliases": [],
       "verb": "Stop",
       "noun": "FogGroupTask",
-      "operationId": "cancelGroup",
+      "operationId": "Group_CancelTask",
       "routeName": "cancel",
       "mergedOperations": [],
       "class": "group",
@@ -308,10 +361,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogGroupAssociation",
-      "operationId": "indivGroupassociation",
+      "operationId": "GroupAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listGroupassociation"
+        "GroupAssociation_List"
       ],
       "class": "groupassociation",
       "tier": "2",
@@ -321,7 +374,7 @@
       "summary": "Get one groupassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "groupassociation",
-      "schema": "Groupassociation",
+      "schema": "GroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -334,7 +387,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogGroupAssociation",
-      "operationId": "createGroupassociation",
+      "operationId": "GroupAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "groupassociation",
@@ -345,7 +398,7 @@
       "summary": "Create a groupassociation",
       "l1Function": "New-FogObject",
       "coreObject": "groupassociation",
-      "schema": "Groupassociation",
+      "schema": "GroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -358,7 +411,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogGroupAssociation",
-      "operationId": "deleteGroupassociation",
+      "operationId": "GroupAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "groupassociation",
@@ -369,7 +422,7 @@
       "summary": "Delete a groupassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "groupassociation",
-      "schema": "Groupassociation",
+      "schema": "GroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -384,10 +437,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogHistory",
-      "operationId": "indivHistory",
+      "operationId": "History_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listHistory"
+        "History_List"
       ],
       "class": "history",
       "tier": "3",
@@ -412,10 +465,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogHookEvent",
-      "operationId": "indivHookevent",
+      "operationId": "HookEvent_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listHookevent"
+        "HookEvent_List"
       ],
       "class": "hookevent",
       "tier": "3",
@@ -425,7 +478,7 @@
       "summary": "Get one hookevent by id",
       "l1Function": "Get-FogObject",
       "coreObject": "hookevent",
-      "schema": "Hookevent",
+      "schema": "HookEvent",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -438,7 +491,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogHookEvent",
-      "operationId": "searchHookevent",
+      "operationId": "HookEvent_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "hookevent",
@@ -449,7 +502,7 @@
       "summary": "Search hookevent",
       "l1Function": "Find-FogObject",
       "coreObject": "hookevent",
-      "schema": "Hookevent",
+      "schema": "HookEvent",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -464,10 +517,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogHost",
-      "operationId": "indivHost",
+      "operationId": "Host_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listHost"
+        "Host_List"
       ],
       "class": "host",
       "tier": "1",
@@ -490,7 +543,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogHost",
-      "operationId": "createHost",
+      "operationId": "Host_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "host",
@@ -514,7 +567,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogHost",
-      "operationId": "updateHost",
+      "operationId": "Host_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "host",
@@ -538,7 +591,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogHost",
-      "operationId": "deleteHost",
+      "operationId": "Host_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "host",
@@ -562,7 +615,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogHost",
-      "operationId": "searchHost",
+      "operationId": "Host_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "host",
@@ -586,7 +639,7 @@
       "suppressedAliases": [],
       "verb": "Start",
       "noun": "FogHostTask",
-      "operationId": "taskHost",
+      "operationId": "Host_CreateTask",
       "routeName": "task",
       "mergedOperations": [],
       "class": "host",
@@ -610,7 +663,7 @@
       "suppressedAliases": [],
       "verb": "Stop",
       "noun": "FogHostTask",
-      "operationId": "cancelHost",
+      "operationId": "Host_CancelTask",
       "routeName": "cancel",
       "mergedOperations": [],
       "class": "host",
@@ -636,10 +689,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogHostAutoLogout",
-      "operationId": "indivHostautologout",
+      "operationId": "HostAutoLogout_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listHostautologout"
+        "HostAutoLogout_List"
       ],
       "class": "hostautologout",
       "tier": "3",
@@ -649,7 +702,7 @@
       "summary": "Get one hostautologout by id",
       "l1Function": "Get-FogObject",
       "coreObject": "hostautologout",
-      "schema": "Hostautologout",
+      "schema": "HostAutoLogout",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -664,10 +717,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogHostScreenSetting",
-      "operationId": "indivHostscreensetting",
+      "operationId": "HostScreenSetting_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listHostscreensetting"
+        "HostScreenSetting_List"
       ],
       "class": "hostscreensetting",
       "tier": "3",
@@ -677,7 +730,7 @@
       "summary": "Get one hostscreensetting by id",
       "l1Function": "Get-FogObject",
       "coreObject": "hostscreensetting",
-      "schema": "Hostscreensetting",
+      "schema": "HostScreenSetting",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -692,10 +745,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogImage",
-      "operationId": "indivImage",
+      "operationId": "Image_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listImage"
+        "Image_List"
       ],
       "class": "image",
       "tier": "1",
@@ -718,7 +771,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogImage",
-      "operationId": "createImage",
+      "operationId": "Image_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "image",
@@ -742,7 +795,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogImage",
-      "operationId": "updateImage",
+      "operationId": "Image_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "image",
@@ -766,7 +819,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogImage",
-      "operationId": "deleteImage",
+      "operationId": "Image_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "image",
@@ -790,7 +843,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogImage",
-      "operationId": "searchImage",
+      "operationId": "Image_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "image",
@@ -816,10 +869,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogImageAssociation",
-      "operationId": "indivImageassociation",
+      "operationId": "ImageAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listImageassociation"
+        "ImageAssociation_List"
       ],
       "class": "imageassociation",
       "tier": "2",
@@ -829,7 +882,7 @@
       "summary": "Get one imageassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "imageassociation",
-      "schema": "Imageassociation",
+      "schema": "ImageAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -842,7 +895,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogImageAssociation",
-      "operationId": "createImageassociation",
+      "operationId": "ImageAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "imageassociation",
@@ -853,7 +906,7 @@
       "summary": "Create a imageassociation",
       "l1Function": "New-FogObject",
       "coreObject": "imageassociation",
-      "schema": "Imageassociation",
+      "schema": "ImageAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -866,7 +919,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogImageAssociation",
-      "operationId": "deleteImageassociation",
+      "operationId": "ImageAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "imageassociation",
@@ -877,7 +930,7 @@
       "summary": "Delete a imageassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "imageassociation",
-      "schema": "Imageassociation",
+      "schema": "ImageAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -892,10 +945,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogImagePartitionType",
-      "operationId": "indivImagepartitiontype",
+      "operationId": "ImagePartitionType_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listImagepartitiontype"
+        "ImagePartitionType_List"
       ],
       "class": "imagepartitiontype",
       "tier": "3",
@@ -905,7 +958,7 @@
       "summary": "Get one imagepartitiontype by id",
       "l1Function": "Get-FogObject",
       "coreObject": "imagepartitiontype",
-      "schema": "Imagepartitiontype",
+      "schema": "ImagePartitionType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -918,7 +971,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogImagePartitionType",
-      "operationId": "searchImagepartitiontype",
+      "operationId": "ImagePartitionType_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "imagepartitiontype",
@@ -929,7 +982,7 @@
       "summary": "Search imagepartitiontype",
       "l1Function": "Find-FogObject",
       "coreObject": "imagepartitiontype",
-      "schema": "Imagepartitiontype",
+      "schema": "ImagePartitionType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -944,10 +997,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogImageType",
-      "operationId": "indivImagetype",
+      "operationId": "ImageType_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listImagetype"
+        "ImageType_List"
       ],
       "class": "imagetype",
       "tier": "3",
@@ -957,7 +1010,7 @@
       "summary": "Get one imagetype by id",
       "l1Function": "Get-FogObject",
       "coreObject": "imagetype",
-      "schema": "Imagetype",
+      "schema": "ImageType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -970,7 +1023,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogImageType",
-      "operationId": "searchImagetype",
+      "operationId": "ImageType_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "imagetype",
@@ -981,7 +1034,7 @@
       "summary": "Search imagetype",
       "l1Function": "Find-FogObject",
       "coreObject": "imagetype",
-      "schema": "Imagetype",
+      "schema": "ImageType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -996,10 +1049,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogInventory",
-      "operationId": "indivInventory",
+      "operationId": "Inventory_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listInventory"
+        "Inventory_List"
       ],
       "class": "inventory",
       "tier": "3",
@@ -1024,10 +1077,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogIpxe",
-      "operationId": "indivIpxe",
+      "operationId": "Ipxe_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listIpxe"
+        "Ipxe_List"
       ],
       "class": "ipxe",
       "tier": "3",
@@ -1052,10 +1105,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogKeySequence",
-      "operationId": "indivKeysequence",
+      "operationId": "KeySequence_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listKeysequence"
+        "KeySequence_List"
       ],
       "class": "keysequence",
       "tier": "3",
@@ -1065,7 +1118,7 @@
       "summary": "Get one keysequence by id",
       "l1Function": "Get-FogObject",
       "coreObject": "keysequence",
-      "schema": "Keysequence",
+      "schema": "KeySequence",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1078,7 +1131,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogKeySequence",
-      "operationId": "searchKeysequence",
+      "operationId": "KeySequence_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "keysequence",
@@ -1089,7 +1142,7 @@
       "summary": "Search keysequence",
       "l1Function": "Find-FogObject",
       "coreObject": "keysequence",
-      "schema": "Keysequence",
+      "schema": "KeySequence",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1104,10 +1157,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogMacAddressAssociation",
-      "operationId": "indivMacaddressassociation",
+      "operationId": "MACAddressAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listMacaddressassociation"
+        "MACAddressAssociation_List"
       ],
       "class": "macaddressassociation",
       "tier": "2",
@@ -1117,7 +1170,7 @@
       "summary": "Get one macaddressassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "macaddressassociation",
-      "schema": "Macaddressassociation",
+      "schema": "MACAddressAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1130,7 +1183,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogMacAddressAssociation",
-      "operationId": "createMacaddressassociation",
+      "operationId": "MACAddressAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "macaddressassociation",
@@ -1141,7 +1194,7 @@
       "summary": "Create a macaddressassociation",
       "l1Function": "New-FogObject",
       "coreObject": "macaddressassociation",
-      "schema": "Macaddressassociation",
+      "schema": "MACAddressAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1154,7 +1207,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogMacAddressAssociation",
-      "operationId": "deleteMacaddressassociation",
+      "operationId": "MACAddressAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "macaddressassociation",
@@ -1165,7 +1218,7 @@
       "summary": "Delete a macaddressassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "macaddressassociation",
-      "schema": "Macaddressassociation",
+      "schema": "MACAddressAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -1180,10 +1233,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogModule",
-      "operationId": "indivModule",
+      "operationId": "Module_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listModule"
+        "Module_List"
       ],
       "class": "module",
       "tier": "1",
@@ -1206,7 +1259,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogModule",
-      "operationId": "createModule",
+      "operationId": "Module_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "module",
@@ -1230,7 +1283,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogModule",
-      "operationId": "updateModule",
+      "operationId": "Module_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "module",
@@ -1254,7 +1307,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogModule",
-      "operationId": "deleteModule",
+      "operationId": "Module_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "module",
@@ -1278,7 +1331,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogModule",
-      "operationId": "searchModule",
+      "operationId": "Module_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "module",
@@ -1304,10 +1357,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogModuleAssociation",
-      "operationId": "indivModuleassociation",
+      "operationId": "ModuleAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listModuleassociation"
+        "ModuleAssociation_List"
       ],
       "class": "moduleassociation",
       "tier": "2",
@@ -1317,7 +1370,7 @@
       "summary": "Get one moduleassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "moduleassociation",
-      "schema": "Moduleassociation",
+      "schema": "ModuleAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1330,7 +1383,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogModuleAssociation",
-      "operationId": "createModuleassociation",
+      "operationId": "ModuleAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "moduleassociation",
@@ -1341,7 +1394,7 @@
       "summary": "Create a moduleassociation",
       "l1Function": "New-FogObject",
       "coreObject": "moduleassociation",
-      "schema": "Moduleassociation",
+      "schema": "ModuleAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1354,7 +1407,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogModuleAssociation",
-      "operationId": "deleteModuleassociation",
+      "operationId": "ModuleAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "moduleassociation",
@@ -1365,7 +1418,7 @@
       "summary": "Delete a moduleassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "moduleassociation",
-      "schema": "Moduleassociation",
+      "schema": "ModuleAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -1380,10 +1433,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogMulticastSession",
-      "operationId": "indivMulticastsession",
+      "operationId": "MulticastSession_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listMulticastsession"
+        "MulticastSession_List"
       ],
       "class": "multicastsession",
       "tier": "1",
@@ -1393,7 +1446,7 @@
       "summary": "Get one multicastsession by id",
       "l1Function": "Get-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1406,7 +1459,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogMulticastSession",
-      "operationId": "createMulticastsession",
+      "operationId": "MulticastSession_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1417,7 +1470,7 @@
       "summary": "Create a multicastsession",
       "l1Function": "New-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1430,7 +1483,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogMulticastSession",
-      "operationId": "updateMulticastsession",
+      "operationId": "MulticastSession_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1441,7 +1494,7 @@
       "summary": "Update a multicastsession",
       "l1Function": "Update-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -1454,7 +1507,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogMulticastSession",
-      "operationId": "deleteMulticastsession",
+      "operationId": "MulticastSession_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1465,7 +1518,7 @@
       "summary": "Delete a multicastsession",
       "l1Function": "Remove-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -1478,7 +1531,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogMulticastSession",
-      "operationId": "searchMulticastsession",
+      "operationId": "MulticastSession_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1489,7 +1542,7 @@
       "summary": "Search multicastsession",
       "l1Function": "Find-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1502,7 +1555,7 @@
       "suppressedAliases": [],
       "verb": "Start",
       "noun": "FogMulticastSessionTask",
-      "operationId": "taskMulticastsession",
+      "operationId": "MulticastSession_CreateTask",
       "routeName": "task",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1513,7 +1566,7 @@
       "summary": "Queue a task against a multicastsession",
       "l1Function": "New-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1526,7 +1579,7 @@
       "suppressedAliases": [],
       "verb": "Stop",
       "noun": "FogMulticastSessionTask",
-      "operationId": "cancelMulticastsession",
+      "operationId": "MulticastSession_CancelTask",
       "routeName": "cancel",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1537,7 +1590,7 @@
       "summary": "Cancel a multicastsession task",
       "l1Function": "Remove-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1550,7 +1603,7 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "ActiveFogMulticastSessions",
-      "operationId": "activeMulticastsession",
+      "operationId": "MulticastSession_ListActive",
       "routeName": "active",
       "mergedOperations": [],
       "class": "multicastsession",
@@ -1561,7 +1614,7 @@
       "summary": "Active multicastsession",
       "l1Function": "Get-FogObject",
       "coreObject": "multicastsession",
-      "schema": "Multicastsession",
+      "schema": "MulticastSession",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1576,10 +1629,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogMulticastSessionAssociation",
-      "operationId": "indivMulticastsessionassociation",
+      "operationId": "MulticastSessionAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listMulticastsessionassociation"
+        "MulticastSessionAssociation_List"
       ],
       "class": "multicastsessionassociation",
       "tier": "2",
@@ -1589,7 +1642,7 @@
       "summary": "Get one multicastsessionassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "multicastsessionassociation",
-      "schema": "Multicastsessionassociation",
+      "schema": "MulticastSessionAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1602,7 +1655,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogMulticastSessionAssociation",
-      "operationId": "createMulticastsessionassociation",
+      "operationId": "MulticastSessionAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "multicastsessionassociation",
@@ -1613,7 +1666,7 @@
       "summary": "Create a multicastsessionassociation",
       "l1Function": "New-FogObject",
       "coreObject": "multicastsessionassociation",
-      "schema": "Multicastsessionassociation",
+      "schema": "MulticastSessionAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1626,7 +1679,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogMulticastSessionAssociation",
-      "operationId": "deleteMulticastsessionassociation",
+      "operationId": "MulticastSessionAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "multicastsessionassociation",
@@ -1637,7 +1690,7 @@
       "summary": "Delete a multicastsessionassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "multicastsessionassociation",
-      "schema": "Multicastsessionassociation",
+      "schema": "MulticastSessionAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -1652,10 +1705,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogNodeFailure",
-      "operationId": "indivNodefailure",
+      "operationId": "NodeFailure_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listNodefailure"
+        "NodeFailure_List"
       ],
       "class": "nodefailure",
       "tier": "3",
@@ -1665,7 +1718,7 @@
       "summary": "Get one nodefailure by id",
       "l1Function": "Get-FogObject",
       "coreObject": "nodefailure",
-      "schema": "Nodefailure",
+      "schema": "NodeFailure",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1680,10 +1733,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogNotifyEvent",
-      "operationId": "indivNotifyevent",
+      "operationId": "NotifyEvent_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listNotifyevent"
+        "NotifyEvent_List"
       ],
       "class": "notifyevent",
       "tier": "3",
@@ -1693,7 +1746,7 @@
       "summary": "Get one notifyevent by id",
       "l1Function": "Get-FogObject",
       "coreObject": "notifyevent",
-      "schema": "Notifyevent",
+      "schema": "NotifyEvent",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1706,7 +1759,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogNotifyEvent",
-      "operationId": "searchNotifyevent",
+      "operationId": "NotifyEvent_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "notifyevent",
@@ -1717,7 +1770,7 @@
       "summary": "Search notifyevent",
       "l1Function": "Find-FogObject",
       "coreObject": "notifyevent",
-      "schema": "Notifyevent",
+      "schema": "NotifyEvent",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -1732,10 +1785,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogOS",
-      "operationId": "indivOs",
+      "operationId": "OS_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listOs"
+        "OS_List"
       ],
       "class": "os",
       "tier": "1",
@@ -1745,7 +1798,7 @@
       "summary": "Get one os by id",
       "l1Function": "Get-FogObject",
       "coreObject": "os",
-      "schema": "Os",
+      "schema": "OS",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1758,7 +1811,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogOS",
-      "operationId": "createOs",
+      "operationId": "OS_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "os",
@@ -1769,7 +1822,7 @@
       "summary": "Create a os",
       "l1Function": "New-FogObject",
       "coreObject": "os",
-      "schema": "Os",
+      "schema": "OS",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1782,7 +1835,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogOS",
-      "operationId": "updateOs",
+      "operationId": "OS_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "os",
@@ -1793,7 +1846,7 @@
       "summary": "Update a os",
       "l1Function": "Update-FogObject",
       "coreObject": "os",
-      "schema": "Os",
+      "schema": "OS",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -1806,7 +1859,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogOS",
-      "operationId": "deleteOs",
+      "operationId": "OS_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "os",
@@ -1817,7 +1870,7 @@
       "summary": "Delete a os",
       "l1Function": "Remove-FogObject",
       "coreObject": "os",
-      "schema": "Os",
+      "schema": "OS",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -1830,7 +1883,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogOS",
-      "operationId": "searchOs",
+      "operationId": "OS_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "os",
@@ -1841,7 +1894,7 @@
       "summary": "Search os",
       "l1Function": "Find-FogObject",
       "coreObject": "os",
-      "schema": "Os",
+      "schema": "OS",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1856,10 +1909,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogOui",
-      "operationId": "indivOui",
+      "operationId": "OUI_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listOui"
+        "OUI_List"
       ],
       "class": "oui",
       "tier": "3",
@@ -1869,7 +1922,7 @@
       "summary": "Get one oui by id",
       "l1Function": "Get-FogObject",
       "coreObject": "oui",
-      "schema": "Oui",
+      "schema": "OUI",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1882,7 +1935,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogOui",
-      "operationId": "searchOui",
+      "operationId": "OUI_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "oui",
@@ -1893,7 +1946,7 @@
       "summary": "Search oui",
       "l1Function": "Find-FogObject",
       "coreObject": "oui",
-      "schema": "Oui",
+      "schema": "OUI",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1908,10 +1961,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogPlugin",
-      "operationId": "indivPlugin",
+      "operationId": "Plugin_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listPlugin"
+        "Plugin_List"
       ],
       "class": "plugin",
       "tier": "3",
@@ -1934,7 +1987,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogPlugin",
-      "operationId": "searchPlugin",
+      "operationId": "Plugin_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "plugin",
@@ -1960,10 +2013,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogPowerManagement",
-      "operationId": "indivPowermanagement",
+      "operationId": "PowerManagement_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listPowermanagement"
+        "PowerManagement_List"
       ],
       "class": "powermanagement",
       "tier": "1",
@@ -1973,7 +2026,7 @@
       "summary": "Get one powermanagement by id",
       "l1Function": "Get-FogObject",
       "coreObject": "powermanagement",
-      "schema": "Powermanagement",
+      "schema": "PowerManagement",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -1986,7 +2039,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogPowerManagement",
-      "operationId": "createPowermanagement",
+      "operationId": "PowerManagement_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "powermanagement",
@@ -1997,7 +2050,7 @@
       "summary": "Create a powermanagement",
       "l1Function": "New-FogObject",
       "coreObject": "powermanagement",
-      "schema": "Powermanagement",
+      "schema": "PowerManagement",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2010,7 +2063,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogPowerManagement",
-      "operationId": "updatePowermanagement",
+      "operationId": "PowerManagement_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "powermanagement",
@@ -2021,7 +2074,7 @@
       "summary": "Update a powermanagement",
       "l1Function": "Update-FogObject",
       "coreObject": "powermanagement",
-      "schema": "Powermanagement",
+      "schema": "PowerManagement",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -2034,7 +2087,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogPowerManagement",
-      "operationId": "deletePowermanagement",
+      "operationId": "PowerManagement_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "powermanagement",
@@ -2045,7 +2098,7 @@
       "summary": "Delete a powermanagement",
       "l1Function": "Remove-FogObject",
       "coreObject": "powermanagement",
-      "schema": "Powermanagement",
+      "schema": "PowerManagement",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -2058,7 +2111,7 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "ActiveFogPowerManagements",
-      "operationId": "activePowermanagement",
+      "operationId": "PowerManagement_ListActive",
       "routeName": "active",
       "mergedOperations": [],
       "class": "powermanagement",
@@ -2069,7 +2122,7 @@
       "summary": "Active powermanagement",
       "l1Function": "Get-FogObject",
       "coreObject": "powermanagement",
-      "schema": "Powermanagement",
+      "schema": "PowerManagement",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2084,10 +2137,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogPrinter",
-      "operationId": "indivPrinter",
+      "operationId": "Printer_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listPrinter"
+        "Printer_List"
       ],
       "class": "printer",
       "tier": "1",
@@ -2110,7 +2163,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogPrinter",
-      "operationId": "createPrinter",
+      "operationId": "Printer_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "printer",
@@ -2134,7 +2187,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogPrinter",
-      "operationId": "updatePrinter",
+      "operationId": "Printer_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "printer",
@@ -2158,7 +2211,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogPrinter",
-      "operationId": "deletePrinter",
+      "operationId": "Printer_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "printer",
@@ -2182,7 +2235,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogPrinter",
-      "operationId": "searchPrinter",
+      "operationId": "Printer_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "printer",
@@ -2208,10 +2261,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogPrinterAssociation",
-      "operationId": "indivPrinterassociation",
+      "operationId": "PrinterAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listPrinterassociation"
+        "PrinterAssociation_List"
       ],
       "class": "printerassociation",
       "tier": "2",
@@ -2221,7 +2274,7 @@
       "summary": "Get one printerassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "printerassociation",
-      "schema": "Printerassociation",
+      "schema": "PrinterAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2234,7 +2287,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogPrinterAssociation",
-      "operationId": "createPrinterassociation",
+      "operationId": "PrinterAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "printerassociation",
@@ -2245,7 +2298,7 @@
       "summary": "Create a printerassociation",
       "l1Function": "New-FogObject",
       "coreObject": "printerassociation",
-      "schema": "Printerassociation",
+      "schema": "PrinterAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2258,7 +2311,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogPrinterAssociation",
-      "operationId": "deletePrinterassociation",
+      "operationId": "PrinterAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "printerassociation",
@@ -2269,7 +2322,7 @@
       "summary": "Delete a printerassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "printerassociation",
-      "schema": "Printerassociation",
+      "schema": "PrinterAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -2284,10 +2337,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogPxeMenuOption",
-      "operationId": "indivPxemenuoptions",
+      "operationId": "PXEMenuOptions_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listPxemenuoptions"
+        "PXEMenuOptions_List"
       ],
       "class": "pxemenuoptions",
       "tier": "3",
@@ -2297,7 +2350,7 @@
       "summary": "Get one pxemenuoptions by id",
       "l1Function": "Get-FogObject",
       "coreObject": "pxemenuoptions",
-      "schema": "Pxemenuoptions",
+      "schema": "PXEMenuOptions",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2310,7 +2363,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogPxeMenuOption",
-      "operationId": "searchPxemenuoptions",
+      "operationId": "PXEMenuOptions_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "pxemenuoptions",
@@ -2321,7 +2374,7 @@
       "summary": "Search pxemenuoptions",
       "l1Function": "Find-FogObject",
       "coreObject": "pxemenuoptions",
-      "schema": "Pxemenuoptions",
+      "schema": "PXEMenuOptions",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2336,10 +2389,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogRole",
-      "operationId": "indivRole",
+      "operationId": "Role_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listRole"
+        "Role_List"
       ],
       "class": "role",
       "tier": "3",
@@ -2362,7 +2415,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogRole",
-      "operationId": "searchRole",
+      "operationId": "Role_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "role",
@@ -2388,10 +2441,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogRolePermission",
-      "operationId": "indivRolepermission",
+      "operationId": "RolePermission_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listRolepermission"
+        "RolePermission_List"
       ],
       "class": "rolepermission",
       "tier": "3",
@@ -2401,7 +2454,7 @@
       "summary": "Get one rolepermission by id",
       "l1Function": "Get-FogObject",
       "coreObject": "rolepermission",
-      "schema": "Rolepermission",
+      "schema": "RolePermission",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2414,7 +2467,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogRolePermission",
-      "operationId": "searchRolepermission",
+      "operationId": "RolePermission_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "rolepermission",
@@ -2425,7 +2478,7 @@
       "summary": "Search rolepermission",
       "l1Function": "Find-FogObject",
       "coreObject": "rolepermission",
-      "schema": "Rolepermission",
+      "schema": "RolePermission",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2440,10 +2493,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogRoleUserAssociation",
-      "operationId": "indivRoleuserassociation",
+      "operationId": "RoleUserAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listRoleuserassociation"
+        "RoleUserAssociation_List"
       ],
       "class": "roleuserassociation",
       "tier": "2",
@@ -2453,7 +2506,7 @@
       "summary": "Get one roleuserassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "roleuserassociation",
-      "schema": "Roleuserassociation",
+      "schema": "RoleUserAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2466,7 +2519,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogRoleUserAssociation",
-      "operationId": "createRoleuserassociation",
+      "operationId": "RoleUserAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "roleuserassociation",
@@ -2477,7 +2530,7 @@
       "summary": "Create a roleuserassociation",
       "l1Function": "New-FogObject",
       "coreObject": "roleuserassociation",
-      "schema": "Roleuserassociation",
+      "schema": "RoleUserAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2490,7 +2543,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogRoleUserAssociation",
-      "operationId": "deleteRoleuserassociation",
+      "operationId": "RoleUserAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "roleuserassociation",
@@ -2501,7 +2554,7 @@
       "summary": "Delete a roleuserassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "roleuserassociation",
-      "schema": "Roleuserassociation",
+      "schema": "RoleUserAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2514,7 +2567,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogRoleUserAssociation",
-      "operationId": "searchRoleuserassociation",
+      "operationId": "RoleUserAssociation_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "roleuserassociation",
@@ -2525,7 +2578,7 @@
       "summary": "Search roleuserassociation",
       "l1Function": "Find-FogObject",
       "coreObject": "roleuserassociation",
-      "schema": "Roleuserassociation",
+      "schema": "RoleUserAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2540,10 +2593,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogRoleUserGroupAssociation",
-      "operationId": "indivRoleusergroupassociation",
+      "operationId": "RoleUserGroupAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listRoleusergroupassociation"
+        "RoleUserGroupAssociation_List"
       ],
       "class": "roleusergroupassociation",
       "tier": "2",
@@ -2553,7 +2606,7 @@
       "summary": "Get one roleusergroupassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "roleusergroupassociation",
-      "schema": "Roleusergroupassociation",
+      "schema": "RoleUserGroupAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2566,7 +2619,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogRoleUserGroupAssociation",
-      "operationId": "createRoleusergroupassociation",
+      "operationId": "RoleUserGroupAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "roleusergroupassociation",
@@ -2577,7 +2630,7 @@
       "summary": "Create a roleusergroupassociation",
       "l1Function": "New-FogObject",
       "coreObject": "roleusergroupassociation",
-      "schema": "Roleusergroupassociation",
+      "schema": "RoleUserGroupAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2590,7 +2643,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogRoleUserGroupAssociation",
-      "operationId": "deleteRoleusergroupassociation",
+      "operationId": "RoleUserGroupAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "roleusergroupassociation",
@@ -2601,7 +2654,7 @@
       "summary": "Delete a roleusergroupassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "roleusergroupassociation",
-      "schema": "Roleusergroupassociation",
+      "schema": "RoleUserGroupAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2614,7 +2667,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogRoleUserGroupAssociation",
-      "operationId": "searchRoleusergroupassociation",
+      "operationId": "RoleUserGroupAssociation_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "roleusergroupassociation",
@@ -2625,7 +2678,7 @@
       "summary": "Search roleusergroupassociation",
       "l1Function": "Find-FogObject",
       "coreObject": "roleusergroupassociation",
-      "schema": "Roleusergroupassociation",
+      "schema": "RoleUserGroupAssociation",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2640,10 +2693,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogScheduledTask",
-      "operationId": "indivScheduledtask",
+      "operationId": "ScheduledTask_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listScheduledtask"
+        "ScheduledTask_List"
       ],
       "class": "scheduledtask",
       "tier": "1",
@@ -2653,7 +2706,7 @@
       "summary": "Get one scheduledtask by id",
       "l1Function": "Get-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2666,7 +2719,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogScheduledTask",
-      "operationId": "createScheduledtask",
+      "operationId": "ScheduledTask_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2677,7 +2730,7 @@
       "summary": "Create a scheduledtask",
       "l1Function": "New-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2690,7 +2743,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogScheduledTask",
-      "operationId": "updateScheduledtask",
+      "operationId": "ScheduledTask_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2701,7 +2754,7 @@
       "summary": "Update a scheduledtask",
       "l1Function": "Update-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -2714,7 +2767,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogScheduledTask",
-      "operationId": "deleteScheduledtask",
+      "operationId": "ScheduledTask_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2725,7 +2778,7 @@
       "summary": "Delete a scheduledtask",
       "l1Function": "Remove-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -2738,7 +2791,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogScheduledTask",
-      "operationId": "searchScheduledtask",
+      "operationId": "ScheduledTask_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2749,7 +2802,7 @@
       "summary": "Search scheduledtask",
       "l1Function": "Find-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2762,7 +2815,7 @@
       "suppressedAliases": [],
       "verb": "Start",
       "noun": "FogScheduledTaskTask",
-      "operationId": "taskScheduledtask",
+      "operationId": "ScheduledTask_CreateTask",
       "routeName": "task",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2773,7 +2826,7 @@
       "summary": "Queue a task against a scheduledtask",
       "l1Function": "New-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2786,7 +2839,7 @@
       "suppressedAliases": [],
       "verb": "Stop",
       "noun": "FogScheduledTaskTask",
-      "operationId": "cancelScheduledtask",
+      "operationId": "ScheduledTask_CancelTask",
       "routeName": "cancel",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2797,7 +2850,7 @@
       "summary": "Cancel a scheduledtask task",
       "l1Function": "Remove-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -2810,7 +2863,7 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "ActiveFogScheduledTasks",
-      "operationId": "activeScheduledtask",
+      "operationId": "ScheduledTask_ListActive",
       "routeName": "active",
       "mergedOperations": [],
       "class": "scheduledtask",
@@ -2821,7 +2874,7 @@
       "summary": "Active scheduledtask",
       "l1Function": "Get-FogObject",
       "coreObject": "scheduledtask",
-      "schema": "Scheduledtask",
+      "schema": "ScheduledTask",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -2836,10 +2889,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSetting",
-      "operationId": "indivSetting",
+      "operationId": "Setting_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSetting"
+        "Setting_List"
       ],
       "class": "setting",
       "tier": "1",
@@ -2862,7 +2915,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogSetting",
-      "operationId": "createSetting",
+      "operationId": "Setting_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "setting",
@@ -2888,7 +2941,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogSetting",
-      "operationId": "updateSetting",
+      "operationId": "Setting_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "setting",
@@ -2912,7 +2965,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogSetting",
-      "operationId": "deleteSetting",
+      "operationId": "Setting_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "setting",
@@ -2938,7 +2991,7 @@
       ],
       "verb": "Find",
       "noun": "FogSetting",
-      "operationId": "searchSetting",
+      "operationId": "Setting_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "setting",
@@ -2964,10 +3017,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSite",
-      "operationId": "indivSite",
+      "operationId": "Site_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSite"
+        "Site_List"
       ],
       "class": "site",
       "tier": "1",
@@ -2990,7 +3043,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogSite",
-      "operationId": "createSite",
+      "operationId": "Site_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "site",
@@ -3014,7 +3067,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogSite",
-      "operationId": "updateSite",
+      "operationId": "Site_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "site",
@@ -3038,7 +3091,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogSite",
-      "operationId": "deleteSite",
+      "operationId": "Site_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "site",
@@ -3062,7 +3115,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogSite",
-      "operationId": "searchSite",
+      "operationId": "Site_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "site",
@@ -3088,10 +3141,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSnapin",
-      "operationId": "indivSnapin",
+      "operationId": "Snapin_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSnapin"
+        "Snapin_List"
       ],
       "class": "snapin",
       "tier": "1",
@@ -3114,7 +3167,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogSnapin",
-      "operationId": "createSnapin",
+      "operationId": "Snapin_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "snapin",
@@ -3138,7 +3191,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogSnapin",
-      "operationId": "updateSnapin",
+      "operationId": "Snapin_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "snapin",
@@ -3162,7 +3215,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogSnapin",
-      "operationId": "deleteSnapin",
+      "operationId": "Snapin_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "snapin",
@@ -3186,7 +3239,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogSnapin",
-      "operationId": "searchSnapin",
+      "operationId": "Snapin_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "snapin",
@@ -3212,10 +3265,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSnapinAssociation",
-      "operationId": "indivSnapinassociation",
+      "operationId": "SnapinAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSnapinassociation"
+        "SnapinAssociation_List"
       ],
       "class": "snapinassociation",
       "tier": "2",
@@ -3225,7 +3278,7 @@
       "summary": "Get one snapinassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "snapinassociation",
-      "schema": "Snapinassociation",
+      "schema": "SnapinAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3238,7 +3291,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogSnapinAssociation",
-      "operationId": "createSnapinassociation",
+      "operationId": "SnapinAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "snapinassociation",
@@ -3249,7 +3302,7 @@
       "summary": "Create a snapinassociation",
       "l1Function": "New-FogObject",
       "coreObject": "snapinassociation",
-      "schema": "Snapinassociation",
+      "schema": "SnapinAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3262,7 +3315,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogSnapinAssociation",
-      "operationId": "deleteSnapinassociation",
+      "operationId": "SnapinAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "snapinassociation",
@@ -3273,7 +3326,7 @@
       "summary": "Delete a snapinassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "snapinassociation",
-      "schema": "Snapinassociation",
+      "schema": "SnapinAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -3288,10 +3341,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSnapinGroupAssociation",
-      "operationId": "indivSnapingroupassociation",
+      "operationId": "SnapinGroupAssociation_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSnapingroupassociation"
+        "SnapinGroupAssociation_List"
       ],
       "class": "snapingroupassociation",
       "tier": "2",
@@ -3301,7 +3354,7 @@
       "summary": "Get one snapingroupassociation by id",
       "l1Function": "Get-FogObject",
       "coreObject": "snapingroupassociation",
-      "schema": "Snapingroupassociation",
+      "schema": "SnapinGroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3314,7 +3367,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogSnapinGroupAssociation",
-      "operationId": "createSnapingroupassociation",
+      "operationId": "SnapinGroupAssociation_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "snapingroupassociation",
@@ -3325,7 +3378,7 @@
       "summary": "Create a snapingroupassociation",
       "l1Function": "New-FogObject",
       "coreObject": "snapingroupassociation",
-      "schema": "Snapingroupassociation",
+      "schema": "SnapinGroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3338,7 +3391,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogSnapinGroupAssociation",
-      "operationId": "deleteSnapingroupassociation",
+      "operationId": "SnapinGroupAssociation_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "snapingroupassociation",
@@ -3349,7 +3402,7 @@
       "summary": "Delete a snapingroupassociation",
       "l1Function": "Remove-FogObject",
       "coreObject": "snapingroupassociation",
-      "schema": "Snapingroupassociation",
+      "schema": "SnapinGroupAssociation",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -3364,10 +3417,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSnapinJob",
-      "operationId": "indivSnapinjob",
+      "operationId": "SnapinJob_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSnapinjob"
+        "SnapinJob_List"
       ],
       "class": "snapinjob",
       "tier": "3",
@@ -3377,7 +3430,7 @@
       "summary": "Get one snapinjob by id",
       "l1Function": "Get-FogObject",
       "coreObject": "snapinjob",
-      "schema": "Snapinjob",
+      "schema": "SnapinJob",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3392,10 +3445,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogSnapinTask",
-      "operationId": "indivSnapintask",
+      "operationId": "SnapinTask_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listSnapintask"
+        "SnapinTask_List"
       ],
       "class": "snapintask",
       "tier": "3",
@@ -3405,7 +3458,7 @@
       "summary": "Get one snapintask by id",
       "l1Function": "Get-FogObject",
       "coreObject": "snapintask",
-      "schema": "Snapintask",
+      "schema": "SnapinTask",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3420,10 +3473,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogStorageGroup",
-      "operationId": "indivStoragegroup",
+      "operationId": "StorageGroup_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listStoragegroup"
+        "StorageGroup_List"
       ],
       "class": "storagegroup",
       "tier": "1",
@@ -3433,7 +3486,7 @@
       "summary": "Get one storagegroup by id",
       "l1Function": "Get-FogObject",
       "coreObject": "storagegroup",
-      "schema": "Storagegroup",
+      "schema": "StorageGroup",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3446,7 +3499,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogStorageGroup",
-      "operationId": "createStoragegroup",
+      "operationId": "StorageGroup_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "storagegroup",
@@ -3457,7 +3510,7 @@
       "summary": "Create a storagegroup",
       "l1Function": "New-FogObject",
       "coreObject": "storagegroup",
-      "schema": "Storagegroup",
+      "schema": "StorageGroup",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3470,7 +3523,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogStorageGroup",
-      "operationId": "updateStoragegroup",
+      "operationId": "StorageGroup_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "storagegroup",
@@ -3481,7 +3534,7 @@
       "summary": "Update a storagegroup",
       "l1Function": "Update-FogObject",
       "coreObject": "storagegroup",
-      "schema": "Storagegroup",
+      "schema": "StorageGroup",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -3494,7 +3547,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogStorageGroup",
-      "operationId": "deleteStoragegroup",
+      "operationId": "StorageGroup_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "storagegroup",
@@ -3505,7 +3558,7 @@
       "summary": "Delete a storagegroup",
       "l1Function": "Remove-FogObject",
       "coreObject": "storagegroup",
-      "schema": "Storagegroup",
+      "schema": "StorageGroup",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -3518,7 +3571,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogStorageGroup",
-      "operationId": "searchStoragegroup",
+      "operationId": "StorageGroup_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "storagegroup",
@@ -3529,7 +3582,7 @@
       "summary": "Search storagegroup",
       "l1Function": "Find-FogObject",
       "coreObject": "storagegroup",
-      "schema": "Storagegroup",
+      "schema": "StorageGroup",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3544,10 +3597,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogStorageNode",
-      "operationId": "indivStoragenode",
+      "operationId": "StorageNode_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listStoragenode"
+        "StorageNode_List"
       ],
       "class": "storagenode",
       "tier": "1",
@@ -3557,7 +3610,7 @@
       "summary": "Get one storagenode by id",
       "l1Function": "Get-FogObject",
       "coreObject": "storagenode",
-      "schema": "Storagenode",
+      "schema": "StorageNode",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3570,7 +3623,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogStorageNode",
-      "operationId": "createStoragenode",
+      "operationId": "StorageNode_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "storagenode",
@@ -3581,7 +3634,7 @@
       "summary": "Create a storagenode",
       "l1Function": "New-FogObject",
       "coreObject": "storagenode",
-      "schema": "Storagenode",
+      "schema": "StorageNode",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3594,7 +3647,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogStorageNode",
-      "operationId": "updateStoragenode",
+      "operationId": "StorageNode_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "storagenode",
@@ -3605,7 +3658,7 @@
       "summary": "Update a storagenode",
       "l1Function": "Update-FogObject",
       "coreObject": "storagenode",
-      "schema": "Storagenode",
+      "schema": "StorageNode",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/edit"
     },
@@ -3618,7 +3671,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogStorageNode",
-      "operationId": "deleteStoragenode",
+      "operationId": "StorageNode_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "storagenode",
@@ -3629,7 +3682,7 @@
       "summary": "Delete a storagenode",
       "l1Function": "Remove-FogObject",
       "coreObject": "storagenode",
-      "schema": "Storagenode",
+      "schema": "StorageNode",
       "onFogFifteen": true,
       "fifteenPath": "{class}/{id}/delete"
     },
@@ -3642,7 +3695,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogStorageNode",
-      "operationId": "searchStoragenode",
+      "operationId": "StorageNode_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "storagenode",
@@ -3653,7 +3706,7 @@
       "summary": "Search storagenode",
       "l1Function": "Find-FogObject",
       "coreObject": "storagenode",
-      "schema": "Storagenode",
+      "schema": "StorageNode",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3668,10 +3721,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogTask",
-      "operationId": "indivTask",
+      "operationId": "Task_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listTask"
+        "Task_List"
       ],
       "class": "task",
       "tier": "1",
@@ -3694,7 +3747,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogTask",
-      "operationId": "createTask",
+      "operationId": "Task_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "task",
@@ -3718,7 +3771,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogTask",
-      "operationId": "updateTask",
+      "operationId": "Task_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "task",
@@ -3742,7 +3795,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogTask",
-      "operationId": "deleteTask",
+      "operationId": "Task_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "task",
@@ -3766,7 +3819,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogTask",
-      "operationId": "searchTask",
+      "operationId": "Task_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "task",
@@ -3790,7 +3843,7 @@
       "suppressedAliases": [],
       "verb": "Start",
       "noun": "FogTaskTask",
-      "operationId": "taskTask",
+      "operationId": "Task_CreateTask",
       "routeName": "task",
       "mergedOperations": [],
       "class": "task",
@@ -3814,7 +3867,7 @@
       "suppressedAliases": [],
       "verb": "Stop",
       "noun": "FogTaskTask",
-      "operationId": "cancelTask",
+      "operationId": "Task_CancelTask",
       "routeName": "cancel",
       "mergedOperations": [],
       "class": "task",
@@ -3838,7 +3891,7 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "ActiveFogTasks",
-      "operationId": "activeTask",
+      "operationId": "Task_ListActive",
       "routeName": "active",
       "mergedOperations": [],
       "class": "task",
@@ -3864,10 +3917,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogTaskLog",
-      "operationId": "indivTasklog",
+      "operationId": "TaskLog_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listTasklog"
+        "TaskLog_List"
       ],
       "class": "tasklog",
       "tier": "3",
@@ -3877,7 +3930,7 @@
       "summary": "Get one tasklog by id",
       "l1Function": "Get-FogObject",
       "coreObject": "tasklog",
-      "schema": "Tasklog",
+      "schema": "TaskLog",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3892,10 +3945,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogTaskState",
-      "operationId": "indivTaskstate",
+      "operationId": "TaskState_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listTaskstate"
+        "TaskState_List"
       ],
       "class": "taskstate",
       "tier": "3",
@@ -3905,7 +3958,7 @@
       "summary": "Get one taskstate by id",
       "l1Function": "Get-FogObject",
       "coreObject": "taskstate",
-      "schema": "Taskstate",
+      "schema": "TaskState",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3918,7 +3971,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogTaskState",
-      "operationId": "searchTaskstate",
+      "operationId": "TaskState_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "taskstate",
@@ -3929,7 +3982,7 @@
       "summary": "Search taskstate",
       "l1Function": "Find-FogObject",
       "coreObject": "taskstate",
-      "schema": "Taskstate",
+      "schema": "TaskState",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3944,10 +3997,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogTaskType",
-      "operationId": "indivTasktype",
+      "operationId": "TaskType_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listTasktype"
+        "TaskType_List"
       ],
       "class": "tasktype",
       "tier": "3",
@@ -3957,7 +4010,7 @@
       "summary": "Get one tasktype by id",
       "l1Function": "Get-FogObject",
       "coreObject": "tasktype",
-      "schema": "Tasktype",
+      "schema": "TaskType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3970,7 +4023,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogTaskType",
-      "operationId": "searchTasktype",
+      "operationId": "TaskType_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "tasktype",
@@ -3981,7 +4034,7 @@
       "summary": "Search tasktype",
       "l1Function": "Find-FogObject",
       "coreObject": "tasktype",
-      "schema": "Tasktype",
+      "schema": "TaskType",
       "onFogFifteen": true,
       "fifteenPath": null
     },
@@ -3996,10 +4049,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogUser",
-      "operationId": "indivUser",
+      "operationId": "User_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listUser"
+        "User_List"
       ],
       "class": "user",
       "tier": "1",
@@ -4022,7 +4075,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogUser",
-      "operationId": "createUser",
+      "operationId": "User_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "user",
@@ -4046,7 +4099,7 @@
       "suppressedAliases": [],
       "verb": "Update",
       "noun": "FogUser",
-      "operationId": "updateUser",
+      "operationId": "User_Update",
       "routeName": "update",
       "mergedOperations": [],
       "class": "user",
@@ -4070,7 +4123,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogUser",
-      "operationId": "deleteUser",
+      "operationId": "User_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "user",
@@ -4094,7 +4147,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogUser",
-      "operationId": "searchUser",
+      "operationId": "User_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "user",
@@ -4120,10 +4173,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogUserGroup",
-      "operationId": "indivUsergroup",
+      "operationId": "UserGroup_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listUsergroup"
+        "UserGroup_List"
       ],
       "class": "usergroup",
       "tier": "3",
@@ -4133,7 +4186,7 @@
       "summary": "Get one usergroup by id",
       "l1Function": "Get-FogObject",
       "coreObject": "usergroup",
-      "schema": "Usergroup",
+      "schema": "UserGroup",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4146,7 +4199,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogUserGroup",
-      "operationId": "searchUsergroup",
+      "operationId": "UserGroup_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "usergroup",
@@ -4157,7 +4210,7 @@
       "summary": "Search usergroup",
       "l1Function": "Find-FogObject",
       "coreObject": "usergroup",
-      "schema": "Usergroup",
+      "schema": "UserGroup",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4172,10 +4225,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogUserGroupMember",
-      "operationId": "indivUsergroupmember",
+      "operationId": "UserGroupMember_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listUsergroupmember"
+        "UserGroupMember_List"
       ],
       "class": "usergroupmember",
       "tier": "2",
@@ -4185,7 +4238,7 @@
       "summary": "Get one usergroupmember by id",
       "l1Function": "Get-FogObject",
       "coreObject": "usergroupmember",
-      "schema": "Usergroupmember",
+      "schema": "UserGroupMember",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4198,7 +4251,7 @@
       "suppressedAliases": [],
       "verb": "New",
       "noun": "FogUserGroupMember",
-      "operationId": "createUsergroupmember",
+      "operationId": "UserGroupMember_Create",
       "routeName": "create",
       "mergedOperations": [],
       "class": "usergroupmember",
@@ -4209,7 +4262,7 @@
       "summary": "Create a usergroupmember",
       "l1Function": "New-FogObject",
       "coreObject": "usergroupmember",
-      "schema": "Usergroupmember",
+      "schema": "UserGroupMember",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4222,7 +4275,7 @@
       "suppressedAliases": [],
       "verb": "Remove",
       "noun": "FogUserGroupMember",
-      "operationId": "deleteUsergroupmember",
+      "operationId": "UserGroupMember_Delete",
       "routeName": "delete",
       "mergedOperations": [],
       "class": "usergroupmember",
@@ -4233,7 +4286,7 @@
       "summary": "Delete a usergroupmember",
       "l1Function": "Remove-FogObject",
       "coreObject": "usergroupmember",
-      "schema": "Usergroupmember",
+      "schema": "UserGroupMember",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4246,7 +4299,7 @@
       "suppressedAliases": [],
       "verb": "Find",
       "noun": "FogUserGroupMember",
-      "operationId": "searchUsergroupmember",
+      "operationId": "UserGroupMember_Search",
       "routeName": "search",
       "mergedOperations": [],
       "class": "usergroupmember",
@@ -4257,7 +4310,7 @@
       "summary": "Search usergroupmember",
       "l1Function": "Find-FogObject",
       "coreObject": "usergroupmember",
-      "schema": "Usergroupmember",
+      "schema": "UserGroupMember",
       "onFogFifteen": false,
       "fifteenPath": null
     },
@@ -4272,10 +4325,10 @@
       "suppressedAliases": [],
       "verb": "Get",
       "noun": "FogUserTracking",
-      "operationId": "indivUsertracking",
+      "operationId": "UserTracking_Get",
       "routeName": "indiv",
       "mergedOperations": [
-        "listUsertracking"
+        "UserTracking_List"
       ],
       "class": "usertracking",
       "tier": "3",
@@ -4285,7 +4338,7 @@
       "summary": "Get one usertracking by id",
       "l1Function": "Get-FogObject",
       "coreObject": "usertracking",
-      "schema": "Usertracking",
+      "schema": "UserTracking",
       "onFogFifteen": true,
       "fifteenPath": null
     }
@@ -4293,7 +4346,7 @@
   "fixedRoutes": [
     {
       "functionName": "Get-FogSystemInfo",
-      "operationId": "status",
+      "operationId": "System_GetInfo",
       "method": "GET",
       "path": "/system/info",
       "permission": null,
@@ -4305,7 +4358,7 @@
     },
     {
       "functionName": "Get-FogApiSpec",
-      "operationId": "openapi",
+      "operationId": "System_GetOpenapi",
       "method": "GET",
       "path": "/system/openapi",
       "permission": null,
@@ -4317,7 +4370,7 @@
     },
     {
       "functionName": "Export-FogDatabase",
-      "operationId": "export",
+      "operationId": "System_Export",
       "method": "GET",
       "path": "/system/export",
       "permission": "settings.edit",
@@ -4329,7 +4382,7 @@
     },
     {
       "functionName": "Find-FogAll",
-      "operationId": "unisearch",
+      "operationId": "System_SearchAll",
       "method": "GET",
       "path": "/unisearch/{item}",
       "permission": null,
@@ -4341,7 +4394,7 @@
     },
     {
       "functionName": "Get-FogCurrentUser",
-      "operationId": "whoami",
+      "operationId": "System_GetWhoami",
       "method": "GET",
       "path": "/whoami",
       "permission": null,
@@ -4353,7 +4406,7 @@
     },
     {
       "functionName": "Get-FogPendingMacs",
-      "operationId": "pendingmacs",
+      "operationId": "Host_ListPendingMac",
       "method": "GET",
       "path": "/pendingmacs",
       "permission": "host.view",
@@ -4365,7 +4418,7 @@
     },
     {
       "functionName": "Get-FogAvailableKernels",
-      "operationId": "kernelUpdate",
+      "operationId": "Kernel_List",
       "method": "GET",
       "path": "/availablekernels",
       "permission": "settings.view",
@@ -4377,7 +4430,7 @@
     },
     {
       "functionName": "Get-FogAvailableInitrds",
-      "operationId": "initrdUpdate",
+      "operationId": "Initrd_List",
       "method": "GET",
       "path": "/availableinitrds",
       "permission": "settings.view",
@@ -4389,7 +4442,7 @@
     },
     {
       "functionName": "Get-FogBandwidth",
-      "operationId": "bandwidth",
+      "operationId": "System_GetBandwidth",
       "method": "GET",
       "path": "/bandwidth/{dev}",
       "permission": null,
@@ -4401,7 +4454,7 @@
     },
     {
       "functionName": "Get-FogServerLog",
-      "operationId": "logfiles",
+      "operationId": "Logfile_Get",
       "method": "GET",
       "path": "/logfiles/{id}",
       "permission": "settings.view",
@@ -4413,7 +4466,7 @@
     },
     {
       "functionName": "Get-FogSettingsCache",
-      "operationId": "settingsCacheView",
+      "operationId": "SettingsCache_Get",
       "method": "GET",
       "path": "/settings/cache",
       "permission": "settings.view",
@@ -4425,7 +4478,7 @@
     },
     {
       "functionName": "Clear-FogSettingsCache",
-      "operationId": "settingsCacheFlush",
+      "operationId": "SettingsCache_Flush",
       "method": "POST",
       "path": "/settings/cache/flush",
       "permission": "settings.edit",
@@ -4437,7 +4490,7 @@
     },
     {
       "functionName": "Update-FogSettingsCache",
-      "operationId": "settingsCacheRefresh",
+      "operationId": "SettingsCache_Refresh",
       "method": "POST",
       "path": "/settings/cache/refresh",
       "permission": "settings.edit",
@@ -4449,7 +4502,7 @@
     },
     {
       "functionName": "New-FogSnapinWithFile",
-      "operationId": "snapinCreateWithFile",
+      "operationId": "Snapin_CreateWithFile",
       "method": "POST",
       "path": "/snapin/createwithfile",
       "permission": "snapin.create",
@@ -4461,7 +4514,7 @@
     },
     {
       "functionName": "Send-FogSnapinFiles",
-      "operationId": "uploadSnapinFiles",
+      "operationId": "Storagegroup_UploadSnapinFile",
       "method": "POST",
       "path": "/storagegroup/{id}/uploadsnapinfiles",
       "permission": "snapin.create",
@@ -4994,42 +5047,102 @@
       "matrix can mark it covered."
     ],
     "Get-FogHosts": {
-      "operation": "listHost"
+      "operation": "Host_List"
     },
     "Get-FogImages": {
-      "operation": "listImage"
+      "operation": "Image_List"
     },
     "Get-FogGroups": {
-      "operation": "listGroup"
+      "operation": "Group_List"
     },
     "Get-FogSnapins": {
-      "operation": "listSnapin"
+      "operation": "Snapin_List"
     },
     "Get-FogModules": {
-      "operation": "listModule"
+      "operation": "Module_List"
     },
     "Get-FogSettings": {
-      "operation": "listSetting"
+      "operation": "Setting_List"
     },
     "Get-FogSetting": {
-      "operation": "searchSetting"
+      "operation": "Setting_Search"
     },
     "Set-FogSetting": {
-      "operation": "updateSetting"
+      "operation": "Setting_Update"
     },
     "Get-FogMacAddresses": {
-      "operation": "listMacaddressassociation"
+      "operation": "MACAddressAssociation_List"
     },
     "Get-FogGroupAssociations": {
-      "operation": "listGroupassociation"
+      "operation": "GroupAssociation_List"
     },
     "Get-FogSnapinAssociations": {
-      "operation": "listSnapinassociation"
+      "operation": "SnapinAssociation_List"
     }
   },
   "schemas": {
+    "architecture": {
+      "schemaName": "Architecture",
+      "table": "architectures",
+      "fields": [
+        {
+          "name": "id",
+          "type": "integer",
+          "column": "archID",
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": [
+            "IDofObject"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "column": "archName",
+          "nullable": false,
+          "readOnly": false,
+          "maxLength": 16,
+          "pattern": null,
+          "enum": null,
+          "required": true,
+          "aliases": []
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "column": "archDescription",
+          "nullable": false,
+          "readOnly": false,
+          "maxLength": 255,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "access",
+          "type": "string",
+          "column": "archIsAccess",
+          "nullable": false,
+          "readOnly": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": [
+            "both",
+            "host",
+            "image"
+          ],
+          "required": false,
+          "aliases": []
+        }
+      ]
+    },
     "filedeletequeue": {
-      "schemaName": "Filedeletequeue",
+      "schemaName": "FileDeleteQueue",
       "table": "fileDeleteQueue",
       "fields": [
         {
@@ -5211,11 +5324,23 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "groupassociation": {
-      "schemaName": "Groupassociation",
+      "schemaName": "GroupAssociation",
       "table": "groupMembers",
       "fields": [
         {
@@ -5351,7 +5476,7 @@
       ]
     },
     "hookevent": {
-      "schemaName": "Hookevent",
+      "schemaName": "HookEvent",
       "table": "hookEvents",
       "fields": [
         {
@@ -5620,16 +5745,13 @@
         },
         {
           "name": "pending",
-          "type": "string",
+          "type": "integer",
           "column": "hostPending",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -5730,6 +5852,18 @@
           "aliases": []
         },
         {
+          "name": "archID",
+          "type": "integer",
+          "column": "hostArchID",
+          "nullable": true,
+          "readOnly": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
           "name": "biosexit",
           "type": "string",
           "column": "hostExitBios",
@@ -5755,16 +5889,13 @@
         },
         {
           "name": "enforce",
-          "type": "string",
+          "type": "integer",
           "column": "hostEnforce",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -5791,11 +5922,215 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "mac",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "primac",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "imagename",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "groups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "hostscreen",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "hostalo",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "optimalStorageNode",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "printers",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapins",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "modules",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "inventory",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "task",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapinjob",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "users",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "fingerprint",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "powermanagementtasks",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "arch",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "hostautologout": {
-      "schemaName": "Hostautologout",
+      "schemaName": "HostAutoLogout",
       "table": "hostAutoLogOut",
       "fields": [
         {
@@ -5839,7 +6174,7 @@
       ]
     },
     "hostscreensetting": {
-      "schemaName": "Hostscreensetting",
+      "schemaName": "HostScreenSetting",
       "table": "hostScreenSettings",
       "fields": [
         {
@@ -6118,31 +6453,25 @@
         },
         {
           "name": "isEnabled",
-          "type": "string",
+          "type": "integer",
           "column": "imageEnabled",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "toReplicate",
-          "type": "string",
+          "type": "integer",
           "column": "imageReplicate",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -6157,11 +6486,107 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "archID",
+          "type": "integer",
+          "column": "imageArchID",
+          "nullable": true,
+          "readOnly": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "sectorsize",
+          "type": "integer",
+          "column": "imageSectorSize",
+          "nullable": true,
+          "readOnly": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "os",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "imagepartitiontype",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "imagetype",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "arch",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "imageassociation": {
-      "schemaName": "Imageassociation",
+      "schemaName": "ImageAssociation",
       "table": "imageGroupAssoc",
       "fields": [
         {
@@ -6204,23 +6629,44 @@
         },
         {
           "name": "primary",
-          "type": "string",
+          "type": "integer",
           "column": "igaPrimary",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "image",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroup",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
           "required": false,
           "aliases": []
         }
       ]
     },
     "imagepartitiontype": {
-      "schemaName": "Imagepartitiontype",
+      "schemaName": "ImagePartitionType",
       "table": "imagePartitionTypes",
       "fields": [
         {
@@ -6264,7 +6710,7 @@
       ]
     },
     "imagetype": {
-      "schemaName": "Imagetype",
+      "schemaName": "ImageType",
       "table": "imageTypes",
       "fields": [
         {
@@ -6720,6 +7166,18 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
@@ -6828,7 +7286,7 @@
       ]
     },
     "keysequence": {
-      "schemaName": "Keysequence",
+      "schemaName": "KeySequence",
       "table": "keySequence",
       "fields": [
         {
@@ -6872,7 +7330,7 @@
       ]
     },
     "macaddressassociation": {
-      "schemaName": "Macaddressassociation",
+      "schemaName": "MACAddressAssociation",
       "table": "hostMAC",
       "fields": [
         {
@@ -6927,61 +7385,61 @@
         },
         {
           "name": "pending",
-          "type": "string",
+          "type": "integer",
           "column": "hmPending",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "primary",
-          "type": "string",
+          "type": "integer",
           "column": "hmPrimary",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "clientIgnore",
-          "type": "string",
+          "type": "integer",
           "column": "hmIgnoreClient",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "imageIgnore",
-          "type": "string",
+          "type": "integer",
           "column": "hmIgnoreImaging",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
           "required": false,
           "aliases": []
         }
@@ -7052,11 +7510,23 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "moduleassociation": {
-      "schemaName": "Moduleassociation",
+      "schemaName": "ModuleAssociation",
       "table": "moduleStatusByHost",
       "fields": [
         {
@@ -7112,7 +7582,7 @@
       ]
     },
     "multicastsession": {
-      "schemaName": "Multicastsession",
+      "schemaName": "MulticastSession",
       "table": "multicastSessions",
       "fields": [
         {
@@ -7287,16 +7757,13 @@
         },
         {
           "name": "shutdown",
-          "type": "string",
+          "type": "integer",
           "column": "msShutdown",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -7359,11 +7826,35 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "imagename",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "multicastsessionassociation": {
-      "schemaName": "Multicastsessionassociation",
+      "schemaName": "MulticastSessionAssociation",
       "table": "multicastSessionsAssoc",
       "fields": [
         {
@@ -7407,7 +7898,7 @@
       ]
     },
     "nodefailure": {
-      "schemaName": "Nodefailure",
+      "schemaName": "NodeFailure",
       "table": "nfsFailures",
       "fields": [
         {
@@ -7483,11 +7974,59 @@
           "enum": null,
           "required": true,
           "aliases": []
+        },
+        {
+          "name": "storagenode",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroup",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "task",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "notifyevent": {
-      "schemaName": "Notifyevent",
+      "schemaName": "NotifyEvent",
       "table": "notifyEvents",
       "fields": [
         {
@@ -7519,7 +8058,7 @@
       ]
     },
     "os": {
-      "schemaName": "Os",
+      "schemaName": "OS",
       "table": "os",
       "fields": [
         {
@@ -7563,7 +8102,7 @@
       ]
     },
     "oui": {
-      "schemaName": "Oui",
+      "schemaName": "OUI",
       "table": "oui",
       "fields": [
         {
@@ -7653,7 +8192,7 @@
           "type": "string",
           "column": "pInstalled",
           "nullable": false,
-          "readOnly": false,
+          "readOnly": true,
           "maxLength": 1,
           "pattern": null,
           "enum": null,
@@ -7725,7 +8264,7 @@
           "type": "integer",
           "column": "pSchema",
           "nullable": false,
-          "readOnly": false,
+          "readOnly": true,
           "maxLength": null,
           "pattern": null,
           "enum": null,
@@ -7747,7 +8286,7 @@
       ]
     },
     "powermanagement": {
-      "schemaName": "Powermanagement",
+      "schemaName": "PowerManagement",
       "table": "powerManagement",
       "fields": [
         {
@@ -7838,16 +8377,13 @@
         },
         {
           "name": "onDemand",
-          "type": "string",
+          "type": "integer",
           "column": "pmOndemand",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -7865,6 +8401,18 @@
             "wol"
           ],
           "required": true,
+          "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
           "aliases": []
         }
       ]
@@ -8030,11 +8578,23 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "printerassociation": {
-      "schemaName": "Printerassociation",
+      "schemaName": "PrinterAssociation",
       "table": "printerAssoc",
       "fields": [
         {
@@ -8150,7 +8710,7 @@
       ]
     },
     "pxemenuoptions": {
-      "schemaName": "Pxemenuoptions",
+      "schemaName": "PXEMenuOptions",
       "table": "pxeMenu",
       "fields": [
         {
@@ -8241,16 +8801,13 @@
         },
         {
           "name": "hotkey",
-          "type": "string",
+          "type": "integer",
           "column": "pxeHotKeyEnable",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -8309,11 +8866,47 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "users",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "usergroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "permissions",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "rolepermission": {
-      "schemaName": "Rolepermission",
+      "schemaName": "RolePermission",
       "table": "rolePermissions",
       "fields": [
         {
@@ -8357,7 +8950,7 @@
       ]
     },
     "roleuserassociation": {
-      "schemaName": "Roleuserassociation",
+      "schemaName": "RoleUserAssociation",
       "table": "roleUserAssoc",
       "fields": [
         {
@@ -8413,7 +9006,7 @@
       ]
     },
     "roleusergroupassociation": {
-      "schemaName": "Roleusergroupassociation",
+      "schemaName": "RoleUserGroupAssociation",
       "table": "roleUserGroupAssoc",
       "fields": [
         {
@@ -8469,7 +9062,7 @@
       ]
     },
     "scheduledtask": {
-      "schemaName": "Scheduledtask",
+      "schemaName": "ScheduledTask",
       "table": "scheduledTasks",
       "fields": [
         {
@@ -8839,6 +9432,90 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "users",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "groups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "usergroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "grantroles",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "grantusergroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "catchall",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
@@ -8922,16 +9599,13 @@
         },
         {
           "name": "shutdown",
-          "type": "string",
+          "type": "integer",
           "column": "sShutdown",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -8973,46 +9647,37 @@
         },
         {
           "name": "isEnabled",
-          "type": "string",
+          "type": "integer",
           "column": "sEnabled",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "toReplicate",
-          "type": "string",
+          "type": "integer",
           "column": "sReplicate",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "hide",
-          "type": "string",
+          "type": "integer",
           "column": "sHideLog",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -9030,16 +9695,13 @@
         },
         {
           "name": "packtype",
-          "type": "string",
+          "type": "integer",
           "column": "sPackType",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -9078,11 +9740,47 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "hosts",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "snapinassociation": {
-      "schemaName": "Snapinassociation",
+      "schemaName": "SnapinAssociation",
       "table": "snapinAssoc",
       "fields": [
         {
@@ -9138,7 +9836,7 @@
       ]
     },
     "snapingroupassociation": {
-      "schemaName": "Snapingroupassociation",
+      "schemaName": "SnapinGroupAssociation",
       "table": "snapinGroupAssoc",
       "fields": [
         {
@@ -9181,23 +9879,44 @@
         },
         {
           "name": "primary",
-          "type": "string",
+          "type": "integer",
           "column": "sgaPrimary",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapin",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroup",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
           "required": false,
           "aliases": []
         }
       ]
     },
     "snapinjob": {
-      "schemaName": "Snapinjob",
+      "schemaName": "SnapinJob",
       "table": "snapinJobs",
       "fields": [
         {
@@ -9240,23 +9959,56 @@
         },
         {
           "name": "abortOnFail",
-          "type": "string",
+          "type": "integer",
           "column": "sjAbortOnFail",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapintasks",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
           "required": false,
           "aliases": []
         }
       ]
     },
     "snapintask": {
-      "schemaName": "Snapintask",
+      "schemaName": "SnapinTask",
       "table": "snapinTasks",
       "fields": [
         {
@@ -9368,11 +10120,47 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "snapin",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapinjob",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "storagegroup": {
-      "schemaName": "Storagegroup",
+      "schemaName": "StorageGroup",
       "table": "nfsGroups",
       "fields": [
         {
@@ -9424,11 +10212,71 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "allnodes",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "enablednodes",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "usedtasks",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "images",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapins",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "storagenode": {
-      "schemaName": "Storagenode",
+      "schemaName": "StorageNode",
       "table": "nfsGroupMembers",
       "fields": [
         {
@@ -9507,16 +10355,13 @@
         },
         {
           "name": "isGraphEnabled",
-          "type": "string",
+          "type": "integer",
           "column": "ngmGraphEnabled",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -9695,6 +10540,90 @@
           "nullable": true,
           "readOnly": false,
           "maxLength": 6,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "images",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "snapinfiles",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "logfiles",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "usedtasks",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroup",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "location_url",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "online",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
           "pattern": null,
           "enum": null,
           "required": false,
@@ -9986,31 +10915,25 @@
         },
         {
           "name": "wol",
-          "type": "string",
+          "type": "integer",
           "column": "taskWOL",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
         {
           "name": "bypassbitlocker",
-          "type": "string",
+          "type": "integer",
           "column": "taskBypassBitlocker",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -10025,11 +10948,83 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "image",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagenode",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "storagegroup",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "tasklog": {
-      "schemaName": "Tasklog",
+      "schemaName": "TaskLog",
       "table": "taskLog",
       "fields": [
         {
@@ -10157,7 +11152,7 @@
       ]
     },
     "taskstate": {
-      "schemaName": "Taskstate",
+      "schemaName": "TaskState",
       "table": "taskStates",
       "fields": [
         {
@@ -10225,7 +11220,7 @@
       ]
     },
     "tasktype": {
-      "schemaName": "Tasktype",
+      "schemaName": "TaskType",
       "table": "taskTypes",
       "fields": [
         {
@@ -10319,16 +11314,13 @@
         },
         {
           "name": "isAdvanced",
-          "type": "string",
+          "type": "integer",
           "column": "ttIsAdvanced",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -10397,7 +11389,7 @@
           "type": "string",
           "column": "uPass",
           "nullable": false,
-          "readOnly": false,
+          "readOnly": true,
           "maxLength": null,
           "pattern": null,
           "enum": null,
@@ -10430,16 +11422,13 @@
         },
         {
           "name": "api",
-          "type": "string",
+          "type": "integer",
           "column": "uAllowAPI",
           "nullable": false,
           "readOnly": false,
           "maxLength": null,
           "pattern": null,
-          "enum": [
-            "0",
-            "1"
-          ],
+          "enum": null,
           "required": false,
           "aliases": []
         },
@@ -10466,11 +11455,47 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "apionly",
+          "type": "integer",
+          "column": "uAPIOnly",
+          "nullable": false,
+          "readOnly": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "roles",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "usergroups",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "usergroup": {
-      "schemaName": "Usergroup",
+      "schemaName": "UserGroup",
       "table": "userGroups",
       "fields": [
         {
@@ -10510,11 +11535,35 @@
           "enum": null,
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "users",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "roles",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
         }
       ]
     },
     "usergroupmember": {
-      "schemaName": "Usergroupmember",
+      "schemaName": "UserGroupMember",
       "table": "userGroupMembers",
       "fields": [
         {
@@ -10570,7 +11619,7 @@
       ]
     },
     "usertracking": {
-      "schemaName": "Usertracking",
+      "schemaName": "UserTracking",
       "table": "userTracking",
       "fields": [
         {
@@ -10678,6 +11727,30 @@
           "nullable": false,
           "readOnly": false,
           "maxLength": 16,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "hostname",
+          "type": "string",
+          "column": null,
+          "nullable": false,
+          "readOnly": true,
+          "maxLength": null,
           "pattern": null,
           "enum": null,
           "required": false,

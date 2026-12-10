@@ -85,7 +85,7 @@
     "nouns": {
       "$comment": [
         "Route class name to FogApi noun. Only classes whose PascalCase is not simply",
-        "the capitalised route name need an entry; the builder title-cases the rest.",
+        "the capitalized route name need an entry; the builder title-cases the rest.",
         "Plurals likewise: only irregular ones are listed."
       ],
       "hostautologout": "HostAutoLogout",
@@ -235,7 +235,7 @@
         "plugin", "pxemenuoptions", "snapinjob", "snapintask", "tasklog",
         "taskstate", "tasktype", "usertracking", "hostautologout",
         "hostscreensetting", "filedeletequeue", "role", "rolepermission",
-        "usergroup"
+        "usergroup", "architecture"
       ]
     },
     "5": {
@@ -355,17 +355,17 @@
       "operation is the snapshot operationId these stand in for, so the coverage",
       "matrix can mark it covered."
     ],
-    "Get-FogHosts":                { "operation": "listHost" },
-    "Get-FogImages":              { "operation": "listImage" },
-    "Get-FogGroups":              { "operation": "listGroup" },
-    "Get-FogSnapins":             { "operation": "listSnapin" },
-    "Get-FogModules":             { "operation": "listModule" },
-    "Get-FogSettings":            { "operation": "listSetting" },
-    "Get-FogSetting":             { "operation": "searchSetting" },
-    "Set-FogSetting":             { "operation": "updateSetting" },
-    "Get-FogMacAddresses":        { "operation": "listMacaddressassociation" },
-    "Get-FogGroupAssociations":   { "operation": "listGroupassociation" },
-    "Get-FogSnapinAssociations":  { "operation": "listSnapinassociation" }
+    "Get-FogHosts":                { "operation": "Host_List" },
+    "Get-FogImages":              { "operation": "Image_List" },
+    "Get-FogGroups":              { "operation": "Group_List" },
+    "Get-FogSnapins":             { "operation": "Snapin_List" },
+    "Get-FogModules":             { "operation": "Module_List" },
+    "Get-FogSettings":            { "operation": "Setting_List" },
+    "Get-FogSetting":             { "operation": "Setting_Search" },
+    "Set-FogSetting":             { "operation": "Setting_Update" },
+    "Get-FogMacAddresses":        { "operation": "MACAddressAssociation_List" },
+    "Get-FogGroupAssociations":   { "operation": "GroupAssociation_List" },
+    "Get-FogSnapinAssociations":  { "operation": "SnapinAssociation_List" }
   },
 
   "fifteen": {
@@ -388,7 +388,7 @@
     "paging": "None. No limit(), no complex(), no MAX_ROWS, no paginate. The query string is ignored and lists are unbounded, so the pager collapses to one request.",
     "absentClasses": {
       "$comment": "Classes in the 1.6 snapshot that 1.5 has no route for. A generated cmdlet for one of these has to fail clearly on 1.5 rather than 404 obscurely.",
-      "classes": ["filedeletequeue", "role", "rolepermission", "roleuserassociation", "roleusergroupassociation", "usergroup", "usergroupmember", "hookevent", "notifyevent", "keysequence", "nodefailure"]
+      "classes": ["filedeletequeue", "role", "rolepermission", "roleuserassociation", "roleusergroupassociation", "usergroup", "usergroupmember", "hookevent", "notifyevent", "keysequence", "nodefailure", "architecture"]
     }
   }
 }
