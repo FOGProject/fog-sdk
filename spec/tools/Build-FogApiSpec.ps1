@@ -158,13 +158,14 @@ function New-FunctionName {
 # --- index the snapshot ---------------------------------------------------
 
 # The generic per-class actions, mapped back to the router's route name. This
-# is the inverse of OpenAPI::_operationAction() for the thirteen generic routes
-# plus the two name variants the overlay already keys on.
+# is the inverse of OpenAPI::_operationAction() for the fifteen generic actions:
+# the thirteen route shapes, plus classexport and classimport.
 $actionToRoute = @{
     Get = 'indiv'; List = 'list'; Create = 'create'; Update = 'update'
     Delete = 'delete'; Search = 'search'; Join = 'join'; Count = 'count'
     ListId = 'ids'; ListName = 'names'; CreateTask = 'task'
     CancelTask = 'cancel'; ListActive = 'active'
+    Export = 'classexport'; Import = 'classimport'
 }
 
 # Tier 5 names a fixed route by the router's route name; the snapshot knows it
@@ -183,8 +184,15 @@ $fixedRouteOpId = @{
     uploadSnapinFiles = 'Storagegroup_UploadSnapinFile'
 }
 
+# Every tag except 'system' is a route class. Read before the loop below, which
+# needs it to tell a generic operation from a fixed route filed under a tag.
+$snapshotClasses = @($oas.tags | Where-Object { $_.name -ne 'system' } | ForEach-Object { $_.name } | Sort-Object)
+
 # operationId -> { path, method, class, routeName, operation }
-$operations = @{}
+# Ordinal, so 'Macaddressassociation_List' does not match 'MACAddressAssociation_List'.
+# FOG's group is the PHP short class name, and a wrong-cased id in the overlay
+# must be reported rather than silently resolved.
+$operations = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
 $classOperations = @{}
 
 foreach ($pathProp in $oas.paths.PSObject.Properties) {
@@ -208,7 +216,15 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
         $routeName = $opId
         $literalRoute = $true
         $opParts = $opId -split '_', 2
-        if ($class -ne 'system' -and $opParts.Count -eq 2 -and $opParts[0].ToLowerInvariant() -eq $class -and $actionToRoute.ContainsKey($opParts[1])) {
+        # Generic only when the group is the tag, the tag is a route class (so
+        # Kernel_List and Logfile_Get stay literal) and the action is a shape.
+        $isGeneric = $class -ne 'system' -and $opParts.Count -eq 2
+        if ($isGeneric) {
+            $isGeneric = $opParts[0].ToLowerInvariant() -eq $class -and
+                $snapshotClasses -contains $class -and
+                $actionToRoute.ContainsKey($opParts[1])
+        }
+        if ($isGeneric) {
             $routeName = $actionToRoute[$opParts[1]]
             $literalRoute = $false
         }
@@ -234,8 +250,6 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
         }
     }
 }
-
-$snapshotClasses = @($oas.tags | Where-Object { $_.name -ne 'system' } | ForEach-Object { $_.name } | Sort-Object)
 
 # --- entity schemas -------------------------------------------------------
 
@@ -470,9 +484,11 @@ foreach ($class in $snapshotClasses) {
     $tierKey = $tierOfClass[$class]
     # A class in no tier has no key. Add-Problem already recorded it in the tier block, so skip it and let the problem list print.
     if ($null -eq $tierKey -or -not $tierDefs.ContainsKey($tierKey)) { continue }
-    # No operationId carried the class suffix, so the loop above recorded nothing for this class. Say so by name rather than dereference null.
+    # No operationId had the form Group_Action with this class as the group, so
+    # the index loop recorded nothing for it. Say so by name rather than
+    # dereference null.
     if (-not $classOperations.ContainsKey($class)) {
-        Add-Problem "class '$class' has no operation whose operationId is routeName + '$($class.Substring(0, 1).ToUpperInvariant() + $class.Substring(1))', so no generic route could be resolved for it. The snapshot's operationId format may not match what this builder expects."
+        Add-Problem "class '$class' has no operation whose operationId is Group_Action with a generic action, so no generic route could be resolved for it. The snapshot's operationId format may not match what this builder expects."
         continue
     }
     $wanted = $tierDefs[$tierKey]
@@ -530,7 +546,7 @@ foreach ($class in $snapshotClasses) {
         $wrapperOpId = $opId
         if (-not $thinWrapperOps.ContainsKey($wrapperOpId)) {
             # A merged operation can be the one an existing wrapper covers:
-            # Get-FogHosts stands in for listHost, which now belongs to
+            # Get-FogHosts stands in for Host_List, which now belongs to
             # Get-FogHost rather than to a function of its own.
             foreach ($m in $mergedOps) {
                 if ($thinWrapperOps.ContainsKey($m)) { $wrapperOpId = $m; break }
@@ -548,7 +564,7 @@ foreach ($class in $snapshotClasses) {
             # can match a wrapper while the merged NAME belongs to something
             # hand-written. Get-FogHost is the case: it identifies the local
             # machine when given nothing, Get-FogHosts is a thin wrapper for
-            # listHost, and without this order the generated Get-FogHost would
+            # Host_List, and without this order the generated Get-FogHost would
             # claim to replace the wrapper and quietly displace the hand-written
             # local-machine behaviour.
             $status = 'skipped-name-taken'

@@ -363,9 +363,9 @@
     "Get-FogSettings":            { "operation": "Setting_List" },
     "Get-FogSetting":             { "operation": "Setting_Search" },
     "Set-FogSetting":             { "operation": "Setting_Update" },
-    "Get-FogMacAddresses":        { "operation": "Macaddressassociation_List" },
-    "Get-FogGroupAssociations":   { "operation": "Groupassociation_List" },
-    "Get-FogSnapinAssociations":  { "operation": "Snapinassociation_List" }
+    "Get-FogMacAddresses":        { "operation": "MACAddressAssociation_List" },
+    "Get-FogGroupAssociations":   { "operation": "GroupAssociation_List" },
+    "Get-FogSnapinAssociations":  { "operation": "SnapinAssociation_List" }
   },
 
   "fifteen": {
@@ -388,7 +388,7 @@
     "paging": "None. No limit(), no complex(), no MAX_ROWS, no paginate. The query string is ignored and lists are unbounded, so the pager collapses to one request.",
     "absentClasses": {
       "$comment": "Classes in the 1.6 snapshot that 1.5 has no route for. A generated cmdlet for one of these has to fail clearly on 1.5 rather than 404 obscurely.",
-      "classes": ["filedeletequeue", "role", "rolepermission", "roleuserassociation", "roleusergroupassociation", "usergroup", "usergroupmember", "hookevent", "notifyevent", "keysequence", "nodefailure"]
+      "classes": ["filedeletequeue", "role", "rolepermission", "roleuserassociation", "roleusergroupassociation", "usergroup", "usergroupmember", "hookevent", "notifyevent", "keysequence", "nodefailure", "architecture"]
     }
   }
 }

@@ -84,11 +84,18 @@ if (-not (Test-Path -LiteralPath $snapshotFile)) {
 $snapshot = Get-Content -LiteralPath $snapshotFile -Raw | ConvertFrom-Json
 $httpMethods = @('get', 'post', 'put', 'patch', 'delete')
 $servedOps = @{}
+$groupOf = @{}
 foreach ($path in $snapshot.paths.PSObject.Properties) {
     foreach ($method in $path.Value.PSObject.Properties) {
         if ($method.Name -notin $httpMethods) { continue }
         $id = $method.Value.operationId
         if ($id) { $servedOps[$id] = $true }
+        # FOG's operationId is Group_Action, and the group is the PHP short class
+        # name (MACAddressAssociation), not ucfirst of the tag. Learn it from the
+        # document: the group whose lowercase form is the operation's tag.
+        $tag = @($method.Value.tags)[0]
+        $group = ($id -split '_', 2)[0]
+        if ($tag -and $group.ToLowerInvariant() -eq $tag) { $groupOf[$tag] = $group }
     }
 }
 
@@ -140,6 +147,12 @@ foreach ($fx in $spec.fixedRoutes) {
 $classes = @($spec.schemas.PSObject.Properties.Name | Sort-Object)
 $genericRoutes = @('list', 'indiv', 'create', 'update', 'delete', 'search', 'count', 'names', 'ids', 'join', 'task', 'cancel', 'active')
 
+$routeToAction = @{
+    list = 'List'; indiv = 'Get'; create = 'Create'; update = 'Update'; delete = 'Delete'
+    search = 'Search'; count = 'Count'; names = 'ListName'; ids = 'ListId'; join = 'Join'
+    task = 'CreateTask'; cancel = 'CancelTask'; active = 'ListActive'
+}
+
 $tierOf = @{}
 foreach ($fn in $spec.functions) { $tierOf[$fn.class] = $fn.tier }
 
@@ -153,13 +166,14 @@ foreach ($class in $classes) {
 
     $cells = [ordered]@{}
     foreach ($route in $genericRoutes) {
-        $opId = $route + $class.Substring(0,1).ToUpperInvariant() + $class.Substring(1)
         # Only score routes the server actually serves for this class, and let
         # the snapshot say so rather than guessing per route name. Every
-        # generic operation is named {route}{Class} in FOG's own document, which
-        # is the same id built above; the fixed routes are the only ones that
-        # break the convention and they are scored from $spec.fixedRoutes.
-        $served = $servedOps.ContainsKey($opId)
+        # generic operation is named {Group}_{Action} in FOG's own document,
+        # which is the same id built above; the fixed routes are the only ones
+        # that break the convention and they are scored from $spec.fixedRoutes.
+        # $routeToAction is the inverse of $actionToRoute in Build-FogApiSpec.ps1.
+        $opId = if ($groupOf.ContainsKey($class)) { $groupOf[$class] + '_' + $routeToAction[$route] } else { '' }
+        $served = $opId -ne '' -and $servedOps.ContainsKey($opId)
 
         if (-not $served) { $cells[$route] = ''; continue }
 

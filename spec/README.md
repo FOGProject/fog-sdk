@@ -132,7 +132,7 @@ and the unit the coverage matrix counts in.
 router names it: `list`, `indiv`, `create`, `update`, `delete`, `search`,
 `count`, `names`, `ids`, `join`, plus `task`, `cancel` and `active` on the
 classes that have them. FOG's `operationId` is `Group_Action`, where the group is
-the capitalised class and the action is this name mapped through FOG's
+the PHP short class name (for example `MACAddressAssociation`) and the action is this name mapped through FOG's
 `_operationAction()` (`indiv` is `Get`, `ids` is `ListId`, `task` is
 `CreateTask`, ...). The builder inverts that map to recover the route name.
 
