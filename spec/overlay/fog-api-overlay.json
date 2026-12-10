@@ -85,7 +85,7 @@
     "nouns": {
       "$comment": [
         "Route class name to FogApi noun. Only classes whose PascalCase is not simply",
-        "the capitalised route name need an entry; the builder title-cases the rest.",
+        "the capitalized route name need an entry; the builder title-cases the rest.",
         "Plurals likewise: only irregular ones are listed."
       ],
       "hostautologout": "HostAutoLogout",

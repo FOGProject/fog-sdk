@@ -123,7 +123,7 @@ foreach ($k in Get-OverlayKeys $overlay.naming.irregularPlurals) {
 function Resolve-Noun {
     <#
     The FogApi noun for a route class. Only irregular casings are listed in the
-    overlay; anything else is the route name with its first letter capitalised,
+    overlay; anything else is the route name with its first letter capitalized,
     which is right for the 15 single-word classes and wrong for none of them.
     #>
     param([string]$Class)
@@ -218,7 +218,7 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
         $opParts = $opId -split '_', 2
         # Generic only when the group is the tag, the tag is a route class (so
         # Kernel_List and Logfile_Get stay literal) and the action is a shape.
-        $isGeneric = $class -ne 'system' -and $opParts.Count -eq 2
+        $isGeneric = $opParts.Count -eq 2
         if ($isGeneric) {
             $isGeneric = $opParts[0].ToLowerInvariant() -eq $class -and
                 $snapshotClasses -contains $class -and

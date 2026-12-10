@@ -83,6 +83,17 @@ if (-not (Test-Path -LiteralPath $snapshotFile)) {
 }
 $snapshot = Get-Content -LiteralPath $snapshotFile -Raw | ConvertFrom-Json
 $httpMethods = @('get', 'post', 'put', 'patch', 'delete')
+
+# Route name -> the action half of FOG's operationId. A copy of the generic
+# shapes in $actionToRoute in Build-FogApiSpec.ps1, kept here so this script
+# runs on its own. It holds the thirteen routes the matrix scores, so it leaves
+# out classexport and classimport, which the matrix does not count.
+$routeToAction = @{
+    list = 'List'; indiv = 'Get'; create = 'Create'; update = 'Update'; delete = 'Delete'
+    search = 'Search'; count = 'Count'; names = 'ListName'; ids = 'ListId'; join = 'Join'
+    task = 'CreateTask'; cancel = 'CancelTask'; active = 'ListActive'
+}
+
 $servedOps = @{}
 $groupOf = @{}
 foreach ($path in $snapshot.paths.PSObject.Properties) {
@@ -92,10 +103,16 @@ foreach ($path in $snapshot.paths.PSObject.Properties) {
         if ($id) { $servedOps[$id] = $true }
         # FOG's operationId is Group_Action, and the group is the PHP short class
         # name (MACAddressAssociation), not ucfirst of the tag. Learn it from the
-        # document: the group whose lowercase form is the operation's tag.
+        # document: the group of a generic operation whose lowercase form is the
+        # operation's tag. Only a generic action counts, because a literal route
+        # can spell its group differently (Storagegroup_UploadSnapinFile beside
+        # StorageGroup_List).
         $tag = @($method.Value.tags)[0]
-        $group = ($id -split '_', 2)[0]
-        if ($tag -and $group.ToLowerInvariant() -eq $tag) { $groupOf[$tag] = $group }
+        $parts = $id -split '_', 2
+        if ($tag -and $parts.Count -eq 2 -and $parts[0].ToLowerInvariant() -eq $tag -and
+            $routeToAction.ContainsValue($parts[1])) {
+            $groupOf[$tag] = $parts[0]
+        }
     }
 }
 
@@ -147,12 +164,6 @@ foreach ($fx in $spec.fixedRoutes) {
 $classes = @($spec.schemas.PSObject.Properties.Name | Sort-Object)
 $genericRoutes = @('list', 'indiv', 'create', 'update', 'delete', 'search', 'count', 'names', 'ids', 'join', 'task', 'cancel', 'active')
 
-$routeToAction = @{
-    list = 'List'; indiv = 'Get'; create = 'Create'; update = 'Update'; delete = 'Delete'
-    search = 'Search'; count = 'Count'; names = 'ListName'; ids = 'ListId'; join = 'Join'
-    task = 'CreateTask'; cancel = 'CancelTask'; active = 'ListActive'
-}
-
 $tierOf = @{}
 foreach ($fn in $spec.functions) { $tierOf[$fn.class] = $fn.tier }
 
@@ -171,7 +182,6 @@ foreach ($class in $classes) {
         # generic operation is named {Group}_{Action} in FOG's own document,
         # which is the same id built above; the fixed routes are the only ones
         # that break the convention and they are scored from $spec.fixedRoutes.
-        # $routeToAction is the inverse of $actionToRoute in Build-FogApiSpec.ps1.
         $opId = if ($groupOf.ContainsKey($class)) { $groupOf[$class] + '_' + $routeToAction[$route] } else { '' }
         $served = $opId -ne '' -and $servedOps.ContainsKey($opId)
 
