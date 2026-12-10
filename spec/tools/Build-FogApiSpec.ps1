@@ -662,6 +662,11 @@ if ($script:Problems.Count -gt 0) {
 
 $toGenerate = @($generated | Where-Object { $_.status -in @('generate', 'replaces-thin-wrapper') })
 
+# fogproject ADR 0050 made info.version the API contract version (1.0.0) and
+# moved the FOG release to info.x-fog-version. A document from an older
+# server has only info.version, which is the release there.
+$fogRelease = if ($oas.info.'x-fog-version') { $oas.info.'x-fog-version' } else { $oas.info.version }
+
 $spec = [ordered]@{
     '$comment'   = @(
         'GENERATED FILE. Do not edit.',
@@ -673,7 +678,7 @@ $spec = [ordered]@{
     specVersion  = 1
     source       = [ordered]@{
         openapi     = 'spec/openapi/fog-1.6.json'
-        fogVersion  = $oas.info.version
+        fogVersion  = $fogRelease
         overlay     = 'spec/overlay/fog-api-overlay.json'
         oasVersion  = $oas.openapi
     }
