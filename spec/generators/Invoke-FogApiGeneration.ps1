@@ -205,9 +205,10 @@ if ($UpdateWarningBaseline) {
         }
     }
     # The FOG release the document came from: info.x-fog-version on a server
-    # with fogproject ADR 0050, info.version on an older one.
+    # with fogproject ADR 0050, info.version on an older one. Build-FogApiSpec.ps1
+    # applies the same rule to fogVersion.
     $documentInfo = (Get-Content -LiteralPath $document -Raw | ConvertFrom-Json).info
-    $baseline.documentVersion = if ($documentInfo.'x-fog-version') {
+    $baseline.documentVersion = if ($documentInfo.PSObject.Properties['x-fog-version']) {
         $documentInfo.'x-fog-version'
     } else {
         $documentInfo.version

@@ -665,7 +665,9 @@ $toGenerate = @($generated | Where-Object { $_.status -in @('generate', 'replace
 # fogproject ADR 0050 made info.version the API contract version (1.0.0) and
 # moved the FOG release to info.x-fog-version. A document from an older
 # server has only info.version, which is the release there.
-$fogRelease = if ($oas.info.'x-fog-version') { $oas.info.'x-fog-version' } else { $oas.info.version }
+# Strict mode (line 70) throws on a missing property, so test for it by name.
+# Invoke-FogApiGeneration.ps1 applies the same rule to documentVersion.
+$fogRelease = if ($oas.info.PSObject.Properties['x-fog-version']) { $oas.info.'x-fog-version' } else { $oas.info.version }
 
 $spec = [ordered]@{
     '$comment'   = @(
