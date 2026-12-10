@@ -157,6 +157,32 @@ function New-FunctionName {
 
 # --- index the snapshot ---------------------------------------------------
 
+# The generic per-class actions, mapped back to the router's route name. This
+# is the inverse of OpenAPI::_operationAction() for the thirteen generic routes
+# plus the two name variants the overlay already keys on.
+$actionToRoute = @{
+    Get = 'indiv'; List = 'list'; Create = 'create'; Update = 'update'
+    Delete = 'delete'; Search = 'search'; Join = 'join'; Count = 'count'
+    ListId = 'ids'; ListName = 'names'; CreateTask = 'task'
+    CancelTask = 'cancel'; ListActive = 'active'
+}
+
+# Tier 5 names a fixed route by the router's route name; the snapshot knows it
+# only as Group_Action. The inverse of the fixed-route entries in
+# OpenAPI::_operationAction(), keyed to the operationId they produce.
+$fixedRouteOpId = @{
+    status = 'System_GetInfo'; openapi = 'System_GetOpenapi'
+    export = 'System_Export'; unisearch = 'System_SearchAll'
+    whoami = 'System_GetWhoami'; pendingmacs = 'Host_ListPendingMac'
+    kernelUpdate = 'Kernel_List'; initrdUpdate = 'Initrd_List'
+    bandwidth = 'System_GetBandwidth'; logfiles = 'Logfile_Get'
+    settingsCacheView = 'SettingsCache_Get'
+    settingsCacheFlush = 'SettingsCache_Flush'
+    settingsCacheRefresh = 'SettingsCache_Refresh'
+    snapinCreateWithFile = 'Snapin_CreateWithFile'
+    uploadSnapinFiles = 'Storagegroup_UploadSnapinFile'
+}
+
 # operationId -> { path, method, class, routeName, operation }
 $operations = @{}
 $classOperations = @{}
@@ -170,24 +196,21 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
         $class = $op.tags[0]
         $opId = $op.operationId
 
-        # _op() builds operationId as routeName + ucfirst(class) for the generic
-        # per-class shapes, so the route name is recoverable by stripping the
-        # class suffix. System routes carry the route name alone.
+        # FOG builds operationId as Group_Action (OpenAPI::_op(), fogproject
+        # 21796e98e). For the generic per-class shapes the group is the class
+        # and the action maps back to the router's route name through
+        # $actionToRoute, the inverse of OpenAPI::_operationAction().
         #
-        # Two operations are tagged with a class but do not follow that pattern:
-        # snapinCreateWithFile and uploadSnapinFiles are fixed paths that happen
-        # to live under a class tag for grouping. A mismatch is therefore the
-        # signal for "literal route", not an error -- these are tier 5, named
+        # Anything else is a "literal route", not an error: an action that is
+        # not a generic shape (Group_JoinByName, Snapin_CreateWithFile, ...), or
+        # a group that is not the tag (System_GetInfo). These are tier 5, named
         # individually, because a fixed path has no class shape to derive from.
         $routeName = $opId
-        $literalRoute = $false
-        if ($class -ne 'system') {
-            $suffix = $class.Substring(0, 1).ToUpperInvariant() + $class.Substring(1)
-            if ($opId.EndsWith($suffix)) {
-                $routeName = $opId.Substring(0, $opId.Length - $suffix.Length)
-            } else {
-                $literalRoute = $true
-            }
+        $literalRoute = $true
+        $opParts = $opId -split '_', 2
+        if ($class -ne 'system' -and $opParts.Count -eq 2 -and $opParts[0].ToLowerInvariant() -eq $class -and $actionToRoute.ContainsKey($opParts[1])) {
+            $routeName = $actionToRoute[$opParts[1]]
+            $literalRoute = $false
         }
 
         if ($operations.ContainsKey($opId)) {
@@ -588,18 +611,19 @@ foreach ($class in $snapshotClasses) {
 $fixed = [System.Collections.Generic.List[object]]::new()
 foreach ($routeName in Get-OverlayKeys $overlay.tiers.'5'.operations) {
     $entry = $overlay.tiers.'5'.operations.$routeName
-    if (-not $operations.ContainsKey($routeName)) {
+    $fixedOpId = $fixedRouteOpId[$routeName]
+    if ($null -eq $fixedOpId -or -not $operations.ContainsKey($fixedOpId)) {
         Add-Problem "tier 5 lists route '$routeName', which is not an operationId in the snapshot"
         continue
     }
-    $op = $operations[$routeName]
+    $op = $operations[$fixedOpId]
     $verb = $entry.function.Split('-')[0]
     if (-not $approvedVerbs.ContainsKey($verb)) {
         Add-Problem "tier 5 function '$($entry.function)' uses unapproved verb '$verb'"
     }
     $fixed.Add([pscustomobject]@{
         functionName = $entry.function
-        operationId  = $routeName
+        operationId  = $fixedOpId
         method       = $op.method
         path         = $op.path
         permission   = $op.permission
