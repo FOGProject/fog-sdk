@@ -263,11 +263,15 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
 # into an unreadable diff.
 $schemaByClass = [ordered]@{}
 foreach ($class in $snapshotClasses) {
-    $schemaName = ($class.Substring(0, 1).ToUpperInvariant() + $class.Substring(1))
-    if (-not ($oas.components.schemas.PSObject.Properties.Name -contains $schemaName)) {
-        Add-Problem "no component schema '$schemaName' for class '$class'"
+    # The schema is named for the PHP short class (MACAddressAssociation, OS),
+    # not ucfirst of the route class, so find it by a case-insensitive match
+    # and use the name exactly as the snapshot spells it. Exactly one must match.
+    $schemaMatches = @($oas.components.schemas.PSObject.Properties.Name | Where-Object { $_ -eq $class })
+    if ($schemaMatches.Count -ne 1) {
+        Add-Problem "class '$class' matches $($schemaMatches.Count) component schemas ($($schemaMatches -join ', ')); it needs exactly one"
         continue
     }
+    $schemaName = $schemaMatches[0]
     $schema = $oas.components.schemas.$schemaName
     $required = @()
     if ($schema.PSObject.Properties.Name -contains 'required') { $required = @($schema.required) }
