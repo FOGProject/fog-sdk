@@ -7,7 +7,8 @@ The rules use TypeScript names. [Names by language](#names-by-language) gives
 the names for the other languages.
 
 **Every time is in seconds**, and may have a fraction. **Every number in these
-rules** (waits, limits, tolerances, the codes that act) is in
+rules** (waits, limits, tolerances, the codes that act), except
+the id limit in DT-6, is in
 `spec/generators/v2.config.json` under `rules`. The generator writes them into
 each client, so a client never repeats one by hand. The error class tables are
 in the same file, as `errorFamilies` and `errorStatuses`.
@@ -51,10 +52,13 @@ sent" means that no request leaves the client.
   - a path with a control character, a backslash, `?` or `#`;
   - a path that holds `%2f`, `%5c` or `%00`, in any letter case;
   - a path whose **parsed** URL is not under `<baseUrl>/api/v2/`;
+  - a method that is not an HTTP token;
   - a GET or a HEAD with a body;
   - a JSON body that holds, at any depth, a binary value (bytes, a buffer, a
     typed array, a file or blob object), NaN or an infinity. This applies to
-    every method of the client, not only `request()`.
+    every method of the client, not only `request()`;
+  - a JSON body that cannot be written as JSON: a cycle, a BigInt, a function,
+    a set, a map or any other such type.
 - **CL-9** A redirect (a 3xx other than 304) is never followed and never
   retried. It raises `FogConnectionError`: the token would go with it.
 - **CL-10** A custom CA adds to the trust. No option turns verification off.
@@ -64,7 +68,8 @@ sent" means that no request leaves the client.
   headers, the fields and `errors[]`. This holds for the token endpoint and for
   every other request. The raw text is redacted (the secret as it is, as JSON
   writes it, with `\/`, and form encoded), and then every string of the parsed
-  JSON is redacted again, names included.
+  JSON is redacted again, names included. Percent encoding is matched in any
+  letter case.
 - **CL-12** `resource(path)` gives `list`, `get`, `create`, `replace`, `patch`,
   `modify` and `delete` for a path the package has no types for, such as
   `/ext/widgets`. `path` starts at `/api/v2` and follows CL-8 on each call. The
@@ -80,6 +85,13 @@ sent" means that no request leaves the client.
   user agent and retry rules. The context gives no clock. A token that is not
   printable ASCII without spaces raises. A failure of the credential that is
   not a `FogError` is raised as a `FogError` that keeps it as the cause.
+  - A token that is missing, empty or not a string raises when `StaticToken` is
+    made, and when any credential gives it. An empty client id or secret raises
+    when `ClientCredentials` is made.
+  - The context's POST redacts from its error answers what **it** sent: the
+    `Authorization` value, the Basic password (as sent and form-decoded), and
+    each form value named `client_secret`, `refresh_token` or `assertion`. So a
+    wrapper around a credential cannot leak them.
 - **CR-2** `StaticToken` sends a `fog_` token as `Authorization: Bearer`, as is.
 - **CR-3** `ClientCredentials(clientId, clientSecret, scope?)` posts to
   `<baseUrl>/api/v1/oauth/token`, form encoded, with HTTP Basic (RFC 6749). The
@@ -88,7 +100,8 @@ sent" means that no request leaves the client.
 - **CR-4** Token lifetime.
   - The held token is **valid** when it has not expired and the server has not
     refused it.
-  - The lifetime counts from when the token was asked for. `expires_in` is a
+  - The lifetime counts from the moment the first attempt of that token request
+    was sent. `expires_in` is a
     number, or a string of digits with an optional fraction. With none, or with
     anything else, the token is kept until a 401.
   - An **early refresh** starts on the first call at or after
@@ -98,7 +111,9 @@ sent" means that no request leaves the client.
     uses the held token, and the client asks for no new token for 30 s from the
     failure. When the held token is no longer valid by then, the call asks
     again under the rules for no valid token.
-  - With **no valid token**, the token request follows CR-7 in full.
+  - With **no valid token**, the token request follows CR-7 in full. A
+    caller with no valid token joins a token request that already runs, and
+    waits for it.
   - After `invalid_client`, the client sends no token request for 30 s. A call
     in that time that has a valid held token uses it. A call that has none
     raises the same error again.
@@ -108,11 +123,16 @@ sent" means that no request leaves the client.
   does not stop it for the others, and a late 401 on an old token does not
   throw the new one away.
 - **CR-6** A 401 `auth.token_expired`, `auth.token_revoked` or
-  `auth.token_invalid` gets one new token and one more attempt, once in a
-  call. The client gives the credential the refused token. That attempt
-  does not count toward `maxRetries`. When the credential gives the same token
-  again, the 401 is raised. A static token therefore gets no second attempt.
-  A POST without an `Idempotency-Key` gets no second attempt after a 401.
+  `auth.token_invalid` marks the token as refused.
+  - **The client remembers the refused token**, for every request, a POST
+    without a key included. It passes it to the credential on each later token
+    request, until the credential gives a different one.
+  - A credential does not treat a refused token as valid.
+  - The call gets one new token and one more attempt, once. That attempt does
+    not count toward `maxRetries`. When the credential gives the same token
+    again, the 401 is raised. A static token therefore gets no second attempt.
+  - A POST without an `Idempotency-Key` gets no second attempt: it raises its
+    401, and the next call gets a new token.
 - **CR-7** A token error is one of two shapes, whatever its status:
   - a body with a string `error` (RFC 6749) raises `FogAuthenticationError`,
     with `error` as `code` and `error_description` as `detail`;
@@ -132,7 +152,7 @@ sent" means that no request leaves the client.
   may have been sent"**, even a refused connection or a failed name lookup. Such
   an error makes the answer **lost** for DT-4 and for this rule: a DELETE that
   was sent again after a lost answer counts as deleted when it answers 404 with
-  a code that ends in `.not_found` and is not `request.not_found`. The result
+  a code that ends in `.not_found` and is not `route.not_found`. The result
   then has status 404 and no data. Any other 404 raises.
 - **RT-2** `maxRetries` is 2 by default and counts all retries of one call. The
   wait before retry `n` (the first is `n = 0`) is `min(0.5 * 2^n, 8)` s, less a
@@ -143,7 +163,9 @@ sent" means that no request leaves the client.
   wait.
 - **RT-4** A POST gets a UUID v4 `Idempotency-Key`. Every attempt sends the
   same key and the same bytes. The caller can give the key, as the option or as
-  a header (the option wins), or turn it off.
+  a header (the option wins). A given key is 1 to 255 printable ASCII
+  characters and not only spaces. Anything else raises and nothing is sent.
+  Turning the option off is the only way to send no key.
 - **RT-5** A POST without a key is never retried.
 - **RT-6** 409 `idempotency.in_progress` is retried: the first attempt still
   runs.
@@ -165,7 +187,8 @@ sent" means that no request leaves the client.
   operator, and sends `filter[name]=x` and `filter[id][gt]=5`. A caller can also
   write the query key `filter[name]` itself.
   - A value is a string, a finite number or a boolean, or a non-empty map of
-    operator to one of those. A boolean is sent as `true` or `false`. A number
+    operator to one of those. An operator name that holds `[` or `]` raises. A boolean is sent as
+    `true` or `false`. A number
     is sent as JSON writes it.
   - Every other value raises and nothing is sent: a missing value (null or
     undefined), a list, a date object, an empty operator map, and a field name
@@ -239,9 +262,12 @@ sent" means that no request leaves the client.
   refused.
 - **DT-2** A result gives its `etag`, `requestId`, status and headers.
 - **DT-3** `replace`, `patch` and `delete` take `ifMatch`. `get` takes
-  `ifNoneMatch`, and a 304 gives "not changed", not an error.
+  `ifNoneMatch`, and a 304 gives "not changed", not an error. The option wins
+  over a header of the caller.
 - **DT-4** `modify(id, change, {preconditionRetries})` changes an object safely.
-  1. Read the object. Call `change` with a copy of it.
+  1. A caller's `If-Match` or `If-None-Match` header, in any letter case,
+     raises and nothing is sent: `modify` owns them. Read the object. Call
+     `change` with a copy of it.
   2. `change` returns a map of **only the fields to change**. Anything that is
      not a map raises.
   3. An empty map sends nothing. The result is the read of step 1. A field whose
@@ -255,8 +281,9 @@ sent" means that no request leaves the client.
   7. On a 412 when an earlier attempt of this PATCH **did** lose its answer
      (RT-1; a 429 or a 503 is not a lost answer), `change` is never called
      again, whatever `preconditionRetries` says. The client reads the object
-     once (that read has its own retries). If every sent field reads back as sent (equal as JSON values; a
-     field that the read does not have is not equal), the result of that read is
+     once (that read has its own retries). If every sent field reads back as sent (equal as JSON values:
+     `true` is not `1`, `1` equals `1.0`, key order does not count; a field that
+     the read does not have is not equal), the result of that read is
      the result of `modify`. Else raise the 412, and say in its message that the
      change may have been saved. So a value the server normalized (trimmed text,
      the case of a MAC address) raises, and so does a failed read.
@@ -270,7 +297,9 @@ sent" means that no request leaves the client.
   Anything else raises and nothing is sent.
 - **DT-7** A multipart upload takes a map of field name to value. A file is a
   file or blob object, or a pair of a file name and its content
-  (`{name, data}`). A list sends the field once for each entry. A string is
+  (`{name, data}`). `data` is a string, bytes (every form the language has) or a
+  file or blob object. Anything else raises, null included, and nothing is
+  sent. A list sends the field once for each entry. A string is
   sent as it is, a number or a boolean as JSON writes it. The document's upload
   bodies allow no other value. An undefined value is not sent. The field names are the
   document's: for snapin files, `snapinFiles` takes one file and `snapinFiles[]`

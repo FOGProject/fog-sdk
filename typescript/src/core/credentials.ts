@@ -2,7 +2,7 @@
 // Copyright (c) 2026 FOG Project
 
 import { rules } from '../generated/rules.js';
-import { inspectAs } from './check.js';
+import { checkText, inspectAs } from './check.js';
 import { FogApiError, tokenError } from './errors.js';
 import { SECRETS } from './redact.js';
 
@@ -41,6 +41,7 @@ export class StaticToken implements Credential {
   readonly #token: string;
 
   constructor(token: string) {
+    checkText('token', token);
     this.#token = token;
   }
 
@@ -76,6 +77,8 @@ export class ClientCredentials implements Credential {
   readonly #refused = new Map<string, { error: unknown; until: number }>();
 
   constructor(clientId: string, clientSecret: string, scope?: string) {
+    checkText('clientId', clientId);
+    checkText('clientSecret', clientSecret);
     this.#clientId = clientId;
     this.#clientSecret = clientSecret;
     this.#scope = scope;

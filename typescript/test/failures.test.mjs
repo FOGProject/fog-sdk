@@ -113,7 +113,7 @@ test('RT-1 a 404 on the first attempt of a DELETE, or after a 503, still raises'
 
 test('RT-1 a lost DELETE counts a 404 as deleted only when its code says the object is gone', async (t) => {
   for (const other of [
-    () => problem(404, 'request.not_found'), () => ({ status: 404, headers: {}, body: '<html>proxy</html>' }),
+    () => problem(404, 'route.not_found'), () => ({ status: 404, headers: {}, body: '<html>proxy</html>' }),
     () => problem(404, 'host.missing'),
   ]) {
     const server = await stub(t, drop, other);

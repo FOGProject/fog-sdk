@@ -41,7 +41,7 @@ export const rules = {
   delete: {
     goneCodeSuffix: '.not_found',
     notGoneCodes: [
-      'request.not_found'
+      'route.not_found'
     ]
   },
   auth: {
@@ -60,7 +60,8 @@ export const rules = {
   webhook: {
     toleranceSeconds: 300
   },
-  maxTimeoutSeconds: 2147483
+  maxTimeoutSeconds: 2147483,
+  maxIdempotencyKeyLength: 255
 } as const;
 
 export const errorFamilies = [

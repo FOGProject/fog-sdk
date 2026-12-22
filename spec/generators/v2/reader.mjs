@@ -48,6 +48,26 @@ const PARAMETERS = {
   'header If-Match': 'ifMatch',
   'header If-None-Match': 'ifNoneMatch',
 };
+// What the clients handle on each kind of operation, and what they always send
+// there. Nothing else may be on it, and none of these may be required.
+const HANDLED = {
+  list: ['query cursor', 'query limit', 'query fields', 'query sort', 'query filter'],
+  get: ['query fields', 'header If-None-Match'],
+  create: ['header Idempotency-Key'],
+  action: ['header Idempotency-Key'],
+  replace: ['header If-Match'],
+  patch: ['header If-Match'],
+  delete: ['header If-Match'],
+  read: [],
+};
+const SENT = {
+  list: 'query cursor',
+  create: 'header Idempotency-Key',
+  action: 'header Idempotency-Key',
+  replace: 'header If-Match',
+  patch: 'header If-Match',
+  delete: 'header If-Match',
+};
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
 const ROOT_KEYS = new Set([
   'openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'webhooks', 'components',
@@ -146,6 +166,7 @@ export function read(document, config) {
     if (schema.enum) fail(where, 'inline enum: an enum must be a named schema');
     if (schema.properties) fail(where, 'inline object: an object must be a named schema');
     if (Array.isArray(schema.type)) {
+      if (schema.format === 'binary') fail(`${where}/format`, 'a binary format in a union with another type');
       if (!schema.type.length) fail(`${where}/type`, 'an empty list of types');
       return { kind: 'union', of: schema.type.map((type) => typeOf({ type }, where)) };
     }
@@ -188,6 +209,7 @@ export function read(document, config) {
         fail(`${where}/oneOf`, 'only a plain value or a $ref to an operator object is understood');
       }
       const of = [typeOf(value, `${where}/oneOf/0`), typeOf(operators, `${where}/oneOf/1`)];
+      if (of[0].kind === 'binary') fail(`${where}/oneOf/0`, 'a binary format in a union with another type');
       schemas.set(renamed, { ...base, kind: 'union', of });
     } else if (schema.type === 'object') {
       for (const key of Object.keys(schema)) {
@@ -230,6 +252,24 @@ export function read(document, config) {
       fail(where, `unknown component schema of type ${JSON.stringify(schema.type)}`);
     }
   }
+
+  // A code the rules act on must be one the server can answer: a renamed code
+  // would turn a rule off unseen.
+  const codes = () => {
+    const code = schemas.get(schemaName('Problem'))?.properties?.find((property) => property.name === 'code')?.type;
+    const listed = new Set(schemas.get(code?.name)?.values ?? []);
+    for (const { code: prose, reason } of config.proseCodes) {
+      if (!reason) fail('config/proseCodes', `${prose} has no reason`);
+      listed.add(prose);
+    }
+    const { delete: gone, retry, auth } = config.rules;
+    const acted = [...gone.notGoneCodes, ...retry.retryCodes.map((rule) => rule.code), ...retry.neverRetryCodes,
+      ...auth.refreshCodes];
+    for (const name of acted) {
+      if (!listed.has(name)) fail('#/components/schemas/Problem/properties/code', `the code enum lacks ${name}`);
+    }
+  };
+  codes();
 
   // A shared parameter is what the clients are written for, so it may not
   // change shape unseen.
@@ -327,6 +367,20 @@ export function read(document, config) {
     };
   };
 
+  const parameterRules = (kind, entries, where) => {
+    const seen = entries.map((entry) =>
+      (entry.$ref ? components.parameters[refName(entry.$ref, 'parameters', where)] : entry))
+      .filter((entry) => entry.in !== 'path');
+    for (const entry of seen) {
+      const name = `${entry.in} ${entry.name}`;
+      if (!HANDLED[kind].includes(name)) fail(`${where}/parameters`, `the clients do not handle the parameter ${name}`);
+      if (entry.required) fail(`${where}/parameters`, `the parameter ${name} is required`);
+    }
+    if (SENT[kind] && !seen.some((entry) => `${entry.in} ${entry.name}` === SENT[kind])) {
+      fail(`${where}/parameters`, `no parameter ${SENT[kind]}, which the clients send`);
+    }
+  };
+
   const shape = (method, path, where) => {
     const parts = path.split('/').slice(1);
     const segment = parts[0];
@@ -383,6 +437,7 @@ export function read(document, config) {
           answer?.properties?.some((property) => property.name === name));
         kind = paged ? 'list' : 'read';
       }
+      parameterRules(kind, operation.parameters ?? [], where);
       if (CRUD[kind] && action !== CRUD[kind]) fail(`${where}/operationId`, `expected ${group}_${CRUD[kind]}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
@@ -393,8 +448,17 @@ export function read(document, config) {
         if (rows.kind !== 'array' || rows.items.kind !== 'ref') fail(where, 'list rows must be a named schema');
         itemSchema = rows.items.name;
         const page = schemas.get(responseSchema).properties.find((p) => p.name === config.paging.page).type;
-        const cursor = schemas.get(page.name)?.properties.some((p) => p.name === config.paging.nextCursor);
-        if (!cursor) fail(where, `the page has no ${config.paging.nextCursor}`);
+        const assumed = {
+          [config.paging.total]: ['integer'],
+          [config.paging.nextCursor]: ['null', 'string'],
+          [config.paging.prevCursor]: ['null', 'string'],
+        };
+        for (const [name, kinds] of Object.entries(assumed)) {
+          const found = schemas.get(page.name)?.properties.find((p) => p.name === name)?.type;
+          if (!found) fail(where, `the page has no ${name}`);
+          const actual = (found.of ?? [found]).map((t) => t.kind).sort();
+          if (actual.join() !== kinds.join()) fail(where, `the page's ${name} is not ${kinds.join(' or ')}`);
+        }
       }
 
       // A free-form body would become a type with no fields, so nothing could
