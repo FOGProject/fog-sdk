@@ -1,0 +1,370 @@
+// MIT License
+// Copyright (c) 2026 FOG Project
+//
+// Reads the v2 OpenAPI document into a language-neutral model. Every emitter
+// reads that model and nothing else. Anything the reader does not understand
+// fails with its location: nothing is skipped.
+
+export class ReadError extends Error {
+  constructor(where, what) {
+    super(`${where}: ${what}`);
+    this.name = 'ReadError';
+    this.where = where;
+  }
+}
+
+const fail = (where, what) => {
+  throw new ReadError(where, what);
+};
+
+const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+const OPERATION_KEYS = new Set([
+  'operationId', 'summary', 'description', 'tags', 'parameters', 'requestBody', 'responses', 'x-fog-permission',
+]);
+const SCHEMA_KEYS = new Set([
+  'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
+  'format', 'default', 'description', 'minimum', 'maximum', 'maxLength', 'minLength', 'pattern', 'minItems',
+  'x-fog-sql-default', 'x-fog-sensitive',
+]);
+const SCALARS = ['string', 'integer', 'number', 'boolean', 'null'];
+const PARAMETERS = {
+  'path id': 'id',
+  'query limit': 'limit',
+  'query cursor': 'cursor',
+  'header Idempotency-Key': 'idempotencyKey',
+  'header If-Match': 'ifMatch',
+  'header If-None-Match': 'ifNoneMatch',
+};
+const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
+
+// The words of a name, so each language can case them.
+export const words = (name) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((word) => word.toLowerCase());
+
+// Two names that differ only in case or separators clash in some language.
+const caseKey = (name) => words(name).join('');
+
+const unique = (seen, name, where) => {
+  const key = caseKey(name);
+  if (seen.has(key)) fail(where, `name "${name}" clashes with "${seen.get(key)}" after casing`);
+  seen.set(key, name);
+};
+
+const refName = (ref, kind, where) => {
+  const prefix = `#/components/${kind}/`;
+  if (typeof ref !== 'string' || !ref.startsWith(prefix)) fail(where, `expected a $ref to ${prefix}, got ${ref}`);
+  return ref.slice(prefix.length);
+};
+
+export function read(document, config) {
+  if (!String(document.openapi).startsWith('3.1')) fail('#/openapi', `expected 3.1, got ${document.openapi}`);
+  const components = document.components ?? {};
+  const rawSchemas = components.schemas ?? {};
+
+  const schemaName = (name) => config.naming.schemas[name] ?? name;
+
+  const bodyRef = (schema, where) => {
+    if (!schema?.$ref) fail(where, 'inline body: a request or response body must be a $ref to a named schema');
+    const name = refName(schema.$ref, 'schemas', where);
+    if (!rawSchemas[name]) fail(where, `unknown schema ${name}`);
+    return name;
+  };
+
+  // A type inside a schema: a scalar, a reference, a list or a union of those.
+  const typeOf = (schema, where) => {
+    for (const key of Object.keys(schema)) {
+      if (!SCHEMA_KEYS.has(key)) fail(`${where}/${key}`, 'unknown schema keyword');
+    }
+    if (schema.$ref) {
+      const name = refName(schema.$ref, 'schemas', where);
+      if (!rawSchemas[name]) fail(where, `unknown schema ${name}`);
+      return { kind: 'ref', name: schemaName(name) };
+    }
+    if (schema.enum) fail(where, 'inline enum: an enum must be a named schema');
+    if (schema.properties) fail(where, 'inline object: an object must be a named schema');
+    if (Array.isArray(schema.type)) {
+      return { kind: 'union', of: schema.type.map((type) => typeOf({ type }, where)) };
+    }
+    if (schema.type === 'array') {
+      if (!schema.items) fail(where, 'array without items');
+      return { kind: 'array', items: typeOf(schema.items, `${where}/items`) };
+    }
+    if (schema.type === 'string' && schema.format === 'binary') return { kind: 'binary' };
+    if (SCALARS.includes(schema.type)) return { kind: schema.type };
+    return fail(where, `unknown schema type ${JSON.stringify(schema.type)}`);
+  };
+
+  const schemas = new Map();
+  const schemaNames = new Map();
+  for (const [name, schema] of Object.entries(rawSchemas)) {
+    const where = `#/components/schemas/${name}`;
+    const renamed = schemaName(name);
+    unique(schemaNames, renamed, where);
+    const base = { name: renamed, description: schema.description };
+    if (schema.enum) {
+      if (schema.type !== 'string' || schema.enum.some((value) => typeof value !== 'string')) {
+        fail(where, 'only a string enum is understood');
+      }
+      // Every enum is open: a newer server can answer a value that is not here.
+      schemas.set(renamed, { ...base, kind: 'enum', values: schema.enum });
+    } else if (schema.oneOf) {
+      // One filter value: the plain value, or a named object of operators.
+      const [value, operators, ...rest] = schema.oneOf;
+      const extra = Object.keys(schema).filter((key) => key !== 'oneOf' && key !== 'description');
+      if (extra.length) fail(`${where}/${extra[0]}`, 'unknown schema keyword');
+      const target = operators?.$ref ? rawSchemas[refName(operators.$ref, 'schemas', `${where}/oneOf/1`)] : null;
+      if (rest.length || !SCALARS.includes(value?.type) || target?.type !== 'object') {
+        fail(`${where}/oneOf`, 'only a plain value or a $ref to an operator object is understood');
+      }
+      const of = [typeOf(value, `${where}/oneOf/0`), typeOf(operators, `${where}/oneOf/1`)];
+      schemas.set(renamed, { ...base, kind: 'union', of });
+    } else if (schema.type === 'object') {
+      for (const key of Object.keys(schema)) {
+        if (!SCHEMA_KEYS.has(key)) fail(`${where}/${key}`, 'unknown schema keyword');
+      }
+      const required = new Set(schema.required ?? []);
+      for (const property of required) {
+        if (!schema.properties?.[property]) fail(`${where}/required`, `${property} is not a property`);
+      }
+      const properties = Object.entries(schema.properties ?? {}).map(([property, value]) => ({
+        name: property,
+        type: typeOf(value, `${where}/properties/${property}`),
+        required: required.has(property),
+        readOnly: value.readOnly === true,
+        writeOnly: value.writeOnly === true,
+        description: value.description,
+      }));
+      // An object with no properties is free-form.
+      schemas.set(renamed, { ...base, kind: schema.properties ? 'object' : 'map', properties });
+    } else {
+      fail(where, `unknown component schema of type ${JSON.stringify(schema.type)}`);
+    }
+  }
+
+  const parameter = (entry, where) => {
+    if (entry.$ref) {
+      const name = refName(entry.$ref, 'parameters', where);
+      const target = components.parameters?.[name];
+      if (!target) fail(where, `unknown parameter ${name}`);
+      const known = PARAMETERS[`${target.in} ${target.name}`];
+      if (!known) fail(where, `unknown parameter ${target.in} ${target.name}`);
+      return { kind: known };
+    }
+    if (entry.in === 'query' && (entry.name === 'fields' || entry.name === 'sort')) {
+      if (entry.style !== 'form' || entry.explode !== false) fail(where, `${entry.name} must be one comma list`);
+      const item = bodyRef(entry.schema?.items, `${where}/schema/items`);
+      return { kind: entry.name, schema: schemaName(item) };
+    }
+    if (entry.in === 'query' && entry.name === 'filter') {
+      if (entry.style !== 'deepObject') fail(where, 'filter must be a deepObject');
+      const fields = Object.entries(entry.schema?.properties ?? {}).map(([field, value]) => {
+        const at = `${where}/schema/properties/${field}`;
+        if (value.$ref) {
+          const type = typeOf(value, at);
+          if (schemas.get(type.name)?.kind !== 'union') fail(at, `${type.name} is not a filter value schema`);
+          return { name: field, type };
+        }
+        const [equal, operators, ...rest] = value.oneOf ?? [];
+        if (!equal || operators?.type !== 'object' || rest.length) fail(at, 'expected a value or an operator object');
+        return {
+          name: field,
+          type: typeOf(equal, at),
+          operators: Object.entries(operators.properties ?? {}).map(([operator, type]) => ({
+            name: operator,
+            type: typeOf(type, `${at}/${operator}`),
+          })),
+        };
+      });
+      return { kind: 'filter', fields };
+    }
+    return fail(where, `unknown parameter ${entry.in} ${entry.name}`);
+  };
+
+  // The success schema of an operation, or null for no content. Every error
+  // answer must be the one Problem schema.
+  const responses = (operation, where) => {
+    let success;
+    for (const [status, response] of Object.entries(operation.responses ?? {})) {
+      const at = `${where}/responses/${status}`;
+      if (response.$ref) fail(at, 'a referenced response is not understood');
+      const content = Object.entries(response.content ?? {});
+      if (/^[45]/.test(status)) {
+        const [type, media] = content[0] ?? [];
+        if (content.length !== 1 || type !== 'application/problem+json' || bodyRef(media.schema, at) !== 'Problem') {
+          fail(at, 'an error answer must be application/problem+json with the Problem schema');
+        }
+      } else if (/^2/.test(status)) {
+        let name = null;
+        if (content.length) {
+          const [type, media] = content[0];
+          if (content.length !== 1 || type !== 'application/json') fail(at, `unknown content type ${type}`);
+          name = schemaName(bodyRef(media.schema, `${at}/content/${type}/schema`));
+        }
+        if (success !== undefined && success !== name) fail(at, 'two success answers with different bodies');
+        success = name;
+      } else if (status !== '304') {
+        fail(at, 'unknown status');
+      }
+    }
+    if (success === undefined) fail(where, 'no success answer');
+    return success;
+  };
+
+  const request = (operation, where) => {
+    if (!operation.requestBody) return { requestSchema: null, multipart: false };
+    const content = Object.entries(operation.requestBody.content ?? {});
+    const [type, media] = content[0] ?? [];
+    if (content.length !== 1 || (type !== 'application/json' && type !== 'multipart/form-data')) {
+      fail(`${where}/requestBody`, `unknown content type ${type}`);
+    }
+    return {
+      requestSchema: schemaName(bodyRef(media.schema, `${where}/requestBody/content/${type}/schema`)),
+      multipart: type === 'multipart/form-data',
+    };
+  };
+
+  const shape = (method, path, where) => {
+    const parts = path.split('/').slice(1);
+    const segment = parts[0];
+    const literal = (part) => /^[a-z][a-z0-9-]*$/.test(part ?? '');
+    if (!literal(segment)) fail(where, 'unknown path shape');
+    if (parts.length === 1) {
+      if (method === 'get') return { segment, kind: 'collection', subPath: '', hasId: false };
+      if (method === 'post') return { segment, kind: 'create', subPath: '', hasId: false };
+    } else if (parts[1] === '{id}') {
+      const kinds = { get: 'get', put: 'replace', patch: 'patch', delete: 'delete' };
+      if (parts.length === 2 && kinds[method]) return { segment, kind: kinds[method], subPath: '/{id}', hasId: true };
+      const action =
+        (parts.length === 3 && literal(parts[2])) ||
+        (parts.length === 4 && parts[2] === 'actions' && literal(parts[3]));
+      if (method === 'post' && action) {
+        return { segment, kind: 'action', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
+      }
+    }
+    return fail(where, 'unknown operation shape');
+  };
+
+  const resources = new Map();
+  const operationIds = new Set();
+  for (const [path, item] of Object.entries(document.paths ?? {})) {
+    for (const key of Object.keys(item)) {
+      if (!METHODS.includes(key)) fail(`#/paths/${path}/${key}`, 'unknown path item key');
+    }
+    for (const method of METHODS.filter((name) => item[name])) {
+      const operation = item[method];
+      const where = `#/paths/${path}/${method}`;
+      for (const key of Object.keys(operation)) {
+        if (!OPERATION_KEYS.has(key)) fail(`${where}/${key}`, 'unknown operation key');
+      }
+      const id = operation.operationId;
+      if (!id) fail(where, 'missing operationId');
+      if (operationIds.has(id)) fail(where, `operationId ${id} is not unique`);
+      operationIds.add(id);
+      const [group, action, ...extra] = id.split('_');
+      if (!group || !action || extra.length) fail(`${where}/operationId`, `${id} is not Group_Action`);
+
+      const { segment, kind: shaped, subPath, hasId } = shape(method, path, where);
+      const parameters = (operation.parameters ?? []).map((entry, index) =>
+        parameter(entry, `${where}/parameters/${index}`));
+      const has = (kind) => parameters.some((entry) => entry.kind === kind);
+      if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
+      const responseSchema = responses(operation, where);
+      const { requestSchema, multipart } = request(operation, where);
+
+      let kind = shaped;
+      if (shaped === 'collection') {
+        const answer = schemas.get(responseSchema);
+        const paged = [config.paging.items, config.paging.page].every((name) =>
+          answer?.properties?.some((property) => property.name === name));
+        kind = paged ? 'list' : 'read';
+      }
+      if (CRUD[kind] && action !== CRUD[kind]) fail(`${where}/operationId`, `expected ${group}_${CRUD[kind]}`);
+      if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
+      if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
+
+      let itemSchema = responseSchema;
+      if (kind === 'list') {
+        const rows = schemas.get(responseSchema).properties.find((p) => p.name === config.paging.items).type;
+        if (rows.kind !== 'array' || rows.items.kind !== 'ref') fail(where, 'list rows must be a named schema');
+        itemSchema = rows.items.name;
+        const page = schemas.get(responseSchema).properties.find((p) => p.name === config.paging.page).type;
+        const cursor = schemas.get(page.name)?.properties.some((p) => p.name === config.paging.nextCursor);
+        if (!cursor) fail(where, `the page has no ${config.paging.nextCursor}`);
+      }
+
+      if (!resources.has(segment)) {
+        resources.set(segment, { segment, path: `/${segment}`, group, noun: null, tags: [], operations: [] });
+      }
+      const resource = resources.get(segment);
+      if (resource.group !== group) fail(`${where}/operationId`, `group ${group} differs from ${resource.group}`);
+      for (const tag of operation.tags ?? []) if (!resource.tags.includes(tag)) resource.tags.push(tag);
+      const query = {};
+      for (const entry of parameters) {
+        if (entry.kind === 'fields' || entry.kind === 'sort') query[entry.kind] = entry.schema;
+        if (entry.kind === 'filter') query.filter = entry.fields;
+      }
+      resource.operations.push({
+        kind,
+        name: config.naming.operations[id] ?? (kind === 'action' || kind === 'read' ? action : kind),
+        operationId: id,
+        method: method.toUpperCase(),
+        path,
+        subPath,
+        hasId,
+        itemSchema,
+        requestSchema,
+        responseSchema,
+        multipart,
+        ifMatch: has('ifMatch'),
+        ifNoneMatch: has('ifNoneMatch'),
+        idempotencyKey: has('idempotencyKey'),
+        query,
+      });
+    }
+  }
+
+  const accessors = new Map();
+  for (const resource of resources.values()) {
+    resource.accessor = config.naming.accessors[resource.segment] ?? resource.segment;
+    unique(accessors, resource.accessor, `#/paths${resource.path}`);
+    const names = new Map();
+    for (const operation of resource.operations) {
+      unique(names, operation.name, `#/paths/${operation.path}/${operation.method.toLowerCase()}`);
+    }
+    const typed = resource.operations.find((op) => op.kind === 'list' || op.kind === 'get');
+    resource.noun = typed?.itemSchema ?? resource.group;
+
+    // A field is read-only when the resource's own schema says so. The request
+    // schemas do not repeat it, so their copy of the field is dropped here.
+    const readOnly = new Set(
+      (schemas.get(typed?.itemSchema)?.properties ?? []).filter((p) => p.readOnly).map((p) => p.name));
+    for (const operation of resource.operations) {
+      if (!['create', 'replace', 'patch'].includes(operation.kind)) continue;
+      const where = `#/components/schemas/${operation.requestSchema}`;
+      if (operation.requestSchema === typed?.itemSchema) fail(where, 'one schema is both the object and a request body');
+      const body = schemas.get(operation.requestSchema);
+      for (const property of body.properties) {
+        if (property.required && readOnly.has(property.name)) {
+          fail(`${where}/required`, `${property.name} is read-only and required`);
+        }
+      }
+      body.properties = body.properties.filter((p) => !readOnly.has(p.name) && !p.readOnly);
+      if (operation.kind === 'patch') resource.writable = body.properties.map((p) => p.name);
+    }
+  }
+
+  return {
+    title: document.info?.title,
+    preview: document.info?.['x-fog-stability'] === 'preview',
+    paging: config.paging,
+    retry: config.retry,
+    errorFamilies: config.errorFamilies,
+    resources: [...resources.values()],
+    schemas: [...schemas.values()],
+  };
+}

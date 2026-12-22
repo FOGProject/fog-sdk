@@ -1,0 +1,161 @@
+// MIT License
+// Copyright (c) 2026 FOG Project
+
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import * as ts from '../emit-ts.mjs';
+import { generate } from '../generate.mjs';
+import { read } from '../reader.mjs';
+
+const config = JSON.parse(await readFile(new URL('../../v2.config.json', import.meta.url), 'utf8'));
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const json = (name) => ({ content: { 'application/json': { schema: ref(name) } } });
+const failure = { content: { 'application/problem+json': { schema: ref('Problem') } } };
+const id = { $ref: '#/components/parameters/Id' };
+const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
+
+const probe = () => structuredClone({
+  openapi: '3.1.0',
+  info: { title: 'Probe', 'x-fog-stability': 'preview' },
+  paths: {
+    '/widgets': {
+      get: { operationId: 'Widget_List', responses: { 200: json('WidgetList'), 401: failure } },
+      post: { operationId: 'Widget_Create', requestBody: json('WidgetCreate'), responses: { 201: json('Widget') } },
+    },
+    '/widgets/{id}': {
+      get: { operationId: 'Widget_Get', parameters: [id], responses: { 200: json('Widget'), 304: {} } },
+      patch: { operationId: 'Widget_Patch', parameters: [id], requestBody: json('WidgetPatch'),
+        responses: { 200: json('Widget') } },
+    },
+    '/widgets/{id}/actions/spin': {
+      post: { operationId: 'Widget_Spin', parameters: [id], responses: { 204: {} } },
+    },
+  },
+  components: {
+    parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+    schemas: {
+      Problem: object({ code: { type: 'string' } }),
+      Page: object({ nextCursor: { type: ['string', 'null'] } }),
+      Widget: object({ id: { type: 'integer', readOnly: true }, name: { type: 'string' } }, ['id']),
+      WidgetCreate: object({ name: { type: 'string' } }),
+      WidgetPatch: object({ id: { type: 'integer' }, name: { type: 'string' } }),
+      WidgetList: object({ data: { type: 'array', items: ref('Widget') }, page: ref('Page') }),
+    },
+  },
+});
+
+const broken = (change) => {
+  const document = probe();
+  change(document, document.paths, document.components.schemas);
+  return () => read(document, config);
+};
+const fails = (change, where, what) =>
+  assert.throws(broken(change), (error) => error.name === 'ReadError' && error.where.includes(where) &&
+    what.test(error.message), `${where} ${what}`);
+
+test('the probe reads: operations, read-only fields and writable fields', () => {
+  const [widgets] = read(probe(), config).resources;
+  assert.deepEqual(widgets.operations.map((op) => [op.kind, op.name]),
+    [['list', 'list'], ['create', 'create'], ['get', 'get'], ['patch', 'patch'], ['action', 'Spin']]);
+  assert.deepEqual(widgets.writable, ['name']);
+  const files = ts.emit(read(probe(), config));
+  assert.match(files.get('resources.ts'), /spin\(id: number, options\?/);
+  assert.match(files.get('types.ts'), /export interface WidgetPatch \{\n {2}name\?: string;\n\}/);
+});
+
+const filtered = (document, property) => {
+  document.components.schemas.TextOperators = object({ like: { type: 'string' } });
+  document.components.schemas.TextFilter = { oneOf: [{ type: 'string' }, ref('TextOperators')] };
+  document.paths['/widgets'].get.parameters = [{
+    name: 'filter', in: 'query', style: 'deepObject', explode: true,
+    schema: { type: 'object', properties: { name: property } },
+  }];
+};
+
+test('a filter field can be a named schema or an inline union', () => {
+  for (const [property, expected] of [
+    [ref('TextFilter'), /name\?: TextFilter;/],
+    [{ oneOf: [{ type: 'string' }, { type: 'object', properties: { like: { type: 'string' } } }] },
+      /name\?: string \| \{ like\?: string \};/],
+  ]) {
+    const document = probe();
+    filtered(document, property);
+    const types = ts.emit(read(document, config)).get('types.ts');
+    assert.match(types, expected);
+    assert.match(types, /export type TextFilter = string \| TextOperators;/);
+  }
+  fails((d) => filtered(d, ref('Widget')), 'properties/name', /not a filter value schema/);
+  fails((d, p, s) => { filtered(d, ref('TextFilter')); s.TextFilter.oneOf[1] = { type: 'object' }; },
+    'TextFilter/oneOf', /operator object/);
+});
+
+test('an inline request or response body fails', () => {
+  fails((d, p) => { p['/widgets'].post.requestBody = { content: { 'application/json': { schema: object({}) } } }; },
+    '/widgets/post/requestBody', /inline body/);
+  fails((d, p) => { p['/widgets/{id}'].get.responses[200].content['application/json'].schema = { type: 'object' }; },
+    'responses/200', /inline body/);
+});
+
+test('a missing, repeated or malformed operationId fails', () => {
+  fails((d, p) => { delete p['/widgets'].get.operationId; }, '/widgets/get', /missing operationId/);
+  fails((d, p) => { p['/widgets'].post.operationId = 'Widget_List'; }, '/widgets/post', /not unique/);
+  fails((d, p) => { p['/widgets'].get.operationId = 'listWidgets'; }, 'operationId', /Group_Action/);
+  fails((d, p) => { p['/widgets'].get.operationId = 'Widget_Index'; }, 'operationId', /expected Widget_List/);
+});
+
+test('an unknown operation shape fails', () => {
+  fails((d, p) => { p['/widgets'].delete = { operationId: 'Widget_Wipe', responses: { 204: {} } }; },
+    '/widgets/delete', /unknown operation shape/);
+  fails((d, p) => { p['/widgets/{id}/a/b/c'] = { post: { operationId: 'Widget_Deep', responses: { 204: {} } } }; },
+    '/widgets/{id}/a/b/c', /unknown operation shape/);
+  fails((d, p) => { p['/widgets'].head = {}; }, '/widgets/head', /unknown path item key/);
+  fails((d, p) => { p['/widgets'].get['x-speakeasy-pagination'] = {}; }, 'x-speakeasy', /unknown operation key/);
+});
+
+test('a name clash after casing fails', () => {
+  fails((d, p, s) => { s.widget_create = object({}); }, 'schemas/widget_create', /clashes/);
+  fails((d, p) => {
+    p['/widget-s'] = { get: { operationId: 'Other_Read', responses: { 200: json('Widget') } } };
+  }, '/widget-s', /clashes/);
+  fails((d, p) => {
+    p['/widgets/{id}/spin'] = { post: { operationId: 'Widget_SPIN', parameters: [id], responses: { 204: {} } } };
+  }, '/spin', /clashes/);
+});
+
+test('an unknown schema, parameter, content type or status fails', () => {
+  fails((d, p, s) => { s.Widget.properties.name = { oneOf: [] }; }, 'properties/name/oneOf', /unknown schema keyword/);
+  fails((d, p, s) => { s.Widget.properties.name = object({}); }, 'properties/name', /inline object/);
+  fails((d, p, s) => { s.Widget.properties.name = { type: 'string', enum: ['a'] }; }, 'properties/name', /inline enum/);
+  fails((d, p, s) => { s.Widget.allOf = []; }, 'Widget/allOf', /unknown schema keyword/);
+  fails((d, p) => { p['/widgets'].get.parameters = [{ name: 'q', in: 'query' }]; }, 'parameters/0', /unknown parameter/);
+  fails((d, p) => { p['/widgets'].get.responses[100] = {}; }, 'responses/100', /unknown status/);
+  fails((d, p) => {
+    p['/widgets'].get.responses[401] = { content: { 'application/json': { schema: ref('Problem') } } };
+  }, 'responses/401', /problem\+json/);
+  fails((d, p) => { p['/widgets'].post.requestBody = { content: { 'text/plain': {} } }; },
+    'requestBody', /unknown content type/);
+});
+
+test('--check names the files that differ and writes nothing', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'fog-gen-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const run = (check) => generate({ document: probe(), config, directory, emitter: ts, check });
+  assert.deepEqual(await run(false), ['resources.ts', 'rules.ts', 'types.ts']);
+  assert.deepEqual(await run(true), []);
+  await writeFile(join(directory, 'types.ts'), 'edited');
+  await writeFile(join(directory, 'old.ts'), `${ts.header}// stale\n`);
+  assert.deepEqual(await run(true), ['old.ts', 'types.ts']);
+  assert.equal(await readFile(join(directory, 'types.ts'), 'utf8'), 'edited');
+  await run(false);
+  assert.deepEqual(await run(true), []);
+});
+
+test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
+  const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
+  const directory = new URL('../../../../typescript/src/generated/', import.meta.url).pathname;
+  assert.deepEqual(await generate({ document, config, directory, emitter: ts, check: true }), []);
+  assert.deepEqual([...ts.emit(read(document, config))], [...ts.emit(read(document, config))]);
+});

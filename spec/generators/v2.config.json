@@ -1,0 +1,35 @@
+{
+  "paging": {
+    "items": "data",
+    "page": "page",
+    "nextCursor": "nextCursor",
+    "prevCursor": "prevCursor",
+    "total": "total"
+  },
+  "retry": {
+    "statuses": [429, 503],
+    "retryCodes": [{ "status": 409, "code": "idempotency.in_progress" }],
+    "neverRetryCodes": ["rate_limit.auth_failures"]
+  },
+  "errorFamilies": [
+    { "match": "auth.*", "status": 401, "class": "FogAuthenticationError" },
+    { "match": "auth.*", "status": 403, "class": "FogPermissionError" },
+    { "match": "*.not_found", "class": "FogNotFoundError" },
+    { "match": "validation.*", "class": "FogValidationError" },
+    { "match": "request.precondition_failed", "class": "FogPreconditionFailedError" },
+    { "match": "request.conflict", "class": "FogConflictError" },
+    { "match": "resource.duplicate", "class": "FogConflictError" },
+    { "match": "imagetransfer.*", "class": "FogConflictError" },
+    { "match": "idempotency.*", "class": "FogIdempotencyError" },
+    { "match": "rate_limit.*", "class": "FogRateLimitError" },
+    { "match": "server.*", "class": "FogServerError" },
+    { "match": "webhook.*", "class": "FogServerError" },
+    { "match": "request.*", "class": "FogRequestError" },
+    { "match": "plugin.*", "class": "FogPluginError" }
+  ],
+  "naming": {
+    "accessors": {},
+    "operations": {},
+    "schemas": {}
+  }
+}
