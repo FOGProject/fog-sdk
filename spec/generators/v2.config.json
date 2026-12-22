@@ -38,7 +38,6 @@
     "maxTimeoutSeconds": 2147483,
     "maxIdempotencyKeyLength": 255
   },
-  "proseCodes": [],
   "events": {
     "envelope": "Event"
   },

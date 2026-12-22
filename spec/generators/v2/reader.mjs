@@ -255,21 +255,13 @@ export function read(document, config) {
 
   // A code the rules act on must be one the server can answer: a renamed code
   // would turn a rule off unseen.
-  const codes = () => {
-    const code = schemas.get(schemaName('Problem'))?.properties?.find((property) => property.name === 'code')?.type;
-    const listed = new Set(schemas.get(code?.name)?.values ?? []);
-    for (const { code: prose, reason } of config.proseCodes) {
-      if (!reason) fail('config/proseCodes', `${prose} has no reason`);
-      listed.add(prose);
-    }
-    const { delete: gone, retry, auth } = config.rules;
-    const acted = [...gone.notGoneCodes, ...retry.retryCodes.map((rule) => rule.code), ...retry.neverRetryCodes,
-      ...auth.refreshCodes];
-    for (const name of acted) {
-      if (!listed.has(name)) fail('#/components/schemas/Problem/properties/code', `the code enum lacks ${name}`);
-    }
-  };
-  codes();
+  const codeEnum = schemas.get(schemaName('Problem'))?.properties?.find((property) => property.name === 'code')?.type;
+  const listed = schemas.get(codeEnum?.name)?.values ?? [];
+  const { delete: gone, retry, auth } = config.rules;
+  for (const name of [...gone.notGoneCodes, ...retry.retryCodes.map((rule) => rule.code), ...retry.neverRetryCodes,
+    ...auth.refreshCodes]) {
+    if (!listed.includes(name)) fail('#/components/schemas/Problem/properties/code', `the code enum lacks ${name}`);
+  }
 
   // A shared parameter is what the clients are written for, so it may not
   // change shape unseen.

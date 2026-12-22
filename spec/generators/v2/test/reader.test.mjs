@@ -369,10 +369,10 @@ test('the resources file imports each module once', () => {
 
 // A copy of the pinned document, changed.
 const pinned = await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8');
-const stops = (change, what, use = config) => {
+const stops = (change, what) => {
   const document = JSON.parse(pinned);
   change(document, document.components.schemas, document.components.parameters);
-  assert.throws(() => read(document, use), (error) => error.name === 'ReadError' && what.test(error.message), `${what}`);
+  assert.throws(() => read(document, config), (error) => error.name === 'ReadError' && what.test(error.message), `${what}`);
 };
 const without = (operation, name) => {
   operation.parameters = operation.parameters.filter((p) => !(p.$ref ?? '').endsWith(`/${name}`));
@@ -383,9 +383,6 @@ test('a code the rules name that the document does not list stops the generator'
   for (const code of ['route.not_found', 'idempotency.in_progress', 'rate_limit.auth_failures', 'auth.token_revoked']) {
     const change = (d, s) => { s.ProblemCode.enum = s.ProblemCode.enum.filter((c) => c !== code); };
     stops(change, new RegExp(code.replaceAll('.', '\\.')));
-    const document = JSON.parse(pinned);
-    change(document, document.components.schemas);
-    read(document, { ...config, proseCodes: [{ code, reason: 'documented in prose' }] });
   }
 });
 

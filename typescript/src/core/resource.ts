@@ -166,8 +166,7 @@ export const queryString = (query: object): URLSearchParams => {
   const out = new URLSearchParams();
   const nested = (name: string, value: Record<string, unknown>) => {
     const entries = Object.entries(value);
-    if (!entries.length) throw unsendable(name);
-    if (entries.some(([key]) => /[[\]]/.test(key))) throw unsendable(name);
+    if (!entries.length || entries.some(([key]) => /[[\]]/.test(key))) throw unsendable(name);
     for (const [key, inner] of entries) out.append(`${name}[${key}]`, scalar(`${name}[${key}]`, inner));
   };
   for (const [name, value] of Object.entries(query)) {

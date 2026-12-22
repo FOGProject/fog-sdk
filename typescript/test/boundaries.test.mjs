@@ -204,7 +204,7 @@ test('DT-7 a bare value that is no file, text, number or boolean raises and noth
   const server = await stub(t, json(200, {}));
   const fog = client(server);
   const upload = (value) => fog.storageGroups.uploadSnapinFiles(1, { snapinFiles: value });
-  for (const value of [null, Buffer.from('a'), new ArrayBuffer(1), {}, NaN, 5n, () => 1, ['a', null]]) {
+  for (const value of [{ data: 'a' }, { name: '', data: 'a' }, null, Buffer.from('a'), new ArrayBuffer(1), {}, NaN, 5n, () => 1, ['a', null]]) {
     await assert.rejects(upload(value), FogError, String(value));
   }
   assert.equal(server.requests.length, 0);

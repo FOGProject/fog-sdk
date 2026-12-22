@@ -125,7 +125,8 @@ const multipart = async (
     for (const part of [value].flat()) {
       if (part instanceof Blob) form.append(name, part);
       else if (typeof part === 'object' && part !== null && ('data' in part || 'name' in part)) {
-        const file = part as { name: string; data: unknown };
+        const file = part as { name: unknown; data: unknown };
+        if (typeof file.name !== 'string' || !file.name) throw new FogError(`A file of "${name}" has no name.`);
         form.append(name, fileContent(file.data), file.name);
       } else if (typeof part === 'string' || typeof part === 'boolean' || Number.isFinite(part)) {
         form.append(name, String(part));
