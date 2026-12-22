@@ -41,6 +41,10 @@ git -C "$work/src" fetch -q --depth 1 "$source" "$commit"
 git -C "$work/src" checkout -q FETCH_HEAD
 
 field documents > "$work/documents"
+if [ ! -s "$work/documents" ]; then
+    echo "FAIL: PROVENANCE.json lists no document"
+    exit 1
+fi
 status=0
 while read -r api file sha; do
     php "$spec/tools/dump-openapi.php" --web "$work/src/packages/web" \

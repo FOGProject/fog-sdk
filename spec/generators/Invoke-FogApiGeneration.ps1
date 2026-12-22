@@ -219,7 +219,8 @@ if ($UpdateWarningBaseline) {
 
 } elseif (Test-Path -LiteralPath $baselineFile) {
     $baseline = Get-Content -LiteralPath $baselineFile -Raw | ConvertFrom-Json
-    $expectedDoc = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../build/fog-v1-oas30.json')).Path
+    # Not Resolve-Path: a -Web or -Live run never writes this file.
+    $expectedDoc = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../build/fog-v1-oas30.json'))
     $isSnapshot = $document -eq $expectedDoc
 
     $drift = @()

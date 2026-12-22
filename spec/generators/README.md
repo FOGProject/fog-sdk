@@ -154,8 +154,8 @@ carries the real one, because `Route::webrootbase()` reads the request host:
 ./make.sh --live https://YOUR-SERVER/fog
 ```
 
-Both openapi routes sit in the router's unauthenticated allowlist, so
-discovery needs no tokens.
+Set `FOG_TOKEN` first: `/api/v1/system/openapi` answers 401 without a
+credential.
 
 Generating from a live document also picks up whatever plugins that server has
 installed — no plugin hooks fire in an offline dump. See "Confirmed against a

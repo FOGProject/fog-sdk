@@ -2,7 +2,8 @@
 /**
  * Creates the credentials of the scratch FOG, through FOG's own classes, so
  * that the audit rows are written. Prints KEY=value lines on stdout. Run by
- * `up` inside the web container. Never run it against a real server.
+ * `up` inside the web container. It refuses to run anywhere else: only the
+ * scratch image has the marker file.
  *
  * MIT License. Copyright (c) FOG Project.
  *
@@ -15,6 +16,10 @@ use FOG\Items\RoleUserAssociation;
 use FOG\Items\User;
 
 if ('cli' !== PHP_SAPI) {
+    exit(1);
+}
+if (!is_file('/etc/fog-scratch')) {
+    fwrite(STDERR, "seed: this is not the scratch FOG container\n");
     exit(1);
 }
 ini_set('display_errors', 'stderr');

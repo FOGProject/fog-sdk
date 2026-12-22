@@ -65,6 +65,10 @@ php spec/tools/dump-openapi.php \
 spec/tools/check-pins /path/to/fogproject   # exit 1 when a pin differs
 ```
 
+`<FOG version>` is the version the commit itself carries. In the fogproject
+checkout, `.githooks/lib/fog-version.sh working-1.9 head` prints it. Without
+`head` it prints the version of the next commit.
+
 `--api v2` writes the v2 document, and `--api v1 --oas 3.0` writes the 3.0 form.
 
 **PSR-4 checkouts only.** An older fogproject layout has no v1 document. The 1.5

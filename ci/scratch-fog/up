@@ -22,7 +22,8 @@ repo=$(cd "$here/../.." && pwd)
 work=${SCRATCH_DIR:-$here/.work}
 CT=${CT:-$(command -v podman >/dev/null && echo podman || echo docker)}
 rate=${SCRATCH_RATE_LIMIT:-300}
-db_image=docker.io/library/mariadb:11.8
+# mariadb:11.8
+db_image=docker.io/library/mariadb@sha256:efb4959ef2c835cd735dbc388eb9ad6aab0c78dd64febcd51bc17481111890c4
 web_image=localhost/fog-scratch-web:php8.3
 
 die() { echo "scratch-fog: $*" >&2; exit 1; }

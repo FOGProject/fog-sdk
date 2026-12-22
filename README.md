@@ -74,9 +74,9 @@ Notes that surprise people, all of them intentional server-side behaviour:
 - `Disconnect-FgServer` clears local state. It does **not** revoke anything.
 
 **This SDK is bearer-only.** The older `fog-api-token` + `fog-user-token`
-header pair still works against a FOG server and is not deprecated — but the
-SDK is generated from the v1 document and cannot describe a 1.5 server, so
-carrying a second credential shape would buy nothing.
+header pair still works against a FOG server, which deprecated it on
+2026-12-21. The SDK is generated from the v1 document and cannot describe a 1.5
+server, so carrying a second credential shape would buy nothing.
 [FogApi](https://github.com/darksidemilk/FogApi) serves those users.
 
 ## Generating

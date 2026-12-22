@@ -5,7 +5,7 @@ MIT License. Copyright (c) FOG Project.
 
 Usage: smoke.py [env file]   default: .work/scratch.env beside this script
 
-Never point it at a real server: it creates and deletes hosts.
+It creates and deletes hosts, so it refuses a server that is not on loopback.
 """
 
 import base64
@@ -22,6 +22,9 @@ env_file = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), ".work", "scratch.env")
 with open(env_file) as handle:
     env = dict(line.rstrip("\n").split("=", 1) for line in handle if "=" in line)
+
+if urllib.parse.urlsplit(env["FOG_URL"]).hostname not in ("127.0.0.1", "::1", "localhost"):
+    sys.exit("smoke: FOG_URL is not a loopback address")
 
 tls = ssl.create_default_context(cafile=env["FOG_CA"])
 failed = []

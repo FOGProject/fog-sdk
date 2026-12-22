@@ -22,6 +22,8 @@ import os
 from typing import Any, Optional
 from urllib.parse import urlsplit
 
+from urllib3.util.retry import Retry
+
 from .credentials import (
     CredentialError,
     build_payload,
@@ -128,7 +130,11 @@ def connect(
     if supplied_token and save:
         save_secret(target, build_payload(server, token, user), account=user or "fog-sdk", tier=tier_name)
 
-    cfg = fogsdk.Configuration(host=_api_base(server), access_token=token)
+    # urllib3's default of 3 retries, but no redirect: it would send the token
+    # to the new address. A 3xx answer raises fogsdk.ApiException.
+    cfg = fogsdk.Configuration(
+        host=_api_base(server), access_token=token, retries=Retry(3, redirect=False)
+    )
     return fogsdk.ApiClient(cfg)
 
 
