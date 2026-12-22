@@ -64,3 +64,9 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Documents and work folders that the spec tools write
+spec/build/
+
+# The scratch FOG: certificates, secrets and its checkout
+ci/scratch-fog/.work/

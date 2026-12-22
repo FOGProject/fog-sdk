@@ -93,19 +93,22 @@ Do not re-derive these. Each cost real time.
 
 ## Authentication
 
-Bearer only. Tokens are issued in the FOG UI, `fog_` prefixed, hashed at rest,
-shown once, individually revocable.
+Bearer only. Tokens are `fog_` prefixed, hashed at rest, shown once,
+individually revocable.
 
-- **There is no token endpoint, deliberately** — a token-management REST surface
-  would let one API credential mint another. So the SDK cannot mint, refresh, or
-  revoke. `Disconnect-FgServer` clears local state only, and says so.
+- **A person's token is created in the FOG UI.** An OAuth client gets a
+  short-lived one from `POST /api/v1/oauth/token`, client credentials only
+  (fogproject ADR 0054). There is no REST surface to manage tokens or clients,
+  and no refresh token. `Disconnect-FgServer` clears local state only, and says
+  so.
 - **Bearer goes on the wire raw**; the legacy `fog-api-token` and
   `fog-user-token` headers are base64. A server-side test pins the distinction,
   because hex is itself valid base64.
 - **Bearer short-circuits server-side.** Once presented it decides the request,
   so sending the legacy pair alongside it is dead weight that widens exposure.
-- A token carries **no scope**; it acts with its owner's roles. Least privilege
-  means a narrowly-roled service account with `uAPIOnly`.
+- A token can carry **scopes** (a subset of its owner's permissions, ADR 0052)
+  and an **expiry**. With no scopes it acts with all of the owner's roles. An
+  OAuth client must name its scopes and be bound to a `uAPIOnly` user.
 
 ## Credential storage
 

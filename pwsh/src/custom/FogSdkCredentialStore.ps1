@@ -15,7 +15,7 @@
 #   account : the FOG username, or 'fog-sdk' when unknown
 #   payload : {"v":1,"server":...,"authKind":"bearer","token":...,"user":...}
 #
-# Bearer only. The SDK is generated from a 1.6 document and cannot describe a
+# Bearer only. The SDK is generated from the v1 document and cannot describe a
 # 1.5 server, so carrying the legacy fog-api-token + fog-user-token pair would
 # add a second credential shape to this contract for servers this client cannot
 # talk to anyway. FogApi continues to serve 1.5 users on its own path.

@@ -20,6 +20,9 @@ from __future__ import annotations
 
 import os
 from typing import Any, Optional
+from urllib.parse import urlsplit
+
+from urllib3.util.retry import Retry
 
 from .credentials import (
     CredentialError,
@@ -60,6 +63,13 @@ def _normalise(server: str) -> str:
     if "://" not in server:
         return "https://" + server
     return server
+
+
+def _api_base(server: str) -> str:
+    """The v1 base URL. A path in the server URL is the webroot; the default is /fog."""
+    parts = urlsplit(server)
+    webroot = parts.path.rstrip("/") or "/fog"
+    return f"{parts.scheme}://{parts.netloc}{webroot}/api/v1"
 
 
 def connect(
@@ -120,7 +130,11 @@ def connect(
     if supplied_token and save:
         save_secret(target, build_payload(server, token, user), account=user or "fog-sdk", tier=tier_name)
 
-    cfg = fogsdk.Configuration(host=server.rstrip("/") + "/fog", access_token=token)
+    # urllib3's default of 3 retries, but no redirect: it would send the token
+    # to the new address. A 3xx answer raises fogsdk.ApiException.
+    cfg = fogsdk.Configuration(
+        host=_api_base(server), access_token=token, retries=Retry(3, redirect=False)
+    )
     return fogsdk.ApiClient(cfg)
 
 

@@ -54,9 +54,11 @@ Facts a reporter or auditor should know before filing:
 
 ## What is not a vulnerability here
 
-- A FOG bearer token acting with its owner's full roles. FOG tokens carry no
-  scope of their own; least privilege is achieved with a narrowly-roled service
-  account. This is documented server-side behaviour.
-- The absence of token expiry or a refresh endpoint. FOG deliberately exposes no
-  token-management REST surface, so that one API credential cannot mint another.
-  Revocation is a UI action.
+- A FOG bearer token acting with its owner's full roles when it was issued with
+  no scope. From FOG 1.7.2 a token can carry a scope and an expiry. Give an
+  integration a token with a scope, or a narrowly-roled service account.
+- The absence of a route that issues a bearer token. FOG deliberately exposes
+  none, so that one API credential cannot mint another. A token is issued and
+  revoked in the web interface. OAuth client credentials are separate: the
+  client is made in the web interface, and only its short-lived tokens are
+  issued over the API.
