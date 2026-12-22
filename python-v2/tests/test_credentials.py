@@ -89,6 +89,31 @@ def test_cr_1_the_post_gives_the_error_of_a_failed_answer(make: Any, stub: Stub)
     assert caught.value.body == " ".join(["[redacted]"] * 8) + " visible"
 
 
+@pytest.mark.parametrize(
+    ("authorization", "echo", "expected"),
+    [
+        # Not form encoded by its maker, so only the password as it was sent matches.
+        ("Basic " + base64.b64encode(b"id:p%ff").decode(), "p%ff", "[redacted]"),
+        # Only a Basic value holds a password.
+        ("Bearer " + base64.b64encode(b"id:visible").decode(), "visible", "visible"),
+        ("Basic !", "visible", "visible"),
+    ],
+)
+def test_cr_1_the_post_redacts_the_password_it_sent(
+    make: Any, stub: Stub, authorization: str, echo: str, expected: str
+) -> None:
+    class Mine:
+        def get_token(self, context: TokenContext) -> str:
+            answer = context.post(context.token_url, {"Authorization": authorization}, "")
+            assert answer.error
+            raise answer.error
+
+    stub.script(Answer(400, echo))
+    with pytest.raises(FogApiError) as caught:
+        make(credential=Mine()).hosts.get(1)
+    assert caught.value.body == expected
+
+
 @pytest.mark.parametrize("bad", [None, "", "a b", "a\n", "caf\u00e9", 5, b"a", "a\x7f"])
 def test_cr_1_a_token_that_cannot_be_sent_raises(make: Any, stub: Stub, bad: Any) -> None:
     class Mine:

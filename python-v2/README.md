@@ -37,8 +37,8 @@ for host in fog.hosts.list(filter={"name": {"like": "lab*"}}, sort=["name"]):
     print(host["name"])
 
 # Get. The result has data, etag, request_id, status and headers.
-host = fog.hosts.get(5)
-print(host.data["name"])
+read = fog.hosts.get(5)
+print(read.data["name"], read.etag)
 
 # Create.
 created = fog.hosts.create({"name": "lab01", "macs": ["00:11:22:33:44:55"]})

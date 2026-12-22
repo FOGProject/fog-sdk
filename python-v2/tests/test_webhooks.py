@@ -20,6 +20,8 @@ from fogsdk_v2 import FogError, FogWebhookSignatureError, is_known_event, verify
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((ROOT / "spec/fixtures/webhook-vectors.json").read_text())
 AT = 1_800_000_000
+# The same number in digits that Python reads and the server never writes.
+ARABIC = "".join(chr(0x660 + int(digit)) for digit in str(AT))
 BODY = b'{"id":"d1","type":"host.created","data":{"id":5}}'
 
 
@@ -140,10 +142,10 @@ def test_wh_4_outside_the_tolerance(away: float) -> None:
     assert verify_webhook(BODY, delivered(), "s", now=AT + away, tolerance=301)
 
 
-@pytest.mark.parametrize("at", ["", " ", "-5", "1e9", f"{AT}.0", f" {AT}", "٣", "9" * 5000, "x"])
+@pytest.mark.parametrize("at", ["", " ", "-5", "1e9", f"{AT}.0", f" {AT}", "9" * 5000, "x", ARABIC])
 def test_wh_4_a_timestamp_that_is_not_digits(at: str) -> None:
     expected = "headers" if at == "" else "timestamp"
-    assert reason(BODY, delivered(sign("s"), at=at), "s") == expected
+    assert reason(BODY, delivered(sign("s", at=at), at=at), "s") == expected
 
 
 def test_wh_4_now_is_the_current_time_in_whole_seconds(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -564,7 +564,7 @@ def test_cl_11_nothing_of_a_problem_shows_a_secret(make: Any, stub: Stub) -> Non
 
 def test_cl_11_one_secret_inside_another_or_inside_the_mark(make: Any, stub: Stub) -> None:
     fog = make(credential=ClientCredentials("id", "red"), max_retries=0)
-    stub.script(token("a-red-token"), Answer(500, "a-red-token red"))
+    stub.script(token("red-token"), Answer(500, "red-token red"))
     with pytest.raises(FogApiError) as caught:
         fog.hosts.get(1)
     assert caught.value.body == "[redacted] [redacted]"
@@ -595,11 +595,12 @@ def test_cl_11_a_success_answer_that_cannot_be_read_is_redacted(fog: FogClient, 
 
 
 def test_cl_11_a_secret_that_only_parsing_shows(fog: FogClient, stub: Stub) -> None:
-    spelled = "".join(f"\\u{ord(c):04X}" for c in TOKEN)
+    # Percent encoded, and then the "%" as a JSON escape.
+    spelled = TOKEN.replace("/", "\\u00252F")
     stub.script(Answer(422, f'{{"code":"validation.failed","{spelled}":"{spelled}"}}'))
     with pytest.raises(FogApiError) as caught:
         fog.hosts.get(1)
-    assert spelled not in caught.value.body and TOKEN not in shown(caught.value)
+    assert caught.value.body == '{"code": "validation.failed", "[redacted]": "[redacted]"}'
     assert caught.value.code == "validation.failed"
 
 

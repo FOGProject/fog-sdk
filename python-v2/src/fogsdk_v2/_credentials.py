@@ -139,8 +139,6 @@ class ClientCredentials:
                 if held and now < held.refresh_at:
                     return held.token
                 if server.refusal and now < server.ask_again_at:
-                    if held:
-                        return held.token
                     raise server.refusal
                 if not server.pending:
                     server.pending = self._start(context, server, early=held is not None)
@@ -148,12 +146,8 @@ class ClientCredentials:
             failure = future.exception()
             if not failure:
                 return future.result()
-            with self._lock:
-                held = server.held(context._now())
-            if held and held.token != context.rejected:
-                return held.token
-            # This caller has no token at all, so after an early refresh, which is one
-            # quick attempt, it asks again under the full retry rules.
+            # An early refresh is one quick attempt. After it, the held token is used if it
+            # is still valid. If not, this caller asks under the full retry rules.
             if not early:
                 raise failure
 
@@ -174,7 +168,7 @@ class ClientCredentials:
                 server.pending = None
                 ask_again_at = context._now() + rules.AUTH_REFRESH_FAILURE_SECONDS
                 if issued:
-                    server.issued, server.refusal = issued, None
+                    server.issued = issued
                 elif server.issued:
                     server.issued.refresh_at = ask_again_at
                 if (
