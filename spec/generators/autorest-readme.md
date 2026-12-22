@@ -70,6 +70,21 @@ directive:
   - remove-operation: Snapin_CreateWithFile
   - remove-operation: Storagegroup_UploadSnapinFile
 
+  # The agent downloads its payload with this route and its own credential.
+  # AutoRest writes C# that does not compile for its binary answer.
+  - remove-operation: System_Agentpayload
+
+  # Two verbs on one route with inline bodies become one cmdlet with two
+  # types for -Body, and Export-ProxyCmdlet stops. Keep one verb of each.
+  - remove-operation: System_ReplacePref
+  - remove-operation: Webhook_Update
+
+  # Error is a deprecated alias of Problem that nothing refers to. Its class
+  # cannot hold the property `error`, which has the class's own name.
+  - from: openapi-document
+    where: $.components.schemas
+    transform: delete $.Error; return $;
+
   # PUT /group/join and POST /group/join are different operations sharing a
   # route: the PUT applies one group's fields to a list of ids, the POST
   # resolves names and creates what is missing. Both parse as group "Group"

@@ -10,7 +10,7 @@
       "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source."
     },
     "PreCheck/SchemaMissingType": {
-      "count": 78,
+      "count": 77,
       "why": "The same fields, reported by the pre-check stage rather than the modeler."
     },
     "MultipleSecurityLayerUnsupported": {
