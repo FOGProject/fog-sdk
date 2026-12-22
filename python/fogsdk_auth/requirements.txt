@@ -11,4 +11,4 @@
 keyring >= 24.0
 
 # client.py turns redirects off with it. Same range as the generated client.
-urllib3 >= 2.1.0, < 3.0.0
+urllib3 >= 2.7.0, < 3.0.0
