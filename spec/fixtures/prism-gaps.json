@@ -1,0 +1,3 @@
+{
+  "StorageGroup_UploadSnapinFiles": "Prism reads a multipart array of one file as a single value, and refuses it (stoplightio/prism#2008)."
+}
