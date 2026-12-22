@@ -86,8 +86,8 @@ passes only when all the others do, so a branch rule needs that one name.
 | Pins and generated v2 code | A pinned document that differs from what the pinned FOG commit writes, or v2 code that differs from what the generator writes |
 | TypeScript | A test on Linux or Windows, or an operation that the Prism mock refuses |
 | Live test | A client that does not work against the scratch FOG in `ci/scratch-fog` |
-| v1 PowerShell, v1 Python | A generation or compile error, or a public command that differs from `surface.txt` |
-| v1 credential layer | A test on Linux or Windows |
+| v1 PowerShell, v1 Python | A generation or compile error, or a public name that differs from `spec/generators/surface.txt` or `python/surface.txt` |
+| v1 credential layer | A test on Linux or Windows, with the keyring of that system. PowerShell and Python must read each other's token |
 
 It publishes nothing and has no secret. A new v2 client adds its own job and
 its own live test.

@@ -78,13 +78,13 @@ $env:OPENAPI_GENERATOR_VERSION = $GeneratorVersion
     -o $OutputFolder `
     -c $config `
     *>&1 | Tee-Object -FilePath $log
+if ($LASTEXITCODE -ne 0) { throw "openapi-generator failed (exit $LASTEXITCODE). Log: $log" }
 
-# openapi-generator DOES set a useful exit code, unlike AutoRest's
-# build-module.ps1 -- but check for the artifact anyway. A generator that
+# Check for the artifact too. A generator that
 # reports success and produced nothing has happened in this repo before.
 $pkg = Join-Path $OutputFolder 'fogsdk/__init__.py'
 if (-not (Test-Path -LiteralPath $pkg)) {
-    throw "No package at $pkg. Generation reported exit $LASTEXITCODE but produced nothing usable. Log: $log"
+    throw "No package at $pkg. The generator reported success but produced nothing usable. Log: $log"
 }
 
 if ($keep) { Set-Content -LiteralPath $readme -Value $keep -NoNewline }

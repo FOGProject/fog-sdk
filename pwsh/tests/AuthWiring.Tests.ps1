@@ -19,6 +19,11 @@ $script:Venv = Join-Path $PSScriptRoot '..' '..' 'python' '.venv' $script:VenvTa
 $script:HaveClient = (Test-Path -LiteralPath $script:Venv) -and
                      (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'python' 'src' 'fogsdk' '__init__.py'))
 
+# CI sets this, so that a missing client fails there instead of skipping.
+if ($env:FOG_SDK_TESTS_NEED_PYTHON -and -not ($script:HavePython -and $script:HaveClient)) {
+    throw 'The tests need the generated Python client and its venv.'
+}
+
 BeforeAll {
     $script:Custom = Join-Path $PSScriptRoot '..' 'src' 'custom' | Resolve-Path | Select-Object -ExpandProperty Path
     $script:PyRoot = Join-Path $PSScriptRoot '..' '..' 'python' | Resolve-Path | Select-Object -ExpandProperty Path
@@ -123,6 +128,8 @@ Describe 'The two SDKs select the same store' -Skip:(-not ($script:HavePython -a
         $ps = (Get-FogSdkStoreTier).Tier
         $py = (Py "from fogsdk_auth import select_tier; print(select_tier().tier, end='')").Trim()
         $py | Should -BeExactly $ps -Because 'a token stored by one SDK is invisible to the other when the tiers differ'
+        # CI names the store it set up. Without this, both could fall back to the file.
+        if ($env:FOG_SDK_TESTS_NEED_TIER) { $ps | Should -BeExactly $env:FOG_SDK_TESTS_NEED_TIER }
     }
 }
 
@@ -189,6 +196,17 @@ print(c.configuration.access_token, end='')
         $out.Trim() | Should -BeExactly $script:Token
 
         Clear-FogSdkSecret -Target $script:Target | Out-Null
+    }
+
+    It 'Each SDK replaces and removes what the other one saved' {
+        $target = $script:Target
+        Save-FogSdkSecret -Target $target -Account 'fog-sdk' -Payload 'from-powershell'
+        (Py "import fogsdk_auth as a; a.save_secret('$target', 'from-python')") | Should -BeNullOrEmpty
+        Get-FogSdkSecret -Target $target | Should -BeExactly 'from-python'
+        Save-FogSdkSecret -Target $target -Account 'fog-sdk' -Payload 'from-powershell'
+        (Py "import fogsdk_auth as a; print(a.load_secret('$target'), end='')").Trim() | Should -BeExactly 'from-powershell'
+        (Py "import fogsdk_auth as a; a.clear_secret('$target')") | Should -BeNullOrEmpty
+        Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
     }
 
     It 'get_connection() reports the store without ever revealing the token' {
