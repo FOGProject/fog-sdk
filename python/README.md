@@ -52,7 +52,7 @@ Methods are `<group>_<action>`: `host_list`, `host_get`, `host_create_task`,
 ```python
 import fogsdk
 
-cfg = fogsdk.Configuration(host="https://fog.example.org/fog", access_token="fog_...")
+cfg = fogsdk.Configuration(host="https://fog.example.org/fog/api/v1", access_token="fog_...")
 with fogsdk.ApiClient(cfg) as client:
     hosts = fogsdk.HostApi(client).host_list()
 ```

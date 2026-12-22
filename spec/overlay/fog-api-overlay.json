@@ -3,7 +3,7 @@
   "$comment": [
     "The half of the spec a server cannot tell us.",
     "",
-    "spec/openapi/fog-1.6.json is FOG's own description of itself: every path, every",
+    "spec/openapi/fog-v1.json is FOG's own description of itself: every path, every",
     "method, every field with its type, length, nullability and required-ness, and the",
     "permission each operation needs. It is authoritative and it is regenerated, never",
     "edited. What it cannot know is what FogApi should call any of it, which operations",

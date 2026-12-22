@@ -28,7 +28,7 @@
 
 .PARAMETER Web
     Generate from a fogproject checkout's packages/web instead of the
-    committed snapshot. No server or database needed.
+    pinned document. No server or database needed.
 
 .PARAMETER Live
     Generate from a running FOG server's document, e.g.
@@ -42,7 +42,7 @@
 
 .EXAMPLE
     ./make.ps1
-    Everything, from the committed snapshot.
+    Everything, from the pinned document.
 
 .EXAMPLE
     ./make.ps1 -Live https://fog.example.com/fog

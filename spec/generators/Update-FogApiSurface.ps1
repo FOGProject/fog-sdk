@@ -152,7 +152,7 @@ $old = ($existing -split "`r?`n") | Where-Object { $_ -notmatch '^#' -and $_ -ne
 $new = ($content  -split "`r?`n") | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
 $diff = Compare-Object -ReferenceObject $old -DifferenceObject $new
 
-Write-Host 'The generated surface no longer matches the committed snapshot.' -ForegroundColor Red
+Write-Host 'The generated surface no longer matches the pinned document.' -ForegroundColor Red
 Write-Host ''
 foreach ($d in $diff) {
     $sigil = if ($d.SideIndicator -eq '=>') { '+' } else { '-' }
