@@ -13,6 +13,7 @@ import { read } from '../reader.mjs';
 const config = JSON.parse(await readFile(new URL('../../v2.config.json', import.meta.url), 'utf8'));
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const json = (name) => ({ content: { 'application/json': { schema: ref(name) } } });
+const body = (name) => ({ required: true, ...json(name) });
 const failure = { content: { 'application/problem+json': { schema: ref('Problem') } } };
 const id = { $ref: '#/components/parameters/Id' };
 const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
@@ -25,11 +26,11 @@ const probe = () => structuredClone({
   paths: {
     '/widgets': {
       get: { operationId: 'Widget_List', responses: { 200: json('WidgetList'), 401: failure } },
-      post: { operationId: 'Widget_Create', requestBody: json('WidgetCreate'), responses: { 201: json('Widget') } },
+      post: { operationId: 'Widget_Create', requestBody: body('WidgetCreate'), responses: { 201: json('Widget') } },
     },
     '/widgets/{id}': {
       get: { operationId: 'Widget_Get', parameters: [id], responses: { 200: json('Widget'), 304: {} } },
-      patch: { operationId: 'Widget_Patch', parameters: [id], requestBody: json('WidgetPatch'),
+      patch: { operationId: 'Widget_Patch', parameters: [id], requestBody: body('WidgetPatch'),
         responses: { 200: json('Widget') } },
     },
     '/widgets/{id}/actions/spin': {
@@ -91,7 +92,7 @@ test('a filter field is a named filter schema', () => {
 });
 
 test('an inline request or response body fails', () => {
-  fails((d, p) => { p['/widgets'].post.requestBody = { content: { 'application/json': { schema: object({}) } } }; },
+  fails((d, p) => { p['/widgets'].post.requestBody = { required: true, content: { 'application/json': { schema: object({}) } } }; },
     '/widgets/post/requestBody', /inline body/);
   fails((d, p) => { p['/widgets/{id}'].get.responses[200].content['application/json'].schema = { type: 'object' }; },
     'responses/200', /inline body/);
@@ -133,7 +134,7 @@ test('an unknown schema, parameter, content type or status fails', () => {
   fails((d, p) => {
     p['/widgets'].get.responses[401] = { content: { 'application/json': { schema: ref('Problem') } } };
   }, 'responses/401', /problem\+json/);
-  fails((d, p) => { p['/widgets'].post.requestBody = { content: { 'text/plain': {} } }; },
+  fails((d, p) => { p['/widgets'].post.requestBody = { required: true, content: { 'text/plain': {} } }; },
     'requestBody', /unknown content type/);
 });
 
@@ -194,14 +195,14 @@ const delivery = (d) => {
   d.components.schemas.EventThing = object(
     { type: { type: 'string', const: 'thing.made' }, note: { type: 'string' } }, ['type']);
   d.webhooks = { 'thing.made': { post: { operationId: 'Webhook_OnThing', security: [], parameters: headers,
-    requestBody: json('EventThing'), responses: {} } } };
+    requestBody: body('EventThing'), responses: {} } } };
 };
 
 test('webhooks give a type for each event, and one for any delivery', () => {
   const document = probe();
   delivery(document);
   const types = ts.emit(read(document, config)).get('types.ts');
-  assert.match(types, /export type FogEvent = KnownFogEvent \| Event;/);
+  assert.match(types, /export type FogEvent = KnownFogEvent \| UnknownFogEvent;/);
   assert.match(types, /export type KnownFogEvent =\n {2}\| EventThing;/);
   // An event is not an object of a resource: an absent member stays optional.
   assert.match(types, /type: 'thing\.made';\n {2}note\?: string;/);
@@ -215,7 +216,7 @@ test('a webhook the check does not know fails', () => {
   fails(changed((post) => { post.parameters.pop(); }), 'parameters', /no X-FOG-Signature/);
   fails(changed((post, d) => { d.components.schemas.EventThing.properties.type.const = 'other'; }),
     'EventThing/properties/type', /expected the const/);
-  fails(changed((post, d) => { delete d.components.schemas.Event; }), 'schemas/Event', /envelope/);
+  fails(changed((post, d) => { delete d.components.schemas.Event; }), 'schemas/UnknownFogEvent', /envelope/);
   fails((d) => { delivery(d); d.webhooks['thing.made'].get = {}; }, 'webhooks/thing.made', /unknown webhook key/);
 });
 
@@ -272,4 +273,85 @@ test('the committed output matches the pinned document, and two runs give the sa
   const directory = new URL('../../../../typescript/src/generated/', import.meta.url).pathname;
   assert.deepEqual(await generate({ document, config, directory, emitter: ts, check: true }), []);
   assert.deepEqual([...ts.emit(read(document, config))], [...ts.emit(read(document, config))]);
+});
+
+test('anyOf, const, a $ref or an enum on an object component fails', () => {
+  for (const [key, value] of [['anyOf', []], ['const', 'a'], ['$ref', '#/components/schemas/Page'], ['items', {}]]) {
+    fails((d, p, s) => { s.Widget[key] = value; }, `Widget/${key}`, /not understood on an object/);
+  }
+});
+
+test('a keyword beside a $ref that is not used fails, and an empty list of types', () => {
+  fails((d, p, s) => { s.WidgetList.properties.page = { ...ref('Page'), pattern: 'a' }; },
+    'page/pattern', /beside a \$ref/);
+  fails((d, p, s) => { s.WidgetList.properties.page = { ...ref('Page'), type: 'object' }; },
+    'page/type', /beside a \$ref/);
+  fails((d, p, s) => { s.Widget.properties.name = { type: [] }; }, 'name/type', /empty list/);
+  const document = probe();
+  document.components.schemas.WidgetList.properties.page = { ...ref('Page'), description: 'd', maxLength: 1, default: 'x' };
+  read(document, config);
+});
+
+test('an unknown key on a parameter, a response, a media type or a request body fails', () => {
+  const list = (p) => p['/widgets'].get;
+  fails((d, p) => { list(p).parameters = [{ name: 'q', in: 'query', content: {} }]; }, 'parameters/0/content',
+    /unknown parameter keyword/);
+  fails((d, p) => { p['/widgets/{id}'].get.parameters = [{ ...id, required: true }]; }, 'parameters/0/required',
+    /unknown parameter keyword/);
+  fails((d, p) => { list(p).responses[200].links = {}; }, 'responses/200/links', /unknown response keyword/);
+  fails((d, p) => { list(p).responses[200].content['application/json'].example = 1; }, 'application/json/example',
+    /unknown media keyword/);
+  fails((d, p) => { p['/widgets'].post.requestBody.content['application/json'].encoding = {}; },
+    'application/json/encoding', /unknown media keyword/);
+  fails((d, p) => { p['/widgets'].post.requestBody.ref = 'x'; }, 'requestBody/ref', /unknown request body keyword/);
+});
+
+test('an optional request body fails, and a body on a GET or a DELETE', () => {
+  fails((d, p) => { delete p['/widgets'].post.requestBody.required; }, '/widgets/post/requestBody', /optional/);
+  fails((d, p) => { p['/widgets'].post.requestBody.required = false; }, '/widgets/post/requestBody', /optional/);
+  fails((d, p) => { p['/widgets/{id}'].get.requestBody = body('WidgetPatch'); }, 'get/requestBody', /cannot have a body/);
+  fails((d, p) => {
+    p['/widgets/{id}'].delete = { operationId: 'Widget_Delete', parameters: [id], requestBody: body('WidgetPatch'),
+      responses: { 204: {} } };
+  }, 'delete/requestBody', /cannot have a body/);
+});
+
+test('the model keeps which writable fields are masked or write-only', () => {
+  const document = probe();
+  const { schemas } = document.components;
+  schemas.Widget.properties.seen = { type: 'string', 'x-fog-sensitive': 'masked' };
+  schemas.WidgetPatch.properties.seen = { type: 'string' };
+  schemas.WidgetPatch.properties.key = { type: 'string', 'x-fog-sensitive': 'always' };
+  schemas.WidgetPatch.properties.pass = { type: 'string', writeOnly: true };
+  const model = read(document, config);
+  assert.deepEqual(model.resources[0].masked, ['seen', 'key', 'pass']);
+  assert.match(ts.emit(model).get('resources.ts'), /masked: \['seen', 'key', 'pass'\],/);
+  assert.ok(model.schemas.every((s) => (s.properties ?? []).every((p) => !('masked' in p) && !('writeOnly' in p))));
+});
+
+test('exactly one of two optional properties gives a type that takes one', () => {
+  const one = (extra) => (d, p, s) => {
+    s.WidgetCreate = { ...object({ file: { type: 'string' }, 'files[]': { type: 'string' } }), minProperties: 1,
+      maxProperties: 1, ...extra };
+  };
+  const document = probe();
+  one({})(document, document.paths, document.components.schemas);
+  assert.match(ts.emit(read(document, config)).get('types.ts'),
+    /export type WidgetCreate =\n {2}\| \{ file: string; 'files\[\]'\?: never \}\n {2}\| \{ 'files\[\]': string; file\?: never \};/);
+  fails(one({ maxProperties: 2 }), 'minProperties', /exactly one/);
+  fails(one({ maxProperties: undefined }), 'minProperties', /exactly one/);
+  fails(one({ required: ['file'] }), 'minProperties', /exactly one/);
+});
+
+test('the guard for known events lists every type the document names', () => {
+  const document = probe();
+  delivery(document);
+  const events = ts.emit(read(document, config)).get('events.ts');
+  assert.match(events, /new Set\(\[\n {2}'thing\.made',\n\]\)/);
+  assert.match(events, /isKnownEvent = \(event: FogEvent\): event is KnownFogEvent/);
+});
+
+test('the resources file imports each module once', () => {
+  const resources = ts.emit(read(probe(), config)).get('resources.ts');
+  assert.equal(resources.match(/from '\.\.\/core\/resource\.js'/g).length, 1);
 });

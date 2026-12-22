@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { FogError, FogWebhookSignatureError, verifyWebhook } from '../dist/index.js';
+import { isKnownEvent, FogError, FogWebhookSignatureError, verifyWebhook } from '../dist/index.js';
 
 // Signed by the server's own Webhook/Signer.php.
 const vectors = JSON.parse(readFileSync(new URL('../../spec/fixtures/webhook-vectors.json', import.meta.url)));
@@ -123,4 +123,9 @@ test('WH-5 it returns the event; a failure names the check and never the signatu
   } catch (error) {
     assert.ok(!/[0-9a-f]{32}/.test(`${error.message} ${JSON.stringify(error)}`));
   }
+});
+
+test('WH-6 isKnownEvent is true only for a type the document names', () => {
+  assert.equal(isKnownEvent({ type: 'host.created' }), true);
+  for (const type of ['ext.thing', 'toString', '', undefined]) assert.equal(isKnownEvent({ type }), false);
 });

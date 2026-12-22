@@ -55,15 +55,16 @@ const PUBLIC = [
   'ClientCredentials', 'FogApiError', 'FogAuthenticationError', 'FogClient', 'FogConflictError',
   'FogConnectionError', 'FogError', 'FogIdempotencyError', 'FogNotFoundError', 'FogPermissionError',
   'FogPluginError', 'FogPreconditionFailedError', 'FogRateLimitError', 'FogRequestError', 'FogServerError',
-  'FogTimeoutError', 'FogValidationError', 'FogWebhookSignatureError', 'StaticToken', 'VERSION', 'verifyWebhook',
+  'FogTimeoutError', 'FogValidationError', 'FogWebhookSignatureError', 'StaticToken', 'VERSION', 'isKnownEvent', 'verifyWebhook',
 ];
 
 test('the package exports exactly this list, and no internal or test hook', async () => {
-  assert.deepEqual(Object.keys(await import('../dist/index.js')).sort(), PUBLIC);
+  assert.deepEqual(Object.keys(await import('../dist/index.js')).sort(), [...PUBLIC].sort());
   assert.doesNotMatch(read('dist/index.d.ts'), /export \*(?! from '\.\/generated)/);
   assert.doesNotMatch(read('dist/index.d.ts'), /Clock|systemClock/);
   assert.doesNotMatch(read('dist/core/transport.d.ts'), /\bclock\b|\brandom\b/);
   assert.doesNotMatch(read('dist/core/webhooks.d.ts'), /compare/);
+  assert.doesNotMatch(read('dist/core/credentials.d.ts'), /\bnow\b|postOnce/);
 });
 
 test('PK-3 a strict consumer with no @types/node compiles', (t) => {

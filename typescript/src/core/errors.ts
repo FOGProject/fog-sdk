@@ -1,8 +1,9 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 
-import { errorFamilies } from '../generated/rules.js';
+import { errorFamilies, errorStatuses } from '../generated/rules.js';
 import type { ProblemCode, ProblemField } from '../generated/types.js';
+import { redact, redactValue } from './redact.js';
 
 /** Base of every error this package raises. */
 export class FogError extends Error {
@@ -30,9 +31,9 @@ export interface ApiErrorFields {
   requestId: string | undefined;
   /** Seconds, from Retry-After. */
   retryAfter: number | undefined;
-  /** The answer's headers, with the request's token removed. */
+  /** The answer's headers, with the secrets removed. */
   headers: Headers;
-  /** The raw body, with the request's token removed. */
+  /** The raw body, with the secrets removed. */
   body: string;
 }
 
@@ -107,25 +108,9 @@ const matches = (pattern: string, code: string): boolean => {
 };
 
 const byStatus = (status: number): typeof FogApiError => {
-  switch (status) {
-    case 401:
-      return FogAuthenticationError;
-    case 403:
-      return FogPermissionError;
-    case 404:
-      return FogNotFoundError;
-    case 409:
-      return FogConflictError;
-    case 412:
-      return FogPreconditionFailedError;
-    case 422:
-      return FogValidationError;
-    case 429:
-      return FogRateLimitError;
-    default:
-      if (status >= 500) return FogServerError;
-      return status >= 400 ? FogRequestError : FogApiError;
-  }
+  const map: Record<string, keyof typeof classes> = errorStatuses;
+  const name = map[String(status)] ?? map[`${Math.floor(status / 100)}xx`];
+  return name ? classes[name] : FogApiError;
 };
 
 export const errorClass = (status: number, code: string): typeof FogApiError => {
@@ -150,34 +135,38 @@ export const retryAfterSeconds = (value: string | null, now: number): number | u
   return date > now ? (date - now) / 1000 : undefined;
 };
 
-// The token as it is, and as a JSON body may spell it.
-const redacted = (text: string, secret: string): string =>
-  [JSON.stringify(secret).slice(1, -1), secret.replaceAll('/', '\\/'), secret]
-    .reduce((out, spelling) => out.replaceAll(spelling, '[redacted]'), text);
+// The answer with the secrets gone, from the text and then from what it parses
+// to: a body can spell a secret so that only parsing shows it.
+const clean = (answered: Headers, raw: string, secrets: readonly string[]) => {
+  const headers = new Headers();
+  answered.forEach((value, name) => headers.append(name, redact(value, secrets)));
+  let body = redact(raw, secrets);
+  let problem: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed !== null && typeof parsed === 'object') {
+      problem = redactValue(parsed, secrets) as Record<string, unknown>;
+      if (JSON.stringify(problem) !== JSON.stringify(parsed)) body = JSON.stringify(problem);
+    }
+  } catch {
+    // A proxy's HTML page, or nothing: the status decides.
+  }
+  const text = (name: string): string => (typeof problem[name] === 'string' ? (problem[name] as string) : '');
+  return { headers, body, problem, text };
+};
 
-/** Builds the error for an answer. Never fails on a body it cannot read. */
+/**
+ * Builds the error for an answer. Never fails on a body it cannot read.
+ * `now` is in milliseconds.
+ */
 export const apiError = (
   status: number,
   answered: Headers,
   raw: string,
   now: number,
-  secret?: string,
+  secrets: readonly string[] = [],
 ): FogApiError => {
-  let headers = answered;
-  if (secret) {
-    headers = new Headers();
-    const copy = headers;
-    answered.forEach((value, name) => copy.append(name, redacted(value, secret)));
-  }
-  const body = secret ? redacted(raw, secret) : raw;
-  let problem: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (parsed !== null && typeof parsed === 'object') problem = parsed as Record<string, unknown>;
-  } catch {
-    // A proxy's HTML page, or nothing: the status decides.
-  }
-  const text = (name: string): string => (typeof problem[name] === 'string' ? (problem[name] as string) : '');
+  const { headers, body, problem, text } = clean(answered, raw, secrets);
   const instance = /^urn:fog:request:(.+)$/.exec(text('instance'));
   const code = text('code');
   const Class = errorClass(status, code);
@@ -188,6 +177,29 @@ export const apiError = (
     detail: text('detail'),
     errors: Array.isArray(problem.errors) ? (problem.errors as ProblemField[]) : [],
     requestId: headers.get('FOG-Request-Id') ?? instance?.[1],
+    retryAfter: retryAfterSeconds(headers.get('Retry-After'), now),
+    headers,
+    body,
+  });
+};
+
+/** The error of a token endpoint: RFC 6749, or a problem document. */
+export const tokenError = (
+  status: number,
+  answered: Headers,
+  raw: string,
+  now: number,
+  secrets: readonly string[] = [],
+): FogApiError => {
+  const { headers, body, problem, text } = clean(answered, raw, secrets);
+  if (typeof problem.error !== 'string') return apiError(status, answered, raw, now, secrets);
+  return new FogAuthenticationError({
+    status,
+    code: text('error'),
+    title: text('error'),
+    detail: text('error_description'),
+    errors: [],
+    requestId: headers.get('FOG-Request-Id') ?? undefined,
     retryAfter: retryAfterSeconds(headers.get('Retry-After'), now),
     headers,
     body,

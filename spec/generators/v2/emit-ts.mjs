@@ -69,6 +69,13 @@ const declaration = (schema) => {
   }
   if (schema.kind === 'union') return `${doc}export type ${schema.name} = ${schema.of.map(type).join(' | ')};\n`;
   if (schema.kind === 'map') return `${doc}export type ${schema.name} = Record<string, unknown>;\n`;
+  if (schema.exactlyOne) {
+    const choices = schema.properties.map((one) => {
+      const others = schema.properties.filter((p) => p !== one).map((p) => `${key(p.name)}?: never`);
+      return `{ ${[`${key(one.name)}: ${type(one.type)}`, ...others].join('; ')} }`;
+    });
+    return `${doc}export type ${schema.name} =\n  | ${choices.join('\n  | ')};\n`;
+  }
   // The server sends every field of an object; `fields` narrows it in the core.
   const lines = schema.properties.map(
     (p) => `${comment(p.description, '  ')}  ${key(p.name)}${p.required || schema.answer ? '' : '?'}: ${type(p.type)};\n`);
@@ -167,8 +174,9 @@ export function emit(model) {
     interfaces.push(`export interface ${name} {\n${own.join('')}}\n`);
     members.push(`${comment(resource.path, '  ')}  readonly ${accessor}: ${name};\n`);
     const writable = resource.writable ? `    writable: [${resource.writable.map(quote).join(', ')}],\n` : '';
+    const masked = resource.masked?.length ? `    masked: [${resource.masked.map(quote).join(', ')}],\n` : '';
     table.push(
-      `  ${accessor}: {\n    path: ${quote(resource.path)},\n${writable}    operations: {\n${ops.join('')}    },\n  },\n`);
+      `  ${accessor}: {\n    path: ${quote(resource.path)},\n${writable}${masked}    operations: {\n${ops.join('')}    },\n  },\n`);
   }
 
   const { envelope, known } = model.events;
@@ -184,8 +192,7 @@ export function emit(model) {
   const importList = (names) => [...names].sort().map((n) => `  ${n},\n`).join('');
   const resources = [
     header,
-    `import type {\n${importList(uses)}} from '../core/resource.js';\n`,
-    `import type { ResourceTable } from '../core/resource.js';\n`,
+    `import type {\n${importList(new Set([...uses, 'ResourceTable']))}} from '../core/resource.js';\n`,
     `import type {\n${importList(used)}} from './types.js';\n\n`,
     interfaces.join('\n'),
     `\nexport interface Resources {\n${members.join('')}}\n`,
@@ -198,10 +205,20 @@ export function emit(model) {
     `export const preview = ${model.preview};\n\n`,
     `export const paging = ${literal(model.paging)} as const;\n\n`,
     `export const rules = ${literal(model.rules)} as const;\n\n`,
-    `export const errorFamilies = ${literal(model.errorFamilies)} as const;\n`,
+    `export const errorFamilies = ${literal(model.errorFamilies)} as const;\n\n`,
+    `export const errorStatuses = ${literal(model.errorStatuses)} as const;\n`,
+  ].join('');
+
+  const guard = [
+    header,
+    `import type { FogEvent, KnownFogEvent } from './types.js';\n\n`,
+    `const known: ReadonlySet<string> = new Set([\n${model.events.known.map((e) => `  ${quote(e.type)},\n`).join('')}]);\n\n`,
+    `/** Whether the delivery is one the document names, so \`type\` narrows it. */\n`,
+    `export const isKnownEvent = (event: FogEvent): event is KnownFogEvent => known.has(event.type);\n`,
   ].join('');
 
   return new Map([
+    ...(envelope ? [['events.ts', guard]] : []),
     ['resources.ts', resources],
     ['rules.ts', rules],
     ['types.ts', types],

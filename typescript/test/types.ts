@@ -4,8 +4,8 @@
 // Compile-only checks of the public types. Never run.
 
 import {
-  FogClient, StaticToken, type EventHostCreated, type FogEvent, type HostCreate, type HostPatch,
-  type KnownFogEvent, type ProblemCode,
+  FogClient, isKnownEvent, StaticToken, type FogEvent, type HostCreate, type HostPatch, type KnownFogEvent,
+  type ProblemCode,
 } from '../src/index.js';
 
 export async function usage(token: string): Promise<void> {
@@ -37,9 +37,13 @@ export async function usage(token: string): Promise<void> {
 declare function export_(value: string): void;
 
 export function deliveries(event: FogEvent): void {
-  if (event.type === 'host.created') {
-    const id: number = (event as EventHostCreated).data.hostID;
-    void id;
+  if (!isKnownEvent(event)) return;
+  switch (event.type) {
+    case 'host.created': {
+      const id: number = event.data.hostID;
+      void id;
+      break;
+    }
   }
 }
 

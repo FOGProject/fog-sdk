@@ -2,6 +2,7 @@
 // Copyright (c) 2026 FOG Project
 
 import { resourceTable, type Resources } from '../generated/resources.js';
+import { inspectAs } from './check.js';
 import { StaticToken, type Credential } from './credentials.js';
 import { FogError } from './errors.js';
 import {
@@ -59,9 +60,4 @@ export class FogClient {
     return { baseUrl: this.#transport.root };
   }
 }
-// What Node's inspect() shows. Set here, so the published types need no Node.
-Object.defineProperty(FogClient.prototype, Symbol.for('nodejs.util.inspect.custom'), {
-  value(this: FogClient) {
-    return `FogClient { baseUrl: '${this.toJSON().baseUrl}' }`;
-  },
-});
+inspectAs<FogClient>(FogClient, (client) => `FogClient { baseUrl: '${client.toJSON().baseUrl}' }`);

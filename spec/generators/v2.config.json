@@ -21,15 +21,21 @@
       "retryCodes": [{ "status": 409, "code": "idempotency.in_progress" }],
       "neverRetryCodes": ["rate_limit.auth_failures"]
     },
+    "delete": {
+      "goneCodeSuffix": ".not_found",
+      "notGoneCodes": ["request.not_found"]
+    },
     "auth": {
       "refreshCodes": ["auth.token_expired", "auth.token_revoked", "auth.token_invalid"],
       "refreshEarlySeconds": 300,
       "refreshEarlyFraction": 0.5,
+      "refreshFailureSeconds": 30,
       "rejectedClientErrors": ["invalid_client"]
     },
     "webhook": {
       "toleranceSeconds": 300
-    }
+    },
+    "maxTimeoutSeconds": 2147483
   },
   "events": {
     "envelope": "Event"
@@ -50,15 +56,24 @@
     { "match": "request.*", "class": "FogRequestError" },
     { "match": "plugin.*", "class": "FogPluginError" }
   ],
+  "errorStatuses": {
+    "401": "FogAuthenticationError",
+    "403": "FogPermissionError",
+    "404": "FogNotFoundError",
+    "409": "FogConflictError",
+    "412": "FogPreconditionFailedError",
+    "422": "FogValidationError",
+    "429": "FogRateLimitError",
+    "4xx": "FogRequestError",
+    "5xx": "FogServerError"
+  },
   "naming": {
-    "accessors": {
-      "openapi": "openapi",
-      "server-information": "serverInformation"
-    },
     "operations": {
       "Meta_GetOpenApi": "get",
       "Server_GetInformation": "get"
     },
-    "schemas": {}
+    "schemas": {
+      "Event": "UnknownFogEvent"
+    }
   }
 }

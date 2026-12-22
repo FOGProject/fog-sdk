@@ -362,7 +362,7 @@ export interface DateFilterOperators {
 }
 
 /** The body of any delivery. `type` names the event, and `data` is the schema of that event (Event<Name>Data). A consumer must ignore a member it does not know. */
-export interface Event {
+export interface UnknownFogEvent {
   /** The event id. Dedupe on it. */
   id: string;
   type: WebhookEventType;
@@ -8119,7 +8119,7 @@ export interface ImageVerificationFilter {
 }
 
 /** A delivery. Its `type` may be one this package does not know. */
-export type FogEvent = KnownFogEvent | Event;
+export type FogEvent = KnownFogEvent | UnknownFogEvent;
 
 /** The deliveries the document names. Check `type` before you use one. */
 export type KnownFogEvent =

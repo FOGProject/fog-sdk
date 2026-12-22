@@ -14,6 +14,7 @@ import {
   ClientCredentials, FogClient, FogConnectionError, FogError, FogTimeoutError, StaticToken, VERSION,
 } from '../dist/index.js';
 import { agentOptions } from '../dist/core/dispatcher.js';
+import { rules } from '../dist/generated/rules.js';
 import { client, drop, fakeClock, hang, json, problem, stub } from './stub.mjs';
 
 const ok = () => json(200, { id: 5, name: 'lab01' });
@@ -83,6 +84,22 @@ test('CL-5 a number that is NaN, negative or infinite is refused', async (t) => 
     }
   }
   assert.equal(server.requests.length, 0);
+});
+
+test('CL-5 a timeout is above 0 and at most 2147483 s, and maxRetries is a whole number', async (t) => {
+  const server = await stub(t, ok);
+  for (const [name, bad] of [['timeout', 0], ['connectTimeout', 0], ['timeout', 2147483.5],
+    ['connectTimeout', 2147484], ['maxRetries', 1.5]]) {
+    assert.throws(() => client(server, { [name]: bad }), FogError, `${name} ${bad}`);
+    if (name !== 'connectTimeout') await assert.rejects(client(server).hosts.get(5, { [name]: bad }), FogError);
+  }
+  assert.equal(server.requests.length, 0);
+  client(server, { timeout: 2147483, connectTimeout: 0.001, maxRetries: 0 });
+});
+
+// Without undici the built-in fetch connects with its own 10 s, so the stated default must be it.
+test('CL-5 the default connect timeout is the built-in one, 10 s', () => {
+  assert.equal(rules.defaults.connectTimeoutSeconds, 10);
 });
 
 test('CL-5 a connect timeout goes through undici and requests still work', async (t) => {

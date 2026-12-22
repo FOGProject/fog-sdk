@@ -30,8 +30,8 @@ await fog.webhooks.test(3);
 `fog.resource('/ext/widgets')` reaches a plugin resource, and
 `fog.request(method, path, options)` reaches any v2 path.
 `verifyWebhook(rawBody, headers, secrets)` checks a delivery and returns a
-`FogEvent`. Check `type`, then cast to the event's type, such as
-`EventHostCreated`.
+`FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
+the type of that event.
 
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](../docs/v2-client-contract.md).

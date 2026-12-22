@@ -13,9 +13,9 @@ import type {
   PatchMethods,
   PostOptions,
   ReplaceMethods,
+  ResourceTable,
   Result,
 } from '../core/resource.js';
-import type { ResourceTable } from '../core/resource.js';
 import type {
   AgentWake,
   AgentWakeCreate,
@@ -2031,6 +2031,7 @@ export const resourceTable: ResourceTable = {
   hosts: {
     path: '/hosts',
     writable: ['name', 'description', 'ip', 'imageId', 'building', 'deployed', 'useAd', 'adDomain', 'adOu', 'adUser', 'adPass', 'adPassLegacy', 'productKey', 'printerLevel', 'kernelArgs', 'kernel', 'kernelDevice', 'init', 'pending', 'pingStatus', 'pingMethod', 'archId', 'sbEnrolled', 'sbEnrollCert', 'sbEnrollVia', 'biosExit', 'efiExit', 'enforce', 'tokenLock', 'tokenLockTime', 'agentFingerprint', 'agentNotAfter', 'agentVersion', 'agentDesiredVersion', 'agentUpdateRing', 'softwareLevel', 'hardwareModelId', 'hardwareModelManual', 'siteScopeId', 'macs', 'snapinIds', 'printerIds'],
+    masked: ['adPass', 'adPassLegacy', 'productKey'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2374,6 +2375,7 @@ export const resourceTable: ResourceTable = {
   storageNodes: {
     path: '/storage-nodes',
     writable: ['name', 'description', 'isMaster', 'storageGroupId', 'isEnabled', 'isGraphEnabled', 'path', 'ftpPath', 'bitrate', 'helloInterval', 'snapinPath', 'sslPath', 'ip', 'maxClients', 'user', 'pass', 'key', 'interface', 'bandwidth', 'webroot', 'graphColor', 'sshPort', 'ftpPort', 'imagingBudget', 'serveHttps', 'pullHttps', 'acceptUpload', 'isExternal'],
+    masked: ['pass', 'key'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2556,6 +2558,7 @@ export const resourceTable: ResourceTable = {
   users: {
     path: '/users',
     writable: ['name', 'password', 'type', 'display', 'api', 'authSource', 'apiOnly', 'disabled'],
+    masked: ['password'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2671,6 +2674,7 @@ export const resourceTable: ResourceTable = {
   settings: {
     path: '/settings',
     writable: ['description', 'value', 'category'],
+    masked: ['value'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

@@ -5,12 +5,13 @@
 
 import { randomUUID } from 'node:crypto';
 import { rules } from '../generated/rules.js';
-import { checkNumber } from './check.js';
-import type { Credential, TokenContext } from './credentials.js';
+import { checkCount, checkTimeout, inspectAs, jsonBody } from './check.js';
+import type { Credential, TokenAnswer, TokenContext } from './credentials.js';
 import { createFetch, type Fetch, type TrustOptions } from './dispatcher.js';
 import {
-  apiError, FogApiError, FogConnectionError, FogError, FogTimeoutError,
+  apiError, FogApiError, FogConnectionError, FogError, FogTimeoutError, tokenError,
 } from './errors.js';
+import { SECRETS } from './redact.js';
 import { userAgent } from './version.js';
 
 /** @internal Test hook. Its times are in milliseconds, as timers are. */
@@ -107,16 +108,6 @@ const headerSet = (entries: Array<[string, string]>): Headers => {
   return headers;
 };
 
-const BINARY = [Blob, FormData, URLSearchParams, ArrayBuffer];
-
-const jsonBody = (body: unknown): string =>
-  JSON.stringify(body, (_name, value: unknown) => {
-    if (BINARY.some((type) => value instanceof type) || ArrayBuffer.isView(value)) {
-      throw new FogError('A Blob or other binary value cannot be sent as JSON.');
-    }
-    return value;
-  });
-
 const multipart = async (
   fields: Record<string, unknown>,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string }> => {
@@ -145,6 +136,18 @@ const copied = (error: FogError): FogError => {
   return Object.create(Object.getPrototypeOf(error), own) as FogError;
 };
 
+// The error of a POST, with the key that was sent, so a caller can resume.
+const keyed = (error: unknown, key: string, signal?: AbortSignal): unknown => {
+  if (signal?.aborted && error === signal.reason) {
+    // One signal can cancel many calls, so each gets an error of its own.
+    const reason = error as { message?: string; name?: string } | undefined;
+    const canceled = new DOMException(reason?.message ?? 'The call was canceled.', reason?.name ?? 'AbortError');
+    return Object.assign(canceled, { cause: error, idempotencyKey: key });
+  }
+  if (error instanceof FogError) error.idempotencyKey = key;
+  return error;
+};
+
 export class Transport {
   readonly root: string;
   readonly timeout: number;
@@ -162,14 +165,15 @@ export class Transport {
     } catch {
       throw new FogError('baseUrl is not a URL.');
     }
-    if (url.username || url.password || url.search || url.hash) {
+    // The text is checked: a lone "?" or "#" parses to an empty query.
+    if (url.username || url.password || /[?#]/.test(String(options.baseUrl))) {
       throw new FogError('baseUrl must not hold a user, a password, a query or a fragment.');
     }
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && options.allowHttp)) {
       throw new FogError('baseUrl must be https. Set allowHttp to use plain HTTP.');
     }
-    checkNumber('timeout', options.timeout);
-    checkNumber('maxRetries', options.maxRetries);
+    checkTimeout('timeout', options.timeout);
+    checkCount('maxRetries', options.maxRetries);
     this.root = url.href.replace(/\/+$/, '');
     this.timeout = options.timeout ?? rules.defaults.timeoutSeconds;
     this.maxRetries = options.maxRetries ?? rules.retry.maxRetries;
@@ -182,8 +186,10 @@ export class Transport {
 
   // The URL a path gives, only if it stays under /api/v2/.
   #target(path: string): string {
-    if (!path.startsWith('/') || path.startsWith('//') || /[\u0000-\u001f\u007f\\?#]/.test(path)) {
-      throw new FogError('A path starts with one "/" and holds no control character, backslash, query or fragment.');
+    // A server may decode %2f, %5c and %00 into a separator or an end.
+    if (!path.startsWith('/') || path.startsWith('//') || /[\u0000-\u001f\u007f\\?#]|%(2f|5c|00)/i.test(path)) {
+      throw new FogError('A path starts with one "/" and holds no control character, backslash, query, ' +
+        'fragment, %2f, %5c or %00.');
     }
     const target = new URL(`${this.root}/api/v2${path}`);
     if (!target.href.startsWith(`${this.root}/api/v2/`)) {
@@ -193,8 +199,8 @@ export class Transport {
   }
 
   async send(method: string, path: string, options: SendOptions = {}): Promise<Answer> {
-    checkNumber('timeout', options.timeout);
-    checkNumber('maxRetries', options.maxRetries);
+    checkTimeout('timeout', options.timeout);
+    checkCount('maxRetries', options.maxRetries);
     const target = this.#target(path);
     const verb = method.toUpperCase();
     if ((verb === 'GET' || verb === 'HEAD') && (options.body !== undefined || options.form !== undefined)) {
@@ -228,11 +234,9 @@ export class Transport {
     }
 
     try {
-      const answer = await this.#attempts(verb, url, base, body, key, options);
-      return answer;
+      return await this.#attempts(verb, url, base, body, key, options);
     } catch (error) {
-      if (key !== undefined && error instanceof FogError) error.idempotencyKey = key;
-      throw error;
+      throw key === undefined ? error : keyed(error, key, options.signal);
     }
   }
 
@@ -283,17 +287,23 @@ export class Transport {
       this.#refuseRedirect(received.status);
       const { status } = received;
       const failure = (title?: string): FogApiError => {
-        const error = apiError(status, received.headers, received.text, this.#clock.now(), token);
+        const secrets = [token, ...this.#secrets()];
+        const error = apiError(status, received.headers, received.text, this.#clock.now(), secrets);
         if (title !== undefined) error.message = `${status}: ${title}`;
         if (key !== undefined) error.idempotencyKey = key;
         if (lost) error.answerLost = true;
         return error;
       };
       if ((status >= 200 && status < 300) || status === 304) return { ...received, fail: failure };
-      // The first attempt deleted it, and its answer was lost.
-      if (verb === 'DELETE' && status === 404 && lost) return { ...received, text: '', fail: failure };
-
       const error = failure();
+      // An earlier attempt deleted it, and its answer was lost. A 404 that is
+      // not about the object, such as a proxy's, still raises.
+      const { goneCodeSuffix, notGoneCodes } = rules.delete;
+      if (verb === 'DELETE' && status === 404 && lost && error.code.endsWith(goneCodeSuffix) &&
+        !(notGoneCodes as readonly string[]).includes(error.code)) {
+        return { ...received, text: '', fail: failure };
+      }
+
       if (status === 401 && !replayed && repeatable &&
         (rules.auth.refreshCodes as readonly string[]).includes(error.code)) {
         replayed = true;
@@ -331,14 +341,24 @@ export class Transport {
     }
   }
 
+  // What a server could echo, besides the token.
+  #secrets(): string[] {
+    return (this.#credential as { [SECRETS]?(): string[] })[SECRETS]?.() ?? [];
+  }
+
   async #token(rejected: string | undefined, signal?: AbortSignal): Promise<string> {
     const context: TokenContext = {
       ...(rejected === undefined ? {} : { rejected }),
       tokenUrl: `${this.root}/api/v1/oauth/token`,
-      now: () => this.#clock.now(),
-      post: (url, headers, body) => this.#tokenPost(url, headers, body),
+      now: () => this.#clock.now() / 1000,
+      post: (url, headers, body) => this.#tokenPost(url, headers, body, this.maxRetries),
+      postOnce: (url, headers, body) => this.#tokenPost(url, headers, body, 0),
     };
-    const token = this.#credential.getToken(context);
+    // Every failure is a FogError, so a failed POST can always carry its key.
+    const token = (async () => this.#credential.getToken(context))().catch((error: unknown) => {
+      if (error instanceof FogError) throw error;
+      throw new FogError('The credential failed.', { cause: error });
+    });
     if (!signal) return token;
     let abort = () => {};
     const aborted = new Promise<never>((_, reject) => {
@@ -354,24 +374,29 @@ export class Transport {
 
   // The token request is safe to repeat. Other calls can share it, so no
   // caller's signal cancels it.
-  async #tokenPost(url: string, headers: Record<string, string>, body: string): Promise<Received> {
+  async #tokenPost(
+    url: string,
+    headers: Record<string, string>,
+    body: string,
+    retries: number,
+  ): Promise<TokenAnswer> {
     const sent = headerSet([['user-agent', this.userAgent], ...Object.entries(headers)]);
     for (let attempt = 0; ; attempt += 1) {
       let received: Received;
       try {
         received = await this.#once(url, { method: 'POST', headers: sent, body }, this.timeout);
       } catch (error) {
-        if (!(error instanceof FogConnectionError) || attempt >= this.maxRetries) throw error;
+        if (!(error instanceof FogConnectionError) || attempt >= retries) throw error;
         await this.#clock.sleep(this.#backoff(attempt));
         continue;
       }
       this.#refuseRedirect(received.status);
-      if (received.status === 200 || attempt >= this.maxRetries) return received;
-      const error = apiError(received.status, received.headers, received.text, this.#clock.now());
-      const rejected = (rules.auth.rejectedClientErrors as readonly string[])
-        .some((name) => received.text.includes(`"${name}"`));
-      const wait = rejected ? undefined : this.#wait(error, attempt);
-      if (wait === undefined) return received;
+      if (received.status === 200) return received;
+      const error = tokenError(
+        received.status, received.headers, received.text, this.#clock.now(), this.#secrets());
+      const refused = (rules.auth.rejectedClientErrors as readonly string[]).includes(error.code);
+      const wait = refused || attempt >= retries ? undefined : this.#wait(error, attempt);
+      if (wait === undefined) return { ...received, error };
       await this.#clock.sleep(wait);
     }
   }
@@ -397,8 +422,4 @@ export class Transport {
     }
   }
 }
-Object.defineProperty(Transport.prototype, Symbol.for('nodejs.util.inspect.custom'), {
-  value(this: Transport) {
-    return `Transport { root: '${this.root}' }`;
-  },
-});
+inspectAs<Transport>(Transport, (transport) => `Transport { root: '${transport.root}' }`);

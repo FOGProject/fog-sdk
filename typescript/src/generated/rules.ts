@@ -38,6 +38,12 @@ export const rules = {
       'rate_limit.auth_failures'
     ]
   },
+  delete: {
+    goneCodeSuffix: '.not_found',
+    notGoneCodes: [
+      'request.not_found'
+    ]
+  },
   auth: {
     refreshCodes: [
       'auth.token_expired',
@@ -46,13 +52,15 @@ export const rules = {
     ],
     refreshEarlySeconds: 300,
     refreshEarlyFraction: 0.5,
+    refreshFailureSeconds: 30,
     rejectedClientErrors: [
       'invalid_client'
     ]
   },
   webhook: {
     toleranceSeconds: 300
-  }
+  },
+  maxTimeoutSeconds: 2147483
 } as const;
 
 export const errorFamilies = [
@@ -115,3 +123,15 @@ export const errorFamilies = [
     class: 'FogPluginError'
   }
 ] as const;
+
+export const errorStatuses = {
+  '401': 'FogAuthenticationError',
+  '403': 'FogPermissionError',
+  '404': 'FogNotFoundError',
+  '409': 'FogConflictError',
+  '412': 'FogPreconditionFailedError',
+  '422': 'FogValidationError',
+  '429': 'FogRateLimitError',
+  '4xx': 'FogRequestError',
+  '5xx': 'FogServerError'
+} as const;

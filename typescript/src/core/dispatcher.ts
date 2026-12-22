@@ -6,7 +6,7 @@
 
 import * as tls from 'node:tls';
 import { rules } from '../generated/rules.js';
-import { checkNumber } from './check.js';
+import { checkTimeout } from './check.js';
 import { FogError } from './errors.js';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -32,7 +32,7 @@ export const agentOptions = ({ ca, connectTimeout = rules.defaults.connectTimeou
 });
 
 export const createFetch = (options: TrustOptions): Fetch => {
-  checkNumber('connectTimeout', options.connectTimeout);
+  checkTimeout('connectTimeout', options.connectTimeout);
   if (options.ca === undefined && options.connectTimeout === undefined) {
     // Its own connect timeout is 10 s, which is the default here.
     return (url, init) => fetch(url, init);

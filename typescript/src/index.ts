@@ -59,5 +59,6 @@ export type {
 } from './core/resource.js';
 export { verifyWebhook, type VerifyOptions, type WebhookHeaders } from './core/webhooks.js';
 export { VERSION } from './core/version.js';
+export { isKnownEvent } from './generated/events.js';
 export type * from './generated/resources.js';
 export type * from './generated/types.js';

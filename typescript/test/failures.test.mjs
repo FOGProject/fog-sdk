@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import {
   ClientCredentials, FogAuthenticationError, FogError, FogNotFoundError, FogPreconditionFailedError,
 } from '../dist/index.js';
-import { client, drop, fakeClock, json, page, problem, stub } from './stub.mjs';
+import { client, drop, fakeClock, hang, json, page, problem, stub } from './stub.mjs';
 
 const host = (tag, description = 'a', name = 'lab01') => json(200, { id: 5, name, description }, { etag: tag });
 const stale = () => problem(412, 'request.precondition_failed');
@@ -37,29 +37,53 @@ test('DT-4 a patch that was saved but whose answer was lost succeeds, and change
   }
 });
 
-test('DT-4 after a lost answer, change does not run again on a field that moved', async (t) => {
-  // The server stored the value in another form, so it cannot be told apart.
-  const server = await stub(t, host('"v1"'), drop, stale, host('"v2"', 'A!'));
-  const { calls, apply } = change();
-  await assert.rejects(client(server).hosts.modify(5, apply, { preconditionRetries: 3 }), FogPreconditionFailedError);
-  assert.deepEqual(calls, ['a']);
-  assert.equal(server.requests.length, 4);
+test('DT-4 after a lost answer, anything but the sent values raises and change does not run again', async (t) => {
+  // The server stored another form, or another writer got in: it cannot be told apart.
+  for (const fresh of [host('"v2"', 'A!'), host('"v2"', 'a', 'other'), problem(500, 'server.error')]) {
+    const server = await stub(t, host('"v1"'), drop, stale, fresh);
+    const { calls, apply } = change();
+    const error = await caught(client(server).hosts.modify(5, apply, { preconditionRetries: 3, maxRetries: 1 }));
+    assert.ok(error instanceof FogPreconditionFailedError, error.message);
+    assert.match(error.message, /may have been saved/);
+    assert.deepEqual(calls, ['a']);
+    assert.equal(methods(server).filter((m) => m === 'PATCH').length, 2);
+  }
 });
 
-test('DT-4 after a lost answer, change runs again when its fields did not move', async (t) => {
-  // Another writer changed the name only, so nothing of this patch was saved.
-  const server = await stub(t, host('"v1"'), drop, stale, host('"v2"', 'a', 'other'), host('"v3"', 'a!', 'other'));
-  const { calls, apply } = change();
-  const saved = await client(server).hosts.modify(5, apply, { preconditionRetries: 1 });
-  assert.deepEqual([calls, saved.etag], [['a', 'a'], '"v3"']);
-  assert.equal(server.requests.at(-1).headers['if-match'], '"v2"');
+test('DT-4 after a lost answer, a patch with a masked or write-only field raises', async (t) => {
+  // hosts.adPass is write-only; settings.value is masked.
+  for (const [name, patch] of [['hosts', { adPass: 'x' }], ['settings', { value: 'x' }]]) {
+    const server = await stub(t, host('"v1"'), drop, stale, host('"v2"'));
+    const error = await caught(client(server)[name].modify(5, () => patch));
+    assert.ok(error instanceof FogPreconditionFailedError, error.message);
+    assert.match(error.message, /may have been saved/);
+    assert.deepEqual(methods(server), ['GET', 'PATCH', 'PATCH']);
+  }
 });
 
-test('DT-4 a 412 whose object already holds what was sent is a success', async (t) => {
+test('DT-4 with no lost answer, a 412 is never compared', async (t) => {
   const server = await stub(t, host('"v1"'), stale, host('"v2"', 'a!'));
-  const { calls, apply } = change();
-  const saved = await client(server).hosts.modify(5, apply);
-  assert.deepEqual([saved.status, saved.etag, calls.length], [200, '"v2"', 1]);
+  const { apply } = change();
+  const error = await caught(client(server).hosts.modify(5, apply));
+  assert.ok(error instanceof FogPreconditionFailedError);
+  assert.doesNotMatch(error.message, /may have been saved/);
+  assert.deepEqual(methods(server), ['GET', 'PATCH']);
+});
+
+test('DT-4 an empty patch sends nothing and returns the object', async (t) => {
+  for (const patch of [{}, { name: undefined }]) {
+    const server = await stub(t, host('"v1"'));
+    const found = await client(server).hosts.modify(5, () => patch);
+    assert.deepEqual([found.etag, found.data.name, methods(server)], ['"v1"', 'lab01', ['GET']]);
+  }
+});
+
+test('DT-5 a field that is not writable raises, it is not dropped', async (t) => {
+  for (const patch of [(h) => h, () => ({ name: 'b', nmae: 'c' }), () => undefined, () => [1]]) {
+    const server = await stub(t, host('"v1"'));
+    await assert.rejects(client(server).hosts.modify(5, patch), FogError);
+    assert.deepEqual(methods(server), ['GET']);
+  }
 });
 
 test('RT-1 a DELETE sent again after a lost answer succeeds on 404', async (t) => {
@@ -78,6 +102,16 @@ test('RT-1 a 404 on the first attempt of a DELETE, or after a 503, still raises'
   }
   const server = await stub(t, drop, gone);
   await assert.rejects(client(server).hosts.get(5), FogNotFoundError);
+});
+
+test('RT-1 a lost DELETE counts a 404 as deleted only when its code says the object is gone', async (t) => {
+  for (const other of [
+    () => problem(404, 'request.not_found'), () => ({ status: 404, headers: {}, body: '<html>proxy</html>' }),
+    () => problem(404, 'host.missing'),
+  ]) {
+    const server = await stub(t, drop, other);
+    await assert.rejects(client(server).hosts.delete(5), FogNotFoundError);
+  }
 });
 
 const token = (value, expires) =>
@@ -102,27 +136,67 @@ const oauth = async (t, tokens, api = () => json(200, { id: 5 })) => {
 const down = () => problem(503, 'server.unavailable');
 const badClient = { status: 401, headers: {}, body: '{"error":"invalid_client"}' };
 
-test('CR-4 a failed early refresh uses the held token while it is valid, then raises', async (t) => {
-  const { server, clock, fog } = await oauth(t, [token('at-1', 3600), down]);
-  await fog.hosts.get(5);
-  clock.time += 3_400_000;
-  await fog.hosts.get(5);
-  assert.deepEqual(bearer(server), ['at-1', 'at-1']);
-  assert.ok(asked(server) > 1);
-  clock.time += 200_000;
-  await assert.rejects(fog.hosts.get(5), { status: 503 });
-});
-
-test('CR-4 a client refused at the early refresh is not asked again until the token ends', async (t) => {
-  for (const refusal of [badClient, () => problem(429, 'rate_limit.auth_failures')]) {
-    const { server, clock, fog } = await oauth(t, [token('at-1', 3600), refusal]);
+test('CR-4 a failed early refresh is one attempt with no wait, and the next one waits 30 s', async (t) => {
+  for (const failure of [down, drop, () => problem(429, 'rate_limit.exceeded', { 'retry-after': '60' })]) {
+    const { server, clock, fog } = await oauth(t, [token('at-1', 3600), failure]);
     await fog.hosts.get(5);
     clock.time += 3_400_000;
     await fog.hosts.get(5);
+    assert.deepEqual([asked(server), clock.sleeps], [2, []]);
+    clock.time += 29_999;
     await fog.hosts.get(5);
     assert.equal(asked(server), 2);
-    assert.deepEqual(bearer(server), ['at-1', 'at-1', 'at-1']);
+    clock.time += 1;
+    await fog.hosts.get(5);
+    assert.deepEqual([asked(server), clock.sleeps], [3, []]);
+    assert.deepEqual(bearer(server), ['at-1', 'at-1', 'at-1', 'at-1']);
   }
+});
+
+test('CR-4 with no valid token the full retry rules apply', async (t) => {
+  const { server, clock, fog } = await oauth(t, [token('at-1', 3600), down]);
+  await fog.hosts.get(5);
+  clock.time += 3_600_000;
+  await assert.rejects(fog.hosts.get(5), { status: 503 });
+  assert.equal(asked(server), 4);
+});
+
+test('CR-4 a caller of a failed early refresh whose token has ended gets the full rules', async (t) => {
+  let clock;
+  const late = () => {
+    clock.time += 300_000;
+    return down();
+  };
+  const made = await oauth(t, [token('at-1', 3600), late, down, token('at-2', 3600)]);
+  clock = made.clock;
+  await made.fog.hosts.get(5);
+  clock.time += 3_400_000;
+  await made.fog.hosts.get(5);
+  assert.deepEqual(bearer(made.server), ['at-1', 'at-2']);
+});
+
+test('CR-4 after invalid_client the same error is raised for 30 s without asking', async (t) => {
+  const { server, clock, fog } = await oauth(t, [badClient]);
+  const first = await caught(fog.hosts.get(5));
+  clock.time += 29_999;
+  assert.equal(await caught(fog.hosts.get(5)), first);
+  assert.equal(asked(server), 1);
+  clock.time += 1;
+  await caught(fog.hosts.get(5));
+  assert.equal(asked(server), 2);
+});
+
+test('CR-4 a client refused at the early refresh keeps the held token, then raises the refusal', async (t) => {
+  const { server, clock, fog } = await oauth(t, [token('at-1', 3600), badClient]);
+  await fog.hosts.get(5);
+  clock.time += 3_590_000;
+  await fog.hosts.get(5);
+  await fog.hosts.get(5);
+  assert.equal(asked(server), 2);
+  clock.time += 15_000;
+  await assert.rejects(fog.hosts.get(5), { code: 'invalid_client' });
+  assert.equal(asked(server), 2);
+  assert.deepEqual(bearer(server), ['at-1', 'at-1', 'at-1']);
 });
 
 test('CR-4 a token the server refused is not used when its refresh fails', async (t) => {
@@ -231,6 +305,16 @@ test('PG-2 a cursor the server repeats raises and does not loop', { timeout: 10_
   assert.equal(server.requests.length, 2);
 });
 
+test('PG-2 a cursor seen before in this iteration raises', { timeout: 10_000 }, async (t) => {
+  const rows = (cursor) => page([{ id: 1 }], cursor);
+  const server = await stub(t, rows('c2'), rows('c3'), rows('c2'));
+  await assert.rejects(all(client(server).hosts.list()), /cursor/);
+  assert.equal(server.requests.length, 3);
+  const given = await stub(t, rows('c2'), rows('c1'));
+  await assert.rejects(all(client(given).hosts.list({ cursor: 'c1' })), /cursor/);
+  assert.equal(given.requests.length, 2);
+});
+
 test('PG-5 a filter value that cannot be sent raises and nothing is sent', async (t) => {
   const server = await stub(t, page([]));
   const fog = client(server);
@@ -249,6 +333,7 @@ test('PG-5 a filter value that cannot be sent raises and nothing is sent', async
   }
   for (const query of [
     { filter: 'name' }, { filter: ['a'] }, { filter: null }, { 'filter[name]': null }, { limit: NaN },
+    { 'filter[name]': undefined }, { 'filter[name]': {} }, { 'filter[name]': ['a'] },
     { sort: [{}] }, { other: new Date(0) }, { filter: { 'a][like': 'x' } }, new URLSearchParams('a=1'),
   ]) {
     await assert.rejects(fog.request('GET', '/ext/widgets', { query }), FogError);
@@ -317,4 +402,74 @@ test('CL-8 a GET with a body and a Blob in a JSON body raise at once', async (t)
   ]) await assert.rejects(act(), FogError);
   assert.equal(server.requests.length, 0);
   assert.deepEqual(clock.sleeps, []);
+});
+
+test('CL-11 the client secret and its Basic value are removed from errors', async (t) => {
+  const secret = 'se/cr"et';
+  const basic = Buffer.from('id:se%2Fcr%22et').toString('base64');
+  // \u0065 is "e": only the parsed text shows the secret.
+  const hidden = 's\\u0065\\/cr\\"et';
+  const echo = (status) => ({
+    status,
+    headers: { 'content-type': 'application/problem+json', 'x-echo': `Basic ${basic} ${secret}` },
+    body: `{"code":"request.invalid","title":"t","detail":"${hidden} ${basic} se%2Fcr%22et",` +
+      `"errors":[{"detail":"${hidden}"}]}`,
+  });
+  for (const answers of [[echo(400)], [token('at-1', 3600), echo(400)]]) {
+    const server = await stub(t, ...answers);
+    const fog = client(server, { credential: new ClientCredentials('id', secret), clock: fakeClock() });
+    const error = await caught(fog.hosts.get(5));
+    const texts = [error.body, error.detail, error.message, error.headers.get('x-echo'), JSON.stringify(error.errors)];
+    for (const text of texts) {
+      assert.ok(!text.includes(basic) && !/cr(\\*)"|cr%22/.test(text), text);
+      assert.ok(text.includes('[redacted]'), text);
+    }
+  }
+});
+
+test('CL-8 %2f, %5c and %00 in a path raise in any case', async (t) => {
+  const server = await stub(t, () => json(200, {}));
+  const fog = client(server);
+  for (const path of ['/x/%2f', '/x/%2F..', '/x%5c', '/x%5C', '/x/%00']) {
+    await assert.rejects(fog.request('GET', path), FogError, path);
+  }
+  assert.equal(server.requests.length, 0);
+});
+
+test('CL-8 a binary value, NaN or Infinity anywhere in a JSON body raises', async (t) => {
+  const server = await stub(t, () => json(200, {}));
+  const fog = client(server);
+  for (const value of [Buffer.from('x'), new Uint16Array(1), new ArrayBuffer(1), new Blob(['x']), NaN, -Infinity]) {
+    for (const body of [value, { a: [{ b: value }] }]) {
+      await assert.rejects(fog.request('POST', '/x', { body }), FogError);
+    }
+    await assert.rejects(fog.hosts.patch(5, { name: value }), FogError);
+  }
+  assert.equal(server.requests.length, 0);
+});
+
+test('ER-2 a canceled POST carries the idempotency key, before and during the call', async (t) => {
+  const server = await stub(t, hang);
+  const fog = client(server);
+  const before = new AbortController();
+  before.abort();
+  const early = await caught(fog.hosts.create({}, { signal: before.signal, idempotencyKey: 'k1' }));
+  assert.deepEqual([early.name, early.idempotencyKey], ['AbortError', 'k1']);
+  const during = new AbortController();
+  const calls = ['k2', 'k3'].map((idempotencyKey) =>
+    caught(fog.hosts.create({}, { signal: during.signal, idempotencyKey })));
+  await server.received(2);
+  during.abort();
+  assert.deepEqual((await Promise.all(calls)).map((e) => [e.name, e.idempotencyKey]),
+    [['AbortError', 'k2'], ['AbortError', 'k3']]);
+  const got = await caught(fog.hosts.get(5, { signal: before.signal }));
+  assert.equal(got, before.signal.reason);
+});
+
+test('ER-2 a POST whose credential fails carries the key too', async (t) => {
+  const server = await stub(t, () => json(200, {}));
+  const credential = { getToken: () => { throw new TypeError('vault down'); } };
+  const error = await caught(client(server, { credential }).hosts.create({}, { idempotencyKey: 'k1' }));
+  assert.ok(error instanceof FogError);
+  assert.deepEqual([error.idempotencyKey, error.cause.message], ['k1', 'vault down']);
 });

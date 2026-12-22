@@ -25,7 +25,17 @@ const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
   'format', 'default', 'description', 'minimum', 'maximum', 'maxLength', 'minLength', 'pattern', 'minItems',
   'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
+  'minProperties', 'maxProperties',
 ]);
+// Siblings of a $ref that are known to change no type. Any other would be
+// dropped unseen.
+const REF_SIBLINGS = new Set(['$ref', 'description', 'default', 'maxLength', 'readOnly', 'writeOnly', 'x-fog-sensitive']);
+const INLINE_PARAMETER_KEYS = new Set([
+  'name', 'in', 'required', 'description', 'schema', 'style', 'explode', 'example',
+]);
+const RESPONSE_KEYS = new Set(['description', 'headers', 'content']);
+const MEDIA_KEYS = new Set(['schema']);
+const BODY_KEYS = new Set(['required', 'description', 'content']);
 // The headers of a delivery that the hand-written webhook check knows.
 const EVENT_HEADERS = ['X-FOG-Event', 'X-FOG-Delivery', 'X-FOG-Timestamp', 'X-FOG-Signature'];
 const EVENT_OPERATION_KEYS = new Set([...OPERATION_KEYS, 'security']);
@@ -128,6 +138,7 @@ export function read(document, config) {
       return { kind: 'const', value: schema.const };
     }
     if (schema.$ref) {
+      onlyKeys(schema, REF_SIBLINGS, where, 'a keyword beside a $ref that is not used');
       const name = refName(schema.$ref, 'schemas', where);
       if (!rawSchemas[name]) fail(where, `unknown schema ${name}`);
       return { kind: 'ref', name: schemaName(name) };
@@ -135,6 +146,7 @@ export function read(document, config) {
     if (schema.enum) fail(where, 'inline enum: an enum must be a named schema');
     if (schema.properties) fail(where, 'inline object: an object must be a named schema');
     if (Array.isArray(schema.type)) {
+      if (!schema.type.length) fail(`${where}/type`, 'an empty list of types');
       return { kind: 'union', of: schema.type.map((type) => typeOf({ type }, where)) };
     }
     if (schema.type === 'array') {
@@ -181,6 +193,14 @@ export function read(document, config) {
       for (const key of Object.keys(schema)) {
         if (!SCHEMA_KEYS.has(key)) fail(`${where}/${key}`, 'unknown schema keyword');
       }
+      for (const key of ['anyOf', 'const', '$ref', 'enum', 'items']) {
+        if (schema[key] !== undefined) fail(`${where}/${key}`, 'not understood on an object');
+      }
+      // The one use understood: exactly one of the properties is sent.
+      const one = schema.minProperties !== undefined || schema.maxProperties !== undefined;
+      if (one && (schema.minProperties !== 1 || schema.maxProperties !== 1 || schema.required?.length)) {
+        fail(`${where}/minProperties`, 'only exactly one of optional properties is understood');
+      }
       if (schema.additionalProperties !== undefined && schema.additionalProperties !== false) {
         fail(`${where}/additionalProperties`, 'only false is understood');
       }
@@ -199,11 +219,13 @@ export function read(document, config) {
         type: typeOf(value, `${where}/properties/${property}`),
         required: required.has(property),
         readOnly: value.readOnly === true,
-        writeOnly: value.writeOnly === true,
+        // Masked, or never answered: what was sent cannot be read back.
+        masked: value['x-fog-sensitive'] !== undefined || value.writeOnly === true,
         description: value.description,
       }));
       // An object with no properties is free-form.
-      schemas.set(renamed, { ...base, kind: schema.properties ? 'object' : 'map', properties });
+      const kind = schema.properties ? 'object' : 'map';
+      schemas.set(renamed, { ...base, kind, properties, ...(one ? { exactlyOne: true } : {}) });
     } else {
       fail(where, `unknown component schema of type ${JSON.stringify(schema.type)}`);
     }
@@ -226,10 +248,11 @@ export function read(document, config) {
       const name = refName(entry.$ref, 'parameters', where);
       const target = components.parameters?.[name];
       if (!target) fail(where, `unknown parameter ${name}`);
-      const known = PARAMETERS[`${target.in} ${target.name}`];
-      if (!known) fail(where, `unknown parameter ${target.in} ${target.name}`);
-      return { kind: known };
+      onlyKeys(entry, new Set(['$ref']), where, 'unknown parameter keyword');
+      // Every shared parameter was checked above.
+      return { kind: PARAMETERS[`${target.in} ${target.name}`] };
     }
+    onlyKeys(entry, INLINE_PARAMETER_KEYS, where, 'unknown parameter keyword');
     if (entry.in === 'query' && (entry.name === 'fields' || entry.name === 'sort')) {
       if (entry.style !== 'form' || entry.explode !== false) fail(where, `${entry.name} must be one comma list`);
       const item = bodyRef(entry.schema?.items, `${where}/schema/items`);
@@ -256,7 +279,9 @@ export function read(document, config) {
     for (const [status, response] of Object.entries(operation.responses ?? {})) {
       const at = `${where}/responses/${status}`;
       if (response.$ref) fail(at, 'a referenced response is not understood');
+      onlyKeys(response, RESPONSE_KEYS, at, 'unknown response keyword');
       const content = Object.entries(response.content ?? {});
+      for (const [type, media] of content) onlyKeys(media, MEDIA_KEYS, `${at}/content/${type}`, 'unknown media keyword');
       if (/^[45]/.test(status)) {
         const [type, media] = content[0] ?? [];
         if (content.length !== 1 || type !== 'application/problem+json' || bodyRef(media.schema, at) !== 'Problem') {
@@ -279,9 +304,19 @@ export function read(document, config) {
     return success;
   };
 
-  const request = (operation, where) => {
+  // The content of a request body, which must be required.
+  const bodyContent = (body, where) => {
+    onlyKeys(body ?? {}, BODY_KEYS, where, 'unknown request body keyword');
+    if (body?.required !== true) fail(where, 'an optional request body is not understood');
+    const content = Object.entries(body.content ?? {});
+    for (const [type, media] of content) onlyKeys(media, MEDIA_KEYS, `${where}/content/${type}`, 'unknown media keyword');
+    return content;
+  };
+
+  const request = (method, operation, where) => {
     if (!operation.requestBody) return { requestSchema: null, multipart: false };
-    const content = Object.entries(operation.requestBody.content ?? {});
+    if (method === 'get' || method === 'delete') fail(`${where}/requestBody`, `a ${method} cannot have a body`);
+    const content = bodyContent(operation.requestBody, `${where}/requestBody`);
     const [type, media] = content[0] ?? [];
     if (content.length !== 1 || (type !== 'application/json' && type !== 'multipart/form-data')) {
       fail(`${where}/requestBody`, `unknown content type ${type}`);
@@ -339,7 +374,7 @@ export function read(document, config) {
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
       if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
       const responseSchema = responses(operation, where);
-      const { requestSchema, multipart } = request(operation, where);
+      const { requestSchema, multipart } = request(method, operation, where);
 
       let kind = shaped;
       if (shaped === 'collection') {
@@ -401,7 +436,7 @@ export function read(document, config) {
 
   const accessors = new Map();
   for (const [segment, resource] of resources) {
-    resource.accessor = config.naming.accessors[segment] ?? segment;
+    resource.accessor = segment;
     unique(accessors, resource.accessor, `#/paths${resource.path}`);
     const names = new Map();
     for (const operation of resource.operations) {
@@ -412,8 +447,9 @@ export function read(document, config) {
 
     // A field is read-only when the resource's own schema says so. The request
     // schemas do not repeat it, so their copy of the field is dropped here.
-    const readOnly = new Set(
-      (schemas.get(typed?.itemSchema)?.properties ?? []).filter((p) => p.readOnly).map((p) => p.name));
+    const own = schemas.get(typed?.itemSchema)?.properties ?? [];
+    const readOnly = new Set(own.filter((p) => p.readOnly).map((p) => p.name));
+    const masked = new Set(own.filter((p) => p.masked).map((p) => p.name));
     for (const operation of resource.operations) {
       if (!['create', 'replace', 'patch'].includes(operation.kind)) continue;
       const where = `#/components/schemas/${operation.requestSchema}`;
@@ -425,7 +461,10 @@ export function read(document, config) {
         }
       }
       body.properties = body.properties.filter((p) => !readOnly.has(p.name) && !p.readOnly);
-      if (operation.kind === 'patch') resource.writable = body.properties.map((p) => p.name);
+      if (operation.kind === 'patch') {
+        resource.writable = body.properties.map((p) => p.name);
+        resource.masked = body.properties.filter((p) => p.masked || masked.has(p.name)).map((p) => p.name);
+      }
     }
   }
 
@@ -450,7 +489,7 @@ export function read(document, config) {
     for (const name of EVENT_HEADERS) {
       if (!headers.includes(name)) fail(`${where}/post/parameters`, `no ${name} header`);
     }
-    const [[media, content] = [], ...more] = Object.entries(operation.requestBody?.content ?? {});
+    const [[media, content] = [], ...more] = bodyContent(operation.requestBody, `${where}/post/requestBody`);
     if (media !== 'application/json' || more.length) fail(`${where}/post/requestBody`, 'expected application/json');
     const name = schemaName(bodyRef(content.schema, `${where}/post/requestBody`));
     const declared = schemas.get(name).properties?.find((property) => property.name === 'type')?.type;
@@ -496,7 +535,7 @@ export function read(document, config) {
     }
     for (const property of schema.properties ?? []) {
       delete property.readOnly;
-      delete property.writeOnly;
+      delete property.masked;
     }
   }
 
@@ -505,6 +544,7 @@ export function read(document, config) {
     paging: config.paging,
     rules: config.rules,
     errorFamilies: config.errorFamilies,
+    errorStatuses: config.errorStatuses,
     resources: [...resources.values()],
     events: { envelope: events.length ? envelope : null, known: events },
     schemas: [...schemas.values()],

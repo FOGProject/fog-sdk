@@ -5,7 +5,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { paging } from '../generated/rules.js';
-import { checkNumber } from './check.js';
+import { checkCount, jsonBody } from './check.js';
 import { FogError, FogPreconditionFailedError } from './errors.js';
 import type { Answer, CallOptions, PostOptions, Transport } from './transport.js';
 
@@ -91,7 +91,10 @@ export interface PatchMethods<Body, T> {
 }
 
 export interface ModifyMethods<Current, Body, T> {
-  /** Gets, calls `change`, and patches what it returns with If-Match. */
+  /**
+   * Gets, calls `change`, and patches what it returns with If-Match. `change`
+   * returns only the fields to change; {} sends nothing.
+   */
   modify(id: number, change: (current: Current) => Body | Promise<Body>, options?: ModifyOptions): Promise<Result<T>>;
 }
 
@@ -123,6 +126,8 @@ export interface OperationEntry {
 export interface ResourceEntry {
   path: string;
   writable?: readonly string[];
+  /** Fields the server masks or never answers. */
+  masked?: readonly string[];
   operations: Record<string, OperationEntry>;
 }
 
@@ -165,6 +170,11 @@ export const queryString = (query: object): URLSearchParams => {
     for (const [key, inner] of entries) out.append(`${name}[${key}]`, scalar(`${name}[${key}]`, inner));
   };
   for (const [name, value] of Object.entries(query)) {
+    // A filter written as one key, filter[name], is a filter too.
+    if (name.startsWith('filter[')) {
+      out.append(name, scalar(name, value));
+      continue;
+    }
     if (value === undefined) continue;
     if (name === 'filter') {
       if (!plain(value)) throw unsendable(name);
@@ -174,8 +184,7 @@ export const queryString = (query: object): URLSearchParams => {
         if (plain(test)) nested(key, test);
         else out.append(key, scalar(key, test));
       }
-    } else if (name.startsWith('filter[')) out.append(name, scalar(name, value));
-    else if (Array.isArray(value)) {
+    } else if (Array.isArray(value)) {
       if (value.length) out.append(name, value.map((entry) => scalar(name, entry)).join(','));
     } else if (plain(value)) nested(name, value);
     else out.append(name, scalar(name, value));
@@ -206,7 +215,9 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
   const fixed = queryString(query);
   async function* byPage(): AsyncIterableIterator<ListPage<T>> {
     let cursor = fixed.get('cursor');
+    const seen = new Set<string>();
     do {
+      if (cursor !== null) seen.add(cursor);
       const params = new URLSearchParams(fixed);
       if (cursor !== null) params.set('cursor', cursor);
       const answer = await transport.send('GET', path, { ...options, query: params });
@@ -214,7 +225,6 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
       const items = body?.[paging.items];
       const page = body?.[paging.page] as Record<string, unknown> | undefined;
       if (!Array.isArray(items) || !page) throw answer.fail('The answer is not a page of a list.');
-      const sent = cursor;
       cursor = (page[paging.nextCursor] as string | null | undefined) ?? null;
       yield {
         data: items as T[],
@@ -225,7 +235,7 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
         status,
         headers,
       };
-      if (cursor !== null && cursor === sent) throw new FogError('The server repeated a cursor: the list cannot end.');
+      if (cursor !== null && seen.has(cursor)) throw new FogError('The server repeated a cursor: the list cannot end.');
     } while (cursor !== null);
   }
   return {
@@ -237,44 +247,52 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
 };
 
 const at = (path: string, id: number | undefined): string => {
-  if (id === undefined) return path;
-  if (!Number.isSafeInteger(id) || id < 1) throw new FogError('An id is a whole number above 0.');
+  if (!path.includes('{id}')) return path;
+  if (!Number.isSafeInteger(id) || (id as number) < 1) throw new FogError('An id is a whole number above 0.');
   return path.replace('{id}', String(id));
 };
 
 type Get = (id: number, options: CallOptions) => Promise<Result<Item>>;
 type Patch = (id: number, body: unknown, options: MatchOptions) => Promise<Result<Item>>;
 
-const modifier = (get: Get, patch: Patch, writable: readonly string[] | undefined) =>
+const modifier = (get: Get, patch: Patch, { writable, masked = [] }: ResourceEntry) =>
   async (
     id: number,
     change: (current: Item) => Item | Promise<Item>,
     { preconditionRetries = 0, ...options }: ModifyOptions = {},
   ): Promise<Result<Item>> => {
-    checkNumber('preconditionRetries', preconditionRetries);
+    checkCount('preconditionRetries', preconditionRetries);
     let current = await get(id, options);
     for (let attempt = 0; ; attempt += 1) {
-      if (!current.etag) throw new FogError('The answer has no ETag, so the change cannot be guarded.');
       const changed = await change(structuredClone(current.data));
+      if (!plain(changed)) throw new FogError('change must return an object of the fields to change.');
       // Through JSON, so it compares as the server will read it.
-      const body = JSON.parse(JSON.stringify(writable
-        ? Object.fromEntries(Object.entries(changed).filter(([field]) => writable.includes(field)))
-        : changed)) as Item;
+      const body = JSON.parse(jsonBody(changed)) as Item;
+      const fields = Object.keys(body);
+      if (!fields.length) return current;
+      const refused = fields.filter((field) => writable && !writable.includes(field));
+      if (refused.length) throw new FogError(`Not writable: ${refused.join(', ')}. Return only what changes.`);
+      if (!current.etag) throw new FogError('The answer has no ETag, so the change cannot be guarded.');
       try {
         return await patch(id, body, { ...options, ifMatch: current.etag });
       } catch (error) {
         if (!(error instanceof FogPreconditionFailedError)) throw error;
-        const fresh = await get(id, options);
-        const fields = Object.keys(body);
-        const holds = (data: Item, wanted: Item) =>
-          fields.every((field) => field in data && field in wanted && isDeepStrictEqual(data[field], wanted[field]));
-        // Saved already: the answer of an earlier attempt was lost.
-        if (holds(fresh.data, body)) return fresh;
-        // After a lost answer, call `change` again only when none of these
-        // fields moved. Otherwise it could run on top of its own write.
-        if (error.answerLost && !holds(fresh.data, current.data)) throw error;
-        if (attempt >= preconditionRetries) throw error;
-        current = fresh;
+        if (!error.answerLost) {
+          if (attempt >= preconditionRetries) throw error;
+          current = await get(id, options);
+          continue;
+        }
+        // An earlier attempt may have saved it. Look, and never call `change`
+        // again: it could run on top of its own write.
+        if (!fields.some((field) => masked.includes(field))) {
+          const fresh = await get(id, options).catch(() => {
+            options.signal?.throwIfAborted();
+            return undefined;
+          });
+          if (fresh && fields.every((field) => isDeepStrictEqual(fresh.data[field], body[field]))) return fresh;
+        }
+        error.message += ' The change may have been saved: an earlier attempt got no answer.';
+        throw error;
       }
     }
   };
@@ -312,6 +330,6 @@ export const buildResource = (transport: Transport, entry: ResourceEntry): objec
   }
 
   const { get, patch } = methods as { get?: Get; patch?: Patch };
-  if (get && patch) methods.modify = modifier(get, patch, entry.writable);
+  if (get && patch) methods.modify = modifier(get, patch, entry);
   return methods;
 };
