@@ -1,7 +1,8 @@
 # fog-sdk
 
-Generated API clients for [FOG Project](https://fogproject.org), in PowerShell
-and Python, plus the hand-written authentication layer they need.
+Generated API clients for [FOG Project](https://fogproject.org), plus the
+hand-written layer they need: PowerShell and Python for API v1, and TypeScript
+([`typescript/`](typescript/README.md), `@fogproject/sdk`) for the v2 preview.
 
 > **Status: under construction.** Nothing here is published yet.
 
@@ -60,6 +61,10 @@ falling back to a permissioned file only where none is available.
 
 Notes that surprise people, all of them intentional server-side behaviour:
 
+The notes below are about the v1 clients. The v2 TypeScript client also gets
+and refreshes OAuth tokens from a client id and secret
+([`typescript/`](typescript/README.md)).
+
 - **A token can have scopes and an expiry.** Scopes narrow the token to a
   subset of its owner's permissions. With no scopes, it acts with all of them.
   An expiry is optional unless the server caps token lifetimes.
@@ -81,7 +86,10 @@ server, so carrying a second credential shape would buy nothing.
 
 ## Generating
 
-The generated output is not committed — it is reproducible from `spec/` and a
+The v2 output is committed (`typescript/src/generated/`), so a review shows
+what a new document changes. Its generator is `spec/generators/v2/`.
+
+The generated v1 output is not committed — it is reproducible from `spec/` and a
 pinned generator version. See `spec/generators/README.md` for the build, every
 generator limit found, and why each is handled where it is.
 

@@ -13,8 +13,9 @@ What follows is only what is different about this repo.
 
 1. **`spec/`** — the pinned snapshot of FOG's OpenAPI document, its provenance
    record, the overlay, and the generator configuration.
-2. **The generated clients** — PowerShell (AutoRest) and Python
-   (openapi-generator), generated from that document.
+2. **The generated clients** — for v1, PowerShell (AutoRest) and Python
+   (openapi-generator); for v2, TypeScript (`typescript/`) from
+   `spec/generators/v2/`, with its output committed.
 3. **The hand-written credential and authentication layer** the generated
    clients cannot produce for themselves.
 
@@ -31,6 +32,12 @@ upstream in `FOGProject/fogproject`, not in a post-processing step here. Several
 defects found while building this SDK were document defects that would have
 broken any generator.
 
+**The v2 output is the exception: it is committed**, under
+`typescript/src/generated/`. The v2 generator is ours, small and has no
+dependency, so a review can see what a new document changes in the public types.
+Regenerate with `node spec/generators/v2/generate.mjs` and commit the result.
+Never hand-edit it. See [ADR 0001](docs/adr/0001-v2-clients-follow-commercial-sdk-conventions.md).
+
 ## Naming: everything exports `Fg`
 
 Every cmdlet this SDK exports — generated or hand-written — uses the `Fg` noun
@@ -43,6 +50,13 @@ there is no way to resolve a collision at import time. The prefix is the only
 defence and it is fixed at generation.
 
 ## Credentials
+
+The rules in this section are for the v1 clients, which send one Bearer token.
+
+The v2 clients (TypeScript first) follow
+[`docs/v2-client-contract.md`](docs/v2-client-contract.md) instead. There a
+client can also get OAuth client credentials tokens from
+`/api/v1/oauth/token` and refresh them (CR-3 to CR-7).
 
 Changes touching the credential layer need to hold these, and there are tests
 asserting each:

@@ -8,8 +8,10 @@ Guidance for Claude Code working in this repository.
 
 1. **`spec/`** — a pinned snapshot of FOG's OpenAPI document, its provenance
    record, the overlay, and the generator configuration.
-2. **The generated clients** — PowerShell via AutoRest, Python via
-   openapi-generator (scaffolding only so far).
+2. **The generated clients** — for v1, PowerShell via AutoRest and Python via
+   openapi-generator (scaffolding only so far). For v2, TypeScript
+   (`typescript/`) from the generator in `spec/generators/v2/`; its output is
+   committed.
 3. **The hand-written credential and authentication layer** the generated
    clients cannot produce for themselves.
 
@@ -92,6 +94,12 @@ Do not re-derive these. Each cost real time.
   behaviour.
 
 ## Authentication
+
+This section is about the v1 clients and their Bearer client.
+
+The v2 clients (TypeScript first) follow `docs/v2-client-contract.md` instead.
+They can also use OAuth client credentials against `/api/v1/oauth/token`
+(CR-3 to CR-7).
 
 Bearer only. Tokens are `fog_` prefixed, hashed at rest, shown once,
 individually revocable.
