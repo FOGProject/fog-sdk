@@ -48,12 +48,17 @@ def check_method(value: object) -> str:
 
 def check_key(value: object) -> str:
     """An Idempotency-Key. The server reads an empty one as none, so a retry would repeat."""
-    if not isinstance(value, str) or not re.fullmatch(r"(?=.*[^ ])[\x20-\x7e]{1,255}", value):
+    longest = rules.MAX_IDEMPOTENCY_KEY_LENGTH
+    if (
+        not isinstance(value, str)
+        or not re.fullmatch(r"[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?", value)
+        or len(value) > longest
+    ):
         raise FogError(
-            "The idempotency key must be 1 to 255 printable ASCII characters, not only spaces. "
-            "False sends none."
+            f"The idempotency key must be 1 to {longest} printable ASCII characters, with no "
+            "space at either end. False sends none."
         )
-    return value.strip(" ")
+    return value
 
 
 def header_value(name: str, value: object) -> str:

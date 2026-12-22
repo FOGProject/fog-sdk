@@ -22,7 +22,7 @@ RETRY_STATUSES = (429, 503)
 RETRY_RETRY_CODES = ((409, "idempotency.in_progress"),)
 RETRY_NEVER_RETRY_CODES = ("rate_limit.auth_failures",)
 DELETE_GONE_CODE_SUFFIX = ".not_found"
-DELETE_NOT_GONE_CODES = ("request.not_found",)
+DELETE_NOT_GONE_CODES = ("route.not_found",)
 AUTH_REFRESH_CODES = ("auth.token_expired", "auth.token_revoked", "auth.token_invalid")
 AUTH_REFRESH_EARLY_SECONDS = 300
 AUTH_REFRESH_EARLY_FRACTION = 0.5
@@ -30,6 +30,7 @@ AUTH_REFRESH_FAILURE_SECONDS = 30
 AUTH_REJECTED_CLIENT_ERRORS = ("invalid_client",)
 WEBHOOK_TOLERANCE_SECONDS = 300
 MAX_TIMEOUT_SECONDS = 2147483
+MAX_IDEMPOTENCY_KEY_LENGTH = 255
 
 # The pattern of a code, the one status it is for or None, and the class.
 ERROR_FAMILIES: tuple[tuple[str, int | None, str], ...] = (

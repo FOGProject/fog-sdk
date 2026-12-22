@@ -62,10 +62,10 @@ Changes touching the credential layer need to hold these, and there are tests
 asserting each:
 
 - No secret reaches the pipeline, a log, or `-Debug` output.
-- **Bearer only.** The SDK is generated from a 1.6 document and cannot describe
+- **Bearer only.** The SDK is generated from the v1 document and cannot describe
   a 1.5 server, so it does not carry the legacy `fog-api-token` +
-  `fog-user-token` pair. Those headers still work against a FOG server and are
-  not deprecated — FogApi serves those users. Do not add a second credential
+  `fog-user-token` pair. Those headers still work against a FOG server, which
+  deprecated them on 2026-12-21 — FogApi serves those users. Do not add a second credential
   shape here without changing the Python contract to match.
 - Bearer goes on the wire **raw**, not base64. The legacy headers are base64
   and bearer is not; a server-side test pins the distinction, because hex is

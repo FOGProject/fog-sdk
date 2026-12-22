@@ -166,7 +166,7 @@ export const queryString = (query: object): URLSearchParams => {
   const out = new URLSearchParams();
   const nested = (name: string, value: Record<string, unknown>) => {
     const entries = Object.entries(value);
-    if (!entries.length) throw unsendable(name);
+    if (!entries.length || entries.some(([key]) => /[[\]]/.test(key))) throw unsendable(name);
     for (const [key, inner] of entries) out.append(`${name}[${key}]`, scalar(`${name}[${key}]`, inner));
   };
   for (const [name, value] of Object.entries(query)) {
@@ -262,6 +262,9 @@ const modifier = (get: Get, patch: Patch, { writable, masked = [] }: ResourceEnt
     { preconditionRetries = 0, ...options }: ModifyOptions = {},
   ): Promise<Result<Item>> => {
     checkCount('preconditionRetries', preconditionRetries);
+    if (Object.keys(options.headers ?? {}).some((name) => /^if-(none-)?match$/i.test(name))) {
+      throw new FogError('modify() sets the conditional headers itself. Leave out If-Match and If-None-Match.');
+    }
     let current = await get(id, options);
     for (let attempt = 0; ; attempt += 1) {
       const changed = await change(structuredClone(current.data));

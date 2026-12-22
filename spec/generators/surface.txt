@@ -9,1056 +9,1779 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 474
+# cmdlets: 724
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
-    -PassThru
-Export-FgSystem -> FogSdk.Models.IError
-    -PassThru
+    -IdempotencyKey
+Clear-FgSystemPref -> FogSdk.Models.IPaths1WrdqnwSystemUserprefKeyDeleteResponses200ContentApplicationJsonSchema
+    -InputObject*
+    -Key*
+Export-FgGroup -> FogSdk.Models.IPathsTuevjoGroupExportGetResponses200ContentApplicationJsonSchema
+    -Group
+Export-FgHost -> FogSdk.Models.IPaths1Ln3Rk7HostExportGetResponses200ContentApplicationJsonSchema
+    -Group
+Export-FgImage -> FogSdk.Models.IPaths4Bgzt9ImageExportGetResponses200ContentApplicationJsonSchema
+Export-FgModule -> FogSdk.Models.IPathsBjh71MModuleExportGetResponses200ContentApplicationJsonSchema
+Export-FgPrinter -> FogSdk.Models.IPaths10Uswb3PrinterExportGetResponses200ContentApplicationJsonSchema
+Export-FgPxemenuoption -> FogSdk.Models.IPaths1Qtrb41PxemenuoptionsExportGetResponses200ContentApplicationJsonSchema
+Export-FgSnapin -> FogSdk.Models.IPathsC95S74SnapinExportGetResponses200ContentApplicationJsonSchema
+Export-FgSoftware -> FogSdk.Models.IPathsRavyciSoftwareExportGetResponses200ContentApplicationJsonSchema
+Export-FgStoragegroup -> FogSdk.Models.IPaths1O60NfhStoragegroupExportGetResponses200ContentApplicationJsonSchema
+Export-FgStoragenode -> FogSdk.Models.IPathsGribv2StoragenodeExportGetResponses200ContentApplicationJsonSchema
+Export-FgSystem -> string
+Export-FgUser -> FogSdk.Models.IPaths1P6GbegUserExportGetResponses200ContentApplicationJsonSchema
 Find-FgArchitecture -> FogSdk.Models.IArchitecturePage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
+    -Start
+Find-FgBundle -> FogSdk.Models.IBundlePage
+    -InputObject*
+    -Item*
+    -Length
     -Start
 Find-FgGroup -> FogSdk.Models.IGroupPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgHookEvent -> FogSdk.Models.IHookEventPage
-    -Expand
+Find-FgHardwaremanufacturer -> FogSdk.Models.IHardwaremanufacturerPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
+    -Start
+Find-FgHardwaremodel -> FogSdk.Models.IHardwaremodelPage
+    -InputObject*
+    -Item*
+    -Length
+    -Start
+Find-FgHookevent -> FogSdk.Models.IHookeventPage
+    -InputObject*
+    -Item*
+    -Length
     -Start
 Find-FgHost -> FogSdk.Models.IHostPage
     -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
+    -Start
+Find-FgHostnetwork -> FogSdk.Models.IHostnetworkPage
+    -InputObject*
+    -Item*
+    -Length
+    -Start
+Find-FgHostprinter -> FogSdk.Models.IHostprinterPage
+    -InputObject*
+    -Item*
+    -Length
+    -Start
+Find-FgHostsoftware -> FogSdk.Models.IHostsoftwarePage
+    -InputObject*
+    -Item*
+    -Length
     -Start
 Find-FgImage -> FogSdk.Models.IImagePage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgImagePartitionType -> FogSdk.Models.IImagePartitionTypePage
-    -Expand
+Find-FgImagepartitiontype -> FogSdk.Models.IImagepartitiontypePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgImageType -> FogSdk.Models.IImageTypePage
-    -Expand
+Find-FgImagetype -> FogSdk.Models.IImagetypePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgKeySequence -> FogSdk.Models.IKeySequencePage
-    -Expand
+Find-FgKeysequence -> FogSdk.Models.IKeysequencePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgModule -> FogSdk.Models.IModulePage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgMulticastSession -> FogSdk.Models.IMulticastSessionPage
-    -Expand
+Find-FgMulticastsession -> FogSdk.Models.IMulticastsessionPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgNotifyEvent -> FogSdk.Models.INotifyEventPage
-    -Expand
+Find-FgNotifyevent -> FogSdk.Models.INotifyeventPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgOS -> FogSdk.Models.IOSPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgOui -> FogSdk.Models.IOuiPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgPlugin -> FogSdk.Models.IPluginPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgPrinter -> FogSdk.Models.IPrinterPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgPxeMenuOption -> FogSdk.Models.IPxeMenuOptionsPage
-    -Expand
+Find-FgPxemenuoption -> FogSdk.Models.IPxemenuoptionsPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
+    -Start
+Find-FgRegprofile -> FogSdk.Models.IRegprofilePage
+    -InputObject*
+    -Item*
+    -Length
     -Start
 Find-FgRole -> FogSdk.Models.IRolePage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgRolePermission -> FogSdk.Models.IRolePermissionPage
-    -Expand
+Find-FgRolepermission -> FogSdk.Models.IRolepermissionPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgRoleUserAssociation -> FogSdk.Models.IRoleUserAssociationPage
-    -Expand
+Find-FgRoleuserassociation -> FogSdk.Models.IRoleuserassociationPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgRoleUserGroupAssociation -> FogSdk.Models.IRoleUserGroupAssociationPage
-    -Expand
+Find-FgRoleusergroupassociation -> FogSdk.Models.IRoleusergroupassociationPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgScheduledTask -> FogSdk.Models.IScheduledTaskPage
-    -Expand
+Find-FgScheduledtask -> FogSdk.Models.IScheduledtaskPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgSetting -> FogSdk.Models.ISettingPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgSite -> FogSdk.Models.ISitePage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgSnapin -> FogSdk.Models.ISnapinPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgStorageGroup -> FogSdk.Models.IStorageGroupPage
-    -Expand
+Find-FgSoftware -> FogSdk.Models.ISoftwarePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgStorageNode -> FogSdk.Models.IStorageNodePage
-    -Expand
+Find-FgStoragegroup -> FogSdk.Models.IStoragegroupPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgSystem -> FogSdk.Models.IAny
+Find-FgStoragenode -> FogSdk.Models.IStoragenodePage
     -InputObject*
     -Item*
-    -PassThru
+    -Length
+    -Start
+Find-FgSyncpath -> FogSdk.Models.ISyncpathPage
+    -InputObject*
+    -Item*
+    -Length
+    -Start
+Find-FgSystem -> FogSdk.Models.IUnisearchResult1
+    -Limit
+    -Q*
+Find-FgSystemPath -> FogSdk.Models.IUnisearchResult1
+    -InputObject*
+    -Item*
+Find-FgSystemPathPost -> FogSdk.Models.IUnisearchResult1
+    -InputObject*
+    -Item*
+Find-FgSystemPost -> FogSdk.Models.IUnisearchResult1
+    -Q*
 Find-FgTask -> FogSdk.Models.ITaskPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgTaskState -> FogSdk.Models.ITaskStatePage
-    -Expand
+Find-FgTaskstate -> FogSdk.Models.ITaskstatePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgTaskType -> FogSdk.Models.ITaskTypePage
-    -Expand
+Find-FgTasktype -> FogSdk.Models.ITasktypePage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
 Find-FgUser -> FogSdk.Models.IUserPage
-    -Expand
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgUserGroup -> FogSdk.Models.IUserGroupPage
-    -Expand
+Find-FgUsergroup -> FogSdk.Models.IUsergroupPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Find-FgUserGroupMember -> FogSdk.Models.IUserGroupMemberPage
-    -Expand
+Find-FgUsergroupmember -> FogSdk.Models.IUsergroupmemberPage
     -InputObject*
     -Item*
     -Length
-    -PassThru
     -Start
-Get-FgArchitecture -> FogSdk.Models.IArchitecture, FogSdk.Models.IArchitecturePage
-    -Expand
+Get-FgAgentwake -> FogSdk.Models.IAgentwake, FogSdk.Models.IAgentwakePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgAgentwakeId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgAgentwakeName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgArchitecture -> FogSdk.Models.IArchitecture, FogSdk.Models.IArchitecturePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
     -Start
 Get-FgArchitectureId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgArchitectureName -> FogSdk.Models.IValueList
+Get-FgArchitectureName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgFileDeleteQueue -> FogSdk.Models.IFileDeleteQueue, FogSdk.Models.IFileDeleteQueuePage
-    -Expand
+Get-FgBundle -> FogSdk.Models.IBundle, FogSdk.Models.IBundlePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgFileDeleteQueueActive -> FogSdk.Models.IFileDeleteQueuePage
-    -PassThru
-Get-FgFileDeleteQueueId -> FogSdk.Models.IValueList
+Get-FgBundleassociation -> FogSdk.Models.IBundleassociation, FogSdk.Models.IBundleassociationPage
+    -Cursor
+    -Fields
     -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
-Get-FgFileDeleteQueueName -> FogSdk.Models.IValueList
+    -Sort
+    -Start
+Get-FgBundleassociationId -> FogSdk.Models.IValueList
     -Filter
+Get-FgBundleassociationName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgBundleId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgBundleitem -> FogSdk.Models.IBundleitem, FogSdk.Models.IBundleitemPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgBundleitemId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgBundleitemName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgBundleName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgFiledeletequeue -> FogSdk.Models.IFiledeletequeue, FogSdk.Models.IFiledeletequeuePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgFiledeletequeueActive -> FogSdk.Models.IFiledeletequeuePage
+Get-FgFiledeletequeueId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgFiledeletequeueName -> FogSdk.Models.INamedIdList
+    -Filter
 Get-FgGroup -> FogSdk.Models.IGroup, FogSdk.Models.IGroupPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgGroupAssociation -> FogSdk.Models.IGroupAssociation, FogSdk.Models.IGroupAssociationPage
-    -Expand
+Get-FgGroupassociation -> FogSdk.Models.IGroupassociation, FogSdk.Models.IGroupassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgGroupAssociationId -> FogSdk.Models.IValueList
+Get-FgGroupassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgGroupAssociationName -> FogSdk.Models.IValueList
+Get-FgGroupassociationName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgGroupbundleassociation -> FogSdk.Models.IGroupbundleassociation, FogSdk.Models.IGroupbundleassociationPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgGroupbundleassociationId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgGroupbundleassociationName -> FogSdk.Models.INamedIdList
+    -Filter
 Get-FgGroupId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgGroupName -> FogSdk.Models.IValueList
+Get-FgGroupName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgHistory -> FogSdk.Models.IHistory, FogSdk.Models.IHistoryPage
-    -Expand
+Get-FgGroupsoftwareassociation -> FogSdk.Models.IGroupsoftwareassociation, FogSdk.Models.IGroupsoftwareassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgGroupsoftwareassociationId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgGroupsoftwareassociationName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHardwaremanufacturer -> FogSdk.Models.IHardwaremanufacturer, FogSdk.Models.IHardwaremanufacturerPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremanufactureralia -> FogSdk.Models.IHardwaremanufactureralias, FogSdk.Models.IHardwaremanufactureraliasPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremanufactureraliaId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremanufactureraliaName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHardwaremanufacturerId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremanufacturerName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHardwaremodel -> FogSdk.Models.IHardwaremodel, FogSdk.Models.IHardwaremodelPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation, FogSdk.Models.IHardwaremodelbundleassociationPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremodelbundleassociationId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremodelbundleassociationName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHardwaremodelId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremodelName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule, FogSdk.Models.IHardwaremodelrulePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremodelruleId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremodelruleName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHistory -> FogSdk.Models.IHistory, FogSdk.Models.IHistoryPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
     -Start
 Get-FgHistoryId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgHistoryName -> FogSdk.Models.IValueList
+Get-FgHistoryName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgHookEvent -> FogSdk.Models.IHookEvent, FogSdk.Models.IHookEventPage
-    -Expand
+Get-FgHookevent -> FogSdk.Models.IHookevent, FogSdk.Models.IHookeventPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgHookEventId -> FogSdk.Models.IValueList
+Get-FgHookeventId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgHookEventName -> FogSdk.Models.IValueList
+Get-FgHookeventName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgHost -> FogSdk.Models.IHost, FogSdk.Models.IHostPage
+    -Cursor
     -Expand
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgHostAutoLogout -> FogSdk.Models.IHostAutoLogout, FogSdk.Models.IHostAutoLogoutPage
-    -Expand
+Get-FgHostautologout -> FogSdk.Models.IHostautologout, FogSdk.Models.IHostautologoutPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgHostAutoLogoutId -> FogSdk.Models.IValueList
+Get-FgHostautologoutId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgHostAutoLogoutName -> FogSdk.Models.IValueList
+Get-FgHostautologoutName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgHostdirectory -> FogSdk.Models.IHostdirectory, FogSdk.Models.IHostdirectoryPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgHostdirectoryId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostdirectoryName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHostfactstate -> FogSdk.Models.IHostfactstate, FogSdk.Models.IHostfactstatePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHostfactstateId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostfactstateName -> FogSdk.Models.INamedIdList
+    -Filter
 Get-FgHostId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgHostName -> FogSdk.Models.IValueList
+Get-FgHostName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgHostPendingMac -> FogSdk.Models.IMacAddressAssociationPage
-    -PassThru
-Get-FgHostScreenSetting -> FogSdk.Models.IHostScreenSetting, FogSdk.Models.IHostScreenSettingPage
-    -Expand
+Get-FgHostnetwork -> FogSdk.Models.IHostnetwork, FogSdk.Models.IHostnetworkPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgHostScreenSettingId -> FogSdk.Models.IValueList
+Get-FgHostnetworkId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgHostScreenSettingName -> FogSdk.Models.IValueList
+Get-FgHostnetworkName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgHostPendingMac -> FogSdk.Models.IMacaddressassociationPage
+Get-FgHostprinter -> FogSdk.Models.IHostprinter, FogSdk.Models.IHostprinterPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgHostprinterId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostprinterName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHostsoftware -> FogSdk.Models.IHostsoftware, FogSdk.Models.IHostsoftwarePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHostsoftwareId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostsoftwareName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHostspooler -> FogSdk.Models.IHostspooler, FogSdk.Models.IHostspoolerPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHostspoolerId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostspoolerName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgHostusersession -> FogSdk.Models.IHostusersession, FogSdk.Models.IHostusersessionPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHostusersessionId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHostusersessionName -> FogSdk.Models.INamedIdList
+    -Filter
 Get-FgImage -> FogSdk.Models.IImage, FogSdk.Models.IImagePage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgImageAssociation -> FogSdk.Models.IImageAssociation, FogSdk.Models.IImageAssociationPage
-    -Expand
+Get-FgImageassociation -> FogSdk.Models.IImageassociation, FogSdk.Models.IImageassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgImageAssociationId -> FogSdk.Models.IValueList
+Get-FgImageassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgImageAssociationName -> FogSdk.Models.IValueList
+Get-FgImageassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
+Get-FgImageGeneration -> FogSdk.Models.IPaths1Fvj66FImageIdGenerationsGetResponses200ContentApplicationJsonSchema
+    -Id*
 Get-FgImageId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgImageName -> FogSdk.Models.IValueList
+Get-FgImageIntegrity -> FogSdk.Models.IPaths1PsfpdbImageIdIntegrityGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+Get-FgImageName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgImagePartitionType -> FogSdk.Models.IImagePartitionType, FogSdk.Models.IImagePartitionTypePage
-    -Expand
+Get-FgImagepartitiontype -> FogSdk.Models.IImagepartitiontype, FogSdk.Models.IImagepartitiontypePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgImagePartitionTypeId -> FogSdk.Models.IValueList
+Get-FgImagepartitiontypeId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgImagePartitionTypeName -> FogSdk.Models.IValueList
+Get-FgImagepartitiontypeName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgImageType -> FogSdk.Models.IImageType, FogSdk.Models.IImageTypePage
-    -Expand
+Get-FgImagetransfer -> FogSdk.Models.IPaths628I6KImagetransferGetResponses200ContentApplicationJsonSchema
+Get-FgImagetransferSharedSetting -> FogSdk.Models.IPathsSjbj2SImagetransferSettingsGetResponses200ContentApplicationJsonSchema
+Get-FgImagetransferVersion -> FogSdk.Models.IPaths1Pqyj87ImagetransferVersionsGetResponses200ContentApplicationJsonSchema
+Get-FgImagetype -> FogSdk.Models.IImagetype, FogSdk.Models.IImagetypePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgImageTypeId -> FogSdk.Models.IValueList
+Get-FgImagetypeId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgImageTypeName -> FogSdk.Models.IValueList
+Get-FgImagetypeName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgInitrd -> FogSdk.Models.IValueList
-    -PassThru
 Get-FgInventory -> FogSdk.Models.IInventory, FogSdk.Models.IInventoryPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgInventoryId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgInventoryName -> FogSdk.Models.IValueList
+Get-FgInventoryName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgIpxe -> FogSdk.Models.IIpxe, FogSdk.Models.IIpxePage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgIpxeId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgIpxeName -> FogSdk.Models.IValueList
+Get-FgIpxeName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgKernel -> FogSdk.Models.IValueList
-    -PassThru
-Get-FgKeySequence -> FogSdk.Models.IKeySequence, FogSdk.Models.IKeySequencePage
-    -Expand
+Get-FgKeysequence -> FogSdk.Models.IKeysequence, FogSdk.Models.IKeysequencePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgKeySequenceId -> FogSdk.Models.IValueList
+Get-FgKeysequenceId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgKeySequenceName -> FogSdk.Models.IValueList
+Get-FgKeysequenceName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgLogfile -> FogSdk.Models.IAny
     -Id*
     -InputObject*
-    -PassThru
-Get-FgMacAddressAssociation -> FogSdk.Models.IMacAddressAssociation, FogSdk.Models.IMacAddressAssociationPage
-    -Expand
+Get-FgMacaddressassociation -> FogSdk.Models.IMacaddressassociation, FogSdk.Models.IMacaddressassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgMacAddressAssociationId -> FogSdk.Models.IValueList
+Get-FgMacaddressassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgMacAddressAssociationName -> FogSdk.Models.IValueList
+Get-FgMacaddressassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgModule -> FogSdk.Models.IModule, FogSdk.Models.IModulePage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgModuleAssociation -> FogSdk.Models.IModuleAssociation, FogSdk.Models.IModuleAssociationPage
-    -Expand
+Get-FgModuleassociation -> FogSdk.Models.IModuleassociation, FogSdk.Models.IModuleassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgModuleAssociationId -> FogSdk.Models.IValueList
+Get-FgModuleassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgModuleAssociationName -> FogSdk.Models.IValueList
+Get-FgModuleassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgModuleId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgModuleName -> FogSdk.Models.IValueList
+Get-FgModuleName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgMulticastSession -> FogSdk.Models.IMulticastSession, FogSdk.Models.IMulticastSessionPage
-    -Expand
+Get-FgMulticastsession -> FogSdk.Models.IMulticastsession, FogSdk.Models.IMulticastsessionPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgMulticastSessionActive -> FogSdk.Models.IMulticastSessionPage
-    -PassThru
-Get-FgMulticastSessionAssociation -> FogSdk.Models.IMulticastSessionAssociation, FogSdk.Models.IMulticastSessionAssociationPage
-    -Expand
+Get-FgMulticastsessionActive -> FogSdk.Models.IMulticastsessionPage
+Get-FgMulticastsessionassociation -> FogSdk.Models.IMulticastsessionassociation, FogSdk.Models.IMulticastsessionassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgMulticastSessionAssociationId -> FogSdk.Models.IValueList
+Get-FgMulticastsessionassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgMulticastSessionAssociationName -> FogSdk.Models.IValueList
+Get-FgMulticastsessionassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgMulticastSessionId -> FogSdk.Models.IValueList
+Get-FgMulticastsessionId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgMulticastSessionName -> FogSdk.Models.IValueList
+Get-FgMulticastsessionName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgNodeFailure -> FogSdk.Models.INodeFailure, FogSdk.Models.INodeFailurePage
-    -Expand
+Get-FgNodefailure -> FogSdk.Models.INodefailure, FogSdk.Models.INodefailurePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgNodeFailureId -> FogSdk.Models.IValueList
+Get-FgNodefailureId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgNodeFailureName -> FogSdk.Models.IValueList
+Get-FgNodefailureName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgNotifyEvent -> FogSdk.Models.INotifyEvent, FogSdk.Models.INotifyEventPage
-    -Expand
+Get-FgNotifyevent -> FogSdk.Models.INotifyevent, FogSdk.Models.INotifyeventPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgNotifyEventId -> FogSdk.Models.IValueList
+Get-FgNotifyeventId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgNotifyEventName -> FogSdk.Models.IValueList
+Get-FgNotifyeventName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgOS -> FogSdk.Models.IOS, FogSdk.Models.IOSPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgOSId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgOSName -> FogSdk.Models.IValueList
+Get-FgOSName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgOui -> FogSdk.Models.IOui, FogSdk.Models.IOuiPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgOuiId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgOuiName -> FogSdk.Models.IValueList
+Get-FgOuiName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgPlugin -> FogSdk.Models.IPlugin, FogSdk.Models.IPluginPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgPluginId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgPluginName -> FogSdk.Models.IValueList
+Get-FgPluginName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgPowerManagement -> FogSdk.Models.IPowerManagement, FogSdk.Models.IPowerManagementPage
-    -Expand
+Get-FgPowermanagement -> FogSdk.Models.IPowermanagement, FogSdk.Models.IPowermanagementPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgPowerManagementActive -> FogSdk.Models.IPowerManagementPage
-    -PassThru
-Get-FgPowerManagementId -> FogSdk.Models.IValueList
+Get-FgPowermanagementActive -> FogSdk.Models.IPowermanagementPage
+Get-FgPowermanagementId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgPowerManagementName -> FogSdk.Models.IValueList
+Get-FgPowermanagementName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgPrinter -> FogSdk.Models.IPrinter, FogSdk.Models.IPrinterPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgPrinterAssociation -> FogSdk.Models.IPrinterAssociation, FogSdk.Models.IPrinterAssociationPage
-    -Expand
+Get-FgPrinterassociation -> FogSdk.Models.IPrinterassociation, FogSdk.Models.IPrinterassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgPrinterAssociationId -> FogSdk.Models.IValueList
+Get-FgPrinterassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgPrinterAssociationName -> FogSdk.Models.IValueList
+Get-FgPrinterassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgPrinterId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgPrinterName -> FogSdk.Models.IValueList
+Get-FgPrinterName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgPxeMenuOption -> FogSdk.Models.IPxeMenuOptions, FogSdk.Models.IPxeMenuOptionsPage
-    -Expand
+Get-FgPxemenuoption -> FogSdk.Models.IPxemenuoptions, FogSdk.Models.IPxemenuoptionsPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgPxeMenuOptionId -> FogSdk.Models.IValueList
+Get-FgPxemenuoptionId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgPxeMenuOptionName -> FogSdk.Models.IValueList
+Get-FgPxemenuoptionName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgRole -> FogSdk.Models.IRole, FogSdk.Models.IRolePage
-    -Expand
+Get-FgRegprofile -> FogSdk.Models.IRegprofile, FogSdk.Models.IRegprofilePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
+    -Start
+Get-FgRegprofileId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgRegprofileName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgRole -> FogSdk.Models.IRole, FogSdk.Models.IRolePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
     -Start
 Get-FgRoleId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgRoleName -> FogSdk.Models.IValueList
+Get-FgRoleName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgRolePermission -> FogSdk.Models.IRolePermission, FogSdk.Models.IRolePermissionPage
-    -Expand
+Get-FgRolepermission -> FogSdk.Models.IRolepermission, FogSdk.Models.IRolepermissionPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgRolePermissionId -> FogSdk.Models.IValueList
+Get-FgRolepermissionId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgRolePermissionName -> FogSdk.Models.IValueList
+Get-FgRolepermissionName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgRoleUserAssociation -> FogSdk.Models.IRoleUserAssociation, FogSdk.Models.IRoleUserAssociationPage
-    -Expand
+Get-FgRoleuserassociation -> FogSdk.Models.IRoleuserassociation, FogSdk.Models.IRoleuserassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgRoleUserAssociationId -> FogSdk.Models.IValueList
+Get-FgRoleuserassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgRoleUserAssociationName -> FogSdk.Models.IValueList
+Get-FgRoleuserassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgRoleUserGroupAssociation -> FogSdk.Models.IRoleUserGroupAssociation, FogSdk.Models.IRoleUserGroupAssociationPage
-    -Expand
+Get-FgRoleusergroupassociation -> FogSdk.Models.IRoleusergroupassociation, FogSdk.Models.IRoleusergroupassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgRoleUserGroupAssociationId -> FogSdk.Models.IValueList
+Get-FgRoleusergroupassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgRoleUserGroupAssociationName -> FogSdk.Models.IValueList
+Get-FgRoleusergroupassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgScheduledTask -> FogSdk.Models.IScheduledTask, FogSdk.Models.IScheduledTaskPage
-    -Expand
+Get-FgScheduledtask -> FogSdk.Models.IScheduledtask, FogSdk.Models.IScheduledtaskPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgScheduledTaskActive -> FogSdk.Models.IScheduledTaskPage
-    -PassThru
-Get-FgScheduledTaskId -> FogSdk.Models.IValueList
+Get-FgScheduledtaskActive -> FogSdk.Models.IScheduledtaskPage
+Get-FgScheduledtaskId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgScheduledTaskName -> FogSdk.Models.IValueList
+Get-FgScheduledtaskName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgSetting -> FogSdk.Models.ISetting, FogSdk.Models.ISettingPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgSettingId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSettingName -> FogSdk.Models.IValueList
+Get-FgSettingName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgSettingsCache -> FogSdk.Models.IAny
-    -PassThru
 Get-FgSite -> FogSdk.Models.ISite, FogSdk.Models.ISitePage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgSiteId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSiteName -> FogSdk.Models.IValueList
+Get-FgSiteName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgSnapin -> FogSdk.Models.ISnapin, FogSdk.Models.ISnapinPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgSnapinAssociation -> FogSdk.Models.ISnapinAssociation, FogSdk.Models.ISnapinAssociationPage
-    -Expand
+Get-FgSnapinassociation -> FogSdk.Models.ISnapinassociation, FogSdk.Models.ISnapinassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgSnapinAssociationId -> FogSdk.Models.IValueList
+Get-FgSnapinassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSnapinAssociationName -> FogSdk.Models.IValueList
+Get-FgSnapinassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgSnapinGroupAssociation -> FogSdk.Models.ISnapinGroupAssociation, FogSdk.Models.ISnapinGroupAssociationPage
-    -Expand
+Get-FgSnapingroupassociation -> FogSdk.Models.ISnapingroupassociation, FogSdk.Models.ISnapingroupassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgSnapinGroupAssociationId -> FogSdk.Models.IValueList
+Get-FgSnapingroupassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSnapinGroupAssociationName -> FogSdk.Models.IValueList
+Get-FgSnapingroupassociationName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgSnapinId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSnapinJob -> FogSdk.Models.ISnapinJob, FogSdk.Models.ISnapinJobPage
-    -Expand
+Get-FgSnapinjob -> FogSdk.Models.ISnapinjob, FogSdk.Models.ISnapinjobPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgSnapinJobActive -> FogSdk.Models.ISnapinJobPage
-    -PassThru
-Get-FgSnapinJobId -> FogSdk.Models.IValueList
+Get-FgSnapinjobActive -> FogSdk.Models.ISnapinjobPage
+Get-FgSnapinjobId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSnapinJobName -> FogSdk.Models.IValueList
+Get-FgSnapinjobName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgSnapinName -> FogSdk.Models.IValueList
+Get-FgSnapinName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgSnapinTask -> FogSdk.Models.ISnapinTask, FogSdk.Models.ISnapinTaskPage
-    -Expand
+Get-FgSnapintask -> FogSdk.Models.ISnapintask, FogSdk.Models.ISnapintaskPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgSnapinTaskActive -> FogSdk.Models.ISnapinTaskPage
-    -PassThru
-Get-FgSnapinTaskId -> FogSdk.Models.IValueList
+Get-FgSnapintaskActive -> FogSdk.Models.ISnapintaskPage
+Get-FgSnapintaskId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgSnapinTaskName -> FogSdk.Models.IValueList
+Get-FgSnapintaskName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgStorageGroup -> FogSdk.Models.IStorageGroup, FogSdk.Models.IStorageGroupPage
-    -Expand
+Get-FgSoftware -> FogSdk.Models.ISoftware, FogSdk.Models.ISoftwarePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgStorageGroupId -> FogSdk.Models.IValueList
-    -Filter
-    -PassThru
-Get-FgStorageGroupName -> FogSdk.Models.IValueList
-    -Filter
-    -PassThru
-Get-FgStorageNode -> FogSdk.Models.IStorageNode, FogSdk.Models.IStorageNodePage
-    -Expand
+Get-FgSoftwareassociation -> FogSdk.Models.ISoftwareassociation, FogSdk.Models.ISoftwareassociationPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgStorageNodeId -> FogSdk.Models.IValueList
+Get-FgSoftwareassociationId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgStorageNodeName -> FogSdk.Models.IValueList
+Get-FgSoftwareassociationName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgSoftwareId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgSoftwareName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgSoftwarestatu -> FogSdk.Models.ISoftwarestatus, FogSdk.Models.ISoftwarestatusPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
     -PassThru
-Get-FgSystemBandwidth -> FogSdk.Models.IAny
+    -Sort
+    -Start
+Get-FgSoftwarestatuId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgSoftwarestatuName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgStoragegroup -> FogSdk.Models.IStoragegroup, FogSdk.Models.IStoragegroupPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgStoragegroupId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgStoragegroupName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgStoragenode -> FogSdk.Models.IStoragenode, FogSdk.Models.IStoragenodePage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgStoragenodeId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgStoragenodeName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgSyncpath -> FogSdk.Models.ISyncpath, FogSdk.Models.ISyncpathPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgSyncpathassociation -> FogSdk.Models.ISyncpathassociation, FogSdk.Models.ISyncpathassociationPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgSyncpathassociationId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgSyncpathassociationName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgSyncpathId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgSyncpathName -> FogSdk.Models.INamedIdList
+    -Filter
+Get-FgSystemBandwidth -> FogSdk.Models.IPaths44S9DoBandwidthDevGetResponses200ContentApplicationJsonSchema
     -Dev*
     -InputObject*
-    -PassThru
 Get-FgSystemInfo -> FogSdk.Models.IPaths1Rcxoc7SystemInfoGetResponses200ContentApplicationJsonSchema
-    -PassThru
+Get-FgSystemMetric -> string
 Get-FgSystemOpenapi -> FogSdk.Models.IAny
-    -PassThru
+Get-FgSystemPref -> FogSdk.Models.IPaths30Z3PlSystemUserprefKeyGetResponses200ContentApplicationJsonSchema, FogSdk.Models.IPaths98QymjSystemUserprefsGetResponses200ContentApplicationJsonSchema
+    -InputObject*
+    -Key*
+Get-FgSystemSavedFilter -> FogSdk.Models.IPaths1564Ag6SystemSavedfilterIdGetResponses200ContentApplicationJsonSchema, FogSdk.Models.IPaths1HojurfSystemSavedfiltersGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+    -Table*
+Get-FgSystemShareTarget -> FogSdk.Models.IPaths7CjjcjSystemSavedfiltertargetsGetResponses200ContentApplicationJsonSchema
 Get-FgSystemWhoami -> FogSdk.Models.IPathsS2163KWhoamiGetResponses200ContentApplicationJsonSchema
-    -PassThru
 Get-FgTask -> FogSdk.Models.ITask, FogSdk.Models.ITaskPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
 Get-FgTaskActive -> FogSdk.Models.ITaskPage
-    -PassThru
 Get-FgTaskId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgTaskLog -> FogSdk.Models.ITaskLog, FogSdk.Models.ITaskLogPage
-    -Expand
+Get-FgTasklog -> FogSdk.Models.ITasklog, FogSdk.Models.ITasklogPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgTaskLogId -> FogSdk.Models.IValueList
+Get-FgTasklogId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgTaskLogName -> FogSdk.Models.IValueList
+Get-FgTasklogName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgTaskName -> FogSdk.Models.IValueList
+Get-FgTaskName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgTaskState -> FogSdk.Models.ITaskState, FogSdk.Models.ITaskStatePage
-    -Expand
+Get-FgTaskstate -> FogSdk.Models.ITaskstate, FogSdk.Models.ITaskstatePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgTaskStateId -> FogSdk.Models.IValueList
+Get-FgTaskstateId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgTaskStateName -> FogSdk.Models.IValueList
+Get-FgTaskstateName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgTaskType -> FogSdk.Models.ITaskType1, FogSdk.Models.ITaskTypePage
-    -Expand
+Get-FgTasktype -> FogSdk.Models.ITasktype, FogSdk.Models.ITasktypePage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgTaskTypeId -> FogSdk.Models.IValueList
+Get-FgTasktypeId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgTaskTypeName -> FogSdk.Models.IValueList
+Get-FgTasktypeName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgUser -> FogSdk.Models.IUser, FogSdk.Models.IUserPage
-    -Expand
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgUserGroup -> FogSdk.Models.IUserGroup, FogSdk.Models.IUserGroupPage
-    -Expand
+Get-FgUsergroup -> FogSdk.Models.IUsergroup, FogSdk.Models.IUsergroupPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgUserGroupId -> FogSdk.Models.IValueList
+Get-FgUsergroupId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgUserGroupMember -> FogSdk.Models.IUserGroupMember, FogSdk.Models.IUserGroupMemberPage
-    -Expand
+Get-FgUsergroupmember -> FogSdk.Models.IUsergroupmember, FogSdk.Models.IUsergroupmemberPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgUserGroupMemberId -> FogSdk.Models.IValueList
+Get-FgUsergroupmemberId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgUserGroupMemberName -> FogSdk.Models.IValueList
+Get-FgUsergroupmemberName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgUserGroupName -> FogSdk.Models.IValueList
+Get-FgUsergroupName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
 Get-FgUserId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgUserName -> FogSdk.Models.IValueList
+Get-FgUserName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Get-FgUserTracking -> FogSdk.Models.IUserTracking, FogSdk.Models.IUserTrackingPage
-    -Expand
+Get-FgUsertracking -> FogSdk.Models.IUsertracking, FogSdk.Models.IUsertrackingPage
+    -Cursor
+    -Fields
     -Filter
     -Id*
+    -IfNoneMatch
     -InputObject*
     -Length
     -PassThru
+    -Sort
     -Start
-Get-FgUserTrackingId -> FogSdk.Models.IValueList
+Get-FgUsertrackingId -> FogSdk.Models.IValueList
     -Filter
-    -PassThru
-Get-FgUserTrackingName -> FogSdk.Models.IValueList
+Get-FgUsertrackingName -> FogSdk.Models.INamedIdList
     -Filter
-    -PassThru
-Install-FgPlugin -> FogSdk.Models.IError
+Get-FgWebhook -> FogSdk.Models.IWebhook, FogSdk.Models.IWebhookPage
     -Id*
     -InputObject*
+    -Length
+    -Start
+Get-FgWebhookDelivery -> FogSdk.Models.IWebhookDeliveryPage
+    -Id*
+    -Length
+    -Start
+Grant-FgImagetransfer -> FogSdk.Models.IPaths1R05Bi5ImagetransferIdPostResponses201ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+Import-FgGroup -> FogSdk.Models.IPathsL2Pai1GroupImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgHost -> FogSdk.Models.IPaths1Bzfbn7HostImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgImage -> FogSdk.Models.IPathsPpquhnImageImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgModule -> FogSdk.Models.IPathsGe4DakModuleImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgNetwork -> FogSdk.Models.IPaths1B8UzxxNetworkLeasesImportPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -IdempotencyKey
+    -Leases*
+    -Source*
+Import-FgPrinter -> FogSdk.Models.IPaths1GdonbrPrinterImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgPxemenuoption -> FogSdk.Models.IPaths2N4FgjPxemenuoptionsImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgSnapin -> FogSdk.Models.IPaths14RyizxSnapinImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgSoftware -> FogSdk.Models.IPathsVjacmaSoftwareImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgStoragegroup -> FogSdk.Models.IPaths1FapbawStoragegroupImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgStoragenode -> FogSdk.Models.IPathsNzcwfoStoragenodeImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Import-FgUser -> FogSdk.Models.IPathsSbzs18UserImportPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Exported
+    -IdempotencyKey
+    -Rows*
+    -Truncated
+    -Type*
+    -Version*
+Install-FgPlugin -> FogSdk.Models.IProblem
+    -Id*
+    -IdempotencyKey
+    -InputObject*
     -PassThru
-Join-FgArchitecture -> FogSdk.Models.IError
+Invoke-FgAgentenrollSystem -> FogSdk.Models.IPaths1Bqe36YAgentV1EnrollPostResponses200ContentApplicationJsonSchema
+    -AgentVersion
+    -Arch
+    -Body*
+    -CsrPem*
+    -Features
+    -Hostname
+    -Identity*
+    -OS
+    -PassThru
+    -Token
+Invoke-FgAgentfeatureSystem -> FogSdk.Models.IPaths7Snd9CAgentV1EnrollGetResponses200ContentApplicationJsonSchema
+Invoke-FgAgentidentitycheckSystem -> FogSdk.Models.IPathsOrp0RqAgentV1IdentityCheckPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -Features*
+    -IdentityBoardSerial
+    -IdentityChassisAsset
+    -IdentityMacs
+    -IdentityMemorySerials
+    -IdentitySmbiosVersion
+    -IdentitySystemSerial
+    -IdentitySystemUuid
+    -IdentityWarnings
+    -PassThru
+Invoke-FgAgentpollSystem -> FogSdk.Models.IPaths620FdrAgentV1PollPostResponses200ContentApplicationJsonSchema
+    -AgentVersion
+    -AppliedRevision
+    -Body*
+    -BootMarker
+    -BootStarted
+    -DirectoryAttemptFingerprint
+    -DirectoryAttemptHostId
+    -DirectoryAttemptId
+    -DirectoryAttemptPhase
+    -DirectoryObservationCurrentName
+    -DirectoryObservationDc
+    -DirectoryObservationDcReachable
+    -DirectoryObservationDomain
+    -DirectoryObservationNetbios
+    -DirectoryObservationPendingName
+    -DirectoryObservationRevision
+    -DirectoryObservationRole
+    -DirectoryObservationSecureChannel
+    -Features
+    -Hostname
+    -Inventory
+    -PassThru
+    -Software
+    -WantState
+Invoke-FgAgentrejoinstartSystem -> FogSdk.Models.IPathsK1Ih76AgentV1DirectoryRejoinStartPostResponses200ContentApplicationJsonSchema
+    -AttemptId*
+    -Body*
+    -ConfigRevision*
+    -Operation*
+    -PassThru
+    -TargetGuid*
+    -TaskId*
+Invoke-FgAgentrenewSystem -> FogSdk.Models.IPathsIcbjlbAgentV1RenewPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -CsrPem
+    -PassThru
+Invoke-FgAgentresultSystem -> FogSdk.Models.IPaths1EocsklAgentV1ResultPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -Capability
+    -Detail
+    -ItemAttemptId
+    -ItemBootChanged
+    -ItemConfigRevision
+    -ItemCurrentName
+    -ItemDetails
+    -ItemDomain
+    -ItemExitCode
+    -ItemId
+    -ItemInstalledVersion
+    -ItemNativeStatus
+    -ItemNetbios
+    -ItemSecureChannel
+    -ItemStatus
+    -ItemTaskId
+    -PassThru
+    -Revision
+    -Status
+Invoke-FgAgentseatremoveSystem -> FogSdk.Models.IProblem
+    -Body*
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+    -OS*
+    -PassThru
+Invoke-FgFostaskprogressSystem -> FogSdk.Models.IPaths1Xwwd7EFosV1TaskProgressPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -BytesDone
+    -BytesTotal
+    -ElapsedS
+    -Fogreporttoken
+    -LinkMbps
+    -Mac
+    -PartitionBytes
+    -Percent
+    -RateBps
+    -RemainingS
+Invoke-FgIssueImagePin -> FogSdk.Models.IPaths1LqcqzaImageIdPinPostResponses201ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -InputObject*
+    -Minutes
+    -Unattended
+Invoke-FgIssueMulticastsessionPin -> FogSdk.Models.IPathsZjqcg0MulticastsessionIdPinPostResponses201ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -InputObject*
+    -Minutes
+Invoke-FgRedeliverWebhook -> FogSdk.Models.IWebhookQueued
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+Invoke-FgRotateWebhook -> FogSdk.Models.IWebhookCreated
+    -Id*
+    -InputObject*
+Invoke-FgTokenOauth -> FogSdk.Models.IPaths1Wyrrg6OauthTokenPostResponses200ContentApplicationJsonSchema
+    -GrantType*
+Join-FgAgentwake -> FogSdk.Models.IProblem
+    -Body*
+    -Detail
+    -ExpiresAt
+    -Ids*
+    -Packets
+    -PassThru
+    -ReportedAt
+    -RequestedAt
+    -RequestedBy
+    -SenderId
+    -Status
+    -TargetId
+Join-FgArchitecture -> FogSdk.Models.IProblem
     -Access
     -Body*
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgFileDeleteQueue -> FogSdk.Models.IError
+Join-FgBundle -> FogSdk.Models.IProblem
+    -Body*
+    -Description
+    -Ids*
+    -Name
+    -PassThru
+Join-FgBundleassociation -> FogSdk.Models.IProblem
+    -Body*
+    -BundleId
+    -HostId
+    -Ids*
+    -PassThru
+    -Sequence
+Join-FgBundleitem -> FogSdk.Models.IProblem
+    -Body*
+    -BundleId
+    -Ids*
+    -ItemId
+    -PassThru
+    -Sequence
+    -State
+    -Type
+Join-FgFiledeletequeue -> FogSdk.Models.IProblem
     -Body*
     -CompletedTime
     -Ids*
     -PassThru
-    -Path*
-    -Pathtype*
+    -Path
+    -Pathtype
     -StateId
-    -StoragegroupId*
-Join-FgGroup -> FogSdk.Models.IError
+    -StoragegroupId
+Join-FgGroup -> FogSdk.Models.IProblem
+    -AutoSpeedSplit
     -Body*
     -Building
     -Description
+    -ExpectedHosts
     -Ids*
     -Init
     -Kernel
     -KernelArgs
     -KernelDevice
-    -Name*
+    -Name
+    -Order
     -PassThru
-Join-FgGroupAssociation -> FogSdk.Models.IError
+Join-FgGroupassociation -> FogSdk.Models.IProblem
     -Body*
-    -GroupId*
-    -HostId*
+    -GroupId
+    -HostId
     -Ids*
     -PassThru
-Join-FgGroupByName -> FogSdk.Models.IError
+Join-FgGroupbundleassociation -> FogSdk.Models.IProblem
     -Body*
+    -BundleId
+    -GroupId
+    -Ids*
+    -PassThru
+    -Sequence
+Join-FgGroupByName -> FogSdk.Models.IProblem
+    -Body*
+    -IdempotencyKey
     -Names*
     -PassThru
-Join-FgHookEvent -> FogSdk.Models.IError
+Join-FgGroupsoftwareassociation -> FogSdk.Models.IProblem
+    -Body*
+    -GroupId
+    -Ids*
+    -PassThru
+    -Sequence
+    -SoftwareId
+    -State
+Join-FgHardwaremanufacturer -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgHost -> FogSdk.Models.IError
+Join-FgHardwaremanufactureralia -> FogSdk.Models.IProblem
+    -Alias
+    -Body*
+    -Ids*
+    -ManufacturerId
+    -PassThru
+Join-FgHardwaremodel -> FogSdk.Models.IProblem
+    -Body*
+    -Description
+    -FirmwarePolicy
+    -Ids*
+    -Name
+    -PassThru
+Join-FgHardwaremodelbundleassociation -> FogSdk.Models.IProblem
+    -Body*
+    -BundleId
+    -Ids*
+    -ModelId
+    -OSId
+    -PassThru
+Join-FgHardwaremodelrule -> FogSdk.Models.IProblem
+    -Body*
+    -Ids*
+    -ManufacturerId
+    -Mode
+    -ModelId
+    -PassThru
+    -Pattern
+    -Source
+Join-FgHookevent -> FogSdk.Models.IProblem
+    -Body*
+    -Ids*
+    -Name
+    -PassThru
+Join-FgHost -> FogSdk.Models.IProblem
     -AdDomain
     -Adou
     -AdPass
     -AdPassLegacy
     -AdUser
+    -AgentDesiredVersion
+    -AgentFingerprint
+    -AgentNotAfter
+    -AgentUpdateRing
+    -AgentVersion
     -ArchId
     -Biosexit
     -Body*
@@ -1067,6 +1790,8 @@ Join-FgHost -> FogSdk.Models.IError
     -Description
     -Efiexit
     -Enforce
+    -HardwareModelId
+    -HardwareModelManual
     -Ids*
     -ImageId
     -Init
@@ -1074,76 +1799,159 @@ Join-FgHost -> FogSdk.Models.IError
     -Kernel
     -KernelArgs
     -KernelDevice
-    -Lastcheckin
-    -Lastping
-    -Name*
+    -Name
     -PassThru
     -Pending
     -Pingmethod
     -Pingstatus
     -PrinterLevel
     -ProductKey
+    -Sbenrollcert
+    -Sbenrolled
+    -Sbenrollvia
+    -SiteScopeId
+    -SoftwareLevel
     -Tokenlock
+    -Tokenlocktime
     -UseAd
-Join-FgHostAutoLogout -> FogSdk.Models.IError
+Join-FgHostautologout -> FogSdk.Models.IProblem
     -Body*
-    -HostId*
+    -HostId
     -Ids*
     -PassThru
-    -Time*
-Join-FgHostScreenSetting -> FogSdk.Models.IError
+    -Time
+Join-FgHostdirectory -> FogSdk.Models.IProblem
     -Body*
-    -Height
-    -HostId*
+    -ComputerDn
+    -Domain
     -Ids*
-    -Orientation
-    -Other1
-    -Other2
+    -JoinAt
+    -Joined
+    -JoinError
+    -Kind
+    -MachineAccount
+    -Netbios
+    -ObservedAt
     -PassThru
-    -Refresh
-    -Width
-Join-FgImage -> FogSdk.Models.IError
+    -PlacementAt
+    -PlacementError
+    -Site
+Join-FgHostfactstate -> FogSdk.Models.IProblem
+    -Body*
+    -Hash
+    -HostId
+    -Ids*
+    -Kind
+    -PassThru
+    -Updated
+Join-FgHostnetwork -> FogSdk.Models.IProblem
+    -Body*
+    -Broadcast
+    -HostId
+    -Ids*
+    -Ipv4
+    -Mac
+    -Name
+    -Network
+    -ObservedAt
+    -PassThru
+    -Prefix
+    -Up
+    -Wireless
+Join-FgHostprinter -> FogSdk.Models.IProblem
+    -Body*
+    -Driver
+    -HostId
+    -Ids*
+    -IsDefault
+    -Name
+    -ObservedAt
+    -PassThru
+    -Shared
+    -Uri
+Join-FgHostsoftware -> FogSdk.Models.IProblem
+    -Arch
+    -Body*
+    -FirstSeen
+    -HostId
+    -Ids*
+    -InstallDate
+    -LastSeen
+    -Name
+    -OS
+    -PassThru
+    -Publisher
+    -RemovedAt
+    -Source
+    -Version
+Join-FgHostspooler -> FogSdk.Models.IProblem
+    -Body*
+    -HostId
+    -Ids*
+    -ObservedAt
+    -PassThru
+    -Subsystem
+Join-FgHostusersession -> FogSdk.Models.IProblem
+    -Body*
+    -Domain
+    -EndedAt
+    -EndReason
+    -HostId
+    -Ids*
+    -LastSeen
+    -PassThru
+    -RemoteHost
+    -SessionKey
+    -Sid
+    -StartedAt
+    -State
+    -Type
+    -Username
+Join-FgImage -> FogSdk.Models.IProblem
+    -AllowRemotePull
     -ArchId
+    -ArchiveKeep
     -Body*
     -Building
     -Compress
     -Deployed
     -Description
+    -Engine
     -Format
     -Ids*
     -ImagePartitionTypeId
-    -ImageTypeId*
+    -ImageTypeId
     -IsEnabled
     -Magnet
-    -Name*
-    -OSId*
+    -Name
+    -OSId
     -PassThru
-    -Path*
+    -Path
     -Protected
     -Sectorsize
     -Size
     -Srvsize
     -ToReplicate
-Join-FgImageAssociation -> FogSdk.Models.IError
+Join-FgImageassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -ImageId*
+    -ImageId
     -PassThru
     -Primary
-    -StoragegroupId*
-Join-FgImagePartitionType -> FogSdk.Models.IError
+    -StoragegroupId
+Join-FgImagepartitiontype -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-    -Type*
-Join-FgImageType -> FogSdk.Models.IError
+    -Type
+Join-FgImagetype -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-    -Type*
-Join-FgInventory -> FogSdk.Models.IError
+    -Type
+Join-FgInventory -> FogSdk.Models.IProblem
     -Biosdate
     -Biosvendor
     -Biosversion
@@ -1162,7 +1970,7 @@ Join-FgInventory -> FogSdk.Models.IError
     -Hdfirmware
     -Hdmodel
     -Hdserial
-    -HostId*
+    -HostId
     -Ids*
     -Mbasset
     -Mbman
@@ -1170,6 +1978,7 @@ Join-FgInventory -> FogSdk.Models.IError
     -Mbserial
     -Mbversion
     -Mem
+    -Memserials
     -Other1
     -Other2
     -PassThru
@@ -1180,7 +1989,7 @@ Join-FgInventory -> FogSdk.Models.IError
     -Systype
     -Sysuuid
     -Sysversion
-Join-FgIpxe -> FogSdk.Models.IError
+Join-FgIpxe -> FogSdk.Models.IProblem
     -Body*
     -Failure
     -File
@@ -1191,43 +2000,44 @@ Join-FgIpxe -> FogSdk.Models.IError
     -Product
     -Success
     -Version
-Join-FgKeySequence -> FogSdk.Models.IError
-    -Ascii*
+Join-FgKeysequence -> FogSdk.Models.IProblem
+    -Ascii
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgMacAddressAssociation -> FogSdk.Models.IError
+Join-FgMacaddressassociation -> FogSdk.Models.IProblem
     -Body*
     -ClientIgnore
     -Description
-    -HostId*
+    -HostId
     -Ids*
     -ImageIgnore
-    -Mac*
+    -Mac
     -PassThru
     -Pending
     -Primary
-Join-FgModule -> FogSdk.Models.IError
+Join-FgModule -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Ids*
     -IsDefault
-    -Name*
+    -Name
     -PassThru
-    -ShortName*
-Join-FgModuleAssociation -> FogSdk.Models.IError
+    -ShortName
+Join-FgModuleassociation -> FogSdk.Models.IProblem
     -Body*
-    -HostId*
+    -HostId
     -Ids*
-    -ModuleId*
+    -ModuleId
     -PassThru
     -State
-Join-FgMulticastSession -> FogSdk.Models.IError
+Join-FgMulticastsession -> FogSdk.Models.IProblem
     -Anon5
     -Body*
     -Clients
     -Completetime
+    -Family
     -Ids*
     -Image
     -Interface
@@ -1238,6 +2048,7 @@ Join-FgMulticastSession -> FogSdk.Models.IError
     -PassThru
     -Percent
     -Port
+    -PredictedSecs
     -Sendernode
     -Senderpid
     -Senderstart
@@ -1246,63 +2057,65 @@ Join-FgMulticastSession -> FogSdk.Models.IError
     -Starttime
     -StateId
     -StoragegroupId
-Join-FgMulticastSessionAssociation -> FogSdk.Models.IError
+    -Transferstart
+Join-FgMulticastsessionassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -MSId*
+    -MSId
     -PassThru
-    -TaskId*
-Join-FgNodeFailure -> FogSdk.Models.IError
+    -TaskId
+Join-FgNodefailure -> FogSdk.Models.IProblem
     -Body*
-    -FailureTime*
-    -HostId*
+    -FailureTime
+    -HostId
     -Ids*
     -PassThru
-    -StoragegroupId*
-    -StoragenodeId*
-    -TaskId*
-Join-FgNotifyEvent -> FogSdk.Models.IError
+    -StoragegroupId
+    -StoragenodeId
+    -TaskId
+Join-FgNotifyevent -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgOS -> FogSdk.Models.IError
+Join-FgOS -> FogSdk.Models.IProblem
     -Body*
     -Description
+    -Family
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgOui -> FogSdk.Models.IError
+Join-FgOui -> FogSdk.Models.IProblem
     -Body*
     -Ids*
-    -Name*
+    -Name
     -PassThru
-    -Prefix*
-Join-FgPlugin -> FogSdk.Models.IError
+    -Prefix
+Join-FgPlugin -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Icon
     -Ids*
     -Location
-    -Name*
+    -Name
     -PAnon5
     -PassThru
     -Runfile
     -State
     -Version
-Join-FgPowerManagement -> FogSdk.Models.IError
-    -Action*
+Join-FgPowermanagement -> FogSdk.Models.IProblem
+    -Action
     -Body*
     -Dom
     -Dow
-    -HostId*
+    -HostId
     -Hour
     -Ids*
     -Min
     -Month
     -OnDemand
     -PassThru
-Join-FgPrinter -> FogSdk.Models.IError
+Join-FgPrinter -> FogSdk.Models.IProblem
     -Body*
     -Config
     -ConfigFile
@@ -1311,26 +2124,20 @@ Join-FgPrinter -> FogSdk.Models.IError
     -Ids*
     -IP
     -Model
-    -Name*
-    -PAnon2
-    -PAnon3
-    -PAnon4
-    -PAnon5
+    -Name
     -PassThru
     -Port
-Join-FgPrinterAssociation -> FogSdk.Models.IError
-    -Anon1
-    -Anon2
-    -Anon3
-    -Anon4
-    -Anon5
+    -Uri
+Join-FgPrinterassociation -> FogSdk.Models.IProblem
+    -AppliedAt
     -Body*
-    -HostId*
+    -Error
+    -HostId
     -Ids*
     -IsDefault
     -PassThru
-    -PrinterId*
-Join-FgPxeMenuOption -> FogSdk.Models.IError
+    -PrinterId
+Join-FgPxemenuoption -> FogSdk.Models.IProblem
     -Args
     -Body*
     -Default
@@ -1338,42 +2145,63 @@ Join-FgPxeMenuOption -> FogSdk.Models.IError
     -Hotkey
     -Ids*
     -Keysequence
-    -Name*
+    -Name
+    -Order
     -Params
+    -Parent
     -PassThru
     -RegMenu
-Join-FgRole -> FogSdk.Models.IError
+    -Submenu
+    -WinpeId
+Join-FgRegprofile -> FogSdk.Models.IProblem
+    -Body*
+    -Deploy
+    -Description
+    -Enabled
+    -Ids*
+    -ImageId
+    -ManageMenu
+    -Mask
+    -MenuId
+    -Name
+    -NextNumber
+    -PassThru
+    -ProductKey
+    -Slug
+Join-FgRole -> FogSdk.Models.IProblem
+    -Allowednetworks
     -Body*
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgRolePermission -> FogSdk.Models.IError
-    -Body*
-    -Ids*
-    -Name*
-    -PassThru
-    -RoleId*
-Join-FgRoleUserAssociation -> FogSdk.Models.IError
+Join-FgRolepermission -> FogSdk.Models.IProblem
     -Body*
     -Ids*
     -Name
     -PassThru
-    -RoleId*
-    -UserId*
-Join-FgRoleUserGroupAssociation -> FogSdk.Models.IError
+    -RoleId
+Join-FgRoleuserassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
     -Name
     -PassThru
-    -RoleId*
-    -UsergroupId*
-Join-FgScheduledTask -> FogSdk.Models.IError
+    -RoleId
+    -UserId
+Join-FgRoleusergroupassociation -> FogSdk.Models.IProblem
     -Body*
+    -Ids*
+    -Name
+    -PassThru
+    -RoleId
+    -UsergroupId
+Join-FgScheduledtask -> FogSdk.Models.IProblem
+    -Body*
+    -CancelSnapins
     -DayOfMonth
     -DayOfWeek
     -Description
-    -HostId*
+    -HostId
     -Hour
     -Ids*
     -ImageId
@@ -1390,115 +2218,176 @@ Join-FgScheduledTask -> FogSdk.Models.IError
     -PassThru
     -ScheduleTime
     -Shutdown
-    -TaskTypeId*
-    -Type*
-Join-FgSetting -> FogSdk.Models.IError
+    -TaskTypeId
+    -Type
+Join-FgSetting -> FogSdk.Models.IProblem
     -Body*
     -Category
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
     -Value
-Join-FgSite -> FogSdk.Models.IError
+Join-FgSite -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgSnapin -> FogSdk.Models.IError
+Join-FgSnapin -> FogSdk.Models.IProblem
     -Anon3
     -Args
+    -BeforeSoftware
     -Body*
     -Description
-    -File*
+    -File
+    -FileMtime
+    -FileSource
     -Hash
     -Hide
     -Ids*
     -IsEnabled
-    -Name*
+    -Name
+    -OS
     -Packtype
     -PassThru
     -Protected
     -Reboot
+    -RerunLimit
+    -ReturnCodes
     -RunWith
     -RunWithArgs
     -Shutdown
     -Size
     -Timeout
     -ToReplicate
-Join-FgSnapinAssociation -> FogSdk.Models.IError
+Join-FgSnapinassociation -> FogSdk.Models.IProblem
     -Body*
-    -HostId*
+    -HostId
     -Ids*
     -PassThru
     -Sequence
-    -SnapinId*
-Join-FgSnapinGroupAssociation -> FogSdk.Models.IError
+    -SnapinId
+Join-FgSnapingroupassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
     -PassThru
     -Primary
-    -SnapinId*
-    -StoragegroupId*
-Join-FgSnapinJob -> FogSdk.Models.IError
+    -SnapinId
+    -StoragegroupId
+Join-FgSnapinjob -> FogSdk.Models.IProblem
     -AbortOnFail
     -Body*
-    -HostId*
+    -HostId
     -Ids*
     -PassThru
-    -StateId*
-Join-FgSnapinTask -> FogSdk.Models.IError
+    -StateId
+Join-FgSnapintask -> FogSdk.Models.IProblem
     -Body*
     -Checkin
     -Complete
     -Details
     -Ids*
-    -JobId*
+    -JobId
     -PassThru
+    -Reruns
     -Return
     -Sequence
-    -SnapinId*
+    -SnapinId
     -StateId
-Join-FgStorageGroup -> FogSdk.Models.IError
+    -Status
+Join-FgSoftware -> FogSdk.Models.IProblem
+    -Args
+    -Backend
+    -Body*
+    -Cache
+    -Description
+    -DetectType
+    -DetectValue
+    -Ids*
+    -InstallSnapin
+    -IsEnabled
+    -Name
+    -Package
+    -PassThru
+    -ReturnCodes
+    -Revision
+    -Source
+    -State
+    -StopSnapins
+    -Timeout
+    -UninstallSnapin
+    -Version
+Join-FgSoftwareassociation -> FogSdk.Models.IProblem
+    -Body*
+    -HostId
+    -Ids*
+    -PassThru
+    -Sequence
+    -SoftwareId
+    -State
+Join-FgSoftwarestatu -> FogSdk.Models.IProblem
+    -Body*
+    -Checked
+    -Details
+    -HostId
+    -Ids*
+    -InstalledVersion
+    -PassThru
+    -Return
+    -SoftwareId
+    -Status
+Join-FgStoragegroup -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
     -Trustedcidrs
-Join-FgStorageNode -> FogSdk.Models.IError
+Join-FgStoragenode -> FogSdk.Models.IProblem
+    -AcceptUpload
     -Bandwidth
     -Bitrate
     -Body*
     -Description
-    -Ftppath*
+    -Ftppath
+    -Ftpport
     -Graphcolor
     -HelloInterval
     -Ids*
+    -ImagingBudget
     -Interface
-    -IP*
+    -IP
     -IsEnabled
+    -IsExternal
     -IsGraphEnabled
     -IsMaster
+    -Key
     -MaxClients
     -Name
+    -Pass
     -PassThru
-    -Path*
+    -Path
+    -PullHttps
+    -ServeHttps
     -Snapinpath
+    -Sshport
     -Sslpath
     -StoragegroupId
-    -User*
+    -User
     -Webroot
-Join-FgTask -> FogSdk.Models.IError
+Join-FgTask -> FogSdk.Models.IProblem
     -Body*
     -Bypassbitlocker
     -CheckInTime
-    -HostId*
+    -Diskselect
+    -FirmwareFirst
+    -HostId
     -Ids*
     -ImageId
     -IsDebug
     -IsForced
+    -MulticastSessionId
     -Name
     -NfsFailures
     -NfsLastMemberId
@@ -1510,272 +2399,367 @@ Join-FgTask -> FogSdk.Models.IError
     -StateId
     -StoragegroupId
     -StoragenodeId
-    -TypeId*
+    -TypeId
     -Wol
-Join-FgTaskState -> FogSdk.Models.IError
+Join-FgTaskstate -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Icon
     -Ids*
-    -Name*
+    -Name
     -Order
     -PassThru
-Join-FgTaskType -> FogSdk.Models.IError
+Join-FgTasktype -> FogSdk.Models.IProblem
     -Access
     -Body*
     -Description
-    -Icon*
+    -Icon
     -Ids*
     -Initrd
     -IsAdvanced
     -Kernel
     -KernelArgs
-    -Name*
+    -Name
     -PassThru
     -Type
-Join-FgUser -> FogSdk.Models.IError
+Join-FgUser -> FogSdk.Models.IProblem
     -Api
     -Apionly
     -Authsource
     -Body*
+    -Disabled
     -Display
     -Ids*
-    -Name*
+    -Name
     -PassThru
+    -Password
     -Type
-Join-FgUserGroup -> FogSdk.Models.IError
+Join-FgUsergroup -> FogSdk.Models.IProblem
     -Body*
     -Description
     -Ids*
-    -Name*
+    -Name
     -PassThru
-Join-FgUserGroupMember -> FogSdk.Models.IError
+Join-FgUsergroupmember -> FogSdk.Models.IProblem
     -Body*
     -Ids*
     -Name
     -PassThru
-    -UsergroupId*
-    -UserId*
+    -UsergroupId
+    -UserId
+Measure-FgAgentwake -> FogSdk.Models.IPaths1M6Dj4HAgentwakeCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgArchitecture -> FogSdk.Models.IPathsJx0M36ArchitectureCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgFileDeleteQueue -> FogSdk.Models.IPathsVfp0B1FiledeletequeueCountGetResponses200ContentApplicationJsonSchema
+Measure-FgBundle -> FogSdk.Models.IPathsIej5MdBundleCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+Measure-FgBundleassociation -> FogSdk.Models.IPaths1Yd8S2NBundleassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgBundleitem -> FogSdk.Models.IPathsVrq6EcBundleitemCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgFiledeletequeue -> FogSdk.Models.IPathsVfp0B1FiledeletequeueCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgGroup -> FogSdk.Models.IPaths2TcgsnGroupCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgGroupAssociation -> FogSdk.Models.IPaths9T0G8EGroupassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgGroupassociation -> FogSdk.Models.IPaths9T0G8EGroupassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+Measure-FgGroupbundleassociation -> FogSdk.Models.IPaths8Yda7QGroupbundleassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgGroupsoftwareassociation -> FogSdk.Models.IPathsZxfhd2GroupsoftwareassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremanufacturer -> FogSdk.Models.IPathsQ6Fla6HardwaremanufacturerCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremanufactureralia -> FogSdk.Models.IPathsL5Am6UHardwaremanufactureraliasCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremodel -> FogSdk.Models.IPaths1S92RavHardwaremodelCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremodelbundleassociation -> FogSdk.Models.IPaths16H24UkHardwaremodelbundleassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremodelrule -> FogSdk.Models.IPaths5C9L62HardwaremodelruleCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgHistory -> FogSdk.Models.IPaths1WirunpHistoryCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgHookEvent -> FogSdk.Models.IPaths70KelvHookeventCountGetResponses200ContentApplicationJsonSchema
+Measure-FgHookevent -> FogSdk.Models.IPaths70KelvHookeventCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgHost -> FogSdk.Models.IPaths2Z6J26HostCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgHostAutoLogout -> FogSdk.Models.IPathsMfvgz1HostautologoutCountGetResponses200ContentApplicationJsonSchema
+Measure-FgHostautologout -> FogSdk.Models.IPathsMfvgz1HostautologoutCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgHostScreenSetting -> FogSdk.Models.IPaths5UvhuwHostscreensettingCountGetResponses200ContentApplicationJsonSchema
+Measure-FgHostdirectory -> FogSdk.Models.IPaths1C94Fd3HostdirectoryCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+Measure-FgHostfactstate -> FogSdk.Models.IPaths1Yhaq83HostfactstateCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHostnetwork -> FogSdk.Models.IPaths37XvsyHostnetworkCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHostprinter -> FogSdk.Models.IPaths1Gu4CwcHostprinterCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHostsoftware -> FogSdk.Models.IPathsAg3ClpHostsoftwareCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHostspooler -> FogSdk.Models.IPaths18T4TlvHostspoolerCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHostusersession -> FogSdk.Models.IPaths19G1AdlHostusersessionCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgImage -> FogSdk.Models.IPathsDmk84AImageCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgImageAssociation -> FogSdk.Models.IPaths1I5Qr60ImageassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgImageassociation -> FogSdk.Models.IPaths1I5Qr60ImageassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgImagePartitionType -> FogSdk.Models.IPathsZqfbosImagepartitiontypeCountGetResponses200ContentApplicationJsonSchema
+Measure-FgImagepartitiontype -> FogSdk.Models.IPathsZqfbosImagepartitiontypeCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgImageType -> FogSdk.Models.IPaths1YkxztxImagetypeCountGetResponses200ContentApplicationJsonSchema
+Measure-FgImagetype -> FogSdk.Models.IPaths1YkxztxImagetypeCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgInventory -> FogSdk.Models.IPaths1Az2AckInventoryCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgIpxe -> FogSdk.Models.IPathsCef9YuIpxeCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgKeySequence -> FogSdk.Models.IPaths1Octh3NKeysequenceCountGetResponses200ContentApplicationJsonSchema
+Measure-FgKeysequence -> FogSdk.Models.IPaths1Octh3NKeysequenceCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgMacAddressAssociation -> FogSdk.Models.IPathsX5Tjh8MacaddressassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgMacaddressassociation -> FogSdk.Models.IPathsX5Tjh8MacaddressassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgModule -> FogSdk.Models.IPaths1S8O5XlModuleCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgModuleAssociation -> FogSdk.Models.IPathsGq1KdhModuleassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgModuleassociation -> FogSdk.Models.IPathsGq1KdhModuleassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgMulticastSession -> FogSdk.Models.IPaths1Uh7OzjMulticastsessionCountGetResponses200ContentApplicationJsonSchema
+Measure-FgMulticastsession -> FogSdk.Models.IPaths1Uh7OzjMulticastsessionCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgMulticastSessionAssociation -> FogSdk.Models.IPaths1Y5Ks29MulticastsessionassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgMulticastsessionassociation -> FogSdk.Models.IPaths1Y5Ks29MulticastsessionassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgNodeFailure -> FogSdk.Models.IPaths2Wzw3BNodefailureCountGetResponses200ContentApplicationJsonSchema
+Measure-FgNodefailure -> FogSdk.Models.IPaths2Wzw3BNodefailureCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgNotifyEvent -> FogSdk.Models.IPaths1Ah10K3NotifyeventCountGetResponses200ContentApplicationJsonSchema
+Measure-FgNotifyevent -> FogSdk.Models.IPaths1Ah10K3NotifyeventCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgOS -> FogSdk.Models.IPaths12H6WouOSCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgOui -> FogSdk.Models.IPaths1Be29N4OuiCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgPlugin -> FogSdk.Models.IPaths3UillxPluginCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgPowerManagement -> FogSdk.Models.IPathsI5Nz85PowermanagementCountGetResponses200ContentApplicationJsonSchema
+Measure-FgPowermanagement -> FogSdk.Models.IPathsI5Nz85PowermanagementCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgPrinter -> FogSdk.Models.IPaths1UfdxdaPrinterCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgPrinterAssociation -> FogSdk.Models.IPaths2S0Wt9PrinterassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgPrinterassociation -> FogSdk.Models.IPaths2S0Wt9PrinterassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgPxeMenuOption -> FogSdk.Models.IPaths1Onbht4PxemenuoptionsCountGetResponses200ContentApplicationJsonSchema
+Measure-FgPxemenuoption -> FogSdk.Models.IPaths1Onbht4PxemenuoptionsCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+Measure-FgRegprofile -> FogSdk.Models.IPaths127LgcxRegprofileCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgRole -> FogSdk.Models.IPathsIuvcdoRoleCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgRolePermission -> FogSdk.Models.IPathsU7OkouRolepermissionCountGetResponses200ContentApplicationJsonSchema
+Measure-FgRolepermission -> FogSdk.Models.IPathsU7OkouRolepermissionCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgRoleUserAssociation -> FogSdk.Models.IPaths7Vo3KjRoleuserassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgRoleuserassociation -> FogSdk.Models.IPaths7Vo3KjRoleuserassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgRoleUserGroupAssociation -> FogSdk.Models.IPaths1I9B90XRoleusergroupassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgRoleusergroupassociation -> FogSdk.Models.IPaths1I9B90XRoleusergroupassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgScheduledTask -> FogSdk.Models.IPaths1Jfrtt8ScheduledtaskCountGetResponses200ContentApplicationJsonSchema
+Measure-FgScheduledtask -> FogSdk.Models.IPaths1Jfrtt8ScheduledtaskCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgSetting -> FogSdk.Models.IPaths17Qpy05SettingCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgSite -> FogSdk.Models.IPaths1MswcnpSiteCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgSnapin -> FogSdk.Models.IPaths1Xxmsy5SnapinCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgSnapinAssociation -> FogSdk.Models.IPaths1OvddhbSnapinassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSnapinassociation -> FogSdk.Models.IPaths1OvddhbSnapinassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgSnapinGroupAssociation -> FogSdk.Models.IPaths1SxxpavSnapingroupassociationCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSnapingroupassociation -> FogSdk.Models.IPaths1SxxpavSnapingroupassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgSnapinJob -> FogSdk.Models.IPathsFmql73SnapinjobCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSnapinjob -> FogSdk.Models.IPathsFmql73SnapinjobCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgSnapinTask -> FogSdk.Models.IPaths2UmpkzSnapintaskCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSnapintask -> FogSdk.Models.IPaths2UmpkzSnapintaskCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgStorageGroup -> FogSdk.Models.IPaths1Fk17DgStoragegroupCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSoftware -> FogSdk.Models.IPaths136Lg00SoftwareCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgStorageNode -> FogSdk.Models.IPaths96N76OStoragenodeCountGetResponses200ContentApplicationJsonSchema
+Measure-FgSoftwareassociation -> FogSdk.Models.IPaths1Apg90LSoftwareassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+Measure-FgSoftwarestatu -> FogSdk.Models.IPathsU19AbdSoftwarestatusCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgStoragegroup -> FogSdk.Models.IPaths1Fk17DgStoragegroupCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgStoragenode -> FogSdk.Models.IPaths96N76OStoragenodeCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgSyncpath -> FogSdk.Models.IPaths8OmuxnSyncpathCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgSyncpathassociation -> FogSdk.Models.IPathsN305GhSyncpathassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
 Measure-FgTask -> FogSdk.Models.IPathsWwrpalTaskCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgTaskLog -> FogSdk.Models.IPathsThulztTasklogCountGetResponses200ContentApplicationJsonSchema
+Measure-FgTasklog -> FogSdk.Models.IPathsThulztTasklogCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgTaskState -> FogSdk.Models.IPaths83Jx8ATaskstateCountGetResponses200ContentApplicationJsonSchema
+Measure-FgTaskstate -> FogSdk.Models.IPaths83Jx8ATaskstateCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgTaskType -> FogSdk.Models.IPathsOpudmkTasktypeCountGetResponses200ContentApplicationJsonSchema
+Measure-FgTasktype -> FogSdk.Models.IPathsOpudmkTasktypeCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
 Measure-FgUser -> FogSdk.Models.IPaths1Ypd2BdUserCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgUserGroup -> FogSdk.Models.IPathsHm266YUsergroupCountGetResponses200ContentApplicationJsonSchema
+Measure-FgUsergroup -> FogSdk.Models.IPathsHm266YUsergroupCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgUserGroupMember -> FogSdk.Models.IPaths1Qk9SdmUsergroupmemberCountGetResponses200ContentApplicationJsonSchema
+Measure-FgUsergroupmember -> FogSdk.Models.IPaths1Qk9SdmUsergroupmemberCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
-Measure-FgUserTracking -> FogSdk.Models.IPaths1Osyg79UsertrackingCountGetResponses200ContentApplicationJsonSchema
+Measure-FgUsertracking -> FogSdk.Models.IPaths1Osyg79UsertrackingCountGetResponses200ContentApplicationJsonSchema
     -Filter
-    -PassThru
+New-FgAgentwake -> FogSdk.Models.IAgentwake
+    -AdditionalProperties
+    -Body*
+    -Detail
+    -ExpiresAt
+    -IdempotencyKey
+    -Packets
+    -ReportedAt
+    -RequestedAt
+    -RequestedBy
+    -SenderId*
+    -Status
+    -TargetId*
 New-FgArchitecture -> FogSdk.Models.IArchitecture
     -Access
     -AdditionalProperties
     -Body*
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
-New-FgFileDeleteQueue -> FogSdk.Models.IFileDeleteQueue
+New-FgBundle -> FogSdk.Models.IBundle
+    -AdditionalProperties
+    -Body*
+    -Description
+    -IdempotencyKey
+    -Name*
+New-FgBundleassociation -> FogSdk.Models.IBundleassociation
+    -AdditionalProperties
+    -Body*
+    -BundleId*
+    -HostId*
+    -IdempotencyKey
+    -Sequence
+New-FgBundleitem -> FogSdk.Models.IBundleitem
+    -AdditionalProperties
+    -Body*
+    -BundleId*
+    -IdempotencyKey
+    -ItemId*
+    -Sequence
+    -State
+    -Type*
+New-FgFiledeletequeue -> FogSdk.Models.IFiledeletequeue
     -AdditionalProperties
     -Body*
     -CompletedTime
-    -PassThru
+    -IdempotencyKey
     -Path*
     -Pathtype*
     -StateId
     -StoragegroupId*
-New-FgFileDeleteQueueTask -> FogSdk.Models.IListEnvelope
+New-FgFiledeletequeueTask -> FogSdk.Models.IPathsNmsk8VFiledeletequeueIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
 New-FgGroup -> FogSdk.Models.IGroup
     -AdditionalProperties
+    -AutoSpeedSplit
     -Body*
     -Building
     -Description
+    -ExpectedHosts
+    -IdempotencyKey
     -Init
     -Kernel
     -KernelArgs
     -KernelDevice
     -Name*
-    -PassThru
-New-FgGroupAssociation -> FogSdk.Models.IGroupAssociation
+    -Order
+New-FgGroupassociation -> FogSdk.Models.IGroupassociation
     -AdditionalProperties
     -Body*
     -GroupId*
     -HostId*
-    -PassThru
-New-FgGroupTask -> FogSdk.Models.IListEnvelope
-    -Body*
-    -DebugMode
-    -DeploySnapins
-    -Id*
-    -InputObject*
-    -Passreset
-    -PassThru
-    -Sessionjoin
-    -Shutdown
-    -TaskName
-    -TaskTypeId
-    -Wol
-New-FgHookEvent -> FogSdk.Models.IHookEvent
+    -IdempotencyKey
+New-FgGroupbundleassociation -> FogSdk.Models.IGroupbundleassociation
     -AdditionalProperties
     -Body*
+    -BundleId*
+    -GroupId*
+    -IdempotencyKey
+    -Sequence
+New-FgGroupsoftwareassociation -> FogSdk.Models.IGroupsoftwareassociation
+    -AdditionalProperties
+    -Body*
+    -GroupId*
+    -IdempotencyKey
+    -Sequence
+    -SoftwareId*
+    -State
+New-FgGroupTask -> FogSdk.Models.IPaths1UlumioGroupIdTaskPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -CancelSnapins
+    -Conflicts
+    -DebugMode
+    -DeploySnapins
+    -FirmwareFirst
+    -Id*
+    -IdempotencyKey
+    -ImageId
+    -InputObject*
+    -Passreset
+    -Sessionjoin
+    -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
+    -TaskName
+    -TaskTypeId*
+    -Wol
+New-FgHardwaremanufacturer -> FogSdk.Models.IHardwaremanufacturer
+    -AdditionalProperties
+    -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
+New-FgHardwaremanufactureralia -> FogSdk.Models.IHardwaremanufactureralias
+    -AdditionalProperties
+    -Alias*
+    -Body*
+    -IdempotencyKey
+    -ManufacturerId*
+New-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
+    -AdditionalProperties
+    -Body*
+    -Description
+    -FirmwarePolicy
+    -IdempotencyKey
+    -Name*
+New-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation
+    -AdditionalProperties
+    -Body*
+    -BundleId*
+    -IdempotencyKey
+    -ModelId*
+    -OSId
+New-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
+    -AdditionalProperties
+    -Body*
+    -IdempotencyKey
+    -ManufacturerId*
+    -Mode*
+    -ModelId*
+    -Pattern*
+    -Source*
+New-FgHookevent -> FogSdk.Models.IHookevent
+    -AdditionalProperties
+    -Body*
+    -IdempotencyKey
+    -Name*
 New-FgHost -> FogSdk.Models.IHost
     -AdditionalProperties
     -AdDomain
@@ -1783,6 +2767,11 @@ New-FgHost -> FogSdk.Models.IHost
     -AdPass
     -AdPassLegacy
     -AdUser
+    -AgentDesiredVersion
+    -AgentFingerprint
+    -AgentNotAfter
+    -AgentUpdateRing
+    -AgentVersion
     -ArchId
     -Biosexit
     -Body*
@@ -1791,93 +2780,168 @@ New-FgHost -> FogSdk.Models.IHost
     -Description
     -Efiexit
     -Enforce
+    -HardwareModelId
+    -HardwareModelManual
+    -IdempotencyKey
     -ImageId
     -Init
     -IP
     -Kernel
     -KernelArgs
     -KernelDevice
-    -Lastcheckin
-    -Lastping
     -Name*
-    -PassThru
     -Pending
     -Pingmethod
     -Pingstatus
     -PrinterLevel
     -ProductKey
+    -Sbenrollcert
+    -Sbenrolled
+    -Sbenrollvia
+    -SiteScopeId
+    -SoftwareLevel
     -Tokenlock
+    -Tokenlocktime
     -UseAd
-New-FgHostAutoLogout -> FogSdk.Models.IHostAutoLogout
+New-FgHostautologout -> FogSdk.Models.IHostautologout
     -AdditionalProperties
     -Body*
     -HostId*
-    -PassThru
+    -IdempotencyKey
     -Time*
-New-FgHostScreenSetting -> FogSdk.Models.IHostScreenSetting
+New-FgHostfactstate -> FogSdk.Models.IHostfactstate
     -AdditionalProperties
     -Body*
-    -Height
+    -Hash
     -HostId*
-    -Orientation
-    -Other1
-    -Other2
-    -PassThru
-    -Refresh
-    -Width
-New-FgHostTask -> FogSdk.Models.IListEnvelope
+    -IdempotencyKey
+    -Kind*
+    -Updated
+New-FgHostnetwork -> FogSdk.Models.IHostnetwork
+    -AdditionalProperties
     -Body*
+    -Broadcast
+    -HostId*
+    -IdempotencyKey
+    -Ipv4
+    -Mac
+    -Name
+    -Network
+    -ObservedAt
+    -Prefix
+    -Up
+    -Wireless
+New-FgHostprinter -> FogSdk.Models.IHostprinter
+    -AdditionalProperties
+    -Body*
+    -Driver
+    -HostId*
+    -IdempotencyKey
+    -IsDefault
+    -Name*
+    -ObservedAt
+    -Shared
+    -Uri
+New-FgHostsoftware -> FogSdk.Models.IHostsoftware
+    -AdditionalProperties
+    -Arch
+    -Body*
+    -FirstSeen
+    -HostId*
+    -IdempotencyKey
+    -InstallDate
+    -LastSeen
+    -Name*
+    -OS
+    -Publisher
+    -RemovedAt
+    -Source*
+    -Version
+New-FgHostspooler -> FogSdk.Models.IHostspooler
+    -AdditionalProperties
+    -Body*
+    -HostId*
+    -IdempotencyKey
+    -ObservedAt
+    -Subsystem
+New-FgHostTask -> FogSdk.Models.IPaths12KumcaHostIdTaskPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
+New-FgHostusersession -> FogSdk.Models.IHostusersession
+    -AdditionalProperties
+    -Body*
+    -Domain
+    -EndedAt
+    -EndReason
+    -HostId*
+    -IdempotencyKey
+    -LastSeen
+    -RemoteHost
+    -SessionKey*
+    -Sid
+    -StartedAt*
+    -State
+    -Type
+    -Username*
 New-FgImage -> FogSdk.Models.IImage
     -AdditionalProperties
+    -AllowRemotePull
     -ArchId
+    -ArchiveKeep
     -Body*
     -Building
     -Compress
     -Deployed
     -Description
+    -Engine
     -Format
+    -IdempotencyKey
     -ImagePartitionTypeId
     -ImageTypeId*
     -IsEnabled
     -Magnet
     -Name*
     -OSId*
-    -PassThru
     -Path*
     -Protected
     -Sectorsize
     -Size
     -Srvsize
     -ToReplicate
-New-FgImageAssociation -> FogSdk.Models.IImageAssociation
+New-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -ImageId*
-    -PassThru
     -Primary
     -StoragegroupId*
-New-FgImagePartitionType -> FogSdk.Models.IImagePartitionType
+New-FgImagepartitiontype -> FogSdk.Models.IImagepartitiontype
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
     -Type*
-New-FgImageType -> FogSdk.Models.IImageType
+New-FgImagetype -> FogSdk.Models.IImagetype
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
     -Type*
 New-FgInventory -> FogSdk.Models.IInventory
     -AdditionalProperties
@@ -1900,15 +2964,16 @@ New-FgInventory -> FogSdk.Models.IInventory
     -Hdmodel
     -Hdserial
     -HostId*
+    -IdempotencyKey
     -Mbasset
     -Mbman
     -Mbproductname
     -Mbserial
     -Mbversion
     -Mem
+    -Memserials
     -Other1
     -Other2
-    -PassThru
     -PrimaryUser
     -Sysman
     -Sysproduct
@@ -1921,59 +2986,61 @@ New-FgIpxe -> FogSdk.Models.IIpxe
     -Body*
     -Failure
     -File
+    -IdempotencyKey
     -Mac
     -Manufacturer
-    -PassThru
     -Product
     -Success
     -Version
-New-FgKeySequence -> FogSdk.Models.IKeySequence
+New-FgKeysequence -> FogSdk.Models.IKeysequence
     -AdditionalProperties
     -Ascii*
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
-New-FgMacAddressAssociation -> FogSdk.Models.IMacAddressAssociation
+New-FgMacaddressassociation -> FogSdk.Models.IMacaddressassociation
     -AdditionalProperties
     -Body*
     -ClientIgnore
     -Description
     -HostId*
+    -IdempotencyKey
     -ImageIgnore
     -Mac*
-    -PassThru
     -Pending
     -Primary
 New-FgModule -> FogSdk.Models.IModule
     -AdditionalProperties
     -Body*
     -Description
+    -IdempotencyKey
     -IsDefault
     -Name*
-    -PassThru
     -ShortName*
-New-FgModuleAssociation -> FogSdk.Models.IModuleAssociation
+New-FgModuleassociation -> FogSdk.Models.IModuleassociation
     -AdditionalProperties
     -Body*
     -HostId*
+    -IdempotencyKey
     -ModuleId*
-    -PassThru
     -State
-New-FgMulticastSession -> FogSdk.Models.IMulticastSession
+New-FgMulticastsession -> FogSdk.Models.IMulticastsession
     -AdditionalProperties
     -Anon5
     -Body*
     -Clients
     -Completetime
+    -Family
+    -IdempotencyKey
     -Image
     -Interface
     -IsDd
     -Logpath
     -Maxwait
     -Name
-    -PassThru
     -Percent
     -Port
+    -PredictedSecs
     -Sendernode
     -Senderpid
     -Senderstart
@@ -1982,64 +3049,72 @@ New-FgMulticastSession -> FogSdk.Models.IMulticastSession
     -Starttime
     -StateId
     -StoragegroupId
-New-FgMulticastSessionAssociation -> FogSdk.Models.IMulticastSessionAssociation
+    -Transferstart
+New-FgMulticastsessionassociation -> FogSdk.Models.IMulticastsessionassociation
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -MSId*
-    -PassThru
     -TaskId*
-New-FgMulticastSessionTask -> FogSdk.Models.IListEnvelope
+New-FgMulticastsessionTask -> FogSdk.Models.IPaths1Tjd3K7MulticastsessionIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
-New-FgNodeFailure -> FogSdk.Models.INodeFailure
+New-FgNodefailure -> FogSdk.Models.INodefailure
     -AdditionalProperties
     -Body*
     -FailureTime*
     -HostId*
-    -PassThru
+    -IdempotencyKey
     -StoragegroupId*
     -StoragenodeId*
     -TaskId*
-New-FgNotifyEvent -> FogSdk.Models.INotifyEvent
+New-FgNotifyevent -> FogSdk.Models.INotifyevent
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
 New-FgOS -> FogSdk.Models.IOS
     -AdditionalProperties
     -Body*
     -Description
+    -Family
+    -IdempotencyKey
     -Name*
-    -PassThru
 New-FgOui -> FogSdk.Models.IOui
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
     -Prefix*
 New-FgPlugin -> FogSdk.Models.IPlugin
     -AdditionalProperties
     -Body*
     -Description
     -Icon
+    -IdempotencyKey
     -Location
     -Name*
     -PAnon5
-    -PassThru
     -Runfile
     -State
     -Version
-New-FgPowerManagement -> FogSdk.Models.IPowerManagement
+New-FgPowermanagement -> FogSdk.Models.IPowermanagement
     -Action*
     -AdditionalProperties
     -Body*
@@ -2047,10 +3122,10 @@ New-FgPowerManagement -> FogSdk.Models.IPowerManagement
     -Dow
     -HostId*
     -Hour
+    -IdempotencyKey
     -Min
     -Month
     -OnDemand
-    -PassThru
 New-FgPrinter -> FogSdk.Models.IPrinter
     -AdditionalProperties
     -Body*
@@ -2058,73 +3133,89 @@ New-FgPrinter -> FogSdk.Models.IPrinter
     -ConfigFile
     -Description
     -File
+    -IdempotencyKey
     -IP
     -Model
     -Name*
-    -PAnon2
-    -PAnon3
-    -PAnon4
-    -PAnon5
-    -PassThru
     -Port
-New-FgPrinterAssociation -> FogSdk.Models.IPrinterAssociation
+    -Uri
+New-FgPrinterassociation -> FogSdk.Models.IPrinterassociation
     -AdditionalProperties
-    -Anon1
-    -Anon2
-    -Anon3
-    -Anon4
-    -Anon5
+    -AppliedAt
     -Body*
+    -Error
     -HostId*
+    -IdempotencyKey
     -IsDefault
-    -PassThru
     -PrinterId*
-New-FgPxeMenuOption -> FogSdk.Models.IPxeMenuOptions
+New-FgPxemenuoption -> FogSdk.Models.IPxemenuoptions
     -AdditionalProperties
     -Args
     -Body*
     -Default
     -Description
     -Hotkey
+    -IdempotencyKey
     -Keysequence
     -Name*
+    -Order
     -Params
-    -PassThru
+    -Parent
     -RegMenu
+    -Submenu
+    -WinpeId
+New-FgRegprofile -> FogSdk.Models.IRegprofile
+    -AdditionalProperties
+    -Body*
+    -Deploy
+    -Description
+    -Enabled
+    -IdempotencyKey
+    -ImageId
+    -ManageMenu
+    -Mask*
+    -MenuId
+    -Name*
+    -NextNumber
+    -ProductKey
+    -Slug*
 New-FgRole -> FogSdk.Models.IRole
     -AdditionalProperties
+    -Allowednetworks
     -Body*
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
-New-FgRolePermission -> FogSdk.Models.IRolePermission
+New-FgRolepermission -> FogSdk.Models.IRolepermission
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name*
-    -PassThru
     -RoleId*
-New-FgRoleUserAssociation -> FogSdk.Models.IRoleUserAssociation
+New-FgRoleuserassociation -> FogSdk.Models.IRoleuserassociation
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name
-    -PassThru
     -RoleId*
     -UserId*
-New-FgRoleUserGroupAssociation -> FogSdk.Models.IRoleUserGroupAssociation
+New-FgRoleusergroupassociation -> FogSdk.Models.IRoleusergroupassociation
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name
-    -PassThru
     -RoleId*
     -UsergroupId*
-New-FgScheduledTask -> FogSdk.Models.IScheduledTask
+New-FgScheduledtask -> FogSdk.Models.IScheduledtask
     -AdditionalProperties
     -Body*
+    -CancelSnapins
     -DayOfMonth
     -DayOfWeek
     -Description
     -HostId*
     -Hour
+    -IdempotencyKey
     -ImageId
     -IsActive
     -IsGroupTask
@@ -2136,203 +3227,262 @@ New-FgScheduledTask -> FogSdk.Models.IScheduledTask
     -Other3
     -Other4
     -Other5
-    -PassThru
     -ScheduleTime
     -Shutdown
     -TaskTypeId*
     -Type*
-New-FgScheduledTaskTask -> FogSdk.Models.IListEnvelope
+New-FgScheduledtaskTask -> FogSdk.Models.IPathsV96DfnScheduledtaskIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
 New-FgSetting -> FogSdk.Models.ISetting
     -AdditionalProperties
     -Body*
     -Category
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
     -Value
 New-FgSite -> FogSdk.Models.ISite
     -AdditionalProperties
     -Body*
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
 New-FgSnapin -> FogSdk.Models.ISnapin
     -AdditionalProperties
     -Anon3
     -Args
+    -BeforeSoftware
     -Body*
     -Description
     -File*
+    -FileMtime
+    -FileSource
     -Hash
     -Hide
+    -IdempotencyKey
     -IsEnabled
     -Name*
+    -OS
     -Packtype
-    -PassThru
     -Protected
     -Reboot
+    -RerunLimit
+    -ReturnCodes
     -RunWith
     -RunWithArgs
     -Shutdown
     -Size
     -Timeout
     -ToReplicate
-New-FgSnapinAssociation -> FogSdk.Models.ISnapinAssociation
+New-FgSnapinassociation -> FogSdk.Models.ISnapinassociation
     -AdditionalProperties
     -Body*
     -HostId*
-    -PassThru
+    -IdempotencyKey
     -Sequence
     -SnapinId*
-New-FgSnapinGroupAssociation -> FogSdk.Models.ISnapinGroupAssociation
+New-FgSnapingroupassociation -> FogSdk.Models.ISnapingroupassociation
     -AdditionalProperties
     -Body*
-    -PassThru
+    -IdempotencyKey
     -Primary
     -SnapinId*
     -StoragegroupId*
-New-FgSnapinJob -> FogSdk.Models.ISnapinJob
+New-FgSnapinjob -> FogSdk.Models.ISnapinjob
     -AbortOnFail
     -AdditionalProperties
     -Body*
     -HostId*
-    -PassThru
+    -IdempotencyKey
     -StateId*
-New-FgSnapinJobTask -> FogSdk.Models.IListEnvelope
+New-FgSnapinjobTask -> FogSdk.Models.IPaths1GfqbidSnapinjobIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
-New-FgSnapinTask -> FogSdk.Models.ISnapinTask
+New-FgSnapintask -> FogSdk.Models.ISnapintask
     -AdditionalProperties
     -Body*
     -Checkin
     -Complete
     -Details
+    -IdempotencyKey
     -JobId*
-    -PassThru
+    -Reruns
     -Return
     -Sequence
     -SnapinId*
     -StateId
-New-FgSnapinTaskTask -> FogSdk.Models.IListEnvelope
+    -Status
+New-FgSnapintaskTask -> FogSdk.Models.IPaths5BavkgSnapintaskIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
-New-FgStorageGroup -> FogSdk.Models.IStorageGroup
+New-FgSoftware -> FogSdk.Models.ISoftware
+    -AdditionalProperties
+    -Args
+    -Backend
+    -Body*
+    -Cache
+    -Description
+    -DetectType
+    -DetectValue
+    -IdempotencyKey
+    -InstallSnapin
+    -IsEnabled
+    -Name*
+    -Package*
+    -ReturnCodes
+    -Revision
+    -Source
+    -State
+    -StopSnapins
+    -Timeout
+    -UninstallSnapin
+    -Version
+New-FgSoftwareassociation -> FogSdk.Models.ISoftwareassociation
+    -AdditionalProperties
+    -Body*
+    -HostId*
+    -IdempotencyKey
+    -Sequence
+    -SoftwareId*
+    -State
+New-FgSoftwarestatu -> FogSdk.Models.ISoftwarestatus
+    -AdditionalProperties
+    -Body*
+    -Checked
+    -Details
+    -HostId*
+    -IdempotencyKey
+    -InstalledVersion
+    -Return
+    -SoftwareId*
+    -Status
+New-FgStoragegroup -> FogSdk.Models.IStoragegroup
     -AdditionalProperties
     -Body*
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
     -Trustedcidrs
-New-FgStorageNode -> FogSdk.Models.IStorageNode
+New-FgStoragenode -> FogSdk.Models.IStoragenode
+    -AcceptUpload
     -AdditionalProperties
     -Bandwidth
     -Bitrate
     -Body*
     -Description
     -Ftppath*
+    -Ftpport
     -Graphcolor
     -HelloInterval
+    -IdempotencyKey
+    -ImagingBudget
     -Interface
     -IP*
     -IsEnabled
+    -IsExternal
     -IsGraphEnabled
     -IsMaster
+    -Key
     -MaxClients
     -Name
-    -PassThru
+    -Pass*
     -Path*
+    -PullHttps
+    -ServeHttps
     -Snapinpath
+    -Sshport
     -Sslpath
     -StoragegroupId
     -User*
     -Webroot
-New-FgTask -> FogSdk.Models.ITask
-    -AdditionalProperties
+New-FgTaskQueue -> FogSdk.Models.IPaths19Yv0ErTaskIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
-    -Bypassbitlocker
-    -CheckInTime
-    -HostId*
-    -ImageId
-    -IsDebug
-    -IsForced
-    -Name
-    -NfsFailures
-    -NfsLastMemberId
-    -Passreset
-    -PassThru
-    -ScheduledStartTime
-    -Shutdown
-    -StateChangedTime
-    -StateId
-    -StoragegroupId
-    -StoragenodeId
-    -TypeId*
-    -Wol
-New-FgTaskQueue -> FogSdk.Models.IListEnvelope
-    -Body*
+    -CancelSnapins
+    -Conflicts
     -DebugMode
     -DeploySnapins
+    -FirmwareFirst
     -Id*
+    -IdempotencyKey
+    -ImageId
     -InputObject*
     -Passreset
-    -PassThru
     -Sessionjoin
     -Shutdown
+    -SnapinAbortOnFailure
+    -SplitByStorageGroup
     -TaskName
-    -TaskTypeId
+    -TaskTypeId*
     -Wol
-New-FgTaskState -> FogSdk.Models.ITaskState
+New-FgTaskstate -> FogSdk.Models.ITaskstate
     -AdditionalProperties
     -Body*
     -Description
     -Icon
+    -IdempotencyKey
     -Name*
     -Order
-    -PassThru
-New-FgTaskType -> FogSdk.Models.ITaskType1
+New-FgTasktype -> FogSdk.Models.ITasktype
     -Access
     -AdditionalProperties
     -Body*
     -Description
     -Icon*
+    -IdempotencyKey
     -Initrd
     -IsAdvanced
     -Kernel
     -KernelArgs
     -Name*
-    -PassThru
     -Type
 New-FgUser -> FogSdk.Models.IUser
     -AdditionalProperties
@@ -2340,299 +3490,609 @@ New-FgUser -> FogSdk.Models.IUser
     -Apionly
     -Authsource
     -Body*
+    -Disabled
     -Display
+    -IdempotencyKey
     -Name*
-    -PassThru
+    -Password*
     -Type
-New-FgUserGroup -> FogSdk.Models.IUserGroup
+New-FgUsergroup -> FogSdk.Models.IUsergroup
     -AdditionalProperties
     -Body*
     -Description
+    -IdempotencyKey
     -Name*
-    -PassThru
-New-FgUserGroupMember -> FogSdk.Models.IUserGroupMember
+New-FgUsergroupmember -> FogSdk.Models.IUsergroupmember
     -AdditionalProperties
     -Body*
+    -IdempotencyKey
     -Name
-    -PassThru
     -UsergroupId*
     -UserId*
-Remove-FgArchitecture -> FogSdk.Models.IPathsXuvjkjArchitectureIdDeleteResponses200ContentApplicationJsonSchema
+New-FgWebhook -> FogSdk.Models.IWebhookCreated
+    -Body*
+    -Enabled
+    -Events
+    -Name
+    -Url*
+Remove-FgAgentwake -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgArchitecture -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgBundle -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgBundleassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgBundleitem -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgFiledeletequeue -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgGroup -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgGroupassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgGroupbundleassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgGroupsoftwareassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremanufacturer -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremanufactureralia -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremodel -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremodelbundleassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremodelrule -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHookevent -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHost -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostautologout -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostdirectory -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostfactstate -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostnetwork -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostprinter -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostsoftware -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostspooler -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHostusersession -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgImage -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgImageassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgImageGeneration -> FogSdk.Models.IPathsH0Am05ImageIdGenerationsGenDeleteResponses202ContentApplicationJsonSchema
+    -Gen*
+    -Id*
+    -InputObject*
+Remove-FgImagepartitiontype -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgImagetype -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgInventory -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgIpxe -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgKeysequence -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgMacaddressassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgModule -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgModuleassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgMulticastsession -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgMulticastsessionassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgNodefailure -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgNotifyevent -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgOS -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgOui -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgPlugin -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgPowermanagement -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgPrinter -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgPrinterassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgPxemenuoption -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgRegprofile -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgRole -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgRolepermission -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgRoleuserassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgRoleusergroupassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgScheduledtask -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSetting -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSite -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSnapin -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSnapinassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSnapingroupassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSnapinjob -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSnapintask -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSoftware -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSoftwareassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSoftwarestatu -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgStoragegroup -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgStoragenode -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgSystemSavedFilter -> FogSdk.Models.IPathsHj4211SystemSavedfilterIdDeleteResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+Remove-FgTask -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgTaskstate -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgTasktype -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgUser -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgUsergroup -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgUsergroupmember -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgWebhook -> FogSdk.Models.IPaths1Y4RkkiWebhookIdDeleteResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+Restore-FgImageGeneration -> FogSdk.Models.IPaths12Yw49AImageIdGenerationsGenRestorePostResponses202ContentApplicationJsonSchema
+    -Gen*
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+Revoke-FgBootpin -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgFileDeleteQueue -> FogSdk.Models.IPathsX452GoFiledeletequeueIdDeleteResponses200ContentApplicationJsonSchema
+Save-FgSystemFilter -> FogSdk.Models.IPaths1Tlfdu2SystemSavedfiltersPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -Global
+    -IdempotencyKey
+    -Name*
+    -Table*
+    -Value*
+Stop-FgFiledeletequeueTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgGroup -> FogSdk.Models.IPaths1MilotkGroupIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgGroupTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgGroupAssociation -> FogSdk.Models.IPaths1Lzw7EzGroupassociationIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgHostTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgHookEvent -> FogSdk.Models.IPaths124XacvHookeventIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgMulticastsessionTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgHost -> FogSdk.Models.IPathsIu18VkHostIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgScheduledtaskTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgHostAutoLogout -> FogSdk.Models.IPaths1Ujq70LHostautologoutIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgSnapinjobTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgHostScreenSetting -> FogSdk.Models.IPaths1FoicnmHostscreensettingIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgSnapintaskTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgImage -> FogSdk.Models.IPaths1R11NjoImageIdDeleteResponses200ContentApplicationJsonSchema
+Stop-FgTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
-Remove-FgImageAssociation -> FogSdk.Models.IPathsSb6E19ImageassociationIdDeleteResponses200ContentApplicationJsonSchema
+Test-FgAgentEnrollmentApproval -> FogSdk.Models.IPaths1D5Lbm6AgentPeerApprovalPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -Key*
+    -Nonce*
+    -OS*
+Test-FgImage -> FogSdk.Models.IPaths1Ack2I2ImageIdVerifyPostResponses202ContentApplicationJsonSchema
     -Id*
+    -IdempotencyKey
     -InputObject*
-    -PassThru
-Remove-FgImagePartitionType -> FogSdk.Models.IPaths1Bkcni4ImagepartitiontypeIdDeleteResponses200ContentApplicationJsonSchema
+Test-FgWebhook -> FogSdk.Models.IWebhookQueued
     -Id*
+    -IdempotencyKey
     -InputObject*
-    -PassThru
-Remove-FgImageType -> FogSdk.Models.IPathsDa55M6ImagetypeIdDeleteResponses200ContentApplicationJsonSchema
+Update-FgAgentwake -> FogSdk.Models.IAgentwake
+    -AdditionalProperties
+    -Body*
+    -Detail
+    -ExpiresAt
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-Remove-FgInventory -> FogSdk.Models.IPathsW29382InventoryIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgIpxe -> FogSdk.Models.IPathsBq2BxeIpxeIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgKeySequence -> FogSdk.Models.IPaths1Eu4V8IKeysequenceIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgMacAddressAssociation -> FogSdk.Models.IPathsEicsr9MacaddressassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgModule -> FogSdk.Models.IPaths1932N7NModuleIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgModuleAssociation -> FogSdk.Models.IPaths1DzttmwModuleassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgMulticastSession -> FogSdk.Models.IPaths1Uiezi2MulticastsessionIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgMulticastSessionAssociation -> FogSdk.Models.IPaths41N1G0MulticastsessionassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgNodeFailure -> FogSdk.Models.IPaths145X76RNodefailureIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgNotifyEvent -> FogSdk.Models.IPathsA0T681NotifyeventIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgOS -> FogSdk.Models.IPathsSv05HkOSIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgOui -> FogSdk.Models.IPaths1AbydlgOuiIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgPlugin -> FogSdk.Models.IPaths196Flc2PluginIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgPowerManagement -> FogSdk.Models.IPathsTgvl7APowermanagementIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgPrinter -> FogSdk.Models.IPathsId1M2FPrinterIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgPrinterAssociation -> FogSdk.Models.IPaths15Mfc20PrinterassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgPxeMenuOption -> FogSdk.Models.IPathsFa5H59PxemenuoptionsIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgRole -> FogSdk.Models.IPaths1Jkf5CkRoleIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgRolePermission -> FogSdk.Models.IPaths1Hq5TbaRolepermissionIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgRoleUserAssociation -> FogSdk.Models.IPaths1Odg95WRoleuserassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgRoleUserGroupAssociation -> FogSdk.Models.IPaths16EohxhRoleusergroupassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgScheduledTask -> FogSdk.Models.IPathsO3T79MScheduledtaskIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSetting -> FogSdk.Models.IPaths1M0Mm8RSettingIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSite -> FogSdk.Models.IPathsZb70V7SiteIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSnapin -> FogSdk.Models.IPaths1Jveq72SnapinIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSnapinAssociation -> FogSdk.Models.IPaths4DevjgSnapinassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSnapinGroupAssociation -> FogSdk.Models.IPaths1Omhts1SnapingroupassociationIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSnapinJob -> FogSdk.Models.IPaths8Ui560SnapinjobIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgSnapinTask -> FogSdk.Models.IPaths1Si2M7WSnapintaskIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgStorageGroup -> FogSdk.Models.IPaths4Z10EaStoragegroupIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgStorageNode -> FogSdk.Models.IPaths1Ri0G6LStoragenodeIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgTask -> FogSdk.Models.IPathsBqzxufTaskIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgTaskState -> FogSdk.Models.IPaths6Q6XygTaskstateIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgTaskType -> FogSdk.Models.IPathsHbyt3RTasktypeIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgUser -> FogSdk.Models.IPaths10Nxb6RUserIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgUserGroup -> FogSdk.Models.IPaths7NfoesUsergroupIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Remove-FgUserGroupMember -> FogSdk.Models.IPathsOkzzq6UsergroupmemberIdDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgFileDeleteQueueTask -> FogSdk.Models.IPathsOk0JruFiledeletequeueIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgGroupTask -> FogSdk.Models.IPaths3Iemm0GroupIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgHostTask -> FogSdk.Models.IPaths1H6Hra6HostIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgMulticastSessionTask -> FogSdk.Models.IPathsBufxo2MulticastsessionIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgScheduledTaskTask -> FogSdk.Models.IPaths1R9PcyfScheduledtaskIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgSnapinJobTask -> FogSdk.Models.IPaths1398IzySnapinjobIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgSnapinTaskTask -> FogSdk.Models.IPaths10Q6732SnapintaskIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
-Stop-FgTask -> FogSdk.Models.IPaths103Shm5TaskIdCancelDeleteResponses200ContentApplicationJsonSchema
-    -Id*
-    -InputObject*
-    -PassThru
+    -Packets
+    -ReportedAt
+    -RequestedAt
+    -RequestedBy
+    -SenderId
+    -Status
+    -TargetId
 Update-FgArchitecture -> FogSdk.Models.IArchitecture
     -Access
     -AdditionalProperties
     -Body*
     -Description
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-Update-FgFileDeleteQueue -> FogSdk.Models.IFileDeleteQueue
+    -Name
+Update-FgBundle -> FogSdk.Models.IBundle
+    -AdditionalProperties
+    -Body*
+    -Description
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Name
+Update-FgBundleassociation -> FogSdk.Models.IBundleassociation
+    -AdditionalProperties
+    -Body*
+    -BundleId
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Sequence
+Update-FgBundleitem -> FogSdk.Models.IBundleitem
+    -AdditionalProperties
+    -Body*
+    -BundleId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -ItemId
+    -Sequence
+    -State
+    -Type
+Update-FgFiledeletequeue -> FogSdk.Models.IFiledeletequeue
     -AdditionalProperties
     -Body*
     -CompletedTime
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-    -Path*
-    -Pathtype*
+    -Path
+    -Pathtype
     -StateId
-    -StoragegroupId*
+    -StoragegroupId
 Update-FgGroup -> FogSdk.Models.IGroup
     -AdditionalProperties
+    -AutoSpeedSplit
     -Body*
     -Building
     -Description
+    -ExpectedHosts
     -Id*
+    -IfMatch
     -Init
     -InputObject*
     -Kernel
     -KernelArgs
     -KernelDevice
-    -Name*
-    -PassThru
-Update-FgGroupAssociation -> FogSdk.Models.IGroupAssociation
+    -Name
+    -Order
+Update-FgGroupassociation -> FogSdk.Models.IGroupassociation
     -AdditionalProperties
     -Body*
-    -GroupId*
-    -HostId*
+    -GroupId
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-Update-FgHookEvent -> FogSdk.Models.IHookEvent
+Update-FgGroupbundleassociation -> FogSdk.Models.IGroupbundleassociation
+    -AdditionalProperties
+    -Body*
+    -BundleId
+    -GroupId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Sequence
+Update-FgGroupsoftwareassociation -> FogSdk.Models.IGroupsoftwareassociation
+    -AdditionalProperties
+    -Body*
+    -GroupId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Sequence
+    -SoftwareId
+    -State
+Update-FgHardwaremanufacturer -> FogSdk.Models.IHardwaremanufacturer
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
+Update-FgHardwaremanufactureralia -> FogSdk.Models.IHardwaremanufactureralias
+    -AdditionalProperties
+    -Alias
+    -Body*
+    -Id*
+    -IfMatch
+    -InputObject*
+    -ManufacturerId
+Update-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
+    -AdditionalProperties
+    -Body*
+    -Description
+    -FirmwarePolicy
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Name
+Update-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation
+    -AdditionalProperties
+    -Body*
+    -BundleId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -ModelId
+    -OSId
+Update-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
+    -AdditionalProperties
+    -Body*
+    -Id*
+    -IfMatch
+    -InputObject*
+    -ManufacturerId
+    -Mode
+    -ModelId
+    -Pattern
+    -Source
+Update-FgHookevent -> FogSdk.Models.IHookevent
+    -AdditionalProperties
+    -Body*
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Name
 Update-FgHost -> FogSdk.Models.IHost
     -AdditionalProperties
     -AdDomain
@@ -2640,6 +4100,11 @@ Update-FgHost -> FogSdk.Models.IHost
     -AdPass
     -AdPassLegacy
     -AdUser
+    -AgentDesiredVersion
+    -AgentFingerprint
+    -AgentNotAfter
+    -AgentUpdateRing
+    -AgentVersion
     -ArchId
     -Biosexit
     -Body*
@@ -2648,7 +4113,10 @@ Update-FgHost -> FogSdk.Models.IHost
     -Description
     -Efiexit
     -Enforce
+    -HardwareModelId
+    -HardwareModelManual
     -Id*
+    -IfMatch
     -ImageId
     -Init
     -InputObject*
@@ -2656,87 +4124,188 @@ Update-FgHost -> FogSdk.Models.IHost
     -Kernel
     -KernelArgs
     -KernelDevice
-    -Lastcheckin
-    -Lastping
-    -Name*
-    -PassThru
+    -Name
     -Pending
     -Pingmethod
     -Pingstatus
     -PrinterLevel
     -ProductKey
+    -Sbenrollcert
+    -Sbenrolled
+    -Sbenrollvia
+    -SiteScopeId
+    -SoftwareLevel
     -Tokenlock
+    -Tokenlocktime
     -UseAd
-Update-FgHostAutoLogout -> FogSdk.Models.IHostAutoLogout
+Update-FgHostautologout -> FogSdk.Models.IHostautologout
     -AdditionalProperties
     -Body*
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-    -Time*
-Update-FgHostScreenSetting -> FogSdk.Models.IHostScreenSetting
+    -Time
+Update-FgHostdirectory -> FogSdk.Models.IHostdirectory
     -AdditionalProperties
     -Body*
-    -Height
-    -HostId*
+    -ComputerDn
+    -Domain
     -Id*
+    -IfMatch
     -InputObject*
-    -Orientation
-    -Other1
-    -Other2
-    -PassThru
-    -Refresh
-    -Width
+    -JoinAt
+    -Joined
+    -JoinError
+    -Kind
+    -MachineAccount
+    -Netbios
+    -ObservedAt
+    -PlacementAt
+    -PlacementError
+    -Site
+Update-FgHostfactstate -> FogSdk.Models.IHostfactstate
+    -AdditionalProperties
+    -Body*
+    -Hash
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Kind
+    -Updated
+Update-FgHostnetwork -> FogSdk.Models.IHostnetwork
+    -AdditionalProperties
+    -Body*
+    -Broadcast
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Ipv4
+    -Mac
+    -Name
+    -Network
+    -ObservedAt
+    -Prefix
+    -Up
+    -Wireless
+Update-FgHostprinter -> FogSdk.Models.IHostprinter
+    -AdditionalProperties
+    -Body*
+    -Driver
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -IsDefault
+    -Name
+    -ObservedAt
+    -Shared
+    -Uri
+Update-FgHostsoftware -> FogSdk.Models.IHostsoftware
+    -AdditionalProperties
+    -Arch
+    -Body*
+    -FirstSeen
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -InstallDate
+    -LastSeen
+    -Name
+    -OS
+    -Publisher
+    -RemovedAt
+    -Source
+    -Version
+Update-FgHostspooler -> FogSdk.Models.IHostspooler
+    -AdditionalProperties
+    -Body*
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -ObservedAt
+    -Subsystem
+Update-FgHostusersession -> FogSdk.Models.IHostusersession
+    -AdditionalProperties
+    -Body*
+    -Domain
+    -EndedAt
+    -EndReason
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -LastSeen
+    -RemoteHost
+    -SessionKey
+    -Sid
+    -StartedAt
+    -State
+    -Type
+    -Username
 Update-FgImage -> FogSdk.Models.IImage
     -AdditionalProperties
+    -AllowRemotePull
     -ArchId
+    -ArchiveKeep
     -Body*
     -Building
     -Compress
     -Deployed
     -Description
+    -Engine
     -Format
     -Id*
+    -IfMatch
     -ImagePartitionTypeId
-    -ImageTypeId*
+    -ImageTypeId
     -InputObject*
     -IsEnabled
     -Magnet
-    -Name*
-    -OSId*
-    -PassThru
-    -Path*
+    -Name
+    -OSId
+    -Path
     -Protected
     -Sectorsize
     -Size
     -Srvsize
     -ToReplicate
-Update-FgImageAssociation -> FogSdk.Models.IImageAssociation
+Update-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
     -Id*
-    -ImageId*
+    -IfMatch
+    -ImageId
     -InputObject*
-    -PassThru
     -Primary
-    -StoragegroupId*
-Update-FgImagePartitionType -> FogSdk.Models.IImagePartitionType
+    -StoragegroupId
+Update-FgImageGeneration -> FogSdk.Models.IPaths3Jl32TImageIdGenerationsGenPatchResponses200ContentApplicationJsonSchema
+    -Body*
+    -Gen*
+    -Id*
+    -InputObject*
+    -Label
+    -Protected
+Update-FgImagepartitiontype -> FogSdk.Models.IImagepartitiontype
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-    -Type*
-Update-FgImageType -> FogSdk.Models.IImageType
+    -Name
+    -Type
+Update-FgImagetype -> FogSdk.Models.IImagetype
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-    -Type*
+    -Name
+    -Type
 Update-FgInventory -> FogSdk.Models.IInventory
     -AdditionalProperties
     -Biosdate
@@ -2757,8 +4326,9 @@ Update-FgInventory -> FogSdk.Models.IInventory
     -Hdfirmware
     -Hdmodel
     -Hdserial
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
     -Mbasset
     -Mbman
@@ -2766,9 +4336,9 @@ Update-FgInventory -> FogSdk.Models.IInventory
     -Mbserial
     -Mbversion
     -Mem
+    -Memserials
     -Other1
     -Other2
-    -PassThru
     -PrimaryUser
     -Sysman
     -Sysproduct
@@ -2782,32 +4352,32 @@ Update-FgIpxe -> FogSdk.Models.IIpxe
     -Failure
     -File
     -Id*
+    -IfMatch
     -InputObject*
     -Mac
     -Manufacturer
-    -PassThru
     -Product
     -Success
     -Version
-Update-FgKeySequence -> FogSdk.Models.IKeySequence
+Update-FgKeysequence -> FogSdk.Models.IKeysequence
     -AdditionalProperties
-    -Ascii*
+    -Ascii
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-Update-FgMacAddressAssociation -> FogSdk.Models.IMacAddressAssociation
+    -Name
+Update-FgMacaddressassociation -> FogSdk.Models.IMacaddressassociation
     -AdditionalProperties
     -Body*
     -ClientIgnore
     -Description
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -ImageIgnore
     -InputObject*
-    -Mac*
-    -PassThru
+    -Mac
     -Pending
     -Primary
 Update-FgModule -> FogSdk.Models.IModule
@@ -2815,27 +4385,29 @@ Update-FgModule -> FogSdk.Models.IModule
     -Body*
     -Description
     -Id*
+    -IfMatch
     -InputObject*
     -IsDefault
-    -Name*
-    -PassThru
-    -ShortName*
-Update-FgModuleAssociation -> FogSdk.Models.IModuleAssociation
+    -Name
+    -ShortName
+Update-FgModuleassociation -> FogSdk.Models.IModuleassociation
     -AdditionalProperties
     -Body*
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -ModuleId*
-    -PassThru
+    -ModuleId
     -State
-Update-FgMulticastSession -> FogSdk.Models.IMulticastSession
+Update-FgMulticastsession -> FogSdk.Models.IMulticastsession
     -AdditionalProperties
     -Anon5
     -Body*
     -Clients
     -Completetime
+    -Family
     -Id*
+    -IfMatch
     -Image
     -InputObject*
     -Interface
@@ -2843,9 +4415,9 @@ Update-FgMulticastSession -> FogSdk.Models.IMulticastSession
     -Logpath
     -Maxwait
     -Name
-    -PassThru
     -Percent
     -Port
+    -PredictedSecs
     -Sendernode
     -Senderpid
     -Senderstart
@@ -2854,76 +4426,78 @@ Update-FgMulticastSession -> FogSdk.Models.IMulticastSession
     -Starttime
     -StateId
     -StoragegroupId
-Update-FgMulticastSessionAssociation -> FogSdk.Models.IMulticastSessionAssociation
+    -Transferstart
+Update-FgMulticastsessionassociation -> FogSdk.Models.IMulticastsessionassociation
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -MSId*
-    -PassThru
-    -TaskId*
-Update-FgNodeFailure -> FogSdk.Models.INodeFailure
+    -MSId
+    -TaskId
+Update-FgNodefailure -> FogSdk.Models.INodefailure
     -AdditionalProperties
     -Body*
-    -FailureTime*
-    -HostId*
+    -FailureTime
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-    -StoragegroupId*
-    -StoragenodeId*
-    -TaskId*
-Update-FgNotifyEvent -> FogSdk.Models.INotifyEvent
+    -StoragegroupId
+    -StoragenodeId
+    -TaskId
+Update-FgNotifyevent -> FogSdk.Models.INotifyevent
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
 Update-FgOS -> FogSdk.Models.IOS
     -AdditionalProperties
     -Body*
     -Description
+    -Family
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
 Update-FgOui -> FogSdk.Models.IOui
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-    -Prefix*
+    -Name
+    -Prefix
 Update-FgPlugin -> FogSdk.Models.IPlugin
     -AdditionalProperties
     -Body*
     -Description
     -Icon
     -Id*
+    -IfMatch
     -InputObject*
     -Location
-    -Name*
+    -Name
     -PAnon5
-    -PassThru
     -Runfile
     -State
     -Version
-Update-FgPowerManagement -> FogSdk.Models.IPowerManagement
-    -Action*
+Update-FgPowermanagement -> FogSdk.Models.IPowermanagement
+    -Action
     -AdditionalProperties
     -Body*
     -Dom
     -Dow
-    -HostId*
+    -HostId
     -Hour
     -Id*
+    -IfMatch
     -InputObject*
     -Min
     -Month
     -OnDemand
-    -PassThru
 Update-FgPrinter -> FogSdk.Models.IPrinter
     -AdditionalProperties
     -Body*
@@ -2932,31 +4506,25 @@ Update-FgPrinter -> FogSdk.Models.IPrinter
     -Description
     -File
     -Id*
+    -IfMatch
     -InputObject*
     -IP
     -Model
-    -Name*
-    -PAnon2
-    -PAnon3
-    -PAnon4
-    -PAnon5
-    -PassThru
+    -Name
     -Port
-Update-FgPrinterAssociation -> FogSdk.Models.IPrinterAssociation
+    -Uri
+Update-FgPrinterassociation -> FogSdk.Models.IPrinterassociation
     -AdditionalProperties
-    -Anon1
-    -Anon2
-    -Anon3
-    -Anon4
-    -Anon5
+    -AppliedAt
     -Body*
-    -HostId*
+    -Error
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
     -IsDefault
-    -PassThru
-    -PrinterId*
-Update-FgPxeMenuOption -> FogSdk.Models.IPxeMenuOptions
+    -PrinterId
+Update-FgPxemenuoption -> FogSdk.Models.IPxemenuoptions
     -AdditionalProperties
     -Args
     -Body*
@@ -2964,55 +4532,79 @@ Update-FgPxeMenuOption -> FogSdk.Models.IPxeMenuOptions
     -Description
     -Hotkey
     -Id*
+    -IfMatch
     -InputObject*
     -Keysequence
-    -Name*
+    -Name
+    -Order
     -Params
-    -PassThru
+    -Parent
     -RegMenu
+    -Submenu
+    -WinpeId
+Update-FgRegprofile -> FogSdk.Models.IRegprofile
+    -AdditionalProperties
+    -Body*
+    -Deploy
+    -Description
+    -Enabled
+    -Id*
+    -IfMatch
+    -ImageId
+    -InputObject*
+    -ManageMenu
+    -Mask
+    -MenuId
+    -Name
+    -NextNumber
+    -ProductKey
+    -Slug
 Update-FgRole -> FogSdk.Models.IRole
     -AdditionalProperties
+    -Allowednetworks
     -Body*
     -Description
     -Id*
-    -InputObject*
-    -Name*
-    -PassThru
-Update-FgRolePermission -> FogSdk.Models.IRolePermission
-    -AdditionalProperties
-    -Body*
-    -Id*
-    -InputObject*
-    -Name*
-    -PassThru
-    -RoleId*
-Update-FgRoleUserAssociation -> FogSdk.Models.IRoleUserAssociation
-    -AdditionalProperties
-    -Body*
-    -Id*
+    -IfMatch
     -InputObject*
     -Name
-    -PassThru
-    -RoleId*
-    -UserId*
-Update-FgRoleUserGroupAssociation -> FogSdk.Models.IRoleUserGroupAssociation
+Update-FgRolepermission -> FogSdk.Models.IRolepermission
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
     -Name
-    -PassThru
-    -RoleId*
-    -UsergroupId*
-Update-FgScheduledTask -> FogSdk.Models.IScheduledTask
+    -RoleId
+Update-FgRoleuserassociation -> FogSdk.Models.IRoleuserassociation
     -AdditionalProperties
     -Body*
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Name
+    -RoleId
+    -UserId
+Update-FgRoleusergroupassociation -> FogSdk.Models.IRoleusergroupassociation
+    -AdditionalProperties
+    -Body*
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Name
+    -RoleId
+    -UsergroupId
+Update-FgScheduledtask -> FogSdk.Models.IScheduledtask
+    -AdditionalProperties
+    -Body*
+    -CancelSnapins
     -DayOfMonth
     -DayOfWeek
     -Description
-    -HostId*
+    -HostId
     -Hour
     -Id*
+    -IfMatch
     -ImageId
     -InputObject*
     -IsActive
@@ -3025,177 +4617,257 @@ Update-FgScheduledTask -> FogSdk.Models.IScheduledTask
     -Other3
     -Other4
     -Other5
-    -PassThru
     -ScheduleTime
     -Shutdown
-    -TaskTypeId*
-    -Type*
+    -TaskTypeId
+    -Type
 Update-FgSetting -> FogSdk.Models.ISetting
     -AdditionalProperties
     -Body*
     -Category
     -Description
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
     -Value
 Update-FgSettingsCache -> FogSdk.Models.IPathsS56Mm4SettingsCacheRefreshPostResponses200ContentApplicationJsonSchema
-    -PassThru
+    -IdempotencyKey
 Update-FgSite -> FogSdk.Models.ISite
     -AdditionalProperties
     -Body*
     -Description
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
 Update-FgSnapin -> FogSdk.Models.ISnapin
     -AdditionalProperties
     -Anon3
     -Args
+    -BeforeSoftware
     -Body*
     -Description
-    -File*
+    -File
+    -FileMtime
+    -FileSource
     -Hash
     -Hide
     -Id*
+    -IfMatch
     -InputObject*
     -IsEnabled
-    -Name*
+    -Name
+    -OS
     -Packtype
-    -PassThru
     -Protected
     -Reboot
+    -RerunLimit
+    -ReturnCodes
     -RunWith
     -RunWithArgs
     -Shutdown
     -Size
     -Timeout
     -ToReplicate
-Update-FgSnapinAssociation -> FogSdk.Models.ISnapinAssociation
+Update-FgSnapinassociation -> FogSdk.Models.ISnapinassociation
     -AdditionalProperties
     -Body*
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
     -Sequence
-    -SnapinId*
-Update-FgSnapinGroupAssociation -> FogSdk.Models.ISnapinGroupAssociation
+    -SnapinId
+Update-FgSnapingroupassociation -> FogSdk.Models.ISnapingroupassociation
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
     -Primary
-    -SnapinId*
-    -StoragegroupId*
-Update-FgSnapinJob -> FogSdk.Models.ISnapinJob
+    -SnapinId
+    -StoragegroupId
+Update-FgSnapinjob -> FogSdk.Models.ISnapinjob
     -AbortOnFail
     -AdditionalProperties
     -Body*
-    -HostId*
+    -HostId
     -Id*
+    -IfMatch
     -InputObject*
-    -PassThru
-    -StateId*
-Update-FgSnapinTask -> FogSdk.Models.ISnapinTask
+    -StateId
+Update-FgSnapintask -> FogSdk.Models.ISnapintask
     -AdditionalProperties
     -Body*
     -Checkin
     -Complete
     -Details
     -Id*
+    -IfMatch
     -InputObject*
-    -JobId*
-    -PassThru
+    -JobId
+    -Reruns
     -Return
     -Sequence
-    -SnapinId*
+    -SnapinId
     -StateId
-Update-FgStorageGroup -> FogSdk.Models.IStorageGroup
+    -Status
+Update-FgSoftware -> FogSdk.Models.ISoftware
+    -AdditionalProperties
+    -Args
+    -Backend
+    -Body*
+    -Cache
+    -Description
+    -DetectType
+    -DetectValue
+    -Id*
+    -IfMatch
+    -InputObject*
+    -InstallSnapin
+    -IsEnabled
+    -Name
+    -Package
+    -ReturnCodes
+    -Revision
+    -Source
+    -State
+    -StopSnapins
+    -Timeout
+    -UninstallSnapin
+    -Version
+Update-FgSoftwareassociation -> FogSdk.Models.ISoftwareassociation
+    -AdditionalProperties
+    -Body*
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -Sequence
+    -SoftwareId
+    -State
+Update-FgSoftwarestatu -> FogSdk.Models.ISoftwarestatus
+    -AdditionalProperties
+    -Body*
+    -Checked
+    -Details
+    -HostId
+    -Id*
+    -IfMatch
+    -InputObject*
+    -InstalledVersion
+    -Return
+    -SoftwareId
+    -Status
+Update-FgStoragegroup -> FogSdk.Models.IStoragegroup
     -AdditionalProperties
     -Body*
     -Description
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
     -Trustedcidrs
-Update-FgStorageNode -> FogSdk.Models.IStorageNode
+Update-FgStoragenode -> FogSdk.Models.IStoragenode
+    -AcceptUpload
     -AdditionalProperties
     -Bandwidth
     -Bitrate
     -Body*
     -Description
-    -Ftppath*
+    -Ftppath
+    -Ftpport
     -Graphcolor
     -HelloInterval
     -Id*
+    -IfMatch
+    -ImagingBudget
     -InputObject*
     -Interface
-    -IP*
+    -IP
     -IsEnabled
+    -IsExternal
     -IsGraphEnabled
     -IsMaster
+    -Key
     -MaxClients
     -Name
-    -PassThru
-    -Path*
+    -Pass
+    -Path
+    -PullHttps
+    -ServeHttps
     -Snapinpath
+    -Sshport
     -Sslpath
     -StoragegroupId
-    -User*
+    -User
     -Webroot
+Update-FgSystemPref -> FogSdk.Models.IPaths1C306H9SystemUserprefKeyPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -IdempotencyKey
+    -InputObject*
+    -Key*
+    -Value
+Update-FgSystemSavedFilter -> FogSdk.Models.IPathsZjpjclSystemSavedfilterIdPutResponses200ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -InputObject*
+    -Name
+    -ShareGroups
+    -ShareRoles
+    -ShareUsers
 Update-FgTask -> FogSdk.Models.ITask
     -AdditionalProperties
     -Body*
     -Bypassbitlocker
     -CheckInTime
-    -HostId*
+    -Diskselect
+    -FirmwareFirst
+    -HostId
     -Id*
+    -IfMatch
     -ImageId
     -InputObject*
     -IsDebug
     -IsForced
+    -MulticastSessionId
     -Name
     -NfsFailures
     -NfsLastMemberId
     -Passreset
-    -PassThru
     -ScheduledStartTime
     -Shutdown
     -StateChangedTime
     -StateId
     -StoragegroupId
     -StoragenodeId
-    -TypeId*
+    -TypeId
     -Wol
-Update-FgTaskState -> FogSdk.Models.ITaskState
+Update-FgTaskstate -> FogSdk.Models.ITaskstate
     -AdditionalProperties
     -Body*
     -Description
     -Icon
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
+    -Name
     -Order
-    -PassThru
-Update-FgTaskType -> FogSdk.Models.ITaskType1
+Update-FgTasktype -> FogSdk.Models.ITasktype
     -Access
     -AdditionalProperties
     -Body*
     -Description
-    -Icon*
+    -Icon
     -Id*
+    -IfMatch
     -Initrd
     -InputObject*
     -IsAdvanced
     -Kernel
     -KernelArgs
-    -Name*
-    -PassThru
+    -Name
     -Type
 Update-FgUser -> FogSdk.Models.IUser
     -AdditionalProperties
@@ -3203,26 +4875,37 @@ Update-FgUser -> FogSdk.Models.IUser
     -Apionly
     -Authsource
     -Body*
+    -Disabled
     -Display
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
+    -Name
+    -Password
     -Type
-Update-FgUserGroup -> FogSdk.Models.IUserGroup
+Update-FgUsergroup -> FogSdk.Models.IUsergroup
     -AdditionalProperties
     -Body*
     -Description
     -Id*
+    -IfMatch
     -InputObject*
-    -Name*
-    -PassThru
-Update-FgUserGroupMember -> FogSdk.Models.IUserGroupMember
+    -Name
+Update-FgUsergroupmember -> FogSdk.Models.IUsergroupmember
     -AdditionalProperties
     -Body*
     -Id*
+    -IfMatch
     -InputObject*
     -Name
-    -PassThru
-    -UsergroupId*
-    -UserId*
+    -UsergroupId
+    -UserId
+Update-FgWebhook -> FogSdk.Models.IWebhook
+    -Body*
+    -Enabled
+    -Events
+    -Id*
+    -InputObject*
+    -Name
+    -Paused
+    -Url

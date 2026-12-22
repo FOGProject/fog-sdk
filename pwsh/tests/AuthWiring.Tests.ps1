@@ -13,7 +13,9 @@
 # Nothing here contacts a FOG server.
 
 $script:HavePython = $null -ne (Get-Command python -CommandType Application -ErrorAction SilentlyContinue)
-$script:Venv = Join-Path $PSScriptRoot '..' '..' 'python' '.venv' 'Scripts' 'python.exe'
+# A venv puts its interpreter in Scripts on Windows and in bin elsewhere.
+$script:VenvTail = if ($IsWindows) { 'Scripts/python.exe' } else { 'bin/python' }
+$script:Venv = Join-Path $PSScriptRoot '..' '..' 'python' '.venv' $script:VenvTail
 $script:HaveClient = (Test-Path -LiteralPath $script:Venv) -and
                      (Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'python' 'src' 'fogsdk' '__init__.py'))
 
@@ -21,7 +23,7 @@ BeforeAll {
     $script:Custom = Join-Path $PSScriptRoot '..' 'src' 'custom' | Resolve-Path | Select-Object -ExpandProperty Path
     $script:PyRoot = Join-Path $PSScriptRoot '..' '..' 'python' | Resolve-Path | Select-Object -ExpandProperty Path
     $script:PySrc  = Join-Path $script:PyRoot 'src'
-    $script:VenvPy = Join-Path $script:PyRoot '.venv' 'Scripts' 'python.exe'
+    $script:VenvPy = Join-Path $script:PyRoot '.venv' $(if ($IsWindows) { 'Scripts/python.exe' } else { 'bin/python' })
 
     if (-not ('FogSdk.DoNotExportAttribute' -as [type])) {
         Add-Type -TypeDefinition @'
@@ -136,7 +138,16 @@ import fogsdk_auth as a
 c = a.connect('$($script:Server)', token='$($script:Token)', save=False)
 print(c.configuration.host, end='')
 "@
-        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog"
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog/api/v1"
+    }
+
+    It 'connect() keeps a webroot other than /fog' {
+        $out = Py @"
+import fogsdk_auth as a
+c = a.connect('$($script:Server)/imaging/', token='$($script:Token)', save=False)
+print(c.configuration.host, end='')
+"@
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/imaging/api/v1"
     }
 
     It 'connect() refuses, rather than prompting, when there is no token anywhere' {
@@ -160,7 +171,7 @@ import fogsdk_auth as a
 c = a.connect(tier='File')
 print(c.configuration.host, '|', a.load_secret(a.store_target('$($script:Server)'), tier='File') is None, end='')
 "@
-        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog | True"
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog/api/v1 | True"
     }
 
     It 'PowerShell saves, Python connects -- the whole point of the shared store' {

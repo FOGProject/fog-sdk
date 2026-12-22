@@ -31,16 +31,37 @@ const binary = (value: unknown): boolean =>
   value instanceof Blob || value instanceof FormData || value instanceof URLSearchParams ||
   value instanceof ArrayBuffer || ArrayBuffer.isView(value);
 
+// JSON writes a Map, a Set or a RegExp as {}, and leaves a function out.
+const unwritable = (value: unknown): boolean =>
+  ['function', 'symbol', 'bigint'].includes(typeof value) ||
+  (value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.prototype.toString.call(value) !== '[object Object]');
+
 /** JSON of a request body. What JSON cannot carry raises, it is never changed. */
-export const jsonBody = (body: unknown): string =>
-  JSON.stringify(body, function (this: Record<string, unknown>, name: string, value: unknown) {
-    // `this[name]` is the value before toJSON, which would turn a Buffer into numbers.
-    if (binary(this[name]) || binary(value)) throw new FogError('A binary value cannot be sent as JSON.');
-    if (typeof value === 'number' && !Number.isFinite(value)) {
-      throw new FogError('NaN and Infinity cannot be sent as JSON.');
-    }
-    return value;
-  });
+export const jsonBody = (body: unknown): string => {
+  let text: string | undefined;
+  try {
+    text = JSON.stringify(body, function (this: Record<string, unknown>, name: string, value: unknown) {
+      // `this[name]` is the value before toJSON, which would turn a Buffer into numbers.
+      if (binary(this[name]) || binary(value)) throw new FogError('A binary value cannot be sent as JSON.');
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        throw new FogError('NaN and Infinity cannot be sent as JSON.');
+      }
+      if (unwritable(value)) throw new FogError('The body holds a value that cannot be written as JSON.');
+      return value;
+    });
+  } catch (cause) {
+    if (cause instanceof FogError) throw cause;
+    throw new FogError('The body cannot be written as JSON.', { cause });
+  }
+  if (text === undefined) throw new FogError('The body cannot be written as JSON.');
+  return text;
+};
+
+/** A token, a client id or a secret must be a string that is not empty. */
+export const checkText = (name: string, value: unknown): void => {
+  if (typeof value !== 'string' || !value) refuse(name, 'a string that is not empty');
+};
 
 /**
  * What Node's inspect() shows for a class. Set on the prototype, so the

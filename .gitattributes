@@ -8,6 +8,7 @@
 # path that looks correct. This repo is developed on Windows, so without this
 # rule the Linux/macOS entry point breaks for whoever checks it out there.
 *.sh    text eol=lf
+spec/tools/check-pins text eol=lf
 
 # Python tolerates CRLF, but the file is read byte-for-byte by the interop test
 # and shipped to PyPI, where LF is the convention.

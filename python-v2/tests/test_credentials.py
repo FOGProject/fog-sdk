@@ -44,11 +44,13 @@ def fog(make: Any) -> FogClient:
 
 def test_cr_1_a_credential_gets_its_context(make: Any, stub: Stub, clock: FakeClock) -> None:
     contexts: list[TokenContext] = []
+    rejected: list[str | None] = []
     answers: list[TokenAnswer] = []
 
     class Mine:
         def get_token(self, context: TokenContext) -> str:
             contexts.append(context)
+            rejected.append(context.rejected)
             answers.append(context.post(context.token_url, {"X-A": "b"}, "grant=x"))
             return f"mine{len(contexts)}"
 
@@ -56,7 +58,7 @@ def test_cr_1_a_credential_gets_its_context(make: Any, stub: Stub, clock: FakeCl
     stub.script(Drop, Answer(200, "one"), EXPIRED, Answer(200, "two"), OK)
     fog.hosts.get(1)
     assert [context.token_url for context in contexts] == [f"{stub.url}/api/v1/oauth/token"] * 2
-    assert [context.rejected for context in contexts] == [None, "mine1"]
+    assert rejected == [None, "mine1"]
     assert [answer.text for answer in answers] == ["one", "two"]
     assert answers[0].status == 200 and answers[0].error is None
     # The post keeps the retry rules, the timeout and the user agent of the client.
@@ -538,6 +540,71 @@ def test_cr_6_a_failed_token_request_is_raised(fog: FogClient, stub: Stub) -> No
     with pytest.raises(FogAuthenticationError) as caught:
         fog.hosts.get(1)
     assert caught.value.code == "invalid_scope"
+
+
+def test_cr_6_a_late_401_does_not_hide_a_newer_refusal(make: Any, stub: Stub) -> None:
+    given = ["old", "new", "new", "third"]
+    rejected: list[str | None] = []
+
+    class Mine:
+        def get_token(self, context: TokenContext) -> str:
+            rejected.append(context.rejected)
+            return given.pop(0)
+
+    fog = make(credential=Mine())
+    gate = threading.Event()
+
+    def late(_: Request) -> Answer:
+        gate.wait(10)
+        return EXPIRED
+
+    def post() -> Any:
+        return fog.hosts.create({"name": "a"}, idempotency_key=False)
+
+    stub.script(late, OK, EXPIRED, OK)
+    threads, results = in_threads(1, post)
+    wait_for(lambda: len(stub.requests) == 1)
+    post()
+    with pytest.raises(FogAuthenticationError):
+        post()
+    # The 401 of the first call is about "old". "new" stays the refused one.
+    gate.set()
+    threads[0].join(10)
+    assert type(results[0]) is FogAuthenticationError
+    post()
+    assert rejected == [None, None, None, "new"]
+
+
+def test_cr_4_a_token_refused_during_an_early_refresh_is_not_used(
+    fog: FogClient, stub: Stub, clock: FakeClock
+) -> None:
+    answer, refresh = threading.Event(), threading.Event()
+
+    def refuse(_: Request) -> Answer:
+        answer.wait(10)
+        return EXPIRED
+
+    def fail(_: Request) -> Answer:
+        refresh.wait(10)
+        return problem(503, "server.unavailable")
+
+    stub.script(token("held", expires_in=1000), refuse)
+    # One call sends the held token, and its answer takes a while.
+    one, refused = in_threads(1, lambda: fog.hosts.create({"name": "a"}, idempotency_key=False))
+    wait_for(lambda: len(stub.requests) == 2)
+    clock.time = NOW + 800
+    stub.script(fail)
+    # Another call waits for the early refresh.
+    two, results = in_threads(1, lambda: fog.hosts.get(1).status)
+    wait_for(lambda: len(stub.requests) == 3)
+    answer.set()
+    one[0].join(10)
+    assert type(refused[0]) is FogAuthenticationError
+    stub.script(token("new"), OK)
+    refresh.set()
+    two[0].join(10)
+    assert results == [200]
+    assert stub.bearers == ["", "held", "", "", "new"]
 
 
 # --- Errors of the token endpoint

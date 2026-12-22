@@ -30,7 +30,7 @@ let the report claim coverage that does not exist, which is the one thing it
 must never do.
 
 Reads spec/fog-api-spec.json, so it reports what the spec actually resolved to
-rather than what anyone intended, and spec/openapi/fog-1.6.json for the
+rather than what anyone intended, and spec/openapi/fog-v1.json for the
 denominator -- which operations the server declares at all. The resolved spec
 alone cannot supply that: it lists what FogApi models, so an operation missing
 from it may be absent upstream or merely un-modelled, and a report that renders
@@ -77,7 +77,7 @@ $spec = Get-Content -LiteralPath $SpecFile -Raw | ConvertFrom-Json
 # history/tasklog no longer declare the write verbs, so assuming every generic
 # route is served would print '-' for 28 operations that answer 501 or an
 # empty envelope.
-$snapshotFile = Join-Path (Join-Path $specRoot 'openapi') 'fog-1.6.json'
+$snapshotFile = Join-Path (Join-Path $specRoot 'openapi') 'fog-v1.json'
 if (-not (Test-Path -LiteralPath $snapshotFile)) {
     throw "Snapshot not found at $snapshotFile."
 }

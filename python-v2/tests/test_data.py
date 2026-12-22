@@ -208,10 +208,22 @@ def test_dt_4_a_lost_answer_that_was_saved(fog: FogClient, stub: Stub) -> None:
         [host(description="B")],
         [Answer(200, {"id": 5}, {"ETag": '"2"'})],
         [Answer(200, [], {"ETag": '"2"'})],
+        [Answer(204)],
+        [Answer(200, "<html>")],
+        [Answer(302)],
         [problem(404, "host.not_found")],
         [Drop, Drop, Drop],
     ],
-    ids=["normalized", "without the field", "no object", "gone", "failed"],
+    ids=[
+        "normalized",
+        "without the field",
+        "no object",
+        "empty",
+        "not JSON",
+        "redirect",
+        "gone",
+        "failed",
+    ],  # fmt: skip
 )
 def test_dt_4_a_lost_answer_that_cannot_be_confirmed(
     fog: FogClient, stub: Stub, read: list[Any]

@@ -23,7 +23,7 @@
     },
     "delete": {
       "goneCodeSuffix": ".not_found",
-      "notGoneCodes": ["request.not_found"]
+      "notGoneCodes": ["route.not_found"]
     },
     "auth": {
       "refreshCodes": ["auth.token_expired", "auth.token_revoked", "auth.token_invalid"],
@@ -35,7 +35,8 @@
     "webhook": {
       "toleranceSeconds": 300
     },
-    "maxTimeoutSeconds": 2147483
+    "maxTimeoutSeconds": 2147483,
+    "maxIdempotencyKeyLength": 255
   },
   "events": {
     "envelope": "Event"

@@ -41,12 +41,19 @@ class TokenContext:
     post: Post = field(repr=False)
     """`post(url, headers, body)` is one POST with the client's trust, timeout, user agent
     and retry rules. A rejected client is not retried."""
-    rejected: str | None = field(repr=False)
-    """A token the server just refused. Give another one."""
-    # The same with one attempt and no wait, for an early refresh.
+    _rejected: Callable[[], str | None] = field(repr=False)
+    # The same as `post` with one attempt and no wait, for an early refresh.
     _post_once: Post = field(repr=False)
     # Seconds since the epoch, from the client's clock.
     _now: Callable[[], float] = field(repr=False)
+
+    @property
+    def rejected(self) -> str | None:
+        """The token the server refused last, until you give another one.
+
+        Read it when you use it: the server can refuse a token while you wait.
+        """
+        return self._rejected()
 
 
 class Credential(Protocol):

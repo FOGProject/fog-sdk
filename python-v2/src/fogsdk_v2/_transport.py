@@ -135,7 +135,9 @@ class Transport:
         self.clock = Clock()
         self.random = random.random
         self._credential = credential
-        # The token the server refused, until the credential gives another one.
+        # The last token the credential gave, and the one the server refused until the
+        # credential gives another one.
+        self._given: str | None = None
         self._refused: str | None = None
         # The secrets of the last token request, which any answer could echo.
         self._posted: list[str] = []
@@ -213,8 +215,12 @@ class Transport:
             content, sent["Content-Type"] = multipart(form)
         elif body is not None:
             content, sent["Content-Type"] = json_body(body), "application/json"
+        in_headers: str | None = None
         for name, value in (headers or {}).items():
             sent[name] = header_value(name, value)
+            if name.lower() == "idempotency-key":
+                # As the caller wrote it: header_value() trims it.
+                in_headers = value
         if if_match is not None:
             sent["If-Match"] = header_value("If-Match", if_match)
         if if_none_match is not None:
@@ -222,7 +228,7 @@ class Transport:
 
         key: str | None = None
         if verb == "POST":
-            in_headers = sent.pop("Idempotency-Key", None)
+            sent.pop("Idempotency-Key", None)
             given = in_headers if idempotency_key is None else idempotency_key
             if given is not False:
                 key = check_key(str(uuid.uuid4()) if given is None else given)
@@ -294,7 +300,9 @@ class Transport:
                     # An earlier attempt deleted it, and its answer was lost.
                     return self._result(received._replace(text=""), secrets)
                 if error.status == 401 and error.code in rules.AUTH_REFRESH_CODES:
-                    self._refused = token
+                    # A late answer about an older token says nothing about the last one.
+                    if token == self._given:
+                        self._refused = token
                     if rejected is None and repeatable:
                         rejected, refusal = token, error
                         continue
@@ -360,11 +368,11 @@ class Transport:
 
     def _token(self, rejected: str | None) -> str:
         """The token of one attempt. `rejected` is the one this call saw refused."""
-        rejected = self._refused or rejected
+        remembered = self._refused
         context = TokenContext(
             token_url=f"{self.root}/api/v1/oauth/token",
             post=lambda url, headers, body: self._token_post(url, headers, body, self.max_retries),
-            rejected=rejected,
+            _rejected=lambda: self._refused or rejected,
             _post_once=lambda url, headers, body: self._token_post(url, headers, body, 0),
             _now=self.clock.now,
         )
@@ -377,8 +385,9 @@ class Transport:
             raise FogError("The credential failed.") from error
         if not isinstance(token, str) or not re.fullmatch(r"[\x21-\x7e]+", token):
             raise FogError("The credential gave a token that cannot go in a header.")
+        self._given = token
         # Another call can have remembered a newer refusal by now. That one stays.
-        if token != rejected and self._refused == rejected:
+        if token != remembered and self._refused == remembered:
             self._refused = None
         return token
 

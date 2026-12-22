@@ -8,15 +8,14 @@ generated surface is not committed, so an unpinned run is the one thing that can
 change the shipped module without changing a tracked file.
 
 ``` yaml
-# The committed snapshot, produced by spec/tools/dump-openapi.php and recorded
-# in spec/openapi/PROVENANCE.json. Relative to this file.
+# The 3.0 form of the pinned v1 document (spec/openapi/fog-v1.json is 3.1,
+# which AutoRest cannot read). `make.ps1 -Target Document` writes it, from the
+# commit in spec/openapi/PROVENANCE.json. Relative to this file.
 #
-# It must be a document whose operationIds carry the underscore that
-# FOGProject/fogproject#1373 added -- every generator splits operationId on `_`
-# to find the verb, and without it AutoRest falls into its guess-a-verb path and
-# warns once per operation. Invoke-FogApiGeneration.ps1 asserts this before
-# spending three minutes on a run that cannot succeed.
-input-file: ../openapi/fog-1.6.json
+# Its operationIds must carry the underscore that FOGProject/fogproject#1373
+# added: every generator splits operationId on `_` to find the verb.
+# Invoke-FogApiGeneration.ps1 checks this before the run.
+input-file: ../build/fog-v1-oas30.json
 
 module-name: FogSdk
 namespace: FogSdk
@@ -70,6 +69,21 @@ directive:
   # @autorest/powershell learns multipart.
   - remove-operation: Snapin_CreateWithFile
   - remove-operation: Storagegroup_UploadSnapinFile
+
+  # The agent downloads its payload with this route and its own credential.
+  # AutoRest writes C# that does not compile for its binary answer.
+  - remove-operation: System_Agentpayload
+
+  # Two verbs on one route with inline bodies become one cmdlet with two
+  # types for -Body, and Export-ProxyCmdlet stops. Keep one verb of each.
+  - remove-operation: System_ReplacePref
+  - remove-operation: Webhook_Update
+
+  # Error is a deprecated alias of Problem that nothing refers to. Its class
+  # cannot hold the property `error`, which has the class's own name.
+  - from: openapi-document
+    where: $.components.schemas
+    transform: delete $.Error; return $;
 
   # PUT /group/join and POST /group/join are different operations sharing a
   # route: the PUT applies one group's fields to a list of ids, the POST
@@ -126,4 +140,22 @@ directive:
       parameter-name: Debug
     set:
       parameter-name: DebugMode
+
+  # firmwarePolicy is an enum that holds the empty string ("use the server
+  # setting"). AutoRest cannot derive a member name from '' and stops with
+  # Prenamer/NameEmpty, so every value is named here.
+  - from: openapi-document
+    where: $.components.schemas.Hardwaremodel.properties.firmwarePolicy
+    transform: >-
+      $['x-ms-enum'] = { name: 'FirmwarePolicy', modelAsString: true, values: [
+      { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
+      { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
+      return $;
+  - from: openapi-document
+    where: $.components.schemas.HardwaremodelUpdate.properties.firmwarePolicy
+    transform: >-
+      $['x-ms-enum'] = { name: 'FirmwarePolicy', modelAsString: true, values: [
+      { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
+      { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
+      return $;
 ```

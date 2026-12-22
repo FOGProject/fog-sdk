@@ -562,6 +562,14 @@ def test_cl_11_nothing_of_a_problem_shows_a_secret(make: Any, stub: Stub) -> Non
     assert "[redacted]" in str(error)
 
 
+def test_cl_11_one_secret_inside_another_or_inside_the_mark(make: Any, stub: Stub) -> None:
+    fog = make(credential=ClientCredentials("id", "red"), max_retries=0)
+    stub.script(token("a-red-token"), Answer(500, "a-red-token red"))
+    with pytest.raises(FogApiError) as caught:
+        fog.hosts.get(1)
+    assert caught.value.body == "[redacted] [redacted]"
+
+
 def test_cl_11_the_token_and_the_refused_token_never_show(make: Any, stub: Stub) -> None:
     fog = make(credential=ClientCredentials("id", SECRET), max_retries=0)
     basic = ClientCredentials("id", SECRET)._basic()

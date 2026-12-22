@@ -57,6 +57,14 @@ namespace FogSdk
                         Host = server.Host,
                         Port = server.IsDefaultPort ? -1 : server.Port,
                     };
+
+                    // The compiled paths start with /fog/api/v1. A path in
+                    // the server URL is another webroot, so it replaces /fog.
+                    var webroot = server.AbsolutePath.TrimEnd('/');
+                    if (webroot.Length > 0 && b.Path.StartsWith("/fog/", StringComparison.Ordinal))
+                    {
+                        b.Path = webroot + b.Path.Substring("/fog".Length);
+                    }
                     request.RequestUri = b.Uri;
 
                     // Bearer goes on the wire RAW. The legacy fog-api-token and

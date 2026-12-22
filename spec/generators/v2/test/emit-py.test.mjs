@@ -12,10 +12,14 @@ import { read } from '../reader.mjs';
 
 const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const config = await json('../../v2.config.json');
+const { rules } = config;
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const answer = (name) => ({ content: { 'application/json': { schema: ref(name) } } });
 const body = (name) => ({ required: true, ...answer(name) });
 const id = { $ref: '#/components/parameters/Id' };
+const cursor = { $ref: '#/components/parameters/Cursor' };
+const once = { $ref: '#/components/parameters/Key' };
+const match = { $ref: '#/components/parameters/Match' };
 const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
 const text = { type: 'string' };
 
@@ -26,23 +30,34 @@ const probe = () => ({
   security: [{ bearerAuth: [] }],
   paths: {
     '/widget-kinds': {
-      get: { operationId: 'WidgetKind_List', summary: 'Says "all" \\ of it.', responses: { 200: answer('WidgetList') } },
-      post: { operationId: 'WidgetKind_Create', requestBody: body('WidgetCreate'), responses: { 201: answer('Widget') } },
+      get: { operationId: 'WidgetKind_List', summary: 'Says "all" \\ of it.', parameters: [cursor],
+        responses: { 200: answer('WidgetList') } },
+      post: { operationId: 'WidgetKind_Create', parameters: [once], requestBody: body('WidgetCreate'),
+        responses: { 201: answer('Widget') } },
     },
     '/widget-kinds/{id}': {
       get: { operationId: 'WidgetKind_Get', parameters: [id], responses: { 200: answer('Widget'), 304: {} } },
-      patch: { operationId: 'WidgetKind_Patch', parameters: [id], requestBody: body('WidgetPatch'),
+      patch: { operationId: 'WidgetKind_Patch', parameters: [id, match], requestBody: body('WidgetPatch'),
         responses: { 200: answer('Widget') } },
     },
     '/widget-kinds/{id}/actions/spin-up': {
-      post: { operationId: 'WidgetKind_SpinUp', parameters: [id], responses: { 204: {} } },
+      post: { operationId: 'WidgetKind_SpinUp', parameters: [id, once], responses: { 204: {} } },
     },
   },
   components: {
-    parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+    parameters: {
+      Id: { name: 'id', in: 'path', schema: { type: 'integer' } },
+      Cursor: { name: 'cursor', in: 'query', schema: text },
+      Key: { name: 'Idempotency-Key', in: 'header', schema: text },
+      Match: { name: 'If-Match', in: 'header', schema: text },
+    },
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
     schemas: {
-      Page: object({ nextCursor: { type: ['string', 'null'] } }),
+      Problem: object({ code: ref('ProblemCode') }),
+      ProblemCode: { type: 'string', enum: [...rules.auth.refreshCodes, ...rules.delete.notGoneCodes,
+        ...rules.retry.neverRetryCodes, ...rules.retry.retryCodes.map(({ code }) => code)] },
+      Page: object({ total: { type: 'integer' }, nextCursor: { type: ['string', 'null'] },
+        prevCursor: { type: ['string', 'null'] } }),
       Kind: { type: 'string', enum: ['a', 'b"c'] },
       Widget: object({ id: { type: 'integer', readOnly: true }, return: text, kind: ref('Kind') }, ['id']),
       WidgetCreate: object({ name: { ...text, description: 'Its name.' }, kind: ref('Kind') }, ['name']),
@@ -98,13 +113,13 @@ test('a name Python cannot use fails', () => {
   fails((d) => { d.paths['/widget-kinds/{id}/actions/spin-up'].post.operationId = 'WidgetKind_Import'; },
     /import is not usable as a Python method name/);
   fails((d) => {
-    d.paths = { '/request': { get: { operationId: 'Request_List', responses: { 200: answer('WidgetList') } } } };
+    d.paths = { '/request': { get: { operationId: 'Request_List', parameters: [cursor],
+      responses: { 200: answer('WidgetList') } } } };
   }, /request clashes with a client member/);
 });
 
 test('rules come from the configuration', () => {
-  const rules = emitted().get('rules.py');
-  assert.match(rules, /^RETRY_STATUSES = \(429, 503\)$/m);
+  assert.match(emitted().get('rules.py'), /^RETRY_STATUSES = \(429, 503\)$/m);
   const document = probe();
   const changed = structuredClone(config);
   changed.rules.retry.maxRetries = 7;

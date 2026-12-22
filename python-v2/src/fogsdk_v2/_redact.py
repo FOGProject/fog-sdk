@@ -31,11 +31,11 @@ def _spelled(char: str) -> str:
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
-    # The longest first: one secret can hold another.
-    for secret in sorted(secrets, key=len, reverse=True):
-        if secret:
-            text = re.sub("".join(map(_spelled, secret)), REDACTED, text)
-    return text
+    # The longest first, as one secret can hold another. In one pass, so nothing is
+    # replaced inside a replacement.
+    longest_first = sorted(set(filter(None, secrets)), key=len, reverse=True)
+    pattern = "|".join("".join(map(_spelled, secret)) for secret in longest_first)
+    return re.sub(pattern, REDACTED, text) if pattern else text
 
 
 def sent_secrets(headers: Mapping[str, str], body: str) -> list[str]:

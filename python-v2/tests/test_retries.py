@@ -109,23 +109,7 @@ def test_rt_1_any_other_answer_does_not_mean_deleted(
         fog.hosts.delete(1)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="v2.config.json names request.not_found, which does not exist. It becomes "
-    "route.not_found on feat/v2-clients.",
-)
 def test_rt_1_a_route_that_does_not_exist_does_not_mean_deleted(fog: FogClient, stub: Stub) -> None:
-    stub.script(Drop, problem(404, "route.not_found"))
-    with pytest.raises(FogNotFoundError):
-        fog.hosts.delete(1)
-
-
-def test_rt_1_the_codes_that_do_not_mean_deleted_come_from_the_rules(
-    fog: FogClient, stub: Stub, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from fogsdk_v2._generated import rules
-
-    monkeypatch.setattr(rules, "DELETE_NOT_GONE_CODES", ("route.not_found",))
     stub.script(Drop, problem(404, "route.not_found"))
     with pytest.raises(FogNotFoundError):
         fog.hosts.delete(1)
@@ -241,7 +225,9 @@ def test_rt_4_the_caller_gives_the_key(fog: FogClient, stub: Stub, name: str) ->
     assert sent == [["mine"], ["header"], ["option"], []]
 
 
-@pytest.mark.parametrize("key", ["", " ", "   ", "a" * 256, "a\nb", "a\tb", "caf\u00e9", 5, True])
+@pytest.mark.parametrize(
+    "key", ["", " ", "   ", " a", "a ", "a" * 256, "a\nb", "a\tb", "caf\u00e9", 5, True]
+)
 def test_rt_4_a_key_that_cannot_be_used_raises(fog: FogClient, stub: Stub, key: Any) -> None:
     with pytest.raises(FogError):
         fog.hosts.create({"name": "a"}, idempotency_key=key)

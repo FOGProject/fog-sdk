@@ -16,6 +16,9 @@ const json = (name) => ({ content: { 'application/json': { schema: ref(name) } }
 const body = (name) => ({ required: true, ...json(name) });
 const failure = { content: { 'application/problem+json': { schema: ref('Problem') } } };
 const id = { $ref: '#/components/parameters/Id' };
+const cursor = { $ref: '#/components/parameters/Cursor' };
+const once = { $ref: '#/components/parameters/Key' };
+const match = { $ref: '#/components/parameters/Match' };
 const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
 
 const probe = () => structuredClone({
@@ -25,24 +28,32 @@ const probe = () => structuredClone({
   security: [{ bearerAuth: [] }],
   paths: {
     '/widgets': {
-      get: { operationId: 'Widget_List', responses: { 200: json('WidgetList'), 401: failure } },
-      post: { operationId: 'Widget_Create', requestBody: body('WidgetCreate'), responses: { 201: json('Widget') } },
+      get: { operationId: 'Widget_List', parameters: [cursor], responses: { 200: json('WidgetList'), 401: failure } },
+      post: { operationId: 'Widget_Create', parameters: [once], requestBody: body('WidgetCreate'), responses: { 201: json('Widget') } },
     },
     '/widgets/{id}': {
       get: { operationId: 'Widget_Get', parameters: [id], responses: { 200: json('Widget'), 304: {} } },
-      patch: { operationId: 'Widget_Patch', parameters: [id], requestBody: body('WidgetPatch'),
+      patch: { operationId: 'Widget_Patch', parameters: [id, match], requestBody: body('WidgetPatch'),
         responses: { 200: json('Widget') } },
     },
     '/widgets/{id}/actions/spin': {
-      post: { operationId: 'Widget_Spin', parameters: [id], responses: { 204: {} } },
+      post: { operationId: 'Widget_Spin', parameters: [id, once], responses: { 204: {} } },
     },
   },
   components: {
-    parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+    parameters: {
+      Id: { name: 'id', in: 'path', schema: { type: 'integer' } },
+      Cursor: { name: 'cursor', in: 'query', schema: { type: 'string' } },
+      Key: { name: 'Idempotency-Key', in: 'header', schema: { type: 'string' } },
+      Match: { name: 'If-Match', in: 'header', schema: { type: 'string' } },
+    },
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
     schemas: {
-      Problem: object({ code: { type: 'string' } }),
-      Page: object({ nextCursor: { type: ['string', 'null'] } }),
+      Problem: object({ code: ref('ProblemCode') }),
+      ProblemCode: { type: 'string', enum: ['auth.token_expired', 'auth.token_revoked', 'auth.token_invalid',
+        'idempotency.in_progress', 'rate_limit.auth_failures', 'route.not_found'] },
+      Page: object({ total: { type: 'integer' }, nextCursor: { type: ['string', 'null'] },
+        prevCursor: { type: ['string', 'null'] } }),
       Widget: object({ id: { type: 'integer', readOnly: true }, name: { type: 'string' } }, ['id']),
       WidgetCreate: object({ name: { type: 'string' } }),
       WidgetPatch: object({ id: { type: 'integer' }, name: { type: 'string' } }),
@@ -73,7 +84,7 @@ test('the probe reads: operations, read-only fields and writable fields', () => 
 const filtered = (document, property) => {
   document.components.schemas.TextOperators = object({ like: { type: 'string' } });
   document.components.schemas.TextFilter = { oneOf: [{ type: 'string' }, ref('TextOperators')] };
-  document.paths['/widgets'].get.parameters = [{
+  document.paths['/widgets'].get.parameters = [cursor, {
     name: 'filter', in: 'query', style: 'deepObject', explode: true,
     schema: { type: 'object', properties: { name: property } },
   }];
@@ -120,7 +131,7 @@ test('a name clash after casing fails', () => {
     p['/widget-s'] = { get: { operationId: 'Other_Read', responses: { 200: json('Widget') } } };
   }, '/widget-s', /clashes/);
   fails((d, p) => {
-    p['/widgets/{id}/spin'] = { post: { operationId: 'Widget_SPIN', parameters: [id], responses: { 204: {} } } };
+    p['/widgets/{id}/spin'] = { post: { operationId: 'Widget_SPIN', parameters: [id, once], responses: { 204: {} } } };
   }, '/spin', /clashes/);
 });
 
@@ -354,4 +365,60 @@ test('the guard for known events lists every type the document names', () => {
 test('the resources file imports each module once', () => {
   const resources = ts.emit(read(probe(), config)).get('resources.ts');
   assert.equal(resources.match(/from '\.\.\/core\/resource\.js'/g).length, 1);
+});
+
+// A copy of the pinned document, changed.
+const pinned = await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8');
+const stops = (change, what) => {
+  const document = JSON.parse(pinned);
+  change(document, document.components.schemas, document.components.parameters);
+  assert.throws(() => read(document, config), (error) => error.name === 'ReadError' && what.test(error.message), `${what}`);
+};
+const without = (operation, name) => {
+  operation.parameters = operation.parameters.filter((p) => !(p.$ref ?? '').endsWith(`/${name}`));
+};
+const named = (parameters, name) => Object.keys(parameters).find((key) => parameters[key].name === name);
+
+test('a code the rules name that the document does not list stops the generator', () => {
+  for (const code of ['route.not_found', 'idempotency.in_progress', 'rate_limit.auth_failures', 'auth.token_revoked']) {
+    const change = (d, s) => { s.ProblemCode.enum = s.ProblemCode.enum.filter((c) => c !== code); };
+    stops(change, new RegExp(code.replaceAll('.', '\\.')));
+  }
+});
+
+test('a page without total, nextCursor or prevCursor, or with another type, stops the generator', () => {
+  for (const [name, other] of [['total', { type: 'string' }], ['nextCursor', { type: 'integer' }],
+    ['prevCursor', { type: 'string' }]]) {
+    stops((d, s) => { delete s.Page.properties[name]; s.Page.required = s.Page.required.filter((r) => r !== name); },
+      new RegExp(name));
+    stops((d, s) => { s.Page.properties[name] = other; }, new RegExp(name));
+  }
+});
+
+test('a parameter the clients do not handle, lack or cannot leave out stops the generator', () => {
+  const op = (d, method, path) => d.paths[path][method];
+  const query = { name: 'expand', in: 'query', schema: { type: 'string' } };
+  const header = { name: 'X-Trace', in: 'header', schema: { type: 'string' } };
+  for (const extra of [query, header]) {
+    for (const [method, path] of [['get', '/hosts'], ['get', '/hosts/{id}'], ['patch', '/hosts/{id}'],
+      ['post', '/hosts']]) {
+      stops((d) => { (op(d, method, path).parameters ??= []).push(extra); }, /parameter/);
+    }
+  }
+  stops((d) => { op(d, 'patch', '/hosts/{id}').parameters.push(
+    op(d, 'get', '/hosts').parameters.find((p) => p.name === 'fields')); }, /do not handle/);
+  for (const method of ['put', 'patch', 'delete']) {
+    stops((d) => without(op(d, method, '/hosts/{id}'), named(d.components.parameters, 'If-Match')), /If-Match/);
+  }
+  stops((d) => without(op(d, 'post', '/hosts'), named(d.components.parameters, 'Idempotency-Key')), /Idempotency-Key/);
+  stops((d) => without(op(d, 'get', '/hosts'), named(d.components.parameters, 'cursor')), /cursor/);
+  for (const name of ['If-Match', 'Idempotency-Key', 'cursor']) {
+    stops((d, s, p) => { p[named(p, name)].required = true; }, /required/);
+  }
+  stops((d) => { op(d, 'get', '/hosts').parameters.find((p) => p.name === 'filter').required = true; }, /required/);
+});
+
+test('a binary format in a union with another type stops the generator', () => {
+  stops((d, s) => { s.Host.properties.name = { type: ['string', 'null'], format: 'binary' }; }, /binary/);
+  stops((d, s) => { s.TextFilter.oneOf[0] = { type: 'string', format: 'binary' }; }, /binary/);
 });
