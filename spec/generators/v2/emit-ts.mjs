@@ -19,7 +19,7 @@ export const header = [
 
 // Names of FogClient members, and built-in types the generated files use.
 const RESERVED_ACCESSORS = ['request', 'resource', 'constructor', 'toJSON'];
-const RESERVED_TYPES = ['Array', 'Blob', 'Partial', 'Record', 'Result'];
+const RESERVED_TYPES = ['Array', 'Blob', 'FogEvent', 'KnownFogEvent', 'Partial', 'Record', 'Result'];
 
 const pascal = (name) => words(name).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const camel = (name) => {
@@ -50,6 +50,10 @@ const type = (t) => {
       const items = type(t.items);
       return items.includes('|') ? `Array<${items}>` : `${items}[]`;
     }
+    case 'map':
+      return 'Record<string, unknown>';
+    case 'const':
+      return quote(t.value);
     case 'union':
       return t.of.map(type).join(' | ');
     default:
@@ -167,7 +171,15 @@ export function emit(model) {
       `  ${accessor}: {\n    path: ${quote(resource.path)},\n${writable}    operations: {\n${ops.join('')}    },\n  },\n`);
   }
 
-  const types = `${header}${model.schemas.map(declaration).join('\n')}${filters.length ? '\n' : ''}${filters.join('\n')}`;
+  const { envelope, known } = model.events;
+  const events = envelope
+    ? [
+      `\n/** A delivery. Its \`type\` may be one this package does not know. */\nexport type FogEvent = KnownFogEvent | ${envelope};\n`,
+      `\n/** The deliveries the document names. Check \`type\` before you use one. */\n`,
+      `export type KnownFogEvent =\n  | ${known.map((event) => event.schema).join('\n  | ')};\n`,
+    ].join('')
+    : '';
+  const types = `${header}${model.schemas.map(declaration).join('\n')}${filters.length ? '\n' : ''}${filters.join('\n')}${events}`;
 
   const importList = (names) => [...names].sort().map((n) => `  ${n},\n`).join('');
   const resources = [

@@ -24,6 +24,7 @@ const gaps = JSON.parse(readFileSync(file('../../../spec/fixtures/prism-gaps.jso
 // The smallest value the schema accepts, from its required fields.
 const sample = (schema) => {
   if (schema.$ref) return sample(document.components.schemas[schema.$ref.split('/').pop()]);
+  if (schema.anyOf) return sample(schema.anyOf[0]);
   if (schema.enum) return schema.enum.find(Boolean);
   const type = [schema.type].flat()[0];
   if (type === 'object') {

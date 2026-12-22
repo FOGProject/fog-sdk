@@ -3,16 +3,9 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { rules } from '../generated/rules.js';
+import type { FogEvent } from '../generated/types.js';
 import { checkNumber } from './check.js';
 import { FogWebhookSignatureError } from './errors.js';
-
-export interface FogEvent {
-  id: string;
-  type: string;
-  occurredAt: string;
-  data: unknown;
-  [field: string]: unknown;
-}
 
 export interface VerifyOptions {
   /** Seconds, in the past and in the future. The default is 300. */

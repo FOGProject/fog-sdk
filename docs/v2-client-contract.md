@@ -164,7 +164,8 @@ with `fields` gives a type whose properties, `id` apart, may be missing.
   others.
 - **WH-4** A timestamp that is not digits, or more than the tolerance in the
   past or the future, fails.
-- **WH-5** It returns the parsed event. A failure raises
+- **WH-5** It returns the parsed event, typed from the document's `webhooks`
+  (a type the client does not know is still returned, DT-1). A failure raises
   `FogWebhookSignatureError`, which says which check failed and never the
   expected signature.
 

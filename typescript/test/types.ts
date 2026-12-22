@@ -4,7 +4,8 @@
 // Compile-only checks of the public types. Never run.
 
 import {
-  FogClient, StaticToken, type HostCreate, type HostPatch, type ProblemCode,
+  FogClient, StaticToken, type EventHostCreated, type FogEvent, type HostCreate, type HostPatch,
+  type KnownFogEvent, type ProblemCode,
 } from '../src/index.js';
 
 export async function usage(token: string): Promise<void> {
@@ -34,6 +35,16 @@ export async function usage(token: string): Promise<void> {
 }
 
 declare function export_(value: string): void;
+
+export function deliveries(event: FogEvent): void {
+  if (event.type === 'host.created') {
+    const id: number = (event as EventHostCreated).data.hostID;
+    void id;
+  }
+}
+
+export const known = (event: KnownFogEvent): string | undefined =>
+  event.type === 'task.completed' ? String(event.data.taskID) : undefined;
 
 // DT-1: a value the package does not know still types.
 export const unknownCode: ProblemCode = 'ext.something_new';

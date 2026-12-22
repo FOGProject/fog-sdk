@@ -3,6 +3,7 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface AgentWake {
   id: number;
   targetId: number;
@@ -11,7 +12,7 @@ export interface AgentWake {
   requestedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   expiresAt: string | null;
-  status: string;
+  status: AgentWakeStatus;
   packets: number;
   detail: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -26,7 +27,7 @@ export interface AgentWakeCreate {
   requestedAt?: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   expiresAt?: string | null;
-  status?: string;
+  status?: AgentWakeStatus;
   packets?: number;
   detail?: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -60,7 +61,7 @@ export interface AgentWakePatch {
   requestedAt?: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   expiresAt?: string | null;
-  status?: string;
+  status?: AgentWakeStatus;
   packets?: number;
   detail?: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -75,7 +76,7 @@ export interface AgentWakeReplace {
   requestedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   expiresAt: string | null;
-  status: string;
+  status: AgentWakeStatus;
   packets: number;
   detail: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -100,6 +101,15 @@ export type AgentWakeSortField =
   | '-requestedBy'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AgentWakeStatus =
+  | 'pending'
+  | 'sent'
+  | 'failed'
+  | 'expired'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface Architecture {
   id: number;
   name: string;
@@ -163,6 +173,7 @@ export interface BooleanFilterOperators {
   ne?: boolean;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Bundle {
   id: number;
   name: string;
@@ -172,6 +183,7 @@ export interface Bundle {
   createdTime: string | null;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface BundleAssociation {
   id: number;
   hostId: number;
@@ -234,21 +246,22 @@ export type BundleField =
   | 'createdTime'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface BundleItem {
   id: number;
   bundleId: number;
-  type: string;
+  type: BundleItemType;
   itemId: number;
   sequence: number;
-  state: string | null;
+  state: BundleItemState | null;
 }
 
 export interface BundleItemCreate {
   bundleId: number;
-  type: string;
+  type: BundleItemType;
   itemId: number;
   sequence?: number;
-  state?: string | null;
+  state?: BundleItemState | null;
 }
 
 export type BundleItemField =
@@ -268,18 +281,18 @@ export interface BundleItemList {
 
 export interface BundleItemPatch {
   bundleId?: number;
-  type?: string;
+  type?: BundleItemType;
   itemId?: number;
   sequence?: number;
-  state?: string | null;
+  state?: BundleItemState | null;
 }
 
 export interface BundleItemReplace {
   bundleId: number;
-  type: string;
+  type: BundleItemType;
   itemId: number;
   sequence: number;
-  state: string | null;
+  state: BundleItemState | null;
 }
 
 export type BundleItemSortField =
@@ -293,6 +306,20 @@ export type BundleItemSortField =
   | '-type'
   | '-itemId'
   | '-sequence'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type BundleItemState =
+  | ''
+  | 'present'
+  | 'absent'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type BundleItemType =
+  | 'software'
+  | 'snapin'
+  | 'printer'
   | (string & {});
 
 export interface BundleList {
@@ -322,8 +349,10 @@ export type BundleSortField =
   | '-createdTime'
   | (string & {});
 
+/** A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form. */
 export type DateFilter = string | DateFilterOperators;
 
+/** A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form. */
 export interface DateFilterOperators {
   gt?: string;
   gte?: string;
@@ -332,6 +361,246 @@ export interface DateFilterOperators {
   ne?: string;
 }
 
+/** The body of any delivery. `type` names the event, and `data` is the schema of that event (Event<Name>Data). A consumer must ignore a member it does not know. */
+export interface Event {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: WebhookEventType;
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: Record<string, unknown>;
+}
+
+/** The body of a `host.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventHostCreated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'host.created';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventHostCreatedData;
+}
+
+/** The id of the host, and `restored` when the host came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventHostCreatedData {
+  /** The id of the host. */
+  hostID: number;
+  /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
+  restored?: boolean;
+}
+
+/** The body of a `host.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventHostDeleted {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'host.deleted';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventHostDeletedData;
+}
+
+/** The id of the host. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventHostDeletedData {
+  /** The id of the host. */
+  hostID: number;
+}
+
+/** The body of a `host.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventHostUpdated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'host.updated';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventHostUpdatedData;
+}
+
+/** The id of the host and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventHostUpdatedData {
+  /** The id of the host. */
+  hostID: number;
+  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  fields: string[];
+}
+
+/** The body of a `image.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventImageCreated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'image.created';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventImageCreatedData;
+}
+
+/** The id of the image, and `restored` when the image came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventImageCreatedData {
+  /** The id of the image. */
+  imageID: number;
+  /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
+  restored?: boolean;
+}
+
+/** The body of a `image.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventImageDeleted {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'image.deleted';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventImageDeletedData;
+}
+
+/** The id of the image. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventImageDeletedData {
+  /** The id of the image. */
+  imageID: number;
+}
+
+/** The body of a `image.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventImageUpdated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'image.updated';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventImageUpdatedData;
+}
+
+/** The id of the image and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventImageUpdatedData {
+  /** The id of the image. */
+  imageID: number;
+  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  fields: string[];
+}
+
+/** The body of a `snapin.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventSnapinCreated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'snapin.created';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventSnapinCreatedData;
+}
+
+/** The id of the snapin, and `restored` when the snapin came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventSnapinCreatedData {
+  /** The id of the snapin. */
+  snapinID: number;
+  /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
+  restored?: boolean;
+}
+
+/** The body of a `snapin.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventSnapinDeleted {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'snapin.deleted';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventSnapinDeletedData;
+}
+
+/** The id of the snapin. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventSnapinDeletedData {
+  /** The id of the snapin. */
+  snapinID: number;
+}
+
+/** The body of a `snapin.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventSnapinUpdated {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'snapin.updated';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventSnapinUpdatedData;
+}
+
+/** The id of the snapin and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventSnapinUpdatedData {
+  /** The id of the snapin. */
+  snapinID: number;
+  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  fields: string[];
+}
+
+/** The body of a `task.canceled` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventTaskCanceled {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'task.canceled';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventTaskCanceledData;
+}
+
+/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventTaskCanceledData {
+  taskID: number;
+  /** Null for a task that has no host. */
+  hostID: number | null;
+  taskTypeID: number;
+  stateID: number;
+}
+
+/** The body of a `task.completed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventTaskCompleted {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'task.completed';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventTaskCompletedData;
+}
+
+/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventTaskCompletedData {
+  taskID: number;
+  /** Null for a task that has no host. */
+  hostID: number | null;
+  taskTypeID: number;
+  stateID: number;
+}
+
+/** The body of a `task.failed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventTaskFailed {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'task.failed';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventTaskFailedData;
+}
+
+/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+export interface EventTaskFailedData {
+  taskID: number;
+  /** Null for a task that has no host. */
+  hostID: number | null;
+  taskTypeID: number;
+  stateID: number;
+}
+
+/** The body of a `webhook.test` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+export interface EventWebhookTest {
+  /** The event id. Dedupe on it. */
+  id: string;
+  type: 'webhook.test';
+  /** UTC, with a Z. */
+  occurredAt: string;
+  data: EventWebhookTestData;
+}
+
+/** The names are the ones version 1 uses, as the event is sent. */
+export interface EventWebhookTestData {
+  /** The id of the endpoint the test is for. */
+  endpoint: number;
+}
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface FileDeletion {
   id: number;
   path: string;
@@ -342,7 +611,7 @@ export interface FileDeletion {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   completedTime: string | null;
   stateId: number;
-  pathType: string;
+  pathType: FileDeletionPathType;
 }
 
 export interface FileDeletionCreate {
@@ -351,7 +620,7 @@ export interface FileDeletionCreate {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   completedTime?: string | null;
   stateId: number;
-  pathType: string;
+  pathType: FileDeletionPathType;
 }
 
 export type FileDeletionField =
@@ -377,8 +646,14 @@ export interface FileDeletionPatch {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   completedTime?: string | null;
   stateId?: number;
-  pathType?: string;
+  pathType?: FileDeletionPathType;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type FileDeletionPathType =
+  | 'Image'
+  | 'Snapin'
+  | (string & {});
 
 export interface FileDeletionReplace {
   path: string;
@@ -386,7 +661,7 @@ export interface FileDeletionReplace {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   completedTime: string | null;
   stateId: number;
-  pathType: string;
+  pathType: FileDeletionPathType;
 }
 
 export type FileDeletionSortField =
@@ -402,6 +677,7 @@ export type FileDeletionSortField =
   | '-pathType'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Group {
   id: number;
   name: string;
@@ -427,6 +703,7 @@ export interface Group {
   moduleIds: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface GroupBundleAssociation {
   id: number;
   groupId: number;
@@ -570,19 +847,20 @@ export interface GroupReplace {
   moduleIds: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface GroupSoftwareAssociation {
   id: number;
   groupId: number;
   softwareId: number;
   sequence: number;
-  state: string | null;
+  state: GroupSoftwareAssociationState | null;
 }
 
 export interface GroupSoftwareAssociationCreate {
   groupId: number;
   softwareId: number;
   sequence?: number;
-  state?: string | null;
+  state?: GroupSoftwareAssociationState | null;
 }
 
 export type GroupSoftwareAssociationField =
@@ -603,14 +881,14 @@ export interface GroupSoftwareAssociationPatch {
   groupId?: number;
   softwareId?: number;
   sequence?: number;
-  state?: string | null;
+  state?: GroupSoftwareAssociationState | null;
 }
 
 export interface GroupSoftwareAssociationReplace {
   groupId: number;
   softwareId: number;
   sequence: number;
-  state: string | null;
+  state: GroupSoftwareAssociationState | null;
 }
 
 export type GroupSoftwareAssociationSortField =
@@ -622,6 +900,13 @@ export type GroupSoftwareAssociationSortField =
   | '-groupId'
   | '-softwareId'
   | '-sequence'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type GroupSoftwareAssociationState =
+  | ''
+  | 'present'
+  | 'absent'
   | (string & {});
 
 export type GroupSortField =
@@ -675,6 +960,7 @@ export interface GroupTaskStart {
   splitByStorageGroup?: boolean;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HardwareManufacturer {
   id: number;
   name: string;
@@ -683,6 +969,7 @@ export interface HardwareManufacturer {
   createdBy: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HardwareManufacturerAlias {
   id: number;
   manufacturerId: number;
@@ -765,6 +1052,7 @@ export type HardwareManufacturerSortField =
   | '-createdBy'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HardwareModel {
   id: number;
   name: string;
@@ -776,6 +1064,7 @@ export interface HardwareModel {
   firmwarePolicy: HardwareModelFirmwarePolicy;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HardwareModelBundleAssociation {
   id: number;
   modelId: number;
@@ -866,6 +1155,7 @@ export interface HardwareModelReplace {
   firmwarePolicy: HardwareModelFirmwarePolicy;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HardwareModelRule {
   id: number;
   modelId: number;
@@ -967,6 +1257,7 @@ export type HardwareModelSortField =
   | '-firmwarePolicy'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HistoryEntry {
   id: number;
   info: string;
@@ -974,7 +1265,7 @@ export interface HistoryEntry {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   ip: string;
-  type: string;
+  type: HistoryEntryType;
   subjectType: string;
   subjectId: number | null;
   subjectLabel: string;
@@ -1015,6 +1306,17 @@ export type HistoryEntrySortField =
   | '-subjectLabel'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HistoryEntryType =
+  | ''
+  | 'update'
+  | 'update_failed'
+  | 'delete'
+  | 'delete_failed'
+  | 'log'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface HookEvent {
   id: number;
   name: string;
@@ -1050,6 +1352,7 @@ export type HookEventSortField =
   | '-name'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Host {
   id: number;
   /** Enforced by Host::isHostnameSafe(), which is stricter than the column: at most 15 characters, and only letters, digits, underscore and ! @ # $ % ^ ( ) - ' { } . ~ A name that fails this is refused by Host::save() with a 406. */
@@ -1067,28 +1370,28 @@ export interface Host {
   adDomain: string;
   adOu: string;
   adUser: string;
-  printerLevel: string;
+  printerLevel: HostPrinterLevel;
   kernelArgs: string;
   kernel: string;
   kernelDevice: string;
   init: string | null;
   pending: boolean;
   pingStatus: string | null;
-  pingMethod: string | null;
+  pingMethod: HostPingMethod | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastPing: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastCheckin: string | null;
   archId: number | null;
-  sbState: string | null;
+  sbState: HostSbState | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   sbStateTime: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   sbEnrolled: string | null;
   sbEnrollCert: string | null;
-  sbEnrollVia: string | null;
-  biosExit: string | null;
-  efiExit: string | null;
+  sbEnrollVia: HostSbEnrollVia | null;
+  biosExit: HostBiosExit | null;
+  efiExit: HostEfiExit | null;
   enforce: boolean;
   tokenLock: boolean | null;
   tokenLockTime: number;
@@ -1100,13 +1403,13 @@ export interface Host {
   agentUpdateRing: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   agentCheckin: string | null;
-  agentUpdateState: string;
+  agentUpdateState: HostAgentUpdateState;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   authFailSince: string | null;
-  authFailCode: string;
+  authFailCode: HostAuthFailCode;
   authFailCount: number;
   authFailIp: string;
-  softwareLevel: string;
+  softwareLevel: HostSoftwareLevel;
   /** The id of the hardware model of the host, or null. Inventory sets it for a host whose hardwareModelManual is 0. A value that names no model is refused with a 400. Changing it without sending hardwareModelManual in the same request sets hardwareModelManual to 1. */
   hardwareModelId: number | null;
   /** Whether a person chose the model of the host (1) or inventory chooses it (0). A host with 1 keeps its model, or no model, whatever inventory reports. Send hardwareModelID as an empty string and hardwareModelManual 0 to return a host to automatic. A JSON null is ignored, as it is for every field of a PUT. */
@@ -1125,6 +1428,23 @@ export interface Host {
   groupIds: number[];
 }
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostAgentUpdateState =
+  | ''
+  | 'ok'
+  | 'pending'
+  | 'refused'
+  | 'cannot'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostAuthFailCode =
+  | ''
+  | 'ist'
+  | 'dec'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostAutoLogout {
   id: number;
   hostId: number;
@@ -1167,6 +1487,18 @@ export type HostAutoLogoutSortField =
   | '-time'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostBiosExit =
+  | ''
+  | 'sanboot'
+  | 'grub'
+  | 'grub_first_hdd'
+  | 'grub_first_cdrom'
+  | 'grub_first_found_windows'
+  | 'refind_efi'
+  | 'exit'
+  | (string & {});
+
 export interface HostCreate {
   /** Enforced by Host::isHostnameSafe(), which is stricter than the column: at most 15 characters, and only letters, digits, underscore and ! @ # $ % ^ ( ) - ' { } . ~ A name that fails this is refused by Host::save() with a 406. */
   name: string;
@@ -1186,21 +1518,21 @@ export interface HostCreate {
   adPassLegacy?: string;
   /** Never returned by the API. */
   productKey?: string;
-  printerLevel?: string;
+  printerLevel?: HostPrinterLevel;
   kernelArgs?: string;
   kernel?: string;
   kernelDevice?: string;
   init?: string | null;
   pending?: boolean;
   pingStatus?: string | null;
-  pingMethod?: string | null;
+  pingMethod?: HostPingMethod | null;
   archId?: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   sbEnrolled?: string | null;
   sbEnrollCert?: string | null;
-  sbEnrollVia?: string | null;
-  biosExit?: string | null;
-  efiExit?: string | null;
+  sbEnrollVia?: HostSbEnrollVia | null;
+  biosExit?: HostBiosExit | null;
+  efiExit?: HostEfiExit | null;
   enforce?: boolean;
   tokenLock?: boolean | null;
   tokenLockTime?: number;
@@ -1210,7 +1542,7 @@ export interface HostCreate {
   agentVersion?: string;
   agentDesiredVersion?: string;
   agentUpdateRing?: string;
-  softwareLevel?: string;
+  softwareLevel?: HostSoftwareLevel;
   /** The id of the hardware model of the host, or null. Inventory sets it for a host whose hardwareModelManual is 0. A value that names no model is refused with a 400. Changing it without sending hardwareModelManual in the same request sets hardwareModelManual to 1. */
   hardwareModelId?: number | null;
   /** Whether a person chose the model of the host (1) or inventory chooses it (0). A host with 1 keeps its model, or no model, whatever inventory reports. Send hardwareModelID as an empty string and hardwareModelManual 0 to return a host to automatic. A JSON null is ignored, as it is for every field of a PUT. */
@@ -1225,11 +1557,12 @@ export interface HostCreate {
   printerIds?: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostDirectory {
   id: number;
   hostId: number;
   joined: boolean;
-  kind: string;
+  kind: HostDirectoryKind;
   domain: string;
   netbios: string;
   computerDn: string;
@@ -1266,6 +1599,15 @@ export type HostDirectoryField =
   | 'rejoinState'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostDirectoryKind =
+  | ''
+  | 'ad'
+  | 'entra'
+  | 'workgroup'
+  | 'none'
+  | (string & {});
+
 export interface HostDirectoryList {
   data: HostDirectory[];
   page: Page;
@@ -1274,7 +1616,7 @@ export interface HostDirectoryList {
 
 export interface HostDirectoryPatch {
   joined?: boolean;
-  kind?: string;
+  kind?: HostDirectoryKind;
   domain?: string;
   netbios?: string;
   computerDn?: string;
@@ -1292,7 +1634,7 @@ export interface HostDirectoryPatch {
 
 export interface HostDirectoryReplace {
   joined: boolean;
-  kind: string;
+  kind: HostDirectoryKind;
   domain: string;
   netbios: string;
   computerDn: string;
@@ -1333,6 +1675,19 @@ export type HostDirectorySortField =
   | '-joinError'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostEfiExit =
+  | ''
+  | 'sanboot'
+  | 'grub'
+  | 'grub_first_hdd'
+  | 'grub_first_cdrom'
+  | 'grub_first_found_windows'
+  | 'refind_efi'
+  | 'exit'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostFactState {
   id: number;
   hostId: number;
@@ -1454,6 +1809,7 @@ export interface HostList {
   links: PageLinks;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostNetwork {
   id: number;
   hostId: number;
@@ -1573,21 +1929,21 @@ export interface HostPatch {
   adPassLegacy?: string;
   /** Never returned by the API. */
   productKey?: string;
-  printerLevel?: string;
+  printerLevel?: HostPrinterLevel;
   kernelArgs?: string;
   kernel?: string;
   kernelDevice?: string;
   init?: string | null;
   pending?: boolean;
   pingStatus?: string | null;
-  pingMethod?: string | null;
+  pingMethod?: HostPingMethod | null;
   archId?: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   sbEnrolled?: string | null;
   sbEnrollCert?: string | null;
-  sbEnrollVia?: string | null;
-  biosExit?: string | null;
-  efiExit?: string | null;
+  sbEnrollVia?: HostSbEnrollVia | null;
+  biosExit?: HostBiosExit | null;
+  efiExit?: HostEfiExit | null;
   enforce?: boolean;
   tokenLock?: boolean | null;
   tokenLockTime?: number;
@@ -1597,7 +1953,7 @@ export interface HostPatch {
   agentVersion?: string;
   agentDesiredVersion?: string;
   agentUpdateRing?: string;
-  softwareLevel?: string;
+  softwareLevel?: HostSoftwareLevel;
   /** The id of the hardware model of the host, or null. Inventory sets it for a host whose hardwareModelManual is 0. A value that names no model is refused with a 400. Changing it without sending hardwareModelManual in the same request sets hardwareModelManual to 1. */
   hardwareModelId?: number | null;
   /** Whether a person chose the model of the host (1) or inventory chooses it (0). A host with 1 keeps its model, or no model, whatever inventory reports. Send hardwareModelID as an empty string and hardwareModelManual 0 to return a host to automatic. A JSON null is ignored, as it is for every field of a PUT. */
@@ -1612,6 +1968,14 @@ export interface HostPatch {
   printerIds?: number[];
 }
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostPingMethod =
+  | ''
+  | 'icmp'
+  | 'tcp'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostPrinter {
   id: number;
   hostId: number;
@@ -1644,6 +2008,14 @@ export type HostPrinterField =
   | 'isDefault'
   | 'shared'
   | 'observedAt'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostPrinterLevel =
+  | ''
+  | '0'
+  | '1'
+  | '2'
   | (string & {});
 
 export interface HostPrinterList {
@@ -1710,21 +2082,21 @@ export interface HostReplace {
   adPassLegacy?: string;
   /** Never returned by the API. */
   productKey?: string;
-  printerLevel: string;
+  printerLevel: HostPrinterLevel;
   kernelArgs: string;
   kernel: string;
   kernelDevice: string;
   init: string | null;
   pending: boolean;
   pingStatus: string | null;
-  pingMethod: string | null;
+  pingMethod: HostPingMethod | null;
   archId: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   sbEnrolled: string | null;
   sbEnrollCert: string | null;
-  sbEnrollVia: string | null;
-  biosExit: string | null;
-  efiExit: string | null;
+  sbEnrollVia: HostSbEnrollVia | null;
+  biosExit: HostBiosExit | null;
+  efiExit: HostEfiExit | null;
   enforce: boolean;
   tokenLock: boolean | null;
   tokenLockTime: number;
@@ -1734,7 +2106,7 @@ export interface HostReplace {
   agentVersion: string;
   agentDesiredVersion: string;
   agentUpdateRing: string;
-  softwareLevel: string;
+  softwareLevel: HostSoftwareLevel;
   /** The id of the hardware model of the host, or null. Inventory sets it for a host whose hardwareModelManual is 0. A value that names no model is refused with a 400. Changing it without sending hardwareModelManual in the same request sets hardwareModelManual to 1. */
   hardwareModelId: number | null;
   /** Whether a person chose the model of the host (1) or inventory chooses it (0). A host with 1 keeps its model, or no model, whatever inventory reports. Send hardwareModelID as an empty string and hardwareModelManual 0 to return a host to automatic. A JSON null is ignored, as it is for every field of a PUT. */
@@ -1749,6 +2121,29 @@ export interface HostReplace {
   printerIds: number[];
 }
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostSbEnrollVia =
+  | ''
+  | 'db'
+  | 'trusted'
+  | 'mok'
+  | 'mok-pending'
+  | 'registration'
+  | 'manual'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostSbState =
+  | ''
+  | 'unknown'
+  | 'nonefi'
+  | 'noefivars'
+  | 'setup'
+  | 'enforcing'
+  | 'disabled'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostSoftware {
   id: number;
   hostId: number;
@@ -1797,6 +2192,12 @@ export type HostSoftwareField =
   | 'firstSeen'
   | 'lastSeen'
   | 'removedAt'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostSoftwareLevel =
+  | ''
+  | 'exclusive'
   | (string & {});
 
 export interface HostSoftwareList {
@@ -1913,17 +2314,18 @@ export type HostSortField =
   | '-hardwareModelManual'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostSpooler {
   id: number;
   hostId: number;
-  subsystem: string;
+  subsystem: HostSpoolerSubsystem;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt: string | null;
 }
 
 export interface HostSpoolerCreate {
   hostId: number;
-  subsystem?: string;
+  subsystem?: HostSpoolerSubsystem;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt?: string | null;
 }
@@ -1943,14 +2345,14 @@ export interface HostSpoolerList {
 
 export interface HostSpoolerPatch {
   hostId?: number;
-  subsystem?: string;
+  subsystem?: HostSpoolerSubsystem;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt?: string | null;
 }
 
 export interface HostSpoolerReplace {
   hostId: number;
-  subsystem: string;
+  subsystem: HostSpoolerSubsystem;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt: string | null;
 }
@@ -1962,6 +2364,13 @@ export type HostSpoolerSortField =
   | '-id'
   | '-hostId'
   | '-subsystem'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostSpoolerSubsystem =
+  | ''
+  | 'cups'
+  | 'winspool'
   | (string & {});
 
 export interface HostTaskStart {
@@ -1984,6 +2393,7 @@ export interface HostTaskStart {
   sessionJoin?: boolean;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface HostUserSession {
   id: number;
   hostId: number;
@@ -1998,7 +2408,7 @@ export interface HostUserSession {
   startedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   endedAt: string | null;
-  endReason: string;
+  endReason: HostUserSessionEndReason;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastSeen: string | null;
 }
@@ -2016,10 +2426,19 @@ export interface HostUserSessionCreate {
   startedAt: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   endedAt?: string | null;
-  endReason?: string;
+  endReason?: HostUserSessionEndReason;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastSeen?: string | null;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type HostUserSessionEndReason =
+  | ''
+  | 'logout'
+  | 'disconnect'
+  | 'service_stop'
+  | 'inferred'
+  | (string & {});
 
 export type HostUserSessionField =
   | 'id'
@@ -2056,7 +2475,7 @@ export interface HostUserSessionPatch {
   startedAt?: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   endedAt?: string | null;
-  endReason?: string;
+  endReason?: HostUserSessionEndReason;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastSeen?: string | null;
 }
@@ -2074,7 +2493,7 @@ export interface HostUserSessionReplace {
   startedAt: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   endedAt: string | null;
-  endReason: string;
+  endReason: HostUserSessionEndReason;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastSeen: string | null;
 }
@@ -2104,6 +2523,7 @@ export type HostUserSessionSortField =
   | '-endReason'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Image {
   id: number;
   name: string;
@@ -2137,6 +2557,7 @@ export interface Image {
   storageGroupIds: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImageAssociation {
   id: number;
   imageId: number;
@@ -2245,12 +2666,13 @@ export type ImageField =
   | 'storageGroupIds'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImageGeneration {
   id: number;
   imageId: number;
   generation: number;
   nodeId: number;
-  state: string;
+  state: ImageGenerationState;
   bytes: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   created: string | null;
@@ -2307,12 +2729,21 @@ export type ImageGenerationSortField =
   | '-label'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ImageGenerationState =
+  | 'pending'
+  | 'archived'
+  | 'broken'
+  | 'deleting'
+  | (string & {});
+
 export interface ImageList {
   data: Image[];
   page: Page;
   links: PageLinks;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImagePartitionType {
   id: number;
   name: string;
@@ -2411,17 +2842,25 @@ export interface ImageReplace {
   storageGroupIds: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImageRestore {
   id: number;
   sourceImageId: number;
   generation: number;
   newImageId: number;
-  state: string;
-  checked: string;
+  state: ImageRestoreState;
+  checked: ImageRestoreChecked;
   message: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   created: string | null;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ImageRestoreChecked =
+  | ''
+  | 'manifest'
+  | 'ingest'
+  | (string & {});
 
 export interface ImageRestoreCreate {
   sourceImageId: number;
@@ -2464,6 +2903,15 @@ export type ImageRestoreSortField =
   | '-created'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ImageRestoreState =
+  | 'queued'
+  | 'running'
+  | 'placing'
+  | 'done'
+  | 'failed'
+  | (string & {});
+
 export type ImageSortField =
   | 'id'
   | 'name'
@@ -2497,6 +2945,7 @@ export type ImageSortField =
   | '-engine'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImageType {
   id: number;
   name: string;
@@ -2539,6 +2988,7 @@ export type ImageTypeSortField =
   | '-type'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ImageVerification {
   id: number;
   imageId: number;
@@ -2570,8 +3020,16 @@ export interface ImageVerificationFailures {
 
 export interface ImageVerificationFailuresItem {
   path: string;
-  problem: string;
+  problem: ImageVerificationFailuresItemProblem;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ImageVerificationFailuresItemProblem =
+  | 'missing'
+  | 'size'
+  | 'checksum'
+  | 'extra'
+  | (string & {});
 
 export type ImageVerificationField =
   | 'id'
@@ -2636,6 +3094,7 @@ export interface IntegerFilterOperators {
   ne?: number;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Inventory {
   id: number;
   hostId: number;
@@ -2909,6 +3368,7 @@ export type InventorySortField =
   | '-gpuProducts'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface IpxeEntry {
   id: number;
   product: string;
@@ -2978,6 +3438,7 @@ export type IpxeEntrySortField =
   | '-failure'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface KeySequence {
   id: number;
   name: string;
@@ -3020,6 +3481,7 @@ export type KeySequenceSortField =
   | '-ascii'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface MacAddressAssociation {
   id: number;
   hostId: number;
@@ -3079,6 +3541,7 @@ export type MacAddressAssociationSortField =
   | '-imageIgnore'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Module {
   id: number;
   name: string;
@@ -3087,6 +3550,7 @@ export interface Module {
   isDefault: number;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ModuleAssociation {
   id: number;
   hostId: number;
@@ -3182,6 +3646,7 @@ export type ModuleSortField =
   | '-isDefault'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface MulticastSession {
   id: number;
   name: string;
@@ -3369,6 +3834,7 @@ export type MulticastSessionSortField =
   | '-family'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface NodeFailure {
   id: number;
   storageNodeId: number;
@@ -3436,6 +3902,7 @@ export type NodeFailureSortField =
   | '-failureTime'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface NotifyEvent {
   id: number;
   name: string;
@@ -3474,6 +3941,7 @@ export type NotifyEventSortField =
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = Record<string, unknown>;
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface OperatingSystem {
   id: number;
   name: string;
@@ -3526,6 +3994,7 @@ export type OperatingSystemSortField =
   | '-name'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Oui {
   id: number;
   prefix: string;
@@ -3582,6 +4051,7 @@ export interface PageLinks {
   prev: string | null;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Plugin {
   id: number;
   name: string;
@@ -3666,6 +4136,7 @@ export type PluginSortField =
   | '-pAnon5'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface PowerManagementEntry {
   id: number;
   hostId: number;
@@ -3754,6 +4225,7 @@ export type PowerManagementEntrySortField =
   | '-onDemand'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Printer {
   id: number;
   name: string;
@@ -3761,12 +4233,13 @@ export interface Printer {
   port: string;
   file: string;
   model: string;
-  config: string;
+  config: PrinterConfig;
   configFile: string;
   ip: string;
   uri: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface PrinterAssociation {
   id: number;
   hostId: number;
@@ -3819,13 +4292,22 @@ export type PrinterAssociationSortField =
   | '-error'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type PrinterConfig =
+  | ''
+  | 'Local'
+  | 'iPrint'
+  | 'Network'
+  | 'Cups'
+  | (string & {});
+
 export interface PrinterCreate {
   name: string;
   description?: string | null;
   port?: string;
   file?: string;
   model?: string;
-  config?: string;
+  config?: PrinterConfig;
   configFile?: string;
   ip?: string;
   uri?: string;
@@ -3856,7 +4338,7 @@ export interface PrinterPatch {
   port?: string;
   file?: string;
   model?: string;
-  config?: string;
+  config?: PrinterConfig;
   configFile?: string;
   ip?: string;
   uri?: string;
@@ -3868,7 +4350,7 @@ export interface PrinterReplace {
   port: string;
   file: string;
   model: string;
-  config: string;
+  config: PrinterConfig;
   configFile: string;
   ip: string;
   uri: string;
@@ -4038,6 +4520,7 @@ export interface ProblemField {
   message: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface PxeMenuOption {
   id: number;
   name: string;
@@ -4138,6 +4621,7 @@ export type PxeMenuOptionSortField =
   | '-submenu'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface RegistrationProfile {
   id: number;
   name: string;
@@ -4202,8 +4686,6 @@ export interface RegistrationProfilePatch {
   slug?: string;
   description?: string;
   mask?: string;
-  /** Settable when the profile is created. A PUT that sends it is accepted but the value is ignored: the counter moves only by registration or from the profile page. */
-  nextNumber?: number;
   imageId?: number | null;
   productKey?: boolean;
   deploy?: boolean;
@@ -4217,8 +4699,6 @@ export interface RegistrationProfileReplace {
   slug: string;
   description: string;
   mask: string;
-  /** Settable when the profile is created. A PUT that sends it is accepted but the value is ignored: the counter moves only by registration or from the profile page. */
-  nextNumber?: number;
   imageId: number | null;
   productKey: boolean;
   deploy: boolean;
@@ -4252,6 +4732,7 @@ export type RegistrationProfileSortField =
   | '-createdBy'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Role {
   id: number;
   name: string;
@@ -4296,6 +4777,7 @@ export interface RolePatch {
   userIds?: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface RolePermission {
   id: number;
   roleId: number;
@@ -4359,11 +4841,12 @@ export type RoleSortField =
   | '-allowedNetworks'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface ScheduledTask {
   id: number;
   name: string;
   description: string;
-  type: string;
+  type: ScheduledTaskType;
   taskTypeId: number;
   minute: string;
   hour: string;
@@ -4387,7 +4870,7 @@ export interface ScheduledTask {
 export interface ScheduledTaskCreate {
   name?: string;
   description?: string;
-  type: string;
+  type: ScheduledTaskType;
   taskTypeId: number;
   minute?: string;
   hour?: string;
@@ -4442,7 +4925,7 @@ export interface ScheduledTaskList {
 export interface ScheduledTaskPatch {
   name?: string;
   description?: string;
-  type?: string;
+  type?: ScheduledTaskType;
   taskTypeId?: number;
   minute?: string;
   hour?: string;
@@ -4466,7 +4949,7 @@ export interface ScheduledTaskPatch {
 export interface ScheduledTaskReplace {
   name: string;
   description: string;
-  type: string;
+  type: ScheduledTaskType;
   taskTypeId: number;
   minute: string;
   hour: string;
@@ -4530,6 +5013,12 @@ export type ScheduledTaskSortField =
   | '-cancelSnapins'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ScheduledTaskType =
+  | 'S'
+  | 'C'
+  | (string & {});
+
 export interface ServerInformation {
   version: string | null;
   ip: string | null;
@@ -4538,6 +5027,7 @@ export interface ServerInformation {
   installType: string | null;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Setting {
   id: number;
   name: string;
@@ -4570,7 +5060,6 @@ export interface SettingList {
 }
 
 export interface SettingPatch {
-  name?: string;
   description?: string;
   /** The answer is null when the value is a secret. */
   value?: string | null;
@@ -4578,7 +5067,6 @@ export interface SettingPatch {
 }
 
 export interface SettingReplace {
-  name?: string;
   description: string;
   /** The answer is null when the value is a secret. */
   value: string | null;
@@ -4592,6 +5080,7 @@ export type SettingSortField =
   | '-name'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Site {
   id: number;
   name: string;
@@ -4632,6 +5121,7 @@ export type SiteSortField =
   | '-name'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Snapin {
   id: number;
   name: string;
@@ -4664,6 +5154,7 @@ export interface Snapin {
   storageGroupIds: number[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SnapinAssociation {
   id: number;
   hostId: number;
@@ -4765,6 +5256,7 @@ export interface SnapinFilesUpload {
   'snapinFiles[]': Array<Blob | { name: string; data: Blob }>;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SnapinGroupAssociation {
   id: number;
   snapinId: number;
@@ -4804,6 +5296,7 @@ export type SnapinGroupAssociationSortField =
   | '-primary'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SnapinJob {
   id: number;
   hostId: number;
@@ -4967,6 +5460,7 @@ export type SnapinSortField =
   | '-fileSource'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SnapinTask {
   id: number;
   jobId: number;
@@ -4979,7 +5473,7 @@ export interface SnapinTask {
   sequence: number;
   return: number;
   details: string;
-  status: string;
+  status: SnapinTaskStatus;
   reruns: number;
 }
 
@@ -4994,7 +5488,7 @@ export interface SnapinTaskCreate {
   sequence?: number;
   return?: number;
   details?: string;
-  status?: string;
+  status?: SnapinTaskStatus;
   reruns?: number;
 }
 
@@ -5029,7 +5523,7 @@ export interface SnapinTaskPatch {
   sequence?: number;
   return?: number;
   details?: string;
-  status?: string;
+  status?: SnapinTaskStatus;
   reruns?: number;
 }
 
@@ -5044,7 +5538,7 @@ export interface SnapinTaskReplace {
   sequence: number;
   return: number;
   details: string;
-  status: string;
+  status: SnapinTaskStatus;
   reruns: number;
 }
 
@@ -5069,14 +5563,28 @@ export type SnapinTaskSortField =
   | '-reruns'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SnapinTaskStatus =
+  | ''
+  | 'success'
+  | 'reboot'
+  | 'retry'
+  | 'reboot_rerun'
+  | 'failed'
+  | 'hash_mismatch'
+  | 'timeout'
+  | 'cannot_run'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface Software {
   id: number;
   name: string;
   description: string;
-  backend: string;
+  backend: SoftwareBackend;
   package: string;
   version: string;
-  state: string;
+  state: SoftwareState;
   source: string;
   args: string;
   timeout: number;
@@ -5089,24 +5597,25 @@ export interface Software {
   createdBy: string;
   installSnapin: number | null;
   uninstallSnapin: number | null;
-  detectType: string;
+  detectType: SoftwareDetectType;
   detectValue: string | null;
   revision: number;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SoftwareAssociation {
   id: number;
   hostId: number;
   softwareId: number;
   sequence: number;
-  state: string | null;
+  state: SoftwareAssociationState | null;
 }
 
 export interface SoftwareAssociationCreate {
   hostId: number;
   softwareId: number;
   sequence?: number;
-  state?: string | null;
+  state?: SoftwareAssociationState | null;
 }
 
 export type SoftwareAssociationField =
@@ -5127,14 +5636,14 @@ export interface SoftwareAssociationPatch {
   hostId?: number;
   softwareId?: number;
   sequence?: number;
-  state?: string | null;
+  state?: SoftwareAssociationState | null;
 }
 
 export interface SoftwareAssociationReplace {
   hostId: number;
   softwareId: number;
   sequence: number;
-  state: string | null;
+  state: SoftwareAssociationState | null;
 }
 
 export type SoftwareAssociationSortField =
@@ -5148,13 +5657,29 @@ export type SoftwareAssociationSortField =
   | '-sequence'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SoftwareAssociationState =
+  | ''
+  | 'present'
+  | 'absent'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SoftwareBackend =
+  | 'choco'
+  | 'flatpak'
+  | 'snap'
+  | 'snapin'
+  | 'winget'
+  | (string & {});
+
 export interface SoftwareCreate {
   name: string;
   description?: string;
-  backend?: string;
+  backend?: SoftwareBackend;
   package: string;
   version?: string;
-  state?: string;
+  state?: SoftwareState;
   source?: string;
   args?: string;
   timeout?: number;
@@ -5164,10 +5689,19 @@ export interface SoftwareCreate {
   cache?: boolean;
   installSnapin?: number | null;
   uninstallSnapin?: number | null;
-  detectType?: string;
+  detectType?: SoftwareDetectType;
   detectValue?: string | null;
   revision?: number;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SoftwareDetectType =
+  | ''
+  | 'registry'
+  | 'fileversion'
+  | 'msi'
+  | 'script'
+  | (string & {});
 
 export type SoftwareField =
   | 'id'
@@ -5202,10 +5736,10 @@ export interface SoftwareList {
 export interface SoftwarePatch {
   name?: string;
   description?: string;
-  backend?: string;
+  backend?: SoftwareBackend;
   package?: string;
   version?: string;
-  state?: string;
+  state?: SoftwareState;
   source?: string;
   args?: string;
   timeout?: number;
@@ -5215,7 +5749,7 @@ export interface SoftwarePatch {
   cache?: boolean;
   installSnapin?: number | null;
   uninstallSnapin?: number | null;
-  detectType?: string;
+  detectType?: SoftwareDetectType;
   detectValue?: string | null;
   revision?: number;
 }
@@ -5223,10 +5757,10 @@ export interface SoftwarePatch {
 export interface SoftwareReplace {
   name: string;
   description: string;
-  backend: string;
+  backend: SoftwareBackend;
   package: string;
   version: string;
-  state: string;
+  state: SoftwareState;
   source: string;
   args: string;
   timeout: number;
@@ -5236,7 +5770,7 @@ export interface SoftwareReplace {
   cache: boolean;
   installSnapin: number | null;
   uninstallSnapin: number | null;
-  detectType: string;
+  detectType: SoftwareDetectType;
   detectValue: string | null;
   revision: number;
 }
@@ -5276,12 +5810,19 @@ export type SoftwareSortField =
   | '-revision'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SoftwareState =
+  | 'present'
+  | 'absent'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface SoftwareStatus {
   id: number;
   hostId: number;
   softwareId: number;
   installedVersion: string;
-  status: string;
+  status: SoftwareStatusStatus;
   return: number;
   details: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -5292,7 +5833,7 @@ export interface SoftwareStatusCreate {
   hostId: number;
   softwareId: number;
   installedVersion?: string;
-  status?: string;
+  status?: SoftwareStatusStatus;
   return?: number;
   details?: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -5320,7 +5861,7 @@ export interface SoftwareStatusPatch {
   hostId?: number;
   softwareId?: number;
   installedVersion?: string;
-  status?: string;
+  status?: SoftwareStatusStatus;
   return?: number;
   details?: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -5331,7 +5872,7 @@ export interface SoftwareStatusReplace {
   hostId: number;
   softwareId: number;
   installedVersion: string;
-  status: string;
+  status: SoftwareStatusStatus;
   return: number;
   details: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
@@ -5353,6 +5894,21 @@ export type SoftwareStatusSortField =
   | '-return'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SoftwareStatusStatus =
+  | ''
+  | 'converged'
+  | 'installed'
+  | 'upgraded'
+  | 'removed'
+  | 'timeout'
+  | 'cannot_run'
+  | 'success'
+  | 'reboot'
+  | 'retry'
+  | 'failed'
+  | (string & {});
+
 export interface StartedTask {
   id: number;
   url: string;
@@ -5362,6 +5918,7 @@ export interface StartedTasks {
   tasks: StartedTask[];
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface StorageGroup {
   id: number;
   name: string;
@@ -5409,6 +5966,7 @@ export type StorageGroupSortField =
   | '-trustedCidrs'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface StorageNode {
   id: number;
   name: string;
@@ -5617,6 +6175,7 @@ export type StorageNodeSortField =
   | '-isExternal'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SyncPath {
   id: number;
   name: string;
@@ -5629,6 +6188,7 @@ export interface SyncPath {
   createdBy: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface SyncPathAssociation {
   id: number;
   syncPathId: number;
@@ -5696,6 +6256,7 @@ export type SyncPathSortField =
   | '-createdBy'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Task {
   id: number;
   name: string;
@@ -5784,6 +6345,7 @@ export interface TaskList {
   links: PageLinks;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface TaskLog {
   id: number;
   taskId: number;
@@ -5792,7 +6354,7 @@ export interface TaskLog {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
-  type: string;
+  type: TaskLogType;
   text: string | null;
   hostId: number | null;
   hostName: string;
@@ -5854,6 +6416,13 @@ export type TaskLogSortField =
   | '-taskTypeName'
   | '-imageName'
   | '-mac'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type TaskLogType =
+  | 'state'
+  | 'error'
+  | 'warning'
   | (string & {});
 
 export interface TaskPatch {
@@ -5965,6 +6534,7 @@ export type TaskSortField =
   | '-secretsServed'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface TaskState {
   id: number;
   name: string;
@@ -6019,6 +6589,7 @@ export type TaskStateSortField =
   | '-icon'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface TaskType {
   id: number;
   name: string;
@@ -6122,6 +6693,7 @@ export interface TextFilterOperators {
   like?: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface User {
   id: number;
   name: string | null;
@@ -6161,6 +6733,7 @@ export type UserField =
   | 'disabled'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface UserGroup {
   id: number;
   name: string;
@@ -6277,11 +6850,12 @@ export type UserSortField =
   | '-disabled'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface UserTrackingEntry {
   id: number;
   hostId: number;
   username: string;
-  action: string;
+  action: UserTrackingEntryAction;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   description: string;
@@ -6291,6 +6865,14 @@ export interface UserTrackingEntry {
   ip: string;
   subjectLabel: string;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type UserTrackingEntryAction =
+  | ''
+  | '0'
+  | '1'
+  | '99'
+  | (string & {});
 
 export type UserTrackingEntryField =
   | 'id'
@@ -6335,13 +6917,14 @@ export type UserTrackingEntrySortField =
   | '-subjectLabel'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface Webhook {
   id: number;
   ownerId: number;
   name: string;
   url: string;
   /** The events to send. An empty list is every event. */
-  events: string[];
+  events: WebhookSubscription[];
   enabled: boolean;
   paused: boolean;
   deadCount: number;
@@ -6352,6 +6935,7 @@ export interface Webhook {
   createdBy: string;
 }
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface WebhookAttempt {
   id: number;
   deliveryId: number;
@@ -6390,11 +6974,12 @@ export type WebhookAttemptSortField =
   | '-durationMs'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
 export interface WebhookDelivery {
   id: number;
   eventId: number;
   endpointId: number;
-  state: string;
+  state: WebhookDeliveryState;
   attempts: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   nextAttempt: string | null;
@@ -6433,11 +7018,19 @@ export type WebhookDeliverySortField =
   | '-createdTime'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type WebhookDeliveryState =
+  | 'pending'
+  | 'delivered'
+  | 'dead'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface WebhookEvent {
   id: number;
   uuid: string;
   taskId: number | null;
-  wireName: string;
+  wireName: WebhookEventType;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   occurredAt: string | null;
 }
@@ -6467,6 +7060,23 @@ export type WebhookEventSortField =
   | '-occurredAt'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type WebhookEventType =
+  | 'task.completed'
+  | 'task.failed'
+  | 'task.canceled'
+  | 'host.created'
+  | 'host.updated'
+  | 'host.deleted'
+  | 'image.created'
+  | 'image.updated'
+  | 'image.deleted'
+  | 'snapin.created'
+  | 'snapin.updated'
+  | 'snapin.deleted'
+  | 'webhook.test'
+  | (string & {});
+
 export type WebhookField =
   | 'id'
   | 'ownerId'
@@ -6491,7 +7101,7 @@ export interface WebhookPatch {
   name?: string;
   url?: string;
   /** The events to send. An empty list is every event. */
-  events?: string[];
+  events?: WebhookSubscription[];
   enabled?: boolean;
   paused?: boolean;
 }
@@ -6500,7 +7110,7 @@ export interface WebhookReplace {
   name: string;
   url: string;
   /** The events to send. An empty list is every event. */
-  events: string[];
+  events: WebhookSubscription[];
   enabled: boolean;
   paused: boolean;
 }
@@ -6524,6 +7134,23 @@ export type WebhookSortField =
   | '-deadCount'
   | '-createdTime'
   | '-createdBy'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type WebhookSubscription =
+  | 'task.completed'
+  | 'task.failed'
+  | 'task.canceled'
+  | 'host.created'
+  | 'host.updated'
+  | 'host.deleted'
+  | 'image.created'
+  | 'image.updated'
+  | 'image.deleted'
+  | 'snapin.created'
+  | 'snapin.updated'
+  | 'snapin.deleted'
+  | 'task.*'
   | (string & {});
 
 export interface TaskFilter {
@@ -7490,3 +8117,22 @@ export interface ImageVerificationFilter {
   duration?: IntegerFilter;
   message?: TextFilter;
 }
+
+/** A delivery. Its `type` may be one this package does not know. */
+export type FogEvent = KnownFogEvent | Event;
+
+/** The deliveries the document names. Check `type` before you use one. */
+export type KnownFogEvent =
+  | EventTaskCompleted
+  | EventTaskFailed
+  | EventTaskCanceled
+  | EventHostCreated
+  | EventHostUpdated
+  | EventHostDeleted
+  | EventImageCreated
+  | EventImageUpdated
+  | EventImageDeleted
+  | EventSnapinCreated
+  | EventSnapinUpdated
+  | EventSnapinDeleted
+  | EventWebhookTest;

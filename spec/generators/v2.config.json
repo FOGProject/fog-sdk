@@ -31,6 +31,9 @@
       "toleranceSeconds": 300
     }
   },
+  "events": {
+    "envelope": "Event"
+  },
   "errorFamilies": [
     { "match": "auth.*", "status": 401, "class": "FogAuthenticationError" },
     { "match": "auth.*", "status": 403, "class": "FogPermissionError" },

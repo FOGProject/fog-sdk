@@ -2658,7 +2658,7 @@ export const resourceTable: ResourceTable = {
   },
   registrationProfiles: {
     path: '/registration-profiles',
-    writable: ['name', 'slug', 'description', 'mask', 'nextNumber', 'imageId', 'productKey', 'deploy', 'enabled', 'manageMenu'],
+    writable: ['name', 'slug', 'description', 'mask', 'imageId', 'productKey', 'deploy', 'enabled', 'manageMenu'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2670,7 +2670,7 @@ export const resourceTable: ResourceTable = {
   },
   settings: {
     path: '/settings',
-    writable: ['name', 'description', 'value', 'category'],
+    writable: ['description', 'value', 'category'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

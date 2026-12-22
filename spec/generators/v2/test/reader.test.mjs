@@ -187,6 +187,49 @@ test('an object schema used both in a request and in an answer fails', () => {
   }, 'schemas/Part', /request and in an answer/);
 });
 
+const delivery = (d) => {
+  const headers = ['X-FOG-Event', 'X-FOG-Delivery', 'X-FOG-Timestamp', 'X-FOG-Signature']
+    .map((name) => ({ name, in: 'header' }));
+  d.components.schemas.Event = object({ type: { type: 'string' }, data: { type: 'object' } }, ['type', 'data']);
+  d.components.schemas.EventThing = object(
+    { type: { type: 'string', const: 'thing.made' }, note: { type: 'string' } }, ['type']);
+  d.webhooks = { 'thing.made': { post: { operationId: 'Webhook_OnThing', security: [], parameters: headers,
+    requestBody: json('EventThing'), responses: {} } } };
+};
+
+test('webhooks give a type for each event, and one for any delivery', () => {
+  const document = probe();
+  delivery(document);
+  const types = ts.emit(read(document, config)).get('types.ts');
+  assert.match(types, /export type FogEvent = KnownFogEvent \| Event;/);
+  assert.match(types, /export type KnownFogEvent =\n {2}\| EventThing;/);
+  // An event is not an object of a resource: an absent member stays optional.
+  assert.match(types, /type: 'thing\.made';\n {2}note\?: string;/);
+  assert.match(types, /data: Record<string, unknown>;/);
+});
+
+test('a webhook the check does not know fails', () => {
+  const changed = (change) => (d) => { delivery(d); change(d.webhooks['thing.made'].post, d); };
+  fails(changed((post) => { post.parameters.push({ name: 'X-FOG-Nonce', in: 'header' }); }),
+    'parameters', /unknown parameter/);
+  fails(changed((post) => { post.parameters.pop(); }), 'parameters', /no X-FOG-Signature/);
+  fails(changed((post, d) => { d.components.schemas.EventThing.properties.type.const = 'other'; }),
+    'EventThing/properties/type', /expected the const/);
+  fails(changed((post, d) => { delete d.components.schemas.Event; }), 'schemas/Event', /envelope/);
+  fails((d) => { delivery(d); d.webhooks['thing.made'].get = {}; }, 'webhooks/thing.made', /unknown webhook key/);
+});
+
+test('a named type that may be null reads, another anyOf or const fails', () => {
+  const document = probe();
+  document.components.schemas.Kind = { type: 'string', enum: ['a'] };
+  document.components.schemas.Widget.properties.kind = { anyOf: [ref('Kind'), { type: 'null' }] };
+  assert.match(ts.emit(read(document, config)).get('types.ts'), /kind: Kind \| null;/);
+  fails((d, p, s) => { s.Widget.properties.name = { anyOf: [{ type: 'string' }, { type: 'null' }] }; },
+    'name/anyOf', /a \$ref or null/);
+  fails((d, p, s) => { s.Widget.properties.name = { type: 'integer', const: 1 }; }, 'name/const', /string const/);
+  fails((d, p, s) => { s.Widget.unevaluatedProperties = true; }, 'unevaluatedProperties', /only false/);
+});
+
 test('the server sends every field, so an answer type has no optional one', () => {
   const types = ts.emit(read(probe(), config)).get('types.ts');
   assert.match(types, /export interface Widget \{\n {2}id: number;\n {2}name: string;\n\}/);

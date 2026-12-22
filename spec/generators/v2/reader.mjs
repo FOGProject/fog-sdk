@@ -24,8 +24,11 @@ const OPERATION_KEYS = new Set([
 const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
   'format', 'default', 'description', 'minimum', 'maximum', 'maxLength', 'minLength', 'pattern', 'minItems',
-  'x-fog-sql-default', 'x-fog-sensitive',
+  'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
 ]);
+// The headers of a delivery that the hand-written webhook check knows.
+const EVENT_HEADERS = ['X-FOG-Event', 'X-FOG-Delivery', 'X-FOG-Timestamp', 'X-FOG-Signature'];
+const EVENT_OPERATION_KEYS = new Set([...OPERATION_KEYS, 'security']);
 const SCALARS = ['string', 'integer', 'number', 'boolean', 'null'];
 const PARAMETERS = {
   'path id': 'id',
@@ -36,7 +39,9 @@ const PARAMETERS = {
   'header If-None-Match': 'ifNoneMatch',
 };
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
-const ROOT_KEYS = new Set(['openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'components']);
+const ROOT_KEYS = new Set([
+  'openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'webhooks', 'components',
+]);
 const PARAMETER_KEYS = new Set(['name', 'in', 'required', 'description', 'schema']);
 const PARAMETER_SCHEMA_KEYS = new Set(['type', 'minimum', 'maximum', 'default']);
 // A line break or another control character would break the generated text.
@@ -107,6 +112,21 @@ export function read(document, config) {
     for (const key of Object.keys(schema)) {
       if (!SCHEMA_KEYS.has(key)) fail(`${where}/${key}`, 'unknown schema keyword');
     }
+    // The one anyOf form understood: a named type that may also be null.
+    if (schema.anyOf) {
+      const [named, nothing, ...rest] = schema.anyOf;
+      if (rest.length || !named?.$ref || nothing?.type !== 'null' || Object.keys(nothing).length !== 1 ||
+        schema.type !== undefined) {
+        fail(`${where}/anyOf`, 'only a $ref or null is understood');
+      }
+      return { kind: 'union', of: [typeOf(named, `${where}/anyOf/0`), { kind: 'null' }] };
+    }
+    if (schema.const !== undefined) {
+      if (schema.type !== 'string' || typeof schema.const !== 'string' || CONTROL.test(schema.const)) {
+        fail(`${where}/const`, 'only a string const is understood');
+      }
+      return { kind: 'const', value: schema.const };
+    }
     if (schema.$ref) {
       const name = refName(schema.$ref, 'schemas', where);
       if (!rawSchemas[name]) fail(where, `unknown schema ${name}`);
@@ -120,6 +140,11 @@ export function read(document, config) {
     if (schema.type === 'array') {
       if (!schema.items) fail(where, 'array without items');
       return { kind: 'array', items: typeOf(schema.items, `${where}/items`) };
+    }
+    // An object with nothing said about its members, such as an event's data.
+    if (schema.type === 'object') {
+      onlyKeys(schema, new Set(['type', 'description']), where, 'an inline object may only be free-form');
+      return { kind: 'map' };
     }
     if (schema.type === 'string' && schema.format === 'binary') return { kind: 'binary' };
     if (SCALARS.includes(schema.type)) return { kind: schema.type };
@@ -158,6 +183,9 @@ export function read(document, config) {
       }
       if (schema.additionalProperties !== undefined && schema.additionalProperties !== false) {
         fail(`${where}/additionalProperties`, 'only false is understood');
+      }
+      if (schema.unevaluatedProperties !== undefined && schema.unevaluatedProperties !== false) {
+        fail(`${where}/unevaluatedProperties`, 'only false is understood');
       }
       if (Object.keys(schema.properties ?? {}).some((property) => CONTROL.test(property))) {
         fail(`${where}/properties`, 'control character in a name');
@@ -401,6 +429,42 @@ export function read(document, config) {
     }
   }
 
+  // The deliveries FOG sends, one for each event type.
+  const events = [];
+  for (const [type, item] of Object.entries(document.webhooks ?? {})) {
+    const where = `#/webhooks/${type}`;
+    onlyKeys(item, new Set(['post']), where, 'unknown webhook key');
+    const operation = item.post;
+    if (!operation) fail(where, 'a webhook is a post');
+    onlyKeys(operation, EVENT_OPERATION_KEYS, `${where}/post`, 'unknown operation key');
+    const id = operation.operationId;
+    if (!id) fail(`${where}/post`, 'missing operationId');
+    if (operationIds.has(id)) fail(`${where}/post`, `operationId ${id} is not unique`);
+    operationIds.add(id);
+    const headers = (operation.parameters ?? []).map((entry) => {
+      if (entry.in !== 'header' || !EVENT_HEADERS.includes(entry.name)) {
+        fail(`${where}/post/parameters`, `unknown parameter ${entry.in} ${entry.name}`);
+      }
+      return entry.name;
+    });
+    for (const name of EVENT_HEADERS) {
+      if (!headers.includes(name)) fail(`${where}/post/parameters`, `no ${name} header`);
+    }
+    const [[media, content] = [], ...more] = Object.entries(operation.requestBody?.content ?? {});
+    if (media !== 'application/json' || more.length) fail(`${where}/post/requestBody`, 'expected application/json');
+    const name = schemaName(bodyRef(content.schema, `${where}/post/requestBody`));
+    const declared = schemas.get(name).properties?.find((property) => property.name === 'type')?.type;
+    if (declared?.kind !== 'const' || declared.value !== type) {
+      fail(`#/components/schemas/${name}/properties/type`, `expected the const ${type}`);
+    }
+    events.push({ type, schema: name });
+  }
+  // The body of any delivery, a type this package does not know included.
+  const envelope = schemaName(config.events.envelope);
+  if (events.length && schemas.get(envelope)?.kind !== 'object') {
+    fail(`#/components/schemas/${envelope}`, 'the envelope of the webhooks is missing');
+  }
+
   // What an answer can hold, and what a request can. The server sends every
   // field of an object it answers with; a request holds what the caller chose.
   const reach = (names) => {
@@ -442,6 +506,7 @@ export function read(document, config) {
     rules: config.rules,
     errorFamilies: config.errorFamilies,
     resources: [...resources.values()],
+    events: { envelope: events.length ? envelope : null, known: events },
     schemas: [...schemas.values()],
   };
 }
