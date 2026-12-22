@@ -93,6 +93,12 @@ Do not re-derive these. Each cost real time.
 
 ## Authentication
 
+This section is about the v1 clients and their Bearer client.
+
+The v2 clients (TypeScript first) follow `docs/v2-client-contract.md` instead.
+They can also use OAuth client credentials against `/api/v1/oauth/token`
+(CR-3 to CR-7), so "no token endpoint" and "cannot mint" do not apply to them.
+
 Bearer only. Tokens are issued in the FOG UI, `fog_` prefixed, hashed at rest,
 shown once, individually revocable.
 
