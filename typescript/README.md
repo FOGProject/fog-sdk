@@ -33,6 +33,9 @@ await fog.webhooks.test(3);
 `FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
 the type of that event.
 
+`timeout` is in seconds, for one attempt. A PATCH that timed out can still reach
+FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
+
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](../docs/v2-client-contract.md).
 

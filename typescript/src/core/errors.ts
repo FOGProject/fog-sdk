@@ -191,8 +191,10 @@ export const tokenError = (
   now: number,
   secrets: readonly string[] = [],
 ): FogApiError => {
-  const { headers, body, problem, text } = clean(answered, raw, secrets);
-  if (typeof problem.error !== 'string') return apiError(status, answered, raw, now, secrets);
+  // Only a 200 is a success. Another 2xx may hold a token, so its body is not kept.
+  const kept = status < 300 ? '' : raw;
+  const { headers, body, problem, text } = clean(answered, kept, secrets);
+  if (typeof problem.error !== 'string') return apiError(status, answered, kept, now, secrets);
   return new FogAuthenticationError({
     status,
     code: text('error'),
