@@ -23,8 +23,8 @@ function Connect-FgServer {
     cannot be recovered and must be reissued.
 
     This SDK is bearer-only. The older fog-api-token and fog-user-token header
-    pair still works against a FOG server and is not deprecated, but the SDK is
-    generated from a 1.6 document and cannot describe a 1.5 server; FogApi
+    pair still works against a FOG server, but FOG 1.9 deprecates it. The SDK is
+    generated from the v1 document and cannot describe a 1.5 server; FogApi
     serves those users.
 
     .PARAMETER Server

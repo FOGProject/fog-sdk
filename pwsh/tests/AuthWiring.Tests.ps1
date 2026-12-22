@@ -136,7 +136,16 @@ import fogsdk_auth as a
 c = a.connect('$($script:Server)', token='$($script:Token)', save=False)
 print(c.configuration.host, end='')
 "@
-        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog"
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog/api/v1"
+    }
+
+    It 'connect() keeps a webroot other than /fog' {
+        $out = Py @"
+import fogsdk_auth as a
+c = a.connect('$($script:Server)/imaging/', token='$($script:Token)', save=False)
+print(c.configuration.host, end='')
+"@
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/imaging/api/v1"
     }
 
     It 'connect() refuses, rather than prompting, when there is no token anywhere' {
@@ -160,7 +169,7 @@ import fogsdk_auth as a
 c = a.connect(tier='File')
 print(c.configuration.host, '|', a.load_secret(a.store_target('$($script:Server)'), tier='File') is None, end='')
 "@
-        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog | True"
+        $out.Trim() | Should -BeExactly "https://$($script:Server)/fog/api/v1 | True"
     }
 
     It 'PowerShell saves, Python connects -- the whole point of the shared store' {
