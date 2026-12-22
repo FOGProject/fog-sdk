@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ClientCredentials, FogConnectionError, FogError, FogPreconditionFailedError, StaticToken } from '../dist/index.js';
-import { client, drop, hang, json, problem, stub } from './stub.mjs';
+import { client, drop, fakeClock, hang, json, problem, stub } from './stub.mjs';
 
 const caught = (promise) => promise.then(() => assert.fail('no error'), (error) => error);
 const isToken = (request) => request.url.endsWith('/oauth/token');
@@ -116,8 +116,8 @@ test('CL-11 the token POST of a custom credential redacts the password and the f
 });
 
 test('CL-11 a Basic password that was not form encoded is redacted as it was sent', async (t) => {
-  const server = await stub(t, { status: 400, body: 'refused: p%61ss' });
-  const Authorization = `Basic ${Buffer.from('id:p%61ss').toString('base64')}`;
+  const server = await stub(t, { status: 400, body: 'refused: p%ffss' });
+  const Authorization = `Basic ${Buffer.from('id:p%ffss').toString('base64')}`;
   let answer;
   const credential = { getToken: async (context) => {
     answer = await context.post(context.tokenUrl, { Authorization }, 'grant_type=x');
@@ -322,4 +322,66 @@ test('RT-4 a header value that cannot be sent raises FogError on every method', 
     assert.ok(error instanceof FogError && !error.message.includes('a\nb'), method);
   }
   assert.equal(server.requests.length, 0);
+});
+
+const gate = () => {
+  let open;
+  const opened = new Promise((resolve) => { open = resolve; });
+  return { open, opened };
+};
+const keyless = (fog, path) => fog.request('POST', path, { body: {}, idempotencyKey: false });
+
+test('CR-6 a late 401 on an older token does not hide that the last one was refused', async (t) => {
+  const late = gate();
+  const server = await stub(t, async (request) => {
+    if (request.url.endsWith('/slow')) await late.opened;
+    return request.headers.authorization === 'Bearer t3' ? json(200, {}) : revoked();
+  });
+  const told = [];
+  const fog = client(server, { credential: { getToken: async ({ rejected }) => {
+    told.push(rejected);
+    return `t${told.length}`;
+  } } });
+  const slow = caught(keyless(fog, '/slow'));
+  await server.received(1);
+  await caught(keyless(fog, '/fast'));
+  late.open();
+  await slow;
+  await keyless(fog, '/next');
+  assert.deepEqual(told, [undefined, undefined, 't2']);
+});
+
+test('CR-4 a token refused while an early refresh fails is not used again', async (t) => {
+  const [late, refresh] = [gate(), gate()];
+  let asked = 0;
+  const server = await stub(t, async (request) => {
+    if (isToken(request)) {
+      asked += 1;
+      if (asked === 2) {
+        await refresh.opened;
+        return problem(500, 'server.error');
+      }
+      return token(`at-${asked}`);
+    }
+    if (request.url.endsWith('/slow')) await late.opened;
+    return request.headers.authorization === 'Bearer at-3' ? json(200, {}) : revoked();
+  });
+  const clock = fakeClock();
+  const fog = client(server, { clock, credential: new ClientCredentials('id', 'secret') });
+  const slow = caught(keyless(fog, '/slow'));
+  await server.received(2);
+  clock.time += 3400 * 1000;
+  const next = keyless(fog, '/next');
+  await server.received(3);
+  late.open();
+  await slow;
+  refresh.open();
+  assert.equal((await next).status, 200);
+});
+
+test('DT-4 an empty answer to the confirming read raises the 412', async (t) => {
+  const server = await stub(t, json(200, { id: 5, description: 'a' }, { etag: '"v1"' }), drop(),
+    problem(412, 'request.precondition_failed'), { status: 200, body: '' });
+  const error = await caught(client(server).hosts.modify(5, () => ({ description: 'b' })));
+  assert.ok(error instanceof FogPreconditionFailedError, String(error));
 });
