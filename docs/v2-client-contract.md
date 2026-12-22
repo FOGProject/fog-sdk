@@ -68,8 +68,9 @@ sent" means that no request leaves the client.
 - **CL-12** `resource(path)` gives `list`, `get`, `create`, `replace`, `patch`,
   `modify` and `delete` for a path the package has no types for, such as
   `/ext/widgets`. `path` starts at `/api/v2` and follows CL-8 on each call. The
-  item paths are `<path>/{id}`. The rules of the typed resources apply, but no
-  field is known to be writable or masked.
+  item paths are `<path>/{id}`. The rules of the typed resources apply, but the
+  client knows no list of writable or masked fields: `modify` refuses no field
+  and treats no field as masked.
 
 ## Credentials
 
@@ -107,7 +108,8 @@ sent" means that no request leaves the client.
   does not stop it for the others, and a late 401 on an old token does not
   throw the new one away.
 - **CR-6** A 401 `auth.token_expired`, `auth.token_revoked` or
-  `auth.token_invalid` gets one new token and one more attempt. That attempt
+  `auth.token_invalid` gets one new token and one more attempt, once in a
+  call. The client gives the credential the refused token. That attempt
   does not count toward `maxRetries`. When the credential gives the same token
   again, the 401 is raised. A static token therefore gets no second attempt.
   A POST without an `Idempotency-Key` gets no second attempt after a 401.
@@ -124,8 +126,9 @@ sent" means that no request leaves the client.
 
 ## Retries
 
-- **RT-1** Retried: 429, 503 and connection errors, a timeout included.
-  Nothing else is, except RT-6. **Every connection error counts as "the request
+- **RT-1** Retried, for every method (a POST only as RT-5 allows): 429, 503
+  and connection errors, a timeout included. Nothing else is, except RT-6 and
+  CR-6. **Every connection error counts as "the request
   may have been sent"**, even a refused connection or a failed name lookup. Such
   an error makes the answer **lost** for DT-4 and for this rule: a DELETE that
   was sent again after a lost answer counts as deleted when it answers 404 with
@@ -140,7 +143,7 @@ sent" means that no request leaves the client.
   wait.
 - **RT-4** A POST gets a UUID v4 `Idempotency-Key`. Every attempt sends the
   same key and the same bytes. The caller can give the key, as the option or as
-  a header, or turn it off.
+  a header (the option wins), or turn it off.
 - **RT-5** A POST without a key is never retried.
 - **RT-6** 409 `idempotency.in_progress` is retried: the first attempt still
   runs.
@@ -252,7 +255,7 @@ sent" means that no request leaves the client.
   7. On a 412 when an earlier attempt of this PATCH **did** lose its answer
      (RT-1; a 429 or a 503 is not a lost answer), `change` is never called
      again, whatever `preconditionRetries` says. The client reads the object
-     once. If every sent field reads back as sent (equal as JSON values; a
+     once (that read has its own retries). If every sent field reads back as sent (equal as JSON values; a
      field that the read does not have is not equal), the result of that read is
      the result of `modify`. Else raise the 412, and say in its message that the
      change may have been saved. So a value the server normalized (trimmed text,
@@ -267,8 +270,9 @@ sent" means that no request leaves the client.
   Anything else raises and nothing is sent.
 - **DT-7** A multipart upload takes a map of field name to value. A file is a
   file or blob object, or a pair of a file name and its content
-  (`{name, data}`). A list sends the field once for each entry. Any other value
-  is sent as text. An undefined value is not sent. The field names are the
+  (`{name, data}`). A list sends the field once for each entry. A string is
+  sent as it is, a number or a boolean as JSON writes it. The document's upload
+  bodies allow no other value. An undefined value is not sent. The field names are the
   document's: for snapin files, `snapinFiles` takes one file and `snapinFiles[]`
   takes a list. The document allows one of the two in a call. The typed bodies
   say so, and the client does not check it at run time.
@@ -287,7 +291,8 @@ with `fields` gives a type whose properties, `id` apart, may be missing.
   skipped. An empty secret is not a key.
 - **WH-3** Every compare takes constant time, and a match does not stop the
   others.
-- **WH-4** `now` is in seconds since the epoch. `tolerance` and `now` must be
+- **WH-4** `now` is in seconds since the epoch, and by default the current time
+  in whole seconds. `tolerance` and `now` must be
   finite and 0 or more. A timestamp that is not digits, or more than the
   tolerance in the past or the future, fails.
 - **WH-5** It returns the parsed event, typed from the document's `webhooks`
@@ -348,8 +353,11 @@ Package `fogsdk-v2`, import `fogsdk_v2`. A sync client.
 Module `FogSdk.V2`, noun prefix `FgV2`.
 
 - `Connect-FgV2Server -BaseUrl`, with `-Token`, or `-ClientId -ClientSecret
-  [-Scope]`, or `-Credential`; and `-TimeoutSeconds`, `-ConnectTimeoutSeconds`,
+  [-Scope]`, or `-CredentialProvider <scriptblock>` (it returns a token); and `-TimeoutSeconds`, `-ConnectTimeoutSeconds`,
   `-MaxRetries`, `-CaCertificate`, `-AppId`, `-AllowHttp`.
+- `<Noun>` is the name of the resource's object schema (`Host`). `<Action>` is
+  the part of the `operationId` after `_`, or its name in `naming.operations`.
+  Python action methods use the same name in `snake_case`.
 - One cmdlet for each operation: `Get-FgV2<Noun>` (a list, or one object with
   `-Id`), `New-`, `Set-` (replace), `Update-` (patch), `Edit-` (modify),
   `Remove-`, and `Invoke-FgV2<Noun><Action>`. `Invoke-FgV2Request` is
