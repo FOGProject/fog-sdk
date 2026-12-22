@@ -6,8 +6,11 @@ warning at import.
 
 Python 3.10 or later. The one dependency is `httpx`. Every time is in seconds.
 
+The package is not published yet. Install it from a checkout of this repository:
+
 ```sh
-pip install --pre fogsdk-v2
+git clone https://github.com/FOGProject/fog-sdk
+pip install ./fog-sdk/python-v2
 ```
 
 ## Sign in
@@ -28,6 +31,9 @@ with FogClient() as fog:
 
 One client can serve several threads. An object with a `get_token(context)`
 method is a credential too.
+
+Make a new client, and a new `ClientCredentials`, after a fork. The old ones
+raise in the child process.
 
 ## Use
 
@@ -58,6 +64,9 @@ fog.hosts.start_task(5, {"taskTypeId": 1})
 
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.
+
+After a timeout, a server that sends its answer headers a few bytes at a time
+can keep a background thread busy until the headers end.
 
 ## Errors
 
@@ -117,4 +126,5 @@ pytest                                             # no mock server, no Node
 ruff check . && ruff format --check . && mypy && pyright
 (cd ../spec/tools/prism && SCARF_ANALYTICS=false npm ci)  # Node 24.18 or later
 pytest -m prism
+pytest -m live tests/live                          # against ../ci/scratch-fog/up
 ```

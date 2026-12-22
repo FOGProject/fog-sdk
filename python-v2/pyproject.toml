@@ -39,8 +39,11 @@ include = ["src", "README.md", "LICENSE"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-m 'not prism' --strict-markers"
-markers = ["prism: calls every operation on the Prism mock server; needs Node"]
+addopts = "-m 'not prism and not live' --strict-markers"
+markers = [
+    "prism: calls every operation on the Prism mock server; needs Node",
+    "live: changes hosts on the scratch FOG of ci/scratch-fog; loopback only",
+]
 filterwarnings = ["error"]
 
 [tool.ruff]
