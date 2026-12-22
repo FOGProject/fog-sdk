@@ -16,9 +16,22 @@ import time
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from conftest import TOKEN
-from stub import Answer, Drop, FakeClock, Hang, Stub, page, problem, token
+from stub import (
+    Answer,
+    Drop,
+    FakeClock,
+    Hang,
+    Stub,
+    in_a_child,
+    in_threads,
+    page,
+    problem,
+    token,
+    wait_for,
+)
 
 from fogsdk_v2 import (
     ClientCredentials,
@@ -56,6 +69,53 @@ def test_cl_1_the_block_closes_the_connections(stub: Stub) -> None:
         pass
     with pytest.raises(FogError, match="closed"):
         fog.hosts.get(1)
+
+
+def test_cl_1_close_ends_a_call_that_waits(make: Any, stub: Stub) -> None:
+    fog = real_time(make, timeout=20)
+    stub.script(Hang)
+    started = time.monotonic()
+    threads, results = in_threads(1, lambda: fog.hosts.create({"name": "a"}))
+    wait_for(lambda: stub.requests)
+    fog.close()
+    threads[0].join(20)
+    assert time.monotonic() - started < 10
+    assert (type(results[0]), str(results[0])) == (FogError, "The client is closed.")
+    assert results[0].idempotency_key == stub.last.headers["Idempotency-Key"]
+
+
+def test_cl_1_close_ends_a_call_before_its_next_attempt(
+    fog: FogClient, stub: Stub, clock: FakeClock
+) -> None:
+    clock.on_sleep = lambda _: fog.close()
+    stub.script(Drop)
+    with pytest.raises(FogError, match="closed") as caught:
+        fog.hosts.create({"name": "a"})
+    assert type(caught.value) is FogError
+    assert caught.value.idempotency_key == stub.last.headers["Idempotency-Key"]
+
+
+def test_cl_1_a_client_raises_after_a_fork(fog: FogClient, stub: Stub) -> None:
+    stub.script(Answer(200, {}))
+    # The child would share this connection with the parent.
+    fog.hosts.get(1)
+    for call in (lambda: fog.hosts.get(1), lambda: next(fog.hosts.list()), fog.close):
+        assert in_a_child(call).startswith("FogError: Make a new client after a fork")
+    assert len(stub.requests) == 1
+
+
+def test_cl_1_a_thread_that_cannot_start_raises(
+    make: Any, stub: Stub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clients = [make(), make(credential=ClientCredentials("id", "secret"))]
+
+    def start(_: threading.Thread) -> None:
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(threading.Thread, "start", start)
+    for fog in clients:
+        with pytest.raises(FogError, match="thread"):
+            fog.hosts.get(1)
 
 
 @pytest.mark.parametrize("slashes", ["", "/", "///"])
@@ -190,6 +250,40 @@ def test_cl_5_the_timeout_covers_a_slow_body(make: Any, stub: Stub) -> None:
     assert time.monotonic() - started < 5
 
 
+def test_cl_5_a_timed_out_upload_never_arrives_complete(make: Any) -> None:
+    # A PATCH that arrives after its caller gave up could undo a later change.
+    arrived = bytearray()
+
+    def read_slowly() -> None:
+        connection, _ = listener.accept()
+        with connection:
+            while data := connection.recv(65536):
+                arrived.extend(data)
+                time.sleep(0.005)
+
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 65536)
+        server = threading.Thread(target=read_slowly)
+        server.start()
+        fog = real_time(make, base_url=f"http://127.0.0.1:{listener.getsockname()[1]}")
+        with pytest.raises(FogTimeoutError):
+            fog.hosts.patch(1, {"description": "a" * 30_000_000}, timeout=1, max_retries=0)
+        server.join(30)
+    head, _, body = arrived.partition(b"\r\n\r\n")
+    length = re.search(rb"content-length: (\d+)", head, re.IGNORECASE)
+    assert length and int(length[1]) > 30_000_000
+    assert 0 < len(body) < int(length[1])
+
+
+def test_cl_5_a_large_body_arrives_as_it_is(fog: FogClient, stub: Stub) -> None:
+    text = "".join(map(str, range(50_000)))
+    stub.script(Answer(200, {}))
+    fog.hosts.patch(1, {"description": text})
+    assert stub.last.json == {"description": text}
+    assert stub.last.headers["Content-Length"] == str(len(stub.last.body))
+    assert "Transfer-Encoding" not in stub.last.headers
+
+
 def test_cl_5_the_timeout_covers_a_slow_name_lookup(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -260,8 +354,9 @@ def test_cl_6_a_header_never_replaces_the_credential(fog: FogClient, stub: Stub,
 def test_cl_6_a_header_that_cannot_be_sent_raises(fog: FogClient, stub: Stub, bad: Any) -> None:
     with pytest.raises(FogError, match="X-Mine"):
         fog.hosts.get(1, headers={"X-Mine": bad})
-    with pytest.raises(FogError):
-        fog.hosts.get(1, headers={"X Mine\n": "a"})
+    for name in ("X Mine\n", 5, None, b"X-Mine"):
+        with pytest.raises(FogError):
+            fog.hosts.get(1, headers={name: "a"})
     assert stub.requests == []
 
 
@@ -584,6 +679,29 @@ def test_cl_11_the_token_and_the_refused_token_never_show(make: Any, stub: Stub)
     assert caught.value.body == " ".join(["[redacted]"] * 5)
 
 
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_cl_11_the_secrets_of_a_shared_credential_never_show(
+    make: Any, stub: Stub, wrapped: bool
+) -> None:
+    credential = ClientCredentials("id", SECRET)
+
+    class Mine:
+        def get_token(self, context: Any) -> str:
+            return credential.get_token(context)
+
+    stub.script(token("tok/one"), problem(401, "auth.token_expired"), token("tok/two"))
+    stub.script(Answer(200, {}))
+    make(credential=credential).hosts.get(1)
+    # This client never asked for a token, and never saw the first one.
+    other = make(credential=Mine() if wrapped else credential, max_retries=0)
+    echo = f"tok/one tok/two {SECRET} {credential._basic()}"
+    stub.script(Answer(500, echo), problem(401, "auth.token_expired"), Answer(400, echo))
+    for _ in range(2):
+        with pytest.raises(FogApiError) as caught:
+            other.hosts.get(1)
+        assert caught.value.body == " ".join(["[redacted]"] * 4)
+
+
 def test_cl_11_a_success_answer_that_cannot_be_read_is_redacted(fog: FogClient, stub: Stub) -> None:
     stub.script(Answer(200, f"<p>{TOKEN}</p>"), Answer(200, {"data": TOKEN}))
     with pytest.raises(FogApiError) as caught:
@@ -619,12 +737,17 @@ def test_cl_11_objects_and_logs_never_show_a_credential(
             return credential.get_token(context)
 
     stub.script(token("tok1"), problem(401, "auth.token_expired"), token("tok2"), Answer(200, {}))
+    stub.script(Answer(200, "tok2"))
     fog._transport._credential = Mine()
     result = fog.hosts.get(1)
     printed = [
         repr(credential), repr(StaticToken("tok1")), repr(fog), str(fog), repr(fog.hosts),
         repr(result), repr(vars(fog)), caplog.text, *seen,
     ]  # fmt: skip
+    # What a debugger or a crash report prints of the parts.
+    server = credential._servers[f"{stub.url}/api/v1/oauth/token"]
+    received = fog._transport._once("GET", stub.url, httpx.Headers(), None, 5)
+    printed += [repr(server), repr(server.issued), repr(received), repr(fog._transport)]
     for secret in (SECRET, basic, "tok1", "tok2"):
         assert not any(secret in text for text in printed)
     assert caplog.records
@@ -711,6 +834,15 @@ def test_cl_11_a_bad_proxy_variable_raises_a_fog_error(monkeypatch: pytest.Monke
     monkeypatch.setenv("HTTPS_PROXY", "nonsense://x")
     with pytest.raises(FogError, match="proxy"):
         FogClient(BASE, StaticToken("t"))
+
+
+def test_cl_11_a_bad_proxy_variable_never_shows(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The "#" is not percent encoded, so the URL parser takes "pr0xy" for a port.
+    monkeypatch.setenv("HTTPS_PROXY", "http://user:pr0xy#secret@proxy.example.com:3128")
+    with pytest.raises(FogError, match="proxy") as caught:
+        FogClient(BASE, StaticToken("t"))
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert "pr0xy" not in shown(caught.value) and "secret" not in shown(caught.value)
 
 
 def test_cl_11_a_cookie_is_not_kept(fog: FogClient, stub: Stub) -> None:

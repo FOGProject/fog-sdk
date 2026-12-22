@@ -3,17 +3,16 @@
 
 from __future__ import annotations
 
-import json
 import re
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from hashlib import sha256
 from hmac import compare_digest
 from hmac import digest as hmac_digest
 from typing import TypeGuard, cast
 
 from ._check import check_number
-from ._errors import FogWebhookSignatureError
+from ._errors import FogWebhookSignatureError, read_json
 from ._generated import rules
 from ._generated.events import KNOWN_EVENT_TYPES
 from ._generated.types import FogEvent, KnownFogEvent
@@ -21,7 +20,7 @@ from ._generated.types import FogEvent, KnownFogEvent
 
 def _header(headers: Mapping[str, str], name: str) -> str:
     for key, value in headers.items():
-        if key.lower() == name.lower() and isinstance(value, str) and value:
+        if str(key).lower() == name.lower() and isinstance(value, str) and value:
             return value
     raise FogWebhookSignatureError(f"The {name} header is missing.", reason="headers")
 
@@ -48,9 +47,12 @@ def verify_webhook(
     timestamp = _header(headers, "X-FOG-Timestamp")
     delivery = _header(headers, "X-FOG-Delivery")
     signature = _header(headers, "X-FOG-Signature")
-    keys = [key for key in ([secrets] if isinstance(secrets, str) else secrets) if key]
-    if not keys:
-        raise FogWebhookSignatureError("No secret was given.", reason="secret")
+    one = isinstance(secrets, str) or not isinstance(secrets, Iterable)
+    keys = [key for key in cast("Sequence[str]", [secrets] if one else secrets) if key]
+    if not keys or not all(isinstance(key, str) for key in keys):
+        raise FogWebhookSignatureError(
+            "No secret was given, or one that is not text.", reason="secret"
+        )
     # float() and not int(), which raises on a very long number.
     if not re.fullmatch(r"[0-9]+", timestamp) or abs(now - float(timestamp)) > tolerance:
         raise FogWebhookSignatureError(
@@ -70,8 +72,8 @@ def verify_webhook(
     if not passed:
         raise FogWebhookSignatureError("No signature matches.", reason="signature")
     try:
-        return cast(FogEvent, json.loads(body.decode(errors="replace")))
-    except (ValueError, RecursionError):
+        return cast(FogEvent, read_json(body.decode(errors="replace")))
+    except ValueError:
         raise FogWebhookSignatureError("The signed body is not JSON.", reason="body") from None
 
 

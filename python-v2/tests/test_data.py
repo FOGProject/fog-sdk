@@ -380,6 +380,12 @@ def test_dt_7_a_list_a_file_and_plain_values(fog: FogClient, stub: Stub, tmp_pat
     ]
 
 
+def closed_file() -> io.BufferedReader:
+    file = open(__file__, "rb")
+    file.close()
+    return file
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -410,6 +416,11 @@ def test_dt_7_a_list_a_file_and_plain_values(fog: FogClient, stub: Stub, tmp_pat
         {"f": "\ud800"},
         {"f": ("a.sh", "\ud800")},
         {"f": ("\ud800", b"a")},
+        {5: "a"},
+        {None: "a"},
+        {b"f": ("a.sh", b"a")},
+        {"f": closed_file()},
+        {"f": ("a.sh", closed_file())},
     ],
     ids=repr,
 )

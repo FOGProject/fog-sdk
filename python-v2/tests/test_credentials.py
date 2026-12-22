@@ -11,7 +11,21 @@ from urllib.parse import parse_qs
 
 import pytest
 from conftest import TOKEN
-from stub import NOW, Answer, Drop, FakeClock, Request, Stub, problem, token
+from stub import (
+    NOW,
+    Answer,
+    Drop,
+    FakeClock,
+    Hang,
+    Request,
+    Stub,
+    held,
+    in_a_child,
+    in_threads,
+    problem,
+    token,
+    wait_for,
+)
 
 from fogsdk_v2 import (
     ClientCredentials,
@@ -346,6 +360,7 @@ def test_cr_4_after_invalid_client_a_new_token_ends_the_pause(
         {},
         {"access_token": ""},
         {"access_token": 5},
+        '{"access_token":"hidden-token","expires_in":NaN}',
         {"token": "hidden-token"},
         ["hidden-token"],
         "hidden-token",
@@ -362,36 +377,33 @@ def test_cr_4_an_answer_with_no_token_raises(fog: FogClient, stub: Stub, body: A
     assert "hidden-token" not in repr(vars(error)) + str(error)
 
 
-def wait_for(condition: Any) -> None:
-    deadline = time.monotonic() + 10
-    while not condition():
-        assert time.monotonic() < deadline, "it never happened"
-        time.sleep(0.002)
+def test_cl_11_the_list_of_tokens_to_hide_does_not_grow(
+    make: Any, stub: Stub, clock: FakeClock
+) -> None:
+    credential = ClientCredentials("id", "secret")
+    fog = make(credential=credential)
+    for n in range(4):
+        stub.script(token(f"at{n}", expires_in=100), OK)
+        fog.hosts.get(1)
+        clock.time += 60
+    # "at2" is still valid when "at3" comes.
+    assert [issued.token for issued in credential._given] == ["at2", "at3"]
 
 
-def in_threads(count: int, call: Any) -> tuple[list[threading.Thread], list[Any]]:
-    results: list[Any] = []
-
-    def run() -> None:
-        try:
-            results.append(call())
-        except BaseException as error:
-            results.append(error)
-
-    threads = [threading.Thread(target=run) for _ in range(count)]
-    for thread in threads:
-        thread.start()
-    return threads, results
+@pytest.mark.parametrize("status", [201, 202, 203, 206])
+def test_cr_4_only_a_200_is_a_success(fog: FogClient, stub: Stub, status: int) -> None:
+    stub.script(Answer(status, {"access_token": "hidden-token"}, {"FOG-Request-Id": "r1"}))
+    with pytest.raises(FogApiError) as caught:
+        fog.hosts.get(1)
+    error = caught.value
+    assert (type(error), error.status, error.body) == (FogApiError, status, "")
+    assert error.request_id == "r1"
+    assert "hidden-token" not in repr(vars(error)) + str(error)
 
 
 def test_cr_5_calls_in_threads_share_one_token_request(fog: FogClient, stub: Stub) -> None:
     gate = threading.Event()
-
-    def slow(_: Request) -> Answer:
-        gate.wait(10)
-        return token("one")
-
-    stub.script(slow, *[OK] * 20)
+    stub.script(held(gate, token("one")), *[OK] * 20)
     threads, results = in_threads(20, lambda: fog.hosts.get(1).status)
     wait_for(lambda: stub.requests)
     time.sleep(0.1)
@@ -405,12 +417,7 @@ def test_cr_5_calls_in_threads_share_one_token_request(fog: FogClient, stub: Stu
 
 def test_cr_5_calls_in_threads_share_one_failure(fog: FogClient, stub: Stub) -> None:
     gate = threading.Event()
-
-    def slow(_: Request) -> Answer:
-        gate.wait(10)
-        return Answer(401, {"error": "invalid_client"})
-
-    stub.script(slow)
+    stub.script(held(gate, Answer(401, {"error": "invalid_client"})))
     threads, results = in_threads(8, lambda: fog.hosts.create({"name": "a"}))
     wait_for(lambda: stub.requests)
     time.sleep(0.1)
@@ -431,12 +438,7 @@ def test_cr_5_ctrl_c_in_one_caller_does_not_stop_the_others(
     credential = ClientCredentials("id", "secret")
     fog = make(credential=credential)
     gate = threading.Event()
-
-    def slow(_: Request) -> Answer:
-        gate.wait(10)
-        return token("one")
-
-    stub.script(slow, OK)
+    stub.script(held(gate, token("one")), OK)
     real = Future.exception
     first = threading.Event()
 
@@ -470,12 +472,7 @@ def test_cr_5_ctrl_c_in_one_caller_does_not_stop_the_others(
 
 def test_cr_5_a_late_401_does_not_throw_a_new_token_away(fog: FogClient, stub: Stub) -> None:
     gate = threading.Event()
-
-    def late(request: Request) -> Answer:
-        gate.wait(10)
-        return EXPIRED
-
-    stub.script(token("old"), late, EXPIRED, token("new"), OK, OK)
+    stub.script(token("old"), held(gate, EXPIRED), EXPIRED, token("new"), OK, OK)
     threads, results = in_threads(1, lambda: fog.hosts.get(1).status)
     wait_for(lambda: len(stub.requests) == 2)
     fog.hosts.get(1)
@@ -483,6 +480,31 @@ def test_cr_5_a_late_401_does_not_throw_a_new_token_away(fog: FogClient, stub: S
     threads[0].join(10)
     assert results == [200]
     assert stub.bearers == ["", "old", "old", "", "new", "new"]
+
+
+def test_cr_5_a_closed_client_does_not_fail_the_others(make: Any, stub: Stub) -> None:
+    credential = ClientCredentials("id", "secret")
+    closed, other = make(credential=credential), make(credential=credential)
+    stub.script(Hang, token("two"), OK)
+    asked, failed = in_threads(1, lambda: closed.hosts.create({"name": "a"}))
+    wait_for(lambda: stub.requests)
+    waiting, results = in_threads(1, lambda: other.hosts.get(1).status)
+    time.sleep(0.1)
+    closed.close()
+    for thread in asked + waiting:
+        thread.join(10)
+    assert type(failed[0]) is FogError and failed[0].idempotency_key
+    assert results == [200]
+    assert stub.bearers == ["", "", "two"]
+
+
+def test_cl_1_a_credential_raises_after_a_fork(stub: Stub) -> None:
+    credential = ClientCredentials("id", "secret")
+    context: Any = None
+    # Another thread holds it while the process forks, and is not in the child.
+    with credential._lock:
+        raised = in_a_child(lambda: credential.get_token(context))
+    assert raised.startswith("FogError: Make a new client after a fork")
 
 
 # --- A refused token
@@ -579,14 +601,10 @@ def test_cr_6_a_late_401_does_not_hide_a_newer_refusal(make: Any, stub: Stub) ->
     fog = make(credential=Mine())
     gate = threading.Event()
 
-    def late(_: Request) -> Answer:
-        gate.wait(10)
-        return EXPIRED
-
     def post() -> Any:
         return fog.hosts.create({"name": "a"}, idempotency_key=False)
 
-    stub.script(late, OK, EXPIRED, OK)
+    stub.script(held(gate, EXPIRED), OK, EXPIRED, OK)
     threads, results = in_threads(1, post)
     wait_for(lambda: len(stub.requests) == 1)
     post()
@@ -604,21 +622,12 @@ def test_cr_4_a_token_refused_during_an_early_refresh_is_not_used(
     fog: FogClient, stub: Stub, clock: FakeClock
 ) -> None:
     answer, refresh = threading.Event(), threading.Event()
-
-    def refuse(_: Request) -> Answer:
-        answer.wait(10)
-        return EXPIRED
-
-    def fail(_: Request) -> Answer:
-        refresh.wait(10)
-        return problem(503, "server.unavailable")
-
-    stub.script(token("held", expires_in=1000), refuse)
+    stub.script(token("held", expires_in=1000), held(answer, EXPIRED))
     # One call sends the held token, and its answer takes a while.
     one, refused = in_threads(1, lambda: fog.hosts.create({"name": "a"}, idempotency_key=False))
     wait_for(lambda: len(stub.requests) == 2)
     clock.time = NOW + 800
-    stub.script(fail)
+    stub.script(held(refresh, problem(503, "server.unavailable")))
     # Another call waits for the early refresh.
     two, results = in_threads(1, lambda: fog.hosts.get(1).status)
     wait_for(lambda: len(stub.requests) == 3)

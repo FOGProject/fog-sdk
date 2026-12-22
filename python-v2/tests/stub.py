@@ -5,8 +5,12 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 import ssl
 import threading
+import time
+import warnings
 from collections.abc import Callable
 from concurrent import futures
 from dataclasses import dataclass, field
@@ -14,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import httpx
+import pytest
 
 NOW = 1_800_000_000.0
 
@@ -65,6 +70,65 @@ def token(value: str = "at1", **more: Any) -> Answer:
 
 
 Step = Any
+
+
+def held(gate: threading.Event, answer: Step) -> Step:
+    """A step that gives its answer when the gate opens."""
+
+    def step(_: Request) -> Step:
+        gate.wait(10)
+        return answer
+
+    return step
+
+
+def wait_for(condition: Callable[[], Any]) -> None:
+    deadline = time.monotonic() + 10
+    while not condition():
+        assert time.monotonic() < deadline, "it never happened"
+        time.sleep(0.002)
+
+
+def in_threads(count: int, call: Callable[[], Any]) -> tuple[list[threading.Thread], list[Any]]:
+    """The threads, and what each call gave or raised."""
+    results: list[Any] = []
+
+    def run() -> None:
+        try:
+            results.append(call())
+        except BaseException as error:
+            results.append(error)
+
+    threads = [threading.Thread(target=run) for _ in range(count)]
+    for thread in threads:
+        thread.start()
+    return threads, results
+
+
+def in_a_child(call: Callable[[], Any]) -> str:
+    """What the call raises in a child process, as text."""
+    if not hasattr(os, "fork"):
+        pytest.skip("this system has no fork")
+    read, write = os.pipe()
+    with warnings.catch_warnings():
+        # Python warns that a fork with threads is unsafe. That is what is tested.
+        warnings.simplefilter("ignore", DeprecationWarning)
+        child = os.fork()
+    if not child:
+        # Ends a child that waits for a lock no thread will release.
+        signal.alarm(5)
+        raised = "nothing"
+        try:
+            call()
+        except BaseException as error:
+            raised = f"{type(error).__name__}: {error}"
+        os.write(write, raised.encode())
+        os._exit(0)
+    os.close(write)
+    with os.fdopen(read, "rb") as pipe:
+        text = pipe.read().decode()
+    os.waitpid(child, 0)
+    return text
 
 
 class Stub:

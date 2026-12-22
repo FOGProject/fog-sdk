@@ -185,8 +185,10 @@ def test_pg_6_comma_lists(fog: FogClient, stub: Stub) -> None:
 
 
 @pytest.mark.parametrize(
-    "query", [{"a": {"b": 1}}, {"a": [None]}, {"a": math.nan}, {"a": "\ud800"}, ["a"], "a=b"]
-)
+    "query",
+    [{"a": {"b": 1}}, {"a": [None]}, {"a": math.nan}, {"a": "\ud800"}, ["a"], "a=b",
+     {5: "a"}, {None: "a"}, {b"a": "b"}, {"filter": {5: "a"}}, {"filter": {"a": {None: 1}}}],
+)  # fmt: skip
 def test_pg_6_a_query_that_cannot_be_sent_raises(fog: FogClient, stub: Stub, query: Any) -> None:
     with pytest.raises(FogError):
         fog.request("GET", "/x", query=query)

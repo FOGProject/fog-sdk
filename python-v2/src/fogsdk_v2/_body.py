@@ -33,10 +33,17 @@ def json_body(body: object) -> bytes:
 
 def _text(name: str, value: object) -> str:
     if isinstance(value, str):
+        # The text itself. str() of a member of a `class Kind(str, Enum)` is "Kind.NAME".
         return str.__str__(value)
     if isinstance(value, bool) or is_number(value):
         return json.dumps(value)
     raise FogError(f"{name} holds a value that cannot be sent.")
+
+
+def _named(fields: Mapping[Any, Any]) -> list[tuple[str, Any]]:
+    if not all(isinstance(name, str) for name in fields):
+        raise FogError("The name of a field must be text.")
+    return list(fields.items())
 
 
 def query_string(query: Any) -> str:
@@ -47,10 +54,10 @@ def query_string(query: Any) -> str:
     if not isinstance(query, Mapping):
         raise FogError("The query must be a mapping.")
     pairs: list[tuple[str, str]] = []
-    for name, value in query.items():
+    for name, value in _named(query):
         if name == "filter" and value is not None:
             pairs += _filter(value)
-        elif str(name).startswith("filter["):
+        elif name.startswith("filter["):
             pairs.append(_filter_pair(name, value))
         elif isinstance(value, (list, tuple)):
             if value:
@@ -73,12 +80,12 @@ def _filter(fields: object) -> list[tuple[str, str]]:
     if not isinstance(fields, Mapping):
         raise FogError("filter must be a mapping of field to value.")
     pairs: list[tuple[str, str]] = []
-    for field, test in fields.items():
+    for field, test in _named(fields):
         key = f"filter[{field}]"
         if not isinstance(test, Mapping):
             pairs.append(_filter_pair(key, test))
         elif test:
-            pairs += [_filter_pair(f"{key}[{name}]", value) for name, value in test.items()]
+            pairs += [_filter_pair(f"{key}[{name}]", value) for name, value in _named(test)]
         else:
             raise FogError(f"{key} has no operator.")
     return pairs
@@ -91,7 +98,7 @@ def multipart(fields: Any) -> tuple[bytes, str]:
     try:
         parts = [
             (name, _part(name, entry))
-            for name, value in fields.items()
+            for name, value in _named(fields)
             for entry in (value if isinstance(value, list) else [value])
         ]
         if not parts:
@@ -116,7 +123,10 @@ def _part(name: str, value: Any) -> tuple[str | None, bytes]:
     if isinstance(value, str):
         return filename, value.encode()
     read = getattr(value, "read", None)
-    content = read() if read else value
+    try:
+        content = read() if read else value
+    except (OSError, ValueError) as error:
+        raise FogError(f"The file of {name} cannot be read: {error}") from error
     if not isinstance(content, (bytes, bytearray, memoryview)):
         raise FogError(f"{name} must hold text, bytes, or a file open in binary mode.")
     return filename, bytes(content)

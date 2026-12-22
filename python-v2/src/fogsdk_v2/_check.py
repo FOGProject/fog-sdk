@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 from typing import TypeGuard
 
@@ -26,6 +27,15 @@ def is_number(value: object) -> TypeGuard[int | float]:
 def check_number(name: str, value: object) -> None:
     if not (is_number(value) and value >= 0):
         raise FogError(f"{name} must be a number that is 0 or more.")
+
+
+def check_process(maker: int) -> None:
+    """Raises in a child of the process `maker`.
+
+    A fork copies a lock as it is and shares the connections, so nothing is repaired there.
+    """
+    if os.getpid() != maker:
+        raise FogError("Make a new client after a fork, and a new credential.")
 
 
 def check_count(name: str, value: object) -> None:
@@ -63,9 +73,9 @@ def check_key(value: object) -> str:
 
 def header_value(name: str, value: object) -> str:
     """The value without the space around it. No error message ever repeats it."""
-    if isinstance(value, str) and _TOKEN.fullmatch(name):
+    if isinstance(value, str) and isinstance(name, str) and _TOKEN.fullmatch(name):
         value = value.strip(" \t")
         if _HEADER_VALUE.fullmatch(value):
             return value
-    shown = re.sub(r"[^\w-]", "?", name, flags=re.ASCII)
+    shown = re.sub(r"[^\w-]", "?", str(name), flags=re.ASCII)
     raise FogError(f'The value or the name of the header "{shown}" is not valid.')

@@ -218,6 +218,20 @@ def test_er_6_a_success_that_is_not_json_raises(fog: FogClient, stub: Stub) -> N
         assert error.request_id == "r1"
 
 
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity"])
+def test_er_6_a_number_that_json_does_not_have_raises(
+    fog: FogClient, stub: Stub, number: str
+) -> None:
+    body = f'{{"code":"host.not_found","size":{number}}}'
+    stub.script(Answer(200, body), Answer(500, body))
+    with pytest.raises(FogApiError, match="not JSON"):
+        fog.hosts.get(1)
+    # No problem document either, so the status decides.
+    with pytest.raises(FogServerError) as caught:
+        fog.hosts.get(1)
+    assert (caught.value.code, caught.value.body) == ("", body)
+
+
 def test_er_6_an_empty_body_and_a_bom_are_fine(fog: FogClient, stub: Stub) -> None:
     stub.script(Answer(204), Answer(200, ""), Answer(200, b'\xef\xbb\xbf{"id":1}'))
     assert fog.hosts.delete(1).data is None

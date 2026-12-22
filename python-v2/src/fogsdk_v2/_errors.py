@@ -27,6 +27,9 @@ class FogError(Exception):
     idempotency_key: str | None = None
     """The Idempotency-Key of the POST that failed. Send it again to resume."""
 
+    # Set when close() ended the request, so another client can still make it.
+    _client_closed = False
+
 
 class FogConnectionError(FogError):
     """There was no answer, or one the client refuses to follow."""
@@ -132,6 +135,24 @@ def copied(error: ErrorT) -> ErrorT:
     return copy.with_traceback(error.__traceback__)
 
 
+def closed_error() -> FogError:
+    error = FogError("The client is closed.")
+    error._client_closed = True
+    return error
+
+
+def _no_constant(name: str) -> None:
+    raise ValueError(f"{name} is not JSON.")
+
+
+def read_json(text: str) -> Any:
+    """The parsed value. What JSON does not have, NaN included, raises ValueError."""
+    try:
+        return json.loads(text, parse_constant=_no_constant)
+    except RecursionError:
+        raise ValueError("The JSON is too deep.") from None
+
+
 _CLASSES = {cls.__name__: cls for cls in FogApiError.__subclasses__()}
 
 
@@ -195,7 +216,7 @@ def api_error(
     body = redact(raw, secrets)
     problem: dict[str, Any] = {}
     try:
-        parsed = json.loads(body)
+        parsed = read_json(body)
         # A body can spell a secret so that only parsing shows it.
         cleaned = redact_value(parsed, secrets)
         if cleaned != parsed:

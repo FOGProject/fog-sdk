@@ -4,8 +4,8 @@
 from __future__ import annotations
 
 import base64
-import json
 import math
+import os
 import re
 import threading
 from collections.abc import Callable, Mapping
@@ -14,8 +14,16 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, TypeAlias
 from urllib.parse import quote_plus, urlencode
 
-from ._errors import FogApiError, FogError
+from ._check import check_process
+from ._errors import FogApiError, FogError, read_json
 from ._generated import rules
+
+
+def start_thread(name: str, run: Callable[[], None]) -> None:
+    try:
+        threading.Thread(target=run, name=name, daemon=True).start()
+    except RuntimeError as error:
+        raise FogError("The request needs a thread, and none can start.") from error
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,8 @@ class TokenContext:
     _post_once: Post = field(repr=False)
     # Seconds since the epoch, from the client's clock.
     _now: Callable[[], float] = field(repr=False)
+    # Tells the client how to read the secrets its errors must not show.
+    _hide: Callable[[Callable[[], list[str]]], None] = field(repr=False)
 
     @property
     def rejected(self) -> str | None:
@@ -85,7 +95,7 @@ class StaticToken:
 
 @dataclass
 class _Issued:
-    token: str
+    token: str = field(repr=False)
     refresh_at: float
     expires_at: float
 
@@ -95,8 +105,8 @@ class _Server:
 
     def __init__(self) -> None:
         self.issued: _Issued | None = None
-        # The shared request, and whether it is an early refresh.
-        self.pending: tuple[Future[str], bool] | None = None
+        # The shared request, whether it is an early refresh, and who asked.
+        self.pending: tuple[Future[str], bool, TokenContext] | None = None
         # The refusal of this client, and when it can ask again.
         self.refusal: FogError | None = None
         self.ask_again_at = 0.0
@@ -108,7 +118,7 @@ class _Server:
 class ClientCredentials:
     """OAuth 2.0 client credentials. Refreshes the token before it expires."""
 
-    __slots__ = ("_client_id", "_client_secret", "_lock", "_scope", "_servers")
+    __slots__ = ("_client_id", "_client_secret", "_given", "_lock", "_maker", "_scope", "_servers")
 
     def __init__(self, client_id: str, client_secret: str, scope: str | None = None) -> None:
         _check_given("client_id", client_id)
@@ -116,8 +126,11 @@ class ClientCredentials:
         self._client_id = client_id
         self._client_secret = client_secret
         self._scope = scope
+        self._maker = os.getpid()
         self._lock = threading.Lock()
         self._servers: dict[str, _Server] = {}
+        # Every token that has not expired, a refused one included.
+        self._given: list[_Issued] = []
 
     def __repr__(self) -> str:
         return "ClientCredentials([hidden])"
@@ -127,7 +140,12 @@ class ClientCredentials:
         pair = f"{quote_plus(self._client_id)}:{quote_plus(self._client_secret)}"
         return base64.b64encode(pair.encode()).decode()
 
+    def _secrets(self) -> list[str]:
+        return [self._client_secret, self._basic(), *(issued.token for issued in self._given)]
+
     def get_token(self, context: TokenContext, /) -> str:
+        check_process(self._maker)
+        context._hide(self._secrets)
         while True:
             with self._lock:
                 server = self._servers.setdefault(context.token_url, _Server())
@@ -142,10 +160,13 @@ class ClientCredentials:
                     raise server.refusal
                 if not server.pending:
                     server.pending = self._start(context, server, early=held is not None)
-                future, early = server.pending
+                future, early, asker = server.pending
             failure = future.exception()
             if not failure:
                 return future.result()
+            # Another client asked and was closed. This one asks for itself.
+            if asker is not context and getattr(failure, "_client_closed", False):
+                continue
             # An early refresh is one quick attempt. After it, the held token is used if it
             # is still valid. If not, this caller asks under the full retry rules.
             if not early:
@@ -153,7 +174,7 @@ class ClientCredentials:
 
     def _start(
         self, context: TokenContext, server: _Server, *, early: bool
-    ) -> tuple[Future[str], bool]:
+    ) -> tuple[Future[str], bool, TokenContext]:
         """Asks in a thread of its own, so no caller's Ctrl+C stops it for the others."""
         future: Future[str] = Future()
 
@@ -166,9 +187,11 @@ class ClientCredentials:
                 failure = error
             with self._lock:
                 server.pending = None
-                ask_again_at = context._now() + rules.AUTH_REFRESH_FAILURE_SECONDS
+                now = context._now()
+                ask_again_at = now + rules.AUTH_REFRESH_FAILURE_SECONDS
                 if issued:
                     server.issued = issued
+                    self._given = [old for old in self._given if now < old.expires_at] + [issued]
                 elif server.issued:
                     server.issued.refresh_at = ask_again_at
                 if (
@@ -182,8 +205,8 @@ class ClientCredentials:
             else:
                 future.set_exception(failure)
 
-        threading.Thread(target=run, name="fogsdk-token", daemon=True).start()
-        return future, early
+        start_thread("fogsdk-token", run)
+        return future, early, context
 
     def _fetch(self, context: TokenContext, *, early: bool) -> _Issued:
         form = {"grant_type": "client_credentials"}
@@ -218,8 +241,8 @@ class ClientCredentials:
 def _read(text: str) -> tuple[str, float]:
     """The token, or "" when there is none, and its lifetime in seconds."""
     try:
-        answer: Any = json.loads(text)
-    except (ValueError, RecursionError):
+        answer: Any = read_json(text)
+    except ValueError:
         return "", math.inf
     if not isinstance(answer, dict):
         return "", math.inf

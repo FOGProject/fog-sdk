@@ -117,6 +117,11 @@ def test_wh_2_an_empty_secret_is_no_key(secrets: Any) -> None:
     assert reason(BODY, delivered(sign("")), secrets) == "secret"
 
 
+@pytest.mark.parametrize("secrets", [None, [None], 5, b"s", ["s", b"s"], ["s", 5]], ids=repr)
+def test_wh_5_a_secret_that_is_missing_or_no_text(secrets: Any) -> None:
+    assert reason(BODY, delivered(), secrets) == "secret"
+
+
 def test_wh_3_every_pair_is_compared(monkeypatch: pytest.MonkeyPatch) -> None:
     assert webhooks.compare_digest is hmac.compare_digest
     count = []
@@ -174,7 +179,10 @@ def test_wh_5_the_first_check_that_failed() -> None:
     assert reason(b"{", old, []) == "secret"
     assert reason(b"{", old, "s") == "timestamp"
     assert reason(b"{", delivered("v1=bad"), "s") == "signature"
-    assert reason(b"{", delivered(sign("s", b"{")), "s") == "body"
+    for body in (b"{", b'{"size":NaN}'):
+        assert reason(body, delivered(sign("s", body)), "s") == "body"
+    named: Any = {**delivered(), 5: "a", None: "b"}
+    assert verify_webhook(BODY, named, "s", now=AT)
 
 
 def test_wh_5_the_error_never_holds_the_expected_signature() -> None:

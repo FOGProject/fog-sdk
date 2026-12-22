@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
-import json
+import os
 import random
 import re
 import ssl
 import threading
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
 from concurrent import futures
 from dataclasses import dataclass
 from http.cookiejar import CookieJar, DefaultCookiePolicy
@@ -22,21 +22,33 @@ from typing import Any, Generic, Literal, NamedTuple, TypeVar
 import httpx
 
 from ._body import json_body, multipart
-from ._check import check_count, check_key, check_method, check_timeout, header_value
-from ._credentials import Credential, TokenAnswer, TokenContext
+from ._check import (
+    check_count,
+    check_key,
+    check_method,
+    check_process,
+    check_timeout,
+    header_value,
+)
+from ._credentials import Credential, TokenAnswer, TokenContext, start_thread
 from ._errors import (
     FogApiError,
     FogConnectionError,
     FogError,
     FogTimeoutError,
     api_error,
+    closed_error,
     copied,
+    read_json,
 )
 from ._generated import rules
 from ._redact import sent_secrets
 from ._version import user_agent
 
 T = TypeVar("T")
+
+# Bytes of a body between two checks that its caller still waits.
+_CHUNK = 16_384
 
 
 @dataclass(frozen=True)
@@ -68,6 +80,10 @@ class _Received(NamedTuple):
     status: int
     headers: httpx.Headers
     text: str
+
+    def __repr__(self) -> str:
+        # The text of a token answer is a secret.
+        return f"_Received(status={self.status})"
 
 
 class _Stopped(Exception):
@@ -139,11 +155,17 @@ class Transport:
         # credential gives another one.
         self._given: str | None = None
         self._refused: str | None = None
-        # The secrets of the last token request, which any answer could echo.
+        # What any answer could echo: the secrets of the last token request, and the ones
+        # a shared credential holds, which another client may have sent.
         self._posted: list[str] = []
-        try:
-            self._http = httpx.Client(
-                verify=_trust(ca),
+        self._held: Callable[[], list[str]] = list
+        self._maker = os.getpid()
+        self._running: set[futures.Future[_Received]] = set()
+        trust = _trust(ca)
+        http: httpx.Client | None = None
+        with contextlib.suppress(ImportError, ValueError, httpx.InvalidURL):
+            http = httpx.Client(
+                verify=trust,
                 follow_redirects=False,
                 # A proxy tunnels https and never sees the token. It would read a plain
                 # http request, so the proxy variables are not used for one.
@@ -151,11 +173,17 @@ class Transport:
                 # No cookie is kept: the token is the only credential.
                 cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
             )
-        except (ImportError, ValueError, httpx.InvalidURL) as error:
-            raise FogError(f"The proxy settings cannot be used: {error}") from error
+        if not http:
+            # Raised here, with no cause and no context: httpx quotes the proxy password.
+            raise FogError("The proxy settings of the environment cannot be used.")
+        self._http = http
 
     def close(self) -> None:
+        check_process(self._maker)
         self._http.close()
+        for answer in list(self._running):
+            with contextlib.suppress(futures.InvalidStateError):
+                answer.set_exception(closed_error())
 
     def _target(self, path: str) -> str:
         """The URL a path gives, only if it stays under /api/v2/."""
@@ -196,12 +224,13 @@ class Transport:
         paged: bool = False,
     ) -> Result[Any]:
         """Sends one call. `paged` asks for an answer that is a page of a list."""
+        check_process(self._maker)
         timeout = self.timeout if timeout is None else timeout
         retries = self.max_retries if max_retries is None else max_retries
         check_timeout("timeout", timeout)
         check_count("max_retries", retries)
         if self._http.is_closed:
-            raise FogError("The client is closed.")
+            raise closed_error()
         url = self._target(path)
         verb = check_method(method)
         if verb in ("GET", "HEAD") and (body is not None or form is not None):
@@ -276,42 +305,37 @@ class Transport:
                 raise refusal
             refusal = None
             headers["Authorization"] = f"Bearer {token}"
+            failure: FogError
             try:
                 received = self._once(method, url, headers, content, timeout)
-            except FogConnectionError:
-                if not repeatable or attempt >= retries:
-                    raise
-                lost = True
-                wait = self._backoff(attempt)
+            except FogConnectionError as error:
+                lost, failure = True, error
             else:
                 self._refuse_redirect(received.status)
-                secrets = [token, rejected or "", *self._posted]
+                secrets = [token, rejected or "", *self._posted, *self._held()]
                 if received.status < 300 or received.status == 304:
                     return self._result(received, secrets, paged=paged)
-                error = api_error(*received, now=self.clock.now(), secrets=secrets)
-                error._answer_lost = lost
+                failure = answered = api_error(*received, now=self.clock.now(), secrets=secrets)
+                answered._answer_lost = lost
                 if (
                     method == "DELETE"
                     and lost
-                    and error.status == 404
-                    and error.code.endswith(rules.DELETE_GONE_CODE_SUFFIX)
-                    and error.code not in rules.DELETE_NOT_GONE_CODES
+                    and answered.status == 404
+                    and answered.code.endswith(rules.DELETE_GONE_CODE_SUFFIX)
+                    and answered.code not in rules.DELETE_NOT_GONE_CODES
                 ):
                     # An earlier attempt deleted it, and its answer was lost.
                     return self._result(received._replace(text=""), secrets)
-                if error.status == 401 and error.code in rules.AUTH_REFRESH_CODES:
+                if answered.status == 401 and answered.code in rules.AUTH_REFRESH_CODES:
                     # A late answer about an older token says nothing about the last one.
                     if token == self._given:
                         self._refused = token
                     if rejected is None and repeatable:
-                        rejected, refusal = token, error
+                        rejected, refusal = token, answered
                         continue
-                asked = self._wait(error, attempt)
-                if asked is None or not repeatable or attempt >= retries:
-                    raise error
-                wait = asked
+            if not repeatable or not self._sleep_before_retry(failure, attempt, retries):
+                raise failure
             attempt += 1
-            self.clock.sleep(wait)
 
     def _result(
         self, received: _Received, secrets: list[str], *, paged: bool = False
@@ -320,8 +344,8 @@ class Transport:
         unusable = ""
         if received.text:
             try:
-                data = json.loads(received.text)
-            except (ValueError, RecursionError):
+                data = read_json(received.text)
+            except ValueError:
                 unusable = "The answer is not JSON."
         if paged and not unusable and not _is_page(data):
             unusable = "The answer is not a page of a list."
@@ -337,20 +361,23 @@ class Transport:
             headers=received.headers,
         )
 
-    def _wait(self, error: FogApiError, attempt: int) -> float | None:
-        """Seconds to wait before a retry, or None when there must be none."""
-        if error.code in rules.RETRY_NEVER_RETRY_CODES:
-            return None
-        if (
-            error.status not in rules.RETRY_STATUSES
-            and (error.status, error.code) not in rules.RETRY_RETRY_CODES
-        ):
-            return None
-        if error.retry_after is None:
-            return self._backoff(attempt)
-        return (
-            error.retry_after if error.retry_after <= rules.RETRY_MAX_RETRY_AFTER_SECONDS else None
-        )
+    def _sleep_before_retry(self, failure: FogError, attempt: int, retries: int) -> bool:
+        """Waits, and says whether to send the request again."""
+        if attempt >= retries:
+            return False
+        wait = self._backoff(attempt)
+        if isinstance(failure, FogApiError):
+            status, code = failure.status, failure.code
+            if code in rules.RETRY_NEVER_RETRY_CODES or (
+                status not in rules.RETRY_STATUSES and (status, code) not in rules.RETRY_RETRY_CODES
+            ):
+                return False
+            if failure.retry_after is not None:
+                wait = failure.retry_after
+                if wait > rules.RETRY_MAX_RETRY_AFTER_SECONDS:
+                    return False
+        self.clock.sleep(wait)
+        return True
 
     def _backoff(self, attempt: int) -> float:
         # Past 32 the wait is at its limit, and the power would overflow a float.
@@ -375,6 +402,7 @@ class Transport:
             _rejected=lambda: self._refused or rejected,
             _post_once=lambda url, headers, body: self._token_post(url, headers, body, 0),
             _now=self.clock.now,
+            _hide=lambda secrets: setattr(self, "_held", secrets),
         )
         try:
             token = self._credential.get_token(context)
@@ -398,32 +426,32 @@ class Transport:
         sent = httpx.Headers({"User-Agent": self.user_agent})
         for name, value in headers.items():
             sent[name] = header_value(name, value)
-        self._posted = secrets = sent_secrets(sent, body)
+        self._posted = posted = sent_secrets(sent, body)
         attempt = 0
         while True:
             try:
                 received = self._once("POST", url, sent, body.encode(), self.timeout)
-            except FogConnectionError:
-                if attempt >= retries:
+            except FogConnectionError as error:
+                if not self._sleep_before_retry(error, attempt, retries):
                     raise
-                wait = self._backoff(attempt)
             else:
                 self._refuse_redirect(received.status)
-                if received.status < 300:
+                # RFC 6749 section 5.1: a success is a 200.
+                if received.status == 200:
                     return TokenAnswer(*received)
-                error = api_error(
-                    *received, now=self.clock.now(), secrets=secrets, token_endpoint=True
+                if received.status < 300:
+                    # The body is not kept: it may hold a token.
+                    received = received._replace(text="")
+                answered = api_error(
+                    *received,
+                    now=self.clock.now(),
+                    secrets=[*posted, *self._held()],
+                    token_endpoint=True,
                 )
-                asked = self._wait(error, attempt)
-                if (
-                    asked is None
-                    or attempt >= retries
-                    or error.code in rules.AUTH_REJECTED_CLIENT_ERRORS
-                ):
-                    return TokenAnswer(error.status, error.headers, error.body, error)
-                wait = asked
+                rejected = answered.code in rules.AUTH_REJECTED_CLIENT_ERRORS
+                if rejected or not self._sleep_before_retry(answered, attempt, retries):
+                    return TokenAnswer(answered.status, answered.headers, answered.body, answered)
             attempt += 1
-            self.clock.sleep(wait)
 
     def _once(
         self,
@@ -440,19 +468,29 @@ class Transport:
         """
         answer: futures.Future[_Received] = futures.Future()
         stopped = threading.Event()
+        sent = httpx.Headers(headers)
+        if content is not None:
+            sent["Content-Length"] = str(len(content))
 
+        # A request whose caller has gone must not reach the server late: a PATCH could
+        # undo a later change. So it does not start, and its body is never completed.
         def trace(event: str, _info: Mapping[str, Any]) -> None:
-            # A request whose caller has gone must not reach the server late.
             if stopped.is_set() and event.endswith("send_request_headers.started"):
                 raise _Stopped
+
+        def chunks(content: bytes) -> Iterator[bytes]:
+            for start in range(0, len(content), _CHUNK):
+                if stopped.is_set():
+                    raise _Stopped
+                yield content[start : start + _CHUNK]
 
         def run() -> None:
             try:
                 with self._http.stream(
                     method,
                     url,
-                    headers=headers,
-                    content=content,
+                    headers=sent,
+                    content=None if content is None else chunks(content),
                     timeout=httpx.Timeout(timeout, connect=min(self.connect_timeout, timeout)),
                     extensions={"trace": trace},
                 ) as response:
@@ -462,18 +500,29 @@ class Transport:
                             raise _Stopped
                         parts.append(part)
                 text = b"".join(parts).decode("utf-8-sig", "replace")
-                answer.set_result(_Received(response.status_code, response.headers, text))
+                result = _Received(response.status_code, response.headers, text)
+                with contextlib.suppress(futures.InvalidStateError):
+                    answer.set_result(result)
             except BaseException as error:
-                answer.set_exception(error)
+                # close() may have ended the call already.
+                with contextlib.suppress(futures.InvalidStateError):
+                    answer.set_exception(error)
 
         context = contextvars.copy_context()
-        threading.Thread(target=context.run, args=(run,), name="fogsdk", daemon=True).start()
+        self._running.add(answer)
         try:
+            # After add(): a close() from here on ends this call.
+            if self._http.is_closed:
+                raise closed_error()
+            start_thread("fogsdk", lambda: context.run(run))
             if not self.clock.wait(answer, timeout):
                 raise FogTimeoutError(f"No answer in {timeout} s.")
         finally:
             stopped.set()
+            self._running.discard(answer)
         failure = answer.exception()
+        if failure and self._http.is_closed:
+            raise closed_error()
         if isinstance(failure, httpx.RequestError):
             timed_out = isinstance(failure, httpx.TimeoutException)
             cls = FogTimeoutError if timed_out else FogConnectionError
