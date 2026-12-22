@@ -1,91 +1,59 @@
 <?php
 /**
- * Produces FOG's own OpenAPI document from a fogproject checkout, with no
- * server, no database and no configuration.
+ * Writes FOG's OpenAPI document from a fogproject checkout, with no server,
+ * no database and no configuration.
  *
- * FOG 1.6 serves this document from GET {webroot}/system/openapi (and the
- * /swagger.json alias), built per request so that it describes the classes
- * THIS server exposes, plugin contributions included. That is the right
- * design for a server and the wrong one for a code generator: generating
- * FogApi's cmdlets has to be reproducible from a commit, reviewable as a
- * diff, and possible on a machine that has no FOG server on it.
+ * MIT License. Copyright (c) FOG Project.
  *
- * So the snapshot in spec/openapi/ is produced by this script instead of by
- * curl, and OpenAPI::document() is called directly rather than reimplemented.
- * Nothing here describes the API; it only supplies the four things the
- * generator reads that a checkout does not have lying around.
+ * The bootstrap is the checkout's own test harness
+ * (tests/lib/fog-test-harness.php), the same one fogproject's OpenAPI tests
+ * use, with its fake database. So the checkout must have the PSR-4 layout and
+ * the v1 (and for --api v2, the v2) document. Older layouts are not supported.
  *
- * It works at all because building the document touches no data. Route's
- * class lists are literal static arrays, the per-class field maps come from
- * ReflectionClass::getDefaultProperties() (which never instantiates), the
- * column types come from commons/schema-expected.php, and defining a PHP
- * class has no side effects. The database is reached only by methods nothing
- * here calls.
- *
- * Differences from a live document, all of them deliberate:
- *
- *   - The string passed to --version (default 'snapshot') stands in for
- *     FOG_VERSION, because FOG_VERSION is stamped at install time and a
- *     checkout has none. On a fogproject with ADR 0050 it lands in
- *     info.x-fog-version and info.version is the API version (1.0.0); on
- *     an older one it lands in info.version.
- *   - servers[0].url is a placeholder host. A client reads its own base URL
- *     from its settings, not from here.
- *   - No plugin hooks fire, so the document covers the classes FOG ships
- *     with. That is the correct baseline for generated cmdlets; plugin
- *     classes are a runtime discovery concern (see Get-FogApiSpec) and not
- *     something to bake into a shipped module.
+ * The output depends only on the commit and the options: servers[0].url is a
+ * placeholder or a relative path, info.x-fog-version is --version, and no
+ * plugin hooks fire, so it describes stock FOG.
  *
  * Usage:
- *   php dump-openapi.php --web /path/to/fogproject/packages/web \
- *                        [--version 1.6.0] [--out spec/openapi/fog-1.6.json]
+ *   php dump-openapi.php --web <fogproject>/packages/web --api v1|v2
+ *                        [--oas 3.0] [--version X] [--out FILE]
+ *
+ *   --oas 3.0  v1 only: the server's own OpenAPI 3.0 form of the v1 document
+ *              (the one Swagger UI reads). Generators that cannot read 3.1
+ *              use this. It has no `webhooks`.
  *
  * Exit status 0 on success, 2 on bad usage, 1 on generation failure.
  */
 
-// Single colons throughout: PHP's getopt() accepts `--opt value` only for a
-// required-argument long option. With `::` it would take `--opt=value` alone
-// and hand back false for `--opt value`, which reads as "given but empty".
-$opts = getopt('', ['web:', 'version:', 'out:']);
+$opts = getopt('', ['web:', 'api:', 'oas:', 'version:', 'out:']);
 $web = rtrim((string)($opts['web'] ?? ''), '/');
+$api = (string)($opts['api'] ?? '');
+$oas = (string)($opts['oas'] ?? '3.1');
 $version = (string)($opts['version'] ?? 'snapshot');
 $out = (string)($opts['out'] ?? '');
 
-if ('' === $web || !is_dir($web . '/lib/fog')) {
+$harness = dirname($web, 2) . '/tests/lib/fog-test-harness.php';
+if (!in_array($api, ['v1', 'v2'], true)
+    || !in_array($oas, ['3.0', '3.1'], true)
+    || ('3.0' === $oas && 'v1' !== $api)
+    || '' === $web
+    || !is_file($harness)
+) {
     fwrite(
         STDERR,
-        "usage: php dump-openapi.php --web /path/to/packages/web"
-        . " [--version X] [--out FILE]\n"
+        "usage: php dump-openapi.php --web <fogproject>/packages/web"
+        . " --api v1|v2 [--oas 3.0 (v1 only)] [--version X] [--out FILE]\n"
     );
     exit(2);
 }
 
-define('DS', DIRECTORY_SEPARATOR);
-define('BASEPATH', $web);
-define('FOG_VERSION', $version);
-// Only read by code paths this script does not reach, but defined so that a
-// stray reference is a wrong value rather than a fatal.
-define('FOG_WEB_ROOT', '/fog/');
+// Notices go to stderr so they can never end up inside the document.
+ini_set('display_errors', 'stderr');
+// The same float spelling on every host.
+ini_set('serialize_precision', '-1');
 
-/*
- * gettext, when the extension is not loaded.
- *
- * openapi.class.php wraps its prose in _() 126 times, and FOG gets that
- * function from the gettext extension -- commons/init.php calls
- * bindtextdomain() and there is no PHP-level fallback anywhere in the tree.
- * A PHP built without gettext therefore fatals on the first description
- * string ("Call to undefined function FOG\_()"), which is a confusing way to
- * be told an extension is missing.
- *
- * Returning the msgid unchanged is not an approximation, it is what gettext
- * itself does when no domain is bound -- and this script deliberately binds
- * none, because the snapshot is the untranslated English document that the
- * generators read. Requiring the extension would buy nothing and would make
- * the tool refuse to run on stock PHP, CI included.
- *
- * Guarded, so a PHP that does have gettext keeps the real one rather than
- * fataling on a duplicate declaration.
- */
+// Without the gettext extension, FOG has no _(). With no text domain bound,
+// gettext returns the msgid, so this is the same answer.
 if (!function_exists('_')) {
     function _($message)
     {
@@ -93,161 +61,28 @@ if (!function_exists('_')) {
     }
 }
 
-/*
- * Composer's autoloader, when the checkout has one.
- *
- * FOGProject/fogproject#1415 moved the core classes to PSR-4 under src/ --
- * FOGBase is src/Base/FOGBase.php now, not lib/fog/fogbase.class.php -- and
- * without this the dump stops at the first class it needs:
- *
- *   FAIL: ReflectionException: Class "FOG\FOGBase" does not exist
- *
- * vendor/ is committed upstream, so requiring it needs no composer install.
- * Loaded first, but it does not replace the index below: PSR-4 is
- * case-sensitive and OpenAPI asks for route classes by their lowercase route
- * name, so the bridging autoloader is still what answers 'host'.
- */
-if (is_file($web . '/vendor/autoload.php')) {
-    require_once $web . '/vendor/autoload.php';
-}
-
-/**
- * Indexes every class file by its lowercased basename.
- *
- * The same key the shipped autoloader uses, which matters because OpenAPI
- * asks for route classes by their lowercase route name ('host', not 'Host').
- *
- * Covers both layouts. lib/ holds *.class.php on older checkouts; src/ holds
- * PSR-4 names post-#1415. Indexing both means one script reads either, and a
- * checkout mid-migration with classes in both places still resolves.
- */
-$index = [];
-foreach (
-    ['/lib/fog', '/lib/router', '/lib/db', '/lib/service', '/src'] as $dir
-) {
-    if (!is_dir($web . $dir)) {
-        continue;
-    }
-    $walk = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator(
-            $web . $dir,
-            FilesystemIterator::SKIP_DOTS
-        )
-    );
-    foreach ($walk as $file) {
-        if (!$file->isFile()) {
-            continue;
-        }
-        $name = $file->getFilename();
-        $matched = false;
-        foreach (['.class.php', '.event.php', '.hook.php', '.report.php'] as $ext) {
-            if (substr($name, -strlen($ext)) === $ext) {
-                $index[strtolower(substr($name, 0, -strlen($ext)))]
-                    = $file->getPathname();
-                $matched = true;
-            }
-        }
-        // PSR-4 names carry no marker suffix: src/Base/FOGBase.php, not
-        // fogbase.class.php. Indexed only when a suffixed pattern did not
-        // already claim the name, so a lib/ file still wins where both
-        // layouts are present.
-        if (!$matched && substr($name, -4) === '.php') {
-            $key = strtolower(substr($name, 0, -4));
-            if (!isset($index[$key])) {
-                $index[$key] = $file->getPathname();
-            }
-        }
-    }
-}
-
-spl_autoload_register(
-    function ($class) use ($index) {
-        // Answers for 'Host', 'FOG\Host' and 'host' alike. Split rather than
-        // strrpos: strrpos returns false for an un-namespaced name and
-        // (int)false + 1 would silently eat the first character, which shows
-        // up as every class being absent.
-        $parts = explode('\\', $class);
-        $short = strtolower(end($parts));
-        if (!isset($index[$short])) {
-            return;
-        }
-        require_once $index[$short];
-        // The files declare `namespace FOG;`, so a lookup by the bare route
-        // name needs bridging to the namespaced class, and vice versa.
-        foreach (["FOG\\$short", $short] as $candidate) {
-            if (class_exists($candidate, false)
-                && !class_exists($class, false)
-            ) {
-                class_alias($candidate, $class);
-                return;
-            }
-        }
-    }
-);
-
-/**
- * A hook manager that fires nothing.
- *
- * Route::sensitiveFieldMap() and serverOwnedFields() fire hooks so a plugin
- * can amend the field lists. A checkout has no plugins, so firing nothing is
- * the honest answer and is what a stock server produces. The gap between this
- * and a live document is exactly the plugin contributions, which is a gap
- * worth leaving visible rather than papering over.
- */
-class OfflineHookManager
-{
-    /**
-     * @param string $event The event name.
-     * @param array  $args  The event arguments, by reference in the real one.
-     *
-     * @return void
-     */
-    public function processEvent($event, $args = [])
-    {
-    }
-
-    /**
-     * @param string   $event    The event name.
-     * @param callable $callable The listener.
-     *
-     * @return void
-     */
-    public function register($event, $callable)
-    {
-    }
-
-    /**
-     * @param string $name The method called.
-     * @param array  $args Its arguments.
-     *
-     * @return null
-     */
-    public function __call($name, $args)
-    {
-        return null;
-    }
-}
+require $harness;
 
 try {
-    // $HookManager and $EventManager are protected statics on FOGBase, set by
-    // LoadGlobals during a real boot. There is no boot here.
-    $base = new ReflectionClass('FOG\FOGBase');
-    foreach (['HookManager', 'EventManager'] as $name) {
-        if (!$base->hasProperty($name)) {
-            continue;
-        }
-        $prop = $base->getProperty($name);
-        $prop->setAccessible(true);
-        $prop->setValue(null, new OfflineHookManager());
+    FogTestHarness::boot('sdk-dump');
+    FogTestHarness::fakeDb();
+    define('FOG_VERSION', $version);
+    // Only the v1 server URL reads these. A placeholder, so a pin can not be
+    // mistaken for the description of a real server.
+    FogTestHarness::setStatic('FOGBase', 'httpproto', 'https');
+    FogTestHarness::setStatic('FOGBase', 'httphost', 'fog.example.invalid');
+
+    $document = 'v2' === $api
+        ? \FOG\Router\V2OpenAPI::document()
+        : \FOG\Router\OpenAPI::document(true, '3.0' === $oas);
+
+    $json = json_encode(
+        $document,
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    );
+    if (false === $json) {
+        throw new RuntimeException(json_last_error_msg());
     }
-
-    // servers[0].url is built from these. A placeholder rather than a real
-    // host, so a snapshot cannot be mistaken for a description of somebody's
-    // actual server.
-    \FOG\FOGBase::$httpproto = 'https';
-    \FOG\FOGBase::$httphost = 'fog.example.invalid';
-
-    $document = \FOG\OpenAPI::document();
 } catch (\Throwable $e) {
     fwrite(
         STDERR,
@@ -259,35 +94,36 @@ try {
             $e->getLine()
         )
     );
-    exit(1);
-}
-
-$json = json_encode(
-    $document,
-    JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-);
-if (false === $json) {
-    fwrite(STDERR, 'FAIL: ' . json_last_error_msg() . "\n");
-    exit(1);
+    FogTestHarness::verdict(1);
 }
 $json .= "\n";
 
 if ('' === $out) {
     echo $json;
-    exit(0);
+    FogTestHarness::verdict(0);
 }
 if (false === file_put_contents($out, $json)) {
     fwrite(STDERR, "FAIL: could not write $out\n");
-    exit(1);
+    FogTestHarness::verdict(1);
+}
+$operations = 0;
+foreach ($document['paths'] as $item) {
+    $operations += count(
+        array_intersect_key(
+            (array)$item,
+            array_flip(['get', 'put', 'post', 'delete', 'patch', 'head', 'options'])
+        )
+    );
 }
 fwrite(
     STDERR,
     sprintf(
-        "wrote %s: %d paths, %d schemas, %d bytes\n",
+        "wrote %s: %d paths, %d operations, %d schemas, %d bytes\n",
         $out,
         count($document['paths']),
+        $operations,
         count($document['components']['schemas']),
         strlen($json)
     )
 );
-exit(0);
+FogTestHarness::verdict(0);
