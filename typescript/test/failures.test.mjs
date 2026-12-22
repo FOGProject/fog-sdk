@@ -50,6 +50,13 @@ test('DT-4 after a lost answer, anything but the sent values raises and change d
   }
 });
 
+test('DT-4 after a lost answer, every sent field must read back, not only one', async (t) => {
+  const server = await stub(t, host('"v1"'), drop, stale, host('"v2"', 'b', 'lab01'));
+  const error = await caught(client(server).hosts.modify(5, () => ({ description: 'b', name: 'new' })));
+  assert.ok(error instanceof FogPreconditionFailedError, error.message);
+  assert.match(error.message, /may have been saved/);
+});
+
 test('DT-4 after a lost answer, a patch with a masked or write-only field raises', async (t) => {
   // hosts.adPass is write-only; settings.value is masked.
   for (const [name, patch] of [['hosts', { adPass: 'x' }], ['settings', { value: 'x' }]]) {

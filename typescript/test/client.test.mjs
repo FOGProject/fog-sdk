@@ -43,6 +43,10 @@ test('CL-3 a base URL that is not https is refused unless allowHttp is set', () 
   assert.throws(() => new FogClient({ baseUrl: 'ftp://fog.example.com', credential, allowHttp: true }), /https/);
   new FogClient({ baseUrl: 'http://fog.example.com/fog', credential, allowHttp: true });
   new FogClient({ baseUrl: 'https://fog.example.com/fog', credential });
+  // A "?" or "#" with nothing after it parses to an empty query or fragment.
+  for (const baseUrl of ['https://fog.example.com/fog?', 'https://fog.example.com/fog#']) {
+    assert.throws(() => new FogClient({ baseUrl, credential }), /query or a fragment/, baseUrl);
+  }
 });
 
 test('CL-4 FOG_SDK_SERVER and FOG_SDK_TOKEN fill a missing server and token', async (t) => {
