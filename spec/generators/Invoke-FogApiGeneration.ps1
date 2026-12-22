@@ -33,7 +33,7 @@
 
 .PARAMETER InputFile
     Override the document. Defaults to whatever autorest-readme.md declares
-    (the committed snapshot). Use this to generate against a live server's
+    (the pinned document). Use this to generate against a live server's
     document, which is the only way plugin classes appear.
 
 .PARAMETER SkipInputCheck
@@ -47,7 +47,7 @@
 
 .EXAMPLE
     ./Invoke-FogApiGeneration.ps1
-    Generates from the committed snapshot and reports the surface.
+    Generates from the pinned document and reports the surface.
 
 .EXAMPLE
     ./Invoke-FogApiGeneration.ps1 -InputFile ~/fog-live.json
@@ -237,12 +237,12 @@ if ($UpdateWarningBaseline) {
     } elseif (-not $isSnapshot) {
         # A live or checkout document carries whatever classes that server has,
         # so different counts are expected rather than wrong.
-        Write-Host 'warnings differ from the baseline, which records the committed snapshot:' -ForegroundColor DarkGray
+        Write-Host 'warnings differ from the baseline, which records the pinned document:' -ForegroundColor DarkGray
         $drift | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray }
-        Write-Host '  not enforced -- this document is not the committed snapshot.' -ForegroundColor DarkGray
+        Write-Host '  not enforced -- this document is not the pinned document.' -ForegroundColor DarkGray
     } else {
         throw @"
-The generator's warnings changed against the committed snapshot:
+The generator's warnings changed against the pinned document:
 
 $($drift -join "`n")
 

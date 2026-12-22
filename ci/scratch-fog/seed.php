@@ -48,7 +48,7 @@ $GLOBALS['currentUser'] = $admin;
 
 $token = APIToken::generate($admin->get('id'), 'sdk-live-test');
 if (!is_string($token) || 0 !== strpos($token, APIToken::PREFIX)) {
-    $fail('no API token: ' . var_export($token, true));
+    $fail('no API token, but: ' . gettype($token));
 }
 
 // An OAuth client must belong to an API-only user. Role 1 is Administrator.
@@ -73,7 +73,7 @@ $client = OAuthClient::create(
     $admin->get('id')
 );
 if (!is_array($client)) {
-    $fail('no OAuth client: ' . var_export($client, true));
+    $fail('no OAuth client, but: ' . gettype($client));
 }
 
 fwrite(STDOUT, "FOG_TOKEN=$token\n");

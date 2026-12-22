@@ -36,7 +36,6 @@ function Get-FogApiBuildPath {
         Builders   = $script:BuilderRoot
         Scaffold   = $script:ScaffoldPath
         Spec       = $script:SpecPath
-        Snapshot   = Join-Path $script:SpecPath 'openapi/fog-v1.json'
         Document30 = Join-Path $script:SpecPath 'build/fog-v1-oas30.json'
         Generators = Join-Path $script:SpecPath 'generators'
         Manifest   = Join-Path $script:ScaffoldPath 'FogSdk.psd1'
@@ -101,7 +100,7 @@ function Get-FogApiDocument {
         Path to a fogproject checkout's packages/web.
     .PARAMETER Live
         Base URL of a running FOG server, e.g. https://fog.example.com/fog.
-        The environment variable FOG_TOKEN holds the token to send.
+        The environment variable FOG_SDK_TOKEN holds the token to send.
     #>
     [CmdletBinding()]
     param(
@@ -120,10 +119,10 @@ function Get-FogApiDocument {
         $uri = ($Live.TrimEnd('/')) + '/api/v1/system/openapi/ui'
         $out = Join-Path ([System.IO.Path]::GetTempPath()) "fog-openapi-live-$PID.json"
         Write-Host "  fetching $uri" -ForegroundColor DarkGray
-        if (-not $env:FOG_TOKEN) {
-            throw 'Set FOG_TOKEN: the server gives its document only with a token.'
+        if (-not $env:FOG_SDK_TOKEN) {
+            throw 'Set FOG_SDK_TOKEN: the server gives its document only with a token.'
         }
-        $headers = @{ Authorization = "Bearer $env:FOG_TOKEN" }
+        $headers = @{ Authorization = "Bearer $env:FOG_SDK_TOKEN" }
         Invoke-WebRequest -Uri $uri -Headers $headers -OutFile $out -UseBasicParsing -ErrorAction Stop
         return $out
     }
@@ -276,7 +275,7 @@ function Update-FogApiSurface {
 
     & pwsh @childArgs | Out-Host
     if ($Check -and $LASTEXITCODE -ne 0) {
-        throw 'The generated surface no longer matches the committed snapshot. Run the Surface stage without -CheckSurface to accept it, and commit the change alongside whatever caused it.'
+        throw 'The generated surface no longer matches the pinned document. Run the Surface stage without -CheckSurface to accept it, and commit the change alongside whatever caused it.'
     }
 }
 

@@ -96,7 +96,7 @@ structural, not an omission, and not configurable.
 
 The generate stage fails if any count moves or a new class appears. Accept a
 change deliberately with `-UpdateWarningBaseline` and say why in the commit.
-Enforced only against the committed snapshot: a `-Live` document carries that
+Enforced only against the pinned document: a `-Live` document carries that
 server's plugin classes, so its counts legitimately differ and are reported
 rather than enforced.
 
@@ -154,7 +154,7 @@ carries the real one, because `Route::webrootbase()` reads the request host:
 ./make.sh --live https://YOUR-SERVER/fog
 ```
 
-Set `FOG_TOKEN` first: `/api/v1/system/openapi` answers 401 without a
+Set `FOG_SDK_TOKEN` first: `/api/v1/system/openapi` answers 401 without a
 credential.
 
 Generating from a live document also picks up whatever plugins that server has
