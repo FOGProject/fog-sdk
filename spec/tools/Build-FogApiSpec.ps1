@@ -712,6 +712,13 @@ if ($script:Problems.Count -gt 0) {
 
 $toGenerate = @($generated | Where-Object { $_.status -in @('generate', 'replaces-thin-wrapper') })
 
+# fogproject ADR 0050 made info.version the API contract version (1.0.0) and
+# moved the FOG release to info.x-fog-version. A document from an older
+# server has only info.version, which is the release there.
+# Strict mode (line 70) throws on a missing property, so test for it by name.
+# Invoke-FogApiGeneration.ps1 applies the same rule to documentVersion.
+$fogRelease = if ($oas.info.PSObject.Properties['x-fog-version']) { $oas.info.'x-fog-version' } else { $oas.info.version }
+
 $spec = [ordered]@{
     '$comment'   = @(
         'GENERATED FILE. Do not edit.',
@@ -723,7 +730,7 @@ $spec = [ordered]@{
     specVersion  = 1
     source       = [ordered]@{
         openapi     = 'spec/openapi/fog-1.6.json'
-        fogVersion  = $oas.info.version
+        fogVersion  = $fogRelease
         overlay     = 'spec/overlay/fog-api-overlay.json'
         oasVersion  = $oas.openapi
     }

@@ -24,8 +24,11 @@
  *
  * Differences from a live document, all of them deliberate:
  *
- *   - info.version is the string passed to --version (default 'snapshot'),
- *     because FOG_VERSION is stamped at install time and a checkout has none.
+ *   - The string passed to --version (default 'snapshot') stands in for
+ *     FOG_VERSION, because FOG_VERSION is stamped at install time and a
+ *     checkout has none. On a fogproject with ADR 0050 it lands in
+ *     info.x-fog-version and info.version is the API version (1.0.0); on
+ *     an older one it lands in info.version.
  *   - servers[0].url is a placeholder host. A client reads its own base URL
  *     from its settings, not from here.
  *   - No plugin hooks fire, so the document covers the classes FOG ships
