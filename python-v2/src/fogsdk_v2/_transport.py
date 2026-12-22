@@ -1,0 +1,474 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+"""One request: credentials, retries, timeouts and errors."""
+
+from __future__ import annotations
+
+import contextlib
+import contextvars
+import json
+import random
+import re
+import ssl
+import threading
+import time
+import uuid
+from collections.abc import Mapping
+from concurrent import futures
+from dataclasses import dataclass
+from http.cookiejar import CookieJar, DefaultCookiePolicy
+from typing import Any, Generic, Literal, NamedTuple, TypeVar
+
+import httpx
+
+from ._body import json_body, multipart
+from ._check import check_count, check_key, check_method, check_timeout, header_value
+from ._credentials import Credential, TokenAnswer, TokenContext
+from ._errors import (
+    FogApiError,
+    FogConnectionError,
+    FogError,
+    FogTimeoutError,
+    api_error,
+    copied,
+)
+from ._generated import rules
+from ._redact import sent_secrets
+from ._version import user_agent
+
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class Result(Generic[T]):
+    """An answer: its data, and what came with it."""
+
+    data: T
+    etag: str | None
+    request_id: str | None
+    status: int
+    headers: Mapping[str, str]
+
+
+class Clock:
+    """The time, in seconds. Tests replace it."""
+
+    def now(self) -> float:
+        return time.time()
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+    def wait(self, answer: futures.Future[Any], seconds: float) -> bool:
+        """Whether the answer came in time."""
+        return bool(futures.wait([answer], seconds).done)
+
+
+class _Received(NamedTuple):
+    status: int
+    headers: httpx.Headers
+    text: str
+
+
+class _Stopped(Exception):
+    """The caller of an attempt no longer waits for it."""
+
+
+def _trust(ca: str | list[str] | None) -> ssl.SSLContext:
+    context = httpx.create_ssl_context()
+    if ca is None:
+        return context
+    try:
+        for pem in [ca] if isinstance(ca, str) else ca:
+            context.load_verify_locations(cadata=pem)
+    except (ssl.SSLError, TypeError, ValueError) as error:
+        raise FogError("ca must be the text of one or more PEM certificates.") from error
+    return context
+
+
+def _is_page(data: Any) -> bool:
+    if not isinstance(data, dict) or not isinstance(data.get(rules.PAGING_ITEMS), list):
+        return False
+    page = data.get(rules.PAGING_PAGE)
+    # A page that does not say whether there is another one would end the list early.
+    return (
+        isinstance(page, dict)
+        and rules.PAGING_NEXT_CURSOR in page
+        and isinstance(page[rules.PAGING_NEXT_CURSOR], (str, type(None)))
+    )
+
+
+class Transport:
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        credential: Credential,
+        timeout: float | None,
+        connect_timeout: float | None,
+        max_retries: int | None,
+        ca: str | list[str] | None,
+        app_id: str | None,
+        allow_http: bool,
+    ) -> None:
+        try:
+            url = httpx.URL(base_url)
+        except (httpx.InvalidURL, TypeError, ValueError):
+            raise FogError("base_url is not a URL.") from None
+        # The text is checked: a lone "?" or "#" parses to an empty query.
+        if url.userinfo or re.search(r"[?#]", base_url):
+            raise FogError("base_url must not hold a user, a password, a query or a fragment.")
+        if url.scheme != "https" and not (url.scheme == "http" and allow_http):
+            raise FogError("base_url must be https. Set allow_http to use plain HTTP.")
+        if not url.host:
+            raise FogError("base_url has no host.")
+        self.root = str(url).rstrip("/")
+        self.timeout = rules.DEFAULTS_TIMEOUT_SECONDS if timeout is None else timeout
+        self.connect_timeout = (
+            rules.DEFAULTS_CONNECT_TIMEOUT_SECONDS if connect_timeout is None else connect_timeout
+        )
+        self.max_retries = rules.RETRY_MAX_RETRIES if max_retries is None else max_retries
+        check_timeout("timeout", self.timeout)
+        check_timeout("connect_timeout", self.connect_timeout)
+        check_count("max_retries", self.max_retries)
+        self.user_agent = header_value("User-Agent", user_agent(app_id))
+        self.clock = Clock()
+        self.random = random.random
+        self._credential = credential
+        # The token the server refused, until the credential gives another one.
+        self._refused: str | None = None
+        # The secrets of the last token request, which any answer could echo.
+        self._posted: list[str] = []
+        try:
+            self._http = httpx.Client(
+                verify=_trust(ca),
+                follow_redirects=False,
+                # A proxy tunnels https and never sees the token. It would read a plain
+                # http request, so the proxy variables are not used for one.
+                trust_env=url.scheme == "https",
+                # No cookie is kept: the token is the only credential.
+                cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
+            )
+        except (ImportError, ValueError, httpx.InvalidURL) as error:
+            raise FogError(f"The proxy settings cannot be used: {error}") from error
+
+    def close(self) -> None:
+        self._http.close()
+
+    def _target(self, path: str) -> str:
+        """The URL a path gives, only if it stays under /api/v2/."""
+        # A server may decode %2f, %5c and %00 into a separator or an end.
+        if (
+            not isinstance(path, str)
+            or not re.match(r"/(?!/)", path)
+            or re.search(r"[\x00-\x1f\x7f-\x9f\\?#]|%(2f|5c|00)", path, re.IGNORECASE)
+        ):
+            raise FogError(
+                'A path starts with one "/" and holds no control character, backslash, query, '
+                "fragment, %2f, %5c or %00."
+            )
+        try:
+            # httpx resolves "." and "..", and a server also reads %2e as a dot.
+            dotted = re.sub("%2e", ".", path, flags=re.IGNORECASE)
+            target = str(httpx.URL(f"{self.root}/api/v2{dotted}"))
+        except (httpx.InvalidURL, ValueError):
+            raise FogError("The path cannot be part of a URL.") from None
+        if not target.startswith(f"{self.root}/api/v2/"):
+            raise FogError("The path leaves /api/v2/.")
+        return target
+
+    def send(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: str = "",
+        body: object = None,
+        form: object = None,
+        if_match: str | None = None,
+        if_none_match: str | None = None,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+        paged: bool = False,
+    ) -> Result[Any]:
+        """Sends one call. `paged` asks for an answer that is a page of a list."""
+        timeout = self.timeout if timeout is None else timeout
+        retries = self.max_retries if max_retries is None else max_retries
+        check_timeout("timeout", timeout)
+        check_count("max_retries", retries)
+        if self._http.is_closed:
+            raise FogError("The client is closed.")
+        url = self._target(path)
+        verb = check_method(method)
+        if verb in ("GET", "HEAD") and (body is not None or form is not None):
+            raise FogError(f"A {verb} cannot have a body.")
+        if query:
+            url += f"?{query}"
+
+        sent = httpx.Headers({"Accept": "application/json", "User-Agent": self.user_agent})
+        content: bytes | None = None
+        if form is not None:
+            content, sent["Content-Type"] = multipart(form)
+        elif body is not None:
+            content, sent["Content-Type"] = json_body(body), "application/json"
+        for name, value in (headers or {}).items():
+            sent[name] = header_value(name, value)
+        if if_match is not None:
+            sent["If-Match"] = header_value("If-Match", if_match)
+        if if_none_match is not None:
+            sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
+
+        key: str | None = None
+        if verb == "POST":
+            in_headers = sent.pop("Idempotency-Key", None)
+            given = in_headers if idempotency_key is None else idempotency_key
+            if given is not False:
+                key = check_key(str(uuid.uuid4()) if given is None else given)
+                sent["Idempotency-Key"] = key
+        try:
+            return self._attempts(
+                verb,
+                url,
+                sent,
+                content,
+                timeout=timeout,
+                retries=retries,
+                repeatable=verb != "POST" or key is not None,
+                paged=paged,
+            )
+        except BaseException as error:
+            # KeyboardInterrupt too: whoever catches it can send the same key again.
+            if key is not None:
+                with contextlib.suppress(AttributeError):
+                    error.idempotency_key = key  # type: ignore  # pyright: ignore
+            raise
+
+    def _attempts(
+        self,
+        method: str,
+        url: str,
+        headers: httpx.Headers,
+        content: bytes | None,
+        *,
+        timeout: float,
+        retries: int,
+        repeatable: bool,
+        paged: bool,
+    ) -> Result[Any]:
+        attempt = 0
+        # Whether an earlier attempt may have done its work unseen.
+        lost = False
+        # The token a 401 refused, and that 401 until a new token replaces it.
+        rejected: str | None = None
+        refusal: FogApiError | None = None
+        while True:
+            # A failure here is the credential's own and is not retried here.
+            token = self._token(rejected)
+            if refusal and token == rejected:
+                raise refusal
+            refusal = None
+            headers["Authorization"] = f"Bearer {token}"
+            try:
+                received = self._once(method, url, headers, content, timeout)
+            except FogConnectionError:
+                if not repeatable or attempt >= retries:
+                    raise
+                lost = True
+                wait = self._backoff(attempt)
+            else:
+                self._refuse_redirect(received.status)
+                secrets = [token, rejected or "", *self._posted]
+                if received.status < 300 or received.status == 304:
+                    return self._result(received, secrets, paged=paged)
+                error = api_error(*received, now=self.clock.now(), secrets=secrets)
+                error._answer_lost = lost
+                if (
+                    method == "DELETE"
+                    and lost
+                    and error.status == 404
+                    and error.code.endswith(rules.DELETE_GONE_CODE_SUFFIX)
+                    and error.code not in rules.DELETE_NOT_GONE_CODES
+                ):
+                    # An earlier attempt deleted it, and its answer was lost.
+                    return self._result(received._replace(text=""), secrets)
+                if error.status == 401 and error.code in rules.AUTH_REFRESH_CODES:
+                    self._refused = token
+                    if rejected is None and repeatable:
+                        rejected, refusal = token, error
+                        continue
+                asked = self._wait(error, attempt)
+                if asked is None or not repeatable or attempt >= retries:
+                    raise error
+                wait = asked
+            attempt += 1
+            self.clock.sleep(wait)
+
+    def _result(
+        self, received: _Received, secrets: list[str], *, paged: bool = False
+    ) -> Result[Any]:
+        data: Any = None
+        unusable = ""
+        if received.text:
+            try:
+                data = json.loads(received.text)
+            except (ValueError, RecursionError):
+                unusable = "The answer is not JSON."
+        if paged and not unusable and not _is_page(data):
+            unusable = "The answer is not a page of a list."
+        if unusable:
+            raise api_error(
+                *received, now=self.clock.now(), secrets=secrets, unusable=unusable
+            ) from None
+        return Result(
+            data=data,
+            etag=received.headers.get("ETag"),
+            request_id=received.headers.get("FOG-Request-Id"),
+            status=received.status,
+            headers=received.headers,
+        )
+
+    def _wait(self, error: FogApiError, attempt: int) -> float | None:
+        """Seconds to wait before a retry, or None when there must be none."""
+        if error.code in rules.RETRY_NEVER_RETRY_CODES:
+            return None
+        if (
+            error.status not in rules.RETRY_STATUSES
+            and (error.status, error.code) not in rules.RETRY_RETRY_CODES
+        ):
+            return None
+        if error.retry_after is None:
+            return self._backoff(attempt)
+        return (
+            error.retry_after if error.retry_after <= rules.RETRY_MAX_RETRY_AFTER_SECONDS else None
+        )
+
+    def _backoff(self, attempt: int) -> float:
+        # Past 32 the wait is at its limit, and the power would overflow a float.
+        wait = min(
+            rules.RETRY_BASE_DELAY_SECONDS * 2 ** min(attempt, 32), rules.RETRY_MAX_DELAY_SECONDS
+        )
+        return wait * (1 - rules.RETRY_JITTER * self.random())
+
+    def _refuse_redirect(self, status: int) -> None:
+        if 300 <= status < 400 and status != 304:
+            raise FogConnectionError(
+                f"The server answered {status}, a redirect. It is not followed: "
+                "the token would go with it."
+            )
+
+    def _token(self, rejected: str | None) -> str:
+        """The token of one attempt. `rejected` is the one this call saw refused."""
+        rejected = self._refused or rejected
+        context = TokenContext(
+            token_url=f"{self.root}/api/v1/oauth/token",
+            post=lambda url, headers, body: self._token_post(url, headers, body, self.max_retries),
+            rejected=rejected,
+            _post_once=lambda url, headers, body: self._token_post(url, headers, body, 0),
+            _now=self.clock.now,
+        )
+        try:
+            token = self._credential.get_token(context)
+        except FogError as error:
+            # Many calls can share this error, and each has its own key.
+            raise copied(error) from error.__cause__
+        except Exception as error:
+            raise FogError("The credential failed.") from error
+        if not isinstance(token, str) or not re.fullmatch(r"[\x21-\x7e]+", token):
+            raise FogError("The credential gave a token that cannot go in a header.")
+        # Another call can have remembered a newer refusal by now. That one stays.
+        if token != rejected and self._refused == rejected:
+            self._refused = None
+        return token
+
+    def _token_post(
+        self, url: str, headers: Mapping[str, str], body: str, retries: int
+    ) -> TokenAnswer:
+        """The token request. It is safe to repeat, so it is retried without a key."""
+        sent = httpx.Headers({"User-Agent": self.user_agent})
+        for name, value in headers.items():
+            sent[name] = header_value(name, value)
+        self._posted = secrets = sent_secrets(sent, body)
+        attempt = 0
+        while True:
+            try:
+                received = self._once("POST", url, sent, body.encode(), self.timeout)
+            except FogConnectionError:
+                if attempt >= retries:
+                    raise
+                wait = self._backoff(attempt)
+            else:
+                self._refuse_redirect(received.status)
+                if received.status < 300:
+                    return TokenAnswer(*received)
+                error = api_error(
+                    *received, now=self.clock.now(), secrets=secrets, token_endpoint=True
+                )
+                asked = self._wait(error, attempt)
+                if (
+                    asked is None
+                    or attempt >= retries
+                    or error.code in rules.AUTH_REJECTED_CLIENT_ERRORS
+                ):
+                    return TokenAnswer(error.status, error.headers, error.body, error)
+                wait = asked
+            attempt += 1
+            self.clock.sleep(wait)
+
+    def _once(
+        self,
+        method: str,
+        url: str,
+        headers: httpx.Headers,
+        content: bytes | None,
+        timeout: float,
+    ) -> _Received:
+        """One attempt, its answer included.
+
+        It runs in a thread of its own. httpx limits each read and not the whole answer, and
+        nothing limits a name lookup, so only the caller's own wait keeps `timeout`.
+        """
+        answer: futures.Future[_Received] = futures.Future()
+        stopped = threading.Event()
+
+        def trace(event: str, _info: Mapping[str, Any]) -> None:
+            # A request whose caller has gone must not reach the server late.
+            if stopped.is_set() and event.endswith("send_request_headers.started"):
+                raise _Stopped
+
+        def run() -> None:
+            try:
+                with self._http.stream(
+                    method,
+                    url,
+                    headers=headers,
+                    content=content,
+                    timeout=httpx.Timeout(timeout, connect=min(self.connect_timeout, timeout)),
+                    extensions={"trace": trace},
+                ) as response:
+                    parts: list[bytes] = []
+                    for part in response.iter_bytes():
+                        if stopped.is_set():
+                            raise _Stopped
+                        parts.append(part)
+                text = b"".join(parts).decode("utf-8-sig", "replace")
+                answer.set_result(_Received(response.status_code, response.headers, text))
+            except BaseException as error:
+                answer.set_exception(error)
+
+        context = contextvars.copy_context()
+        threading.Thread(target=context.run, args=(run,), name="fogsdk", daemon=True).start()
+        try:
+            if not self.clock.wait(answer, timeout):
+                raise FogTimeoutError(f"No answer in {timeout} s.")
+        finally:
+            stopped.set()
+        failure = answer.exception()
+        if isinstance(failure, httpx.RequestError):
+            timed_out = isinstance(failure, httpx.TimeoutException)
+            cls = FogTimeoutError if timed_out else FogConnectionError
+            why = f"{type(failure).__name__}: {failure}"
+            # The httpx error holds the request, and so the token. Its cause does not.
+            raise cls(f"The request did not get an answer ({why}).") from failure.__cause__
+        return answer.result()

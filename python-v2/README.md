@@ -1,0 +1,120 @@
+# fogsdk-v2 (preview)
+
+Python client for the FOG Project API v2. It is a **preview**: FOG API v2 can
+change, and so can this package. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence the
+warning at import.
+
+Python 3.10 or later. The one dependency is `httpx`. Every time is in seconds.
+
+```sh
+pip install --pre fogsdk-v2
+```
+
+## Sign in
+
+```python
+from fogsdk_v2 import ClientCredentials, FogClient, StaticToken
+
+# A fog_ token from the API tab of a user:
+fog = FogClient("https://fog.example.com/fog", StaticToken(token))
+
+# Or OAuth client credentials:
+fog = FogClient("https://fog.example.com/fog", ClientCredentials(client_id, client_secret))
+
+# Or from FOG_SDK_SERVER and FOG_SDK_TOKEN:
+with FogClient() as fog:
+    ...
+```
+
+One client can serve several threads. An object with a `get_token(context)`
+method is a credential too.
+
+## Use
+
+```python
+# List. Pages are read when they are needed.
+for host in fog.hosts.list(filter={"name": {"like": "lab*"}}, sort=["name"]):
+    print(host["name"])
+
+# Get. The result has data, etag, request_id, status and headers.
+host = fog.hosts.get(5)
+print(host.data["name"])
+
+# Create.
+created = fog.hosts.create({"name": "lab01", "macs": ["00:11:22:33:44:55"]})
+
+# Modify: reads the object, and sends what the function returns if nobody
+# changed the object in between.
+fog.hosts.modify(5, lambda h: {"description": h["description"] + "!"})
+
+# Start a task.
+fog.hosts.start_task(5, {"taskTypeId": 1})
+```
+
+`replace`, `patch` and `delete` take `if_match`, and `get` takes
+`if_none_match`. `fog.resource("/ext/widgets")` reaches a plugin resource, and
+`fog.request(method, path)` reaches any v2 path. The types of the objects are in
+`fogsdk_v2.types`.
+
+A call that gets no answer is sent again, twice by default. A POST has an
+`Idempotency-Key`, so the server does the work once.
+
+## Errors
+
+```python
+from fogsdk_v2 import FogApiError, FogConnectionError, FogNotFoundError
+
+try:
+    fog.hosts.get(5)
+except FogNotFoundError:
+    print("no such host")
+except FogApiError as error:
+    print(error.status, error.code, error.detail, error.errors, error.request_id)
+except FogConnectionError:
+    print("no answer")
+```
+
+A failed POST has `error.idempotency_key`. Give it again as
+`idempotency_key=` to resume the call. Ctrl+C in a POST carries it too.
+
+## Webhooks
+
+```python
+from fogsdk_v2 import FogWebhookSignatureError, is_known_event, verify_webhook
+
+
+def receive(raw_body: bytes, headers: dict[str, str]) -> int:
+    try:
+        event = verify_webhook(raw_body, headers, webhook_secret)
+    except FogWebhookSignatureError:
+        return 400
+    if is_known_event(event) and event["type"] == "host.created":
+        print(event["data"]["hostID"])
+    return 204
+```
+
+Pass the bytes as they arrived, not a parsed and printed copy.
+
+## A custom CA and a proxy
+
+`FogClient(..., ca=Path("ca.pem").read_text())` trusts a CA as well as the usual
+ones. No option turns verification off. Python 3.13 and later refuse a server
+certificate that has no Authority Key Identifier.
+
+The proxy variables of the environment (`HTTPS_PROXY`, `NO_PROXY`) are used for
+https, through a tunnel. They are not used with `allow_http=True`: the proxy
+would read the token.
+
+The rules every FOG v2 client follows are in
+[`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
+
+## Develop
+
+```sh
+node ../spec/generators/v2/generate.mjs --lang py  # rewrite src/fogsdk_v2/_generated
+pip install -e '.[dev]'
+pytest                                             # no mock server, no Node
+ruff check . && ruff format --check . && mypy && pyright
+(cd ../spec/tools/prism && SCARF_ANALYTICS=false npm ci)  # Node 24.18 or later
+pytest -m prism
+```

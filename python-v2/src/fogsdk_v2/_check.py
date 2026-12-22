@@ -1,0 +1,66 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+"""Checks on what a caller gives."""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import TypeGuard
+
+from ._errors import FogError
+from ._generated import rules
+
+# An HTTP token (RFC 9110): a method or the name of a header.
+_TOKEN = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+_HEADER_VALUE = re.compile(r"[\t\x20-\x7e]*")
+
+
+def is_number(value: object) -> TypeGuard[int | float]:
+    """A finite int or float. A bool is not a number here."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return not isinstance(value, float) or math.isfinite(value)
+
+
+def check_number(name: str, value: object) -> None:
+    if not (is_number(value) and value >= 0):
+        raise FogError(f"{name} must be a number that is 0 or more.")
+
+
+def check_count(name: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise FogError(f"{name} must be a whole number that is 0 or more.")
+
+
+def check_timeout(name: str, value: object) -> None:
+    if not (is_number(value) and 0 < value <= rules.MAX_TIMEOUT_SECONDS):
+        raise FogError(
+            f"{name} must be a number above 0 and at most {rules.MAX_TIMEOUT_SECONDS} seconds."
+        )
+
+
+def check_method(value: object) -> str:
+    if not isinstance(value, str) or not _TOKEN.fullmatch(value):
+        raise FogError("The method is not valid.")
+    return value.upper()
+
+
+def check_key(value: object) -> str:
+    """An Idempotency-Key. The server reads an empty one as none, so a retry would repeat."""
+    if not isinstance(value, str) or not re.fullmatch(r"(?=.*[^ ])[\x20-\x7e]{1,255}", value):
+        raise FogError(
+            "The idempotency key must be 1 to 255 printable ASCII characters, not only spaces. "
+            "False sends none."
+        )
+    return value.strip(" ")
+
+
+def header_value(name: str, value: object) -> str:
+    """The value without the space around it. No error message ever repeats it."""
+    if isinstance(value, str) and _TOKEN.fullmatch(name):
+        value = value.strip(" \t")
+        if _HEADER_VALUE.fullmatch(value):
+            return value
+    shown = re.sub(r"[^\w-]", "?", name, flags=re.ASCII)
+    raise FogError(f'The value or the name of the header "{shown}" is not valid.')
