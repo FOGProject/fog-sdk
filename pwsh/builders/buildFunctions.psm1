@@ -101,6 +101,7 @@ function Get-FogApiDocument {
         Path to a fogproject checkout's packages/web.
     .PARAMETER Live
         Base URL of a running FOG server, e.g. https://fog.example.com/fog.
+        The environment variable FOG_TOKEN holds the token to send.
     #>
     [CmdletBinding()]
     param(
@@ -119,7 +120,11 @@ function Get-FogApiDocument {
         $uri = ($Live.TrimEnd('/')) + '/api/v1/system/openapi/ui'
         $out = Join-Path ([System.IO.Path]::GetTempPath()) "fog-openapi-live-$PID.json"
         Write-Host "  fetching $uri" -ForegroundColor DarkGray
-        Invoke-WebRequest -Uri $uri -OutFile $out -UseBasicParsing -ErrorAction Stop
+        if (-not $env:FOG_TOKEN) {
+            throw 'Set FOG_TOKEN: the server gives its document only with a token.'
+        }
+        $headers = @{ Authorization = "Bearer $env:FOG_TOKEN" }
+        Invoke-WebRequest -Uri $uri -Headers $headers -OutFile $out -UseBasicParsing -ErrorAction Stop
         return $out
     }
 
