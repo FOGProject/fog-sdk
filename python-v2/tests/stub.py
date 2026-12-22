@@ -99,7 +99,7 @@ def in_threads(count: int, call: Callable[[], Any]) -> tuple[list[threading.Thre
         except BaseException as error:
             results.append(error)
 
-    threads = [threading.Thread(target=run) for _ in range(count)]
+    threads = [threading.Thread(target=run, daemon=True) for _ in range(count)]
     for thread in threads:
         thread.start()
     return threads, results
@@ -262,12 +262,17 @@ class FakeClock:
     def now(self) -> float:
         return self.time
 
-    def sleep(self, seconds: float) -> None:
+    def sleep(self, seconds: float, closing: futures.Future[None]) -> None:
         self.sleeps.append(seconds)
         self.time += seconds
         if self.on_sleep:
             self.on_sleep(seconds)
 
-    def wait(self, answer: futures.Future[Any], seconds: float) -> bool:
-        self.waits.append(seconds)
-        return bool(futures.wait([answer], min(seconds, 20)).done)
+    def wait(
+        self, answer: futures.Future[Any], closing: futures.Future[None], seconds: float | None
+    ) -> bool:
+        # None is a wait for a shared token request, which has its own limit.
+        if seconds is not None:
+            self.waits.append(seconds)
+        futures.wait([answer, closing], min(seconds or 20, 20), futures.FIRST_COMPLETED)
+        return answer.done()

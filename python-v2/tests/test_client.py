@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import pickle
@@ -93,6 +94,19 @@ def test_cl_1_close_ends_a_call_before_its_next_attempt(
         fog.hosts.create({"name": "a"})
     assert type(caught.value) is FogError
     assert caught.value.idempotency_key == stub.last.headers["Idempotency-Key"]
+
+
+def test_cl_1_close_ends_a_wait_before_a_retry(make: Any, stub: Stub) -> None:
+    fog = real_time(make)
+    stub.script(problem(503, "server.unavailable", {"Retry-After": "100"}))
+    threads, results = in_threads(1, lambda: fog.hosts.create({"name": "a"}))
+    wait_for(lambda: stub.requests)
+    # Time to read the answer and to start the wait.
+    time.sleep(0.3)
+    fog.close()
+    threads[0].join(5)
+    assert [(type(error), str(error)) for error in results] == [(FogError, "The client is closed.")]
+    assert results[0].idempotency_key == stub.last.headers["Idempotency-Key"]
 
 
 def test_cl_1_a_client_raises_after_a_fork(fog: FogClient, stub: Stub) -> None:
@@ -256,7 +270,8 @@ def test_cl_5_a_timed_out_upload_never_arrives_complete(make: Any) -> None:
 
     def read_slowly() -> None:
         connection, _ = listener.accept()
-        with connection:
+        # Windows can end a dropped connection with a reset.
+        with connection, contextlib.suppress(ConnectionError):
             while data := connection.recv(65536):
                 arrived.extend(data)
                 time.sleep(0.005)
@@ -505,6 +520,9 @@ def cycle() -> list[Any]:
         1j,
         cycle(),
         Path("x"),
+        {5: "a"},
+        {None: "a"},
+        ({"b": {True: "a"}},),
     ],
     ids=lambda value: type(value).__name__,
 )

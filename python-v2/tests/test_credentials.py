@@ -377,17 +377,24 @@ def test_cr_4_an_answer_with_no_token_raises(fog: FogClient, stub: Stub, body: A
     assert "hidden-token" not in repr(vars(error)) + str(error)
 
 
-def test_cl_11_the_list_of_tokens_to_hide_does_not_grow(
+def test_cl_11_the_last_tokens_of_a_credential_are_hidden(
     make: Any, stub: Stub, clock: FakeClock
 ) -> None:
     credential = ClientCredentials("id", "secret")
-    fog = make(credential=credential)
-    for n in range(4):
-        stub.script(token(f"at{n}", expires_in=100), OK)
+    fog = make(credential=credential, max_retries=0)
+    other = make(base_url=f"http://127.0.0.1:{stub.port}/other", credential=credential)
+    stub.script(token("kept"), OK)
+    other.hosts.get(1)
+    for name in "abcdefghij":
+        stub.script(token(f"tok-{name}", expires_in=100), OK)
         fog.hosts.get(1)
-        clock.time += 60
-    # "at2" is still valid when "at3" comes.
-    assert [issued.token for issued in credential._given] == ["at2", "at3"]
+        clock.time += 200
+    # The last 8, expired or not, and the one the other server still takes.
+    shown = [f"tok-{name}" for name in "abcdefghijk"] + ["kept"]
+    stub.script(token("tok-k"), Answer(500, " ".join(shown)))
+    with pytest.raises(FogServerError) as caught:
+        fog.hosts.get(1)
+    assert caught.value.body == " ".join(shown[:3] + ["[redacted]"] * 9)
 
 
 @pytest.mark.parametrize("status", [201, 202, 203, 206])
@@ -431,25 +438,23 @@ def test_cr_5_calls_in_threads_share_one_failure(fog: FogClient, stub: Stub) -> 
 
 
 def test_cr_5_ctrl_c_in_one_caller_does_not_stop_the_others(
-    make: Any, stub: Stub, monkeypatch: pytest.MonkeyPatch
+    make: Any, stub: Stub, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from concurrent.futures import Future
-
     credential = ClientCredentials("id", "secret")
     fog = make(credential=credential)
     gate = threading.Event()
     stub.script(held(gate, token("one")), OK)
-    real = Future.exception
+    real = clock.wait
     first = threading.Event()
 
-    def exception(self: Any, timeout: Any = None) -> Any:
+    def wait(*args: Any) -> bool:
         if threading.current_thread().name == "stopped":
             wait_for(lambda: stub.requests)
             first.set()
             raise KeyboardInterrupt
-        return real(self, timeout)
+        return real(*args)
 
-    monkeypatch.setattr(Future, "exception", exception)
+    monkeypatch.setattr(clock, "wait", wait)
     stopped: list[BaseException] = []
 
     def call() -> None:
@@ -496,6 +501,25 @@ def test_cr_5_a_closed_client_does_not_fail_the_others(make: Any, stub: Stub) ->
     assert type(failed[0]) is FogError and failed[0].idempotency_key
     assert results == [200]
     assert stub.bearers == ["", "", "two"]
+
+
+def test_cr_5_close_ends_a_wait_for_the_token_request_of_another_client(
+    make: Any, stub: Stub
+) -> None:
+    credential = ClientCredentials("id", "secret")
+    asker, closed = make(credential=credential), make(credential=credential)
+    gate = threading.Event()
+    stub.script(held(gate, token("one")), OK)
+    asked, results = in_threads(1, lambda: asker.hosts.get(1).status)
+    wait_for(lambda: stub.requests)
+    waiting, failed = in_threads(1, lambda: closed.hosts.create({"name": "a"}))
+    time.sleep(0.1)
+    closed.close()
+    waiting[0].join(5)
+    assert [type(error) for error in failed] == [FogError] and failed[0].idempotency_key
+    gate.set()
+    asked[0].join(10)
+    assert results == [200]
 
 
 def test_cl_1_a_credential_raises_after_a_fork(stub: Stub) -> None:

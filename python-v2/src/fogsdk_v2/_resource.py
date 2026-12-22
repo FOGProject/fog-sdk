@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Generic, Literal, TypeVar, overload
 
 from ._body import json_body, query_string
-from ._check import check_count
+from ._check import check_count, header_value
 from ._errors import FogError, FogPreconditionFailedError
 from ._generated import rules
 from ._transport import Result, Transport
@@ -342,8 +342,10 @@ class ModifyMethods(Resource, Generic[BodyT, ItemT]):
         `precondition_retries` is how often it is called again after a 412.
         """
         check_count("precondition_retries", precondition_retries)
-        if any(name.lower() in ("if-match", "if-none-match") for name in headers or {}):
-            raise FogError("modify() sets If-Match itself: leave the conditional headers out.")
+        for name, value in (headers or {}).items():
+            header_value(name, value)
+            if name.lower() in ("if-match", "if-none-match"):
+                raise FogError("modify() sets If-Match itself: leave the conditional headers out.")
         path = self._at(id)
         options: dict[str, Any] = {
             "timeout": timeout,

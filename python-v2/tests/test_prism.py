@@ -25,8 +25,8 @@ pytestmark = pytest.mark.prism
 ROOT = Path(__file__).parents[2]
 PRISM = ROOT / "spec/tools/prism/node_modules/@stoplight/prism-cli/dist/index.js"
 SPEC = ROOT / "spec/openapi/fog-v2.json"
-DOCUMENT = json.loads(SPEC.read_text())
-GAPS = json.loads((ROOT / "spec/fixtures/prism-gaps.json").read_text())
+DOCUMENT = json.loads(SPEC.read_bytes())
+GAPS = json.loads((ROOT / "spec/fixtures/prism-gaps.json").read_bytes())
 CRUD = {"get": "get", "put": "replace", "patch": "patch", "delete": "delete"}
 
 

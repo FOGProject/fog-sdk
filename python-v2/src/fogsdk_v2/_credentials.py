@@ -18,6 +18,8 @@ from ._check import check_process
 from ._errors import FogApiError, FogError, read_json
 from ._generated import rules
 
+_KEPT_TOKENS = 8
+
 
 def start_thread(name: str, run: Callable[[], None]) -> None:
     try:
@@ -56,6 +58,8 @@ class TokenContext:
     _now: Callable[[], float] = field(repr=False)
     # Tells the client how to read the secrets its errors must not show.
     _hide: Callable[[Callable[[], list[str]]], None] = field(repr=False)
+    # Waits for a shared token request. Raises when the client is closed.
+    _wait: Callable[[Future[str]], None] = field(repr=False)
 
     @property
     def rejected(self) -> str | None:
@@ -129,8 +133,8 @@ class ClientCredentials:
         self._maker = os.getpid()
         self._lock = threading.Lock()
         self._servers: dict[str, _Server] = {}
-        # Every token that has not expired, a refused one included.
-        self._given: list[_Issued] = []
+        # The last tokens of any server, for the errors to hide.
+        self._given: list[str] = []
 
     def __repr__(self) -> str:
         return "ClientCredentials([hidden])"
@@ -141,7 +145,9 @@ class ClientCredentials:
         return base64.b64encode(pair.encode()).decode()
 
     def _secrets(self) -> list[str]:
-        return [self._client_secret, self._basic(), *(issued.token for issued in self._given)]
+        with self._lock:
+            current = [server.issued.token for server in self._servers.values() if server.issued]
+            return [self._client_secret, self._basic(), *self._given, *current]
 
     def get_token(self, context: TokenContext, /) -> str:
         check_process(self._maker)
@@ -161,6 +167,7 @@ class ClientCredentials:
                 if not server.pending:
                     server.pending = self._start(context, server, early=held is not None)
                 future, early, asker = server.pending
+            context._wait(future)
             failure = future.exception()
             if not failure:
                 return future.result()
@@ -187,11 +194,10 @@ class ClientCredentials:
                 failure = error
             with self._lock:
                 server.pending = None
-                now = context._now()
-                ask_again_at = now + rules.AUTH_REFRESH_FAILURE_SECONDS
+                ask_again_at = context._now() + rules.AUTH_REFRESH_FAILURE_SECONDS
                 if issued:
                     server.issued = issued
-                    self._given = [old for old in self._given if now < old.expires_at] + [issued]
+                    self._given = [*self._given, issued.token][-_KEPT_TOKENS:]
                 elif server.issued:
                     server.issued.refresh_at = ask_again_at
                 if (

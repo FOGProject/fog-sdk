@@ -68,12 +68,16 @@ class Clock:
     def now(self) -> float:
         return time.time()
 
-    def sleep(self, seconds: float) -> None:
-        time.sleep(seconds)
+    def sleep(self, seconds: float, closing: futures.Future[None]) -> None:
+        """Ends early when the client is closed."""
+        futures.wait([closing], seconds)
 
-    def wait(self, answer: futures.Future[Any], seconds: float) -> bool:
-        """Whether the answer came in time."""
-        return bool(futures.wait([answer], seconds).done)
+    def wait(
+        self, answer: futures.Future[Any], closing: futures.Future[None], seconds: float | None
+    ) -> bool:
+        """Whether the answer came in time, and before the client was closed."""
+        futures.wait([answer, closing], seconds, futures.FIRST_COMPLETED)
+        return answer.done()
 
 
 class _Received(NamedTuple):
@@ -160,7 +164,8 @@ class Transport:
         self._posted: list[str] = []
         self._held: Callable[[], list[str]] = list
         self._maker = os.getpid()
-        self._running: set[futures.Future[_Received]] = set()
+        # Done when the client is closed. Every wait of a call ends then.
+        self._closing: futures.Future[None] = futures.Future()
         trust = _trust(ca)
         http: httpx.Client | None = None
         with contextlib.suppress(ImportError, ValueError, httpx.InvalidURL):
@@ -180,10 +185,18 @@ class Transport:
 
     def close(self) -> None:
         check_process(self._maker)
+        # It can be closed twice.
+        with contextlib.suppress(futures.InvalidStateError):
+            self._closing.set_result(None)
         self._http.close()
-        for answer in list(self._running):
-            with contextlib.suppress(futures.InvalidStateError):
-                answer.set_exception(closed_error())
+
+    def _check_open(self) -> None:
+        if self._closing.done():
+            raise closed_error()
+
+    def _wait(self, token: futures.Future[str]) -> None:
+        if not self.clock.wait(token, self._closing, None):
+            raise closed_error()
 
     def _target(self, path: str) -> str:
         """The URL a path gives, only if it stays under /api/v2/."""
@@ -229,8 +242,7 @@ class Transport:
         retries = self.max_retries if max_retries is None else max_retries
         check_timeout("timeout", timeout)
         check_count("max_retries", retries)
-        if self._http.is_closed:
-            raise closed_error()
+        self._check_open()
         url = self._target(path)
         verb = check_method(method)
         if verb in ("GET", "HEAD") and (body is not None or form is not None):
@@ -376,7 +388,8 @@ class Transport:
                 wait = failure.retry_after
                 if wait > rules.RETRY_MAX_RETRY_AFTER_SECONDS:
                     return False
-        self.clock.sleep(wait)
+        self.clock.sleep(wait, self._closing)
+        self._check_open()
         return True
 
     def _backoff(self, attempt: int) -> float:
@@ -403,6 +416,7 @@ class Transport:
             _post_once=lambda url, headers, body: self._token_post(url, headers, body, 0),
             _now=self.clock.now,
             _hide=lambda secrets: setattr(self, "_held", secrets),
+            _wait=self._wait,
         )
         try:
             token = self._credential.get_token(context)
@@ -500,29 +514,22 @@ class Transport:
                             raise _Stopped
                         parts.append(part)
                 text = b"".join(parts).decode("utf-8-sig", "replace")
-                result = _Received(response.status_code, response.headers, text)
-                with contextlib.suppress(futures.InvalidStateError):
-                    answer.set_result(result)
+                answer.set_result(_Received(response.status_code, response.headers, text))
             except BaseException as error:
-                # close() may have ended the call already.
-                with contextlib.suppress(futures.InvalidStateError):
-                    answer.set_exception(error)
+                answer.set_exception(error)
 
+        self._check_open()
         context = contextvars.copy_context()
-        self._running.add(answer)
+        start_thread("fogsdk", lambda: context.run(run))
         try:
-            # After add(): a close() from here on ends this call.
-            if self._http.is_closed:
-                raise closed_error()
-            start_thread("fogsdk", lambda: context.run(run))
-            if not self.clock.wait(answer, timeout):
+            if not self.clock.wait(answer, self._closing, timeout):
+                self._check_open()
                 raise FogTimeoutError(f"No answer in {timeout} s.")
         finally:
             stopped.set()
-            self._running.discard(answer)
         failure = answer.exception()
-        if failure and self._http.is_closed:
-            raise closed_error()
+        if failure:
+            self._check_open()
         if isinstance(failure, httpx.RequestError):
             timed_out = isinstance(failure, httpx.TimeoutException)
             cls = FogTimeoutError if timed_out else FogConnectionError
