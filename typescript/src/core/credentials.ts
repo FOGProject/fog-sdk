@@ -18,7 +18,7 @@ export interface TokenAnswer {
 /** What the client hands a credential for one request. */
 export interface TokenContext {
   /** A token the server just refused. Give another one. */
-  rejected?: string;
+  readonly rejected?: string | undefined;
   /** The token endpoint of this server. */
   tokenUrl: string;
   /**

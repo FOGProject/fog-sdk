@@ -74,3 +74,7 @@ export const inspectAs = <T>(target: { prototype: T }, show: (self: T) => string
     },
   });
 };
+
+export const plain = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' &&
+  [Object.prototype, null].includes(Object.getPrototypeOf(value) as object | null);

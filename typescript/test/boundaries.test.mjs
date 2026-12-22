@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ClientCredentials, FogError, FogPreconditionFailedError, StaticToken } from '../dist/index.js';
+import { ClientCredentials, FogConnectionError, FogError, FogPreconditionFailedError, StaticToken } from '../dist/index.js';
 import { client, drop, hang, json, problem, stub } from './stub.mjs';
 
 const caught = (promise) => promise.then(() => assert.fail('no error'), (error) => error);
@@ -113,6 +113,18 @@ test('CL-11 the token POST of a custom credential redacts the password and the f
       assert.ok(!text.includes(secret), `${secret} in ${text}`);
     }
   }
+});
+
+test('CL-11 a Basic password that was not form encoded is redacted as it was sent', async (t) => {
+  const server = await stub(t, { status: 400, body: 'refused: p%61ss' });
+  const Authorization = `Basic ${Buffer.from('id:p%61ss').toString('base64')}`;
+  let answer;
+  const credential = { getToken: async (context) => {
+    answer = await context.post(context.tokenUrl, { Authorization }, 'grant_type=x');
+    throw answer.error;
+  } };
+  await caught(client(server, { credential }).hosts.get(5));
+  assert.equal(answer.text, 'refused: [redacted]');
 });
 
 test('CL-11 percent encoding is matched in any letter case', async (t) => {
@@ -263,7 +275,8 @@ test('CL-8 a body that cannot be JSON, or a method that is no HTTP token, raises
 
 test('CL-8 a HEAD with a body raises and nothing is sent', async (t) => {
   const server = await stub(t, json(200, {}));
-  await assert.rejects(client(server).request('HEAD', '/x', { body: {} }), FogError);
+  await assert.rejects(client(server).request('HEAD', '/x', { body: {} }), (error) =>
+    error instanceof FogError && !(error instanceof FogConnectionError));
   assert.equal(server.requests.length, 0);
 });
 
@@ -271,6 +284,42 @@ test('PG-5 an operator name that holds a bracket raises', async (t) => {
   const server = await stub(t, json(200, {}));
   for (const test_ of [{ 'gt][x': 5 }, { 'g[t': 5 }]) {
     await assert.rejects(client(server).request('GET', '/x', { query: { filter: { id: test_ } } }), FogError);
+  }
+  assert.equal(server.requests.length, 0);
+});
+
+test('PG-5 a filter written as one key has the form filter[name] or filter[name][op]', async (t) => {
+  const server = await stub(t, json(200, { data: [], page: { total: 0, nextCursor: null, prevCursor: null } }));
+  const fog = client(server);
+  for (const key of ['filter[id][gt][x]', 'filter[a]b]', 'filter[]', 'filter[a', 'filter[a]x']) {
+    await assert.rejects(fog.request('GET', '/hosts', { query: { [key]: 5 } }), FogError, key);
+  }
+  assert.equal(server.requests.length, 0);
+  await fog.request('GET', '/hosts', { query: { 'filter[id][gt]': 5, 'filter[name]': 'a' } });
+});
+
+test('DT-7 an upload that is not a map of fields raises', async (t) => {
+  const server = await stub(t, json(200, {}));
+  for (const body of ['abc', new Map([['snapinFiles', 'a']]), new Blob(['a']), null, ['a']]) {
+    await assert.rejects(client(server).storageGroups.uploadSnapinFiles(1, body), FogError, String(body));
+  }
+  assert.equal(server.requests.length, 0);
+});
+
+test('CL-11 a character of a secret is found however the server writes it', async (t) => {
+  const token = 'fog_a*b~c/d';
+  const spelled = ['fog_a*b~c/d', 'fog_a%2Ab~c%2Fd', 'fog%5fa%2ab%7ec%2fd', 'fog_a*b~c\\/d', 'fog_a*b~c\\u002Fd'];
+  const server = await stub(t, { status: 400, body: spelled.join(' ') });
+  const error = await caught(client(server, { credential: new StaticToken(token) }).hosts.get(5));
+  assert.equal(error.body, spelled.map(() => '[redacted]').join(' '));
+});
+
+test('RT-4 a header value that cannot be sent raises FogError on every method', async (t) => {
+  const server = await stub(t, json(200, {}));
+  const headers = { 'Idempotency-Key': 'a\nb' };
+  for (const method of ['PATCH', 'POST']) {
+    const error = await caught(client(server).request(method, '/x', { headers, body: {} }));
+    assert.ok(error instanceof FogError && !error.message.includes('a\nb'), method);
   }
   assert.equal(server.requests.length, 0);
 });
