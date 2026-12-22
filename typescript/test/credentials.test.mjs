@@ -81,6 +81,15 @@ for (const code of ['auth.token_expired', 'auth.token_revoked', 'auth.token_inva
   });
 }
 
+test('RT-5 a POST without a key is not sent again after a 401', async (t) => {
+  const issue = issuer();
+  const server = await stub(t, (request) =>
+    request.url.endsWith('/oauth/token') ? issue(request) : problem(401, 'auth.token_expired'));
+  const fog = client(server, { credential: new ClientCredentials('id', 'secret') });
+  await assert.rejects(fog.hosts.create({ name: 'a' }, { idempotencyKey: false }), { status: 401 });
+  assert.equal(apiCalls(server).length, 1);
+});
+
 test('CR-6 a second 401 is raised, and a static token gets no second attempt', async (t) => {
   const issue = issuer();
   const server = await stub(t, (request) =>
