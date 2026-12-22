@@ -9,6 +9,8 @@
 # rule the Linux/macOS entry point breaks for whoever checks it out there.
 *.sh    text eol=lf
 spec/tools/check-pins text eol=lf
+ci/scratch-fog/up text eol=lf
+ci/scratch-fog/down text eol=lf
 
 # Python tolerates CRLF, but the file is read byte-for-byte by the interop test
 # and shipped to PyPI, where LF is the convention.
@@ -16,6 +18,10 @@ spec/tools/check-pins text eol=lf
 
 # Data read across languages: the credential payload contract compares bytes.
 *.json  text eol=lf
+
+# The generator compares the committed v2 code with its output byte by byte.
+*.ts    text eol=lf
+*.mjs   text eol=lf
 
 # Generator output and binaries are not text.
 *.dll   binary

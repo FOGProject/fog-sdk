@@ -9,3 +9,6 @@
 # file tier, so a token stored by one is invisible to the other and
 # "connect once with either SDK" quietly stops being true.
 keyring >= 24.0
+
+# client.py turns redirects off with it. Same range as the generated client.
+urllib3 >= 2.1.0, < 3.0.0
