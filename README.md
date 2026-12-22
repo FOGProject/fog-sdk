@@ -2,7 +2,8 @@
 
 Generated API clients for [FOG Project](https://fogproject.org), plus the
 hand-written layer they need: PowerShell and Python for API v1, and TypeScript
-([`typescript/`](typescript/README.md), `@fogproject/sdk`) for the v2 preview.
+([`typescript/`](typescript/README.md), `@fogproject/sdk`) and Python
+([`python-v2/`](python-v2/README.md), `fogsdk-v2`) for the v2 preview.
 
 > **Status: under construction.** Nothing here is published yet.
 
@@ -76,8 +77,9 @@ carrying a second credential shape would buy nothing.
 
 ## Generating
 
-The v2 output is committed (`typescript/src/generated/`), so a review shows
-what a new document changes. Its generator is `spec/generators/v2/`.
+The v2 output is committed (`typescript/src/generated/` and
+`python-v2/src/fogsdk_v2/_generated/`), so a review shows what a new document
+changes. Its generator is `spec/generators/v2/`.
 
 The generated v1 output is not committed — it is reproducible from `spec/` and a
 pinned generator version. See `spec/generators/README.md` for the build, every
