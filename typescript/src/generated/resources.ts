@@ -1166,7 +1166,7 @@ export interface StorageGroupsResource {
   modify: ModifyMethods<StorageGroup, StorageGroupPatch, StorageGroup>['modify'];
   /** Delete an object. */
   delete: DeleteMethods['delete'];
-  /** Put snapin files on the master node of the storage group. */
+  /** Put snapin files on the master node of the storage group. Name the multipart field `snapinFiles[]` to send several files, one part for each. `snapinFiles` without the brackets is one file. When that name is there more than once, the server gets only the last file and cannot tell that there were others. */
   uploadSnapinFiles(id: number, body: SnapinFilesUpload, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
@@ -1923,7 +1923,7 @@ export const resourceTable: ResourceTable = {
   },
   tasks: {
     path: '/tasks',
-    writable: ['name', 'checkInTime', 'hostId', 'stateId', 'isForced', 'scheduledStartTime', 'typeId', 'storageGroupId', 'storageNodeId', 'nfsFailures', 'nfsLastMemberId', 'shutdown', 'passReset', 'isDebug', 'imageId', 'wol', 'bypassBitlocker', 'diskSelect', 'stateChangedTime', 'multicastSessionId', 'firmwareFirst'],
+    writable: ['name', 'checkInTime', 'hostId', 'stateId', 'isForced', 'scheduledStartTime', 'typeId', 'storageGroupId', 'storageNodeId', 'nfsLastMemberId', 'shutdown', 'passReset', 'isDebug', 'imageId', 'wol', 'bypassBitlocker', 'diskSelect', 'stateChangedTime', 'multicastSessionId', 'firmwareFirst'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       get: { kind: 'get', method: 'GET', path: '/{id}', id: true },
@@ -2686,7 +2686,7 @@ export const resourceTable: ResourceTable = {
   },
   plugins: {
     path: '/plugins',
-    writable: ['name', 'state', 'version', 'icon', 'runFile', 'location', 'description', 'pAnon5'],
+    writable: ['name', 'state', 'version', 'icon', 'runFile', 'location', 'description'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

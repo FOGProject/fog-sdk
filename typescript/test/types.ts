@@ -5,7 +5,7 @@
 
 import {
   FogClient, isKnownEvent, StaticToken, type FogEvent, type HostCreate, type HostPatch, type KnownFogEvent,
-  type ProblemCode,
+  type ProblemCode, type SnapinFilesUpload,
 } from '../src/index.js';
 
 export async function usage(token: string): Promise<void> {
@@ -58,3 +58,11 @@ export const unknownCode: ProblemCode = 'ext.something_new';
 export const readOnlyInCreate: HostCreate = { name: 'a', createdTime: 'x' };
 // @ts-expect-error id is read-only
 export const readOnlyInPatch: HostPatch = { id: 5 };
+
+// The upload takes one file under snapinFiles, or a list under snapinFiles[], never both.
+export const oneFile: SnapinFilesUpload = { snapinFiles: new Blob([]) };
+export const severalFiles: SnapinFilesUpload = { 'snapinFiles[]': [new Blob([])] };
+// @ts-expect-error one of the two, not both
+export const bothNames: SnapinFilesUpload = { snapinFiles: new Blob([]), 'snapinFiles[]': [new Blob([])] };
+// @ts-expect-error a list goes under snapinFiles[]
+export const listUnderOne: SnapinFilesUpload = { snapinFiles: [new Blob([])] };

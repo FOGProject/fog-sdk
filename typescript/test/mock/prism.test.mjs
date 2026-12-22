@@ -28,7 +28,9 @@ const sample = (schema) => {
   if (schema.enum) return schema.enum.find(Boolean);
   const type = [schema.type].flat()[0];
   if (type === 'object') {
-    return Object.fromEntries((schema.required ?? []).map((name) => [name, sample(schema.properties[name])]));
+    // "One of these" has no required list: minProperties says how many to take.
+    const names = schema.required ?? Object.keys(schema.properties ?? {}).slice(0, schema.minProperties ?? 0);
+    return Object.fromEntries(names.map((name) => [name, sample(schema.properties[name])]));
   }
   if (type === 'array') return [sample(schema.items)];
   if (type === 'integer' || type === 'number') return schema.minimum ?? 1;

@@ -1,3 +1,3 @@
 {
-  "StorageGroup_UploadSnapinFiles": "Prism reads a multipart array of one file as a single value, and refuses it (stoplightio/prism#2008)."
+  "StorageGroup_UploadSnapinFiles": "Prism 5.16.0 refuses both forms of the upload: maxProperties for either field name, and with snapinFiles[] it also reads one part as a single value, not an array (stoplightio/prism#2008)."
 }

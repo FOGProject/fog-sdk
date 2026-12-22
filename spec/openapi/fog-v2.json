@@ -4,7 +4,7 @@
     "title": "FOG Project API",
     "version": "2.0.0",
     "x-fog-stability": "preview",
-    "x-fog-version": "1.9.0-beta.882",
+    "x-fog-version": "1.9.0-trial",
     "description": "Version 2 of the FOG API. It is a preview: it can change without a deprecation period. Version 1 stays supported.",
     "license": {
       "name": "GPL-3.0",
@@ -489,7 +489,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -515,7 +515,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "isForced": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "scheduledStartTime": {
                   "$ref": "#/components/schemas/DateFilter"
@@ -550,14 +550,11 @@
                 "storageNodeId": {
                   "$ref": "#/components/schemas/IntegerFilter"
                 },
-                "nfsFailures": {
-                  "$ref": "#/components/schemas/TextFilter"
-                },
                 "nfsLastMemberId": {
                   "$ref": "#/components/schemas/IntegerFilter"
                 },
                 "shutdown": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "passReset": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -2179,7 +2176,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -2699,7 +2696,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -4283,7 +4280,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -5882,7 +5879,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -5917,13 +5914,13 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "isGroupTask": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "hostId": {
                   "$ref": "#/components/schemas/IntegerFilter"
                 },
                 "shutdown": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "other1": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -5944,7 +5941,7 @@
                   "$ref": "#/components/schemas/IntegerFilter"
                 },
                 "isActive": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "imageId": {
                   "$ref": "#/components/schemas/IntegerFilter"
@@ -7517,7 +7514,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -9433,7 +9430,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -11298,7 +11295,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -12885,7 +12882,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -15086,7 +15083,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -15118,7 +15115,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "useAd": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "adDomain": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -17395,7 +17392,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -19072,7 +19069,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -20155,7 +20152,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -21733,7 +21730,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -23317,7 +23314,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -23346,7 +23343,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "installDate": {
-                  "$ref": "#/components/schemas/DateFilter"
+                  "$ref": "#/components/schemas/DayFilter"
                 },
                 "firstSeen": {
                   "$ref": "#/components/schemas/DateFilter"
@@ -24922,7 +24919,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -26280,7 +26277,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -27882,7 +27879,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -29475,7 +29472,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -31056,7 +31053,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -32664,7 +32661,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -34260,7 +34257,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -35859,7 +35856,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -35900,7 +35897,7 @@
                   "$ref": "#/components/schemas/DateFilter"
                 },
                 "format": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/NameFilter"
                 },
                 "magnet": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -37775,7 +37772,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -38852,7 +38849,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -40430,7 +40427,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -42008,7 +42005,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -43589,7 +43586,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -45170,7 +45167,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -45196,7 +45193,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "reboot": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "shutdown": {
                   "$ref": "#/components/schemas/BooleanFilter"
@@ -46817,7 +46814,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -47888,7 +47885,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -48959,7 +48956,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -50815,7 +50812,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -52689,7 +52686,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -54288,7 +54285,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -55365,7 +55362,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -56949,7 +56946,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -58530,7 +58527,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -60081,6 +60078,7 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
+        "description": "Name the multipart field `snapinFiles[]` to send several files, one part for each. `snapinFiles` without the brackets is one file. When that name is there more than once, the server gets only the last file and cannot tell that there were others.",
         "requestBody": {
           "required": true,
           "content": {
@@ -60392,7 +60390,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -60406,13 +60404,13 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "isMaster": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "storageGroupId": {
                   "$ref": "#/components/schemas/IntegerFilter"
                 },
                 "isEnabled": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "isGraphEnabled": {
                   "$ref": "#/components/schemas/BooleanFilter"
@@ -62045,7 +62043,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -62538,7 +62536,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -63019,7 +63017,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -64651,7 +64649,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -66235,7 +66233,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -67819,7 +67817,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -69412,7 +69410,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -70996,7 +70994,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -72583,7 +72581,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -74164,7 +74162,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -75745,7 +75743,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -77326,7 +77324,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -78907,7 +78905,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -80485,7 +80483,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -80505,7 +80503,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "firmwarePolicy": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/NameFilter"
                 }
               },
               "additionalProperties": false
@@ -82072,7 +82070,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -83659,7 +83657,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -85258,7 +85256,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -86842,7 +86840,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -88429,7 +88427,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -90007,7 +90005,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -91585,7 +91583,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -91608,7 +91606,7 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "date": {
-                  "$ref": "#/components/schemas/DateFilter"
+                  "$ref": "#/components/schemas/DayFilter"
                 },
                 "anon3": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -92087,7 +92085,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -93680,7 +93678,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -95258,7 +95256,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -96866,7 +96864,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -98477,7 +98475,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -100061,7 +100059,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -100072,10 +100070,10 @@
                   "$ref": "#/components/schemas/TextFilter"
                 },
                 "state": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "installed": {
-                  "$ref": "#/components/schemas/TextFilter"
+                  "$ref": "#/components/schemas/BooleanFilter"
                 },
                 "version": {
                   "$ref": "#/components/schemas/TextFilter"
@@ -100094,9 +100092,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/IntegerFilter"
-                },
-                "pAnon5": {
-                  "$ref": "#/components/schemas/TextFilter"
                 }
               },
               "additionalProperties": false
@@ -101942,7 +101937,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -103517,7 +103512,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -105092,7 +105087,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -105588,7 +105583,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -107166,7 +107161,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -108782,7 +108777,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -109551,7 +109546,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -110035,7 +110030,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -110516,7 +110511,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -111860,7 +111855,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -112612,7 +112607,7 @@
             "in": "query",
             "style": "deepObject",
             "explode": true,
-            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. In a like, * matches any text. All tests must match.",
+            "description": "filter[field]=value is an equal test. filter[field][operator]=value uses one of: gt, gte, lt, lte, ne, like. The schema of the field names the ones it takes. In a like, * matches any text. All tests must match.",
             "schema": {
               "type": "object",
               "properties": {
@@ -114606,18 +114601,6 @@
       "BooleanFilterOperators": {
         "type": "object",
         "properties": {
-          "gt": {
-            "type": "boolean"
-          },
-          "gte": {
-            "type": "boolean"
-          },
-          "lt": {
-            "type": "boolean"
-          },
-          "lte": {
-            "type": "boolean"
-          },
           "ne": {
             "type": "boolean"
           }
@@ -115166,7 +115149,7 @@
             "$ref": "#/components/schemas/DateFilterOperators"
           }
         ],
-        "description": "A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form."
+        "description": "A date and time is RFC 3339 with a zone (Z or an offset)."
       },
       "DateFilterOperators": {
         "type": "object",
@@ -115198,7 +115181,52 @@
           }
         },
         "additionalProperties": false,
-        "description": "A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form."
+        "description": "A date and time is RFC 3339 with a zone (Z or an offset)."
+      },
+      "DayFilter": {
+        "oneOf": [
+          {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          {
+            "$ref": "#/components/schemas/DayFilterOperators"
+          }
+        ],
+        "description": "A day is YYYY-MM-DD, with no time and no zone."
+      },
+      "DayFilterOperators": {
+        "type": "object",
+        "properties": {
+          "gt": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "gte": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "lt": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "lte": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "ne": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A day is YYYY-MM-DD, with no time and no zone."
       },
       "Event": {
         "type": "object",
@@ -115272,8 +115300,7 @@
             "type": "boolean",
             "description": "True when the object was restored from Recently Deleted with its original id. Absent for a new object."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventHostDeleted": {
         "type": "object",
@@ -115315,8 +115342,7 @@
             "type": "integer",
             "description": "The id of the host."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventHostUpdated": {
         "type": "object",
@@ -115366,8 +115392,7 @@
             },
             "description": "The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventImageCreated": {
         "type": "object",
@@ -115413,8 +115438,7 @@
             "type": "boolean",
             "description": "True when the object was restored from Recently Deleted with its original id. Absent for a new object."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventImageDeleted": {
         "type": "object",
@@ -115456,8 +115480,7 @@
             "type": "integer",
             "description": "The id of the image."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventImageUpdated": {
         "type": "object",
@@ -115507,8 +115530,7 @@
             },
             "description": "The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventSnapinCreated": {
         "type": "object",
@@ -115554,8 +115576,7 @@
             "type": "boolean",
             "description": "True when the object was restored from Recently Deleted with its original id. Absent for a new object."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventSnapinDeleted": {
         "type": "object",
@@ -115597,8 +115618,7 @@
             "type": "integer",
             "description": "The id of the snapin."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventSnapinUpdated": {
         "type": "object",
@@ -115648,8 +115668,7 @@
             },
             "description": "The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventTaskCanceled": {
         "type": "object",
@@ -115706,8 +115725,7 @@
           "stateID": {
             "type": "integer"
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventTaskCompleted": {
         "type": "object",
@@ -115764,8 +115782,7 @@
           "stateID": {
             "type": "integer"
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventTaskFailed": {
         "type": "object",
@@ -115822,8 +115839,7 @@
           "stateID": {
             "type": "integer"
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "EventWebhookTest": {
         "type": "object",
@@ -115865,7 +115881,6 @@
             "description": "The id of the endpoint the test is for."
           }
         },
-        "unevaluatedProperties": false,
         "description": "The names are the ones version 1 uses, as the event is sent."
       },
       "FileDeletion": {
@@ -117280,8 +117295,7 @@
           },
           "firmwarePolicy": {
             "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
-            "maxLength": 20,
-            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403."
+            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
           }
         },
         "additionalProperties": false,
@@ -117442,8 +117456,7 @@
           },
           "firmwarePolicy": {
             "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
-            "maxLength": 20,
-            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403."
+            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
           }
         },
         "additionalProperties": false,
@@ -117464,8 +117477,9 @@
       },
       "HardwareModelFirmwarePolicy": {
         "type": "string",
+        "description": "The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it.",
         "enum": [
-          "",
+          "inherit",
           "off",
           "required",
           "none"
@@ -117525,8 +117539,7 @@
           },
           "firmwarePolicy": {
             "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
-            "maxLength": 20,
-            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403."
+            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
           }
         },
         "additionalProperties": false
@@ -117562,8 +117575,7 @@
           },
           "firmwarePolicy": {
             "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
-            "maxLength": 20,
-            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403."
+            "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
           }
         },
         "additionalProperties": false,
@@ -118072,8 +118084,7 @@
             "maxLength": 50
           },
           "useAd": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "adDomain": {
             "type": "string",
@@ -118559,8 +118570,7 @@
             "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
           },
           "useAd": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "adDomain": {
             "type": "string",
@@ -119758,8 +119768,7 @@
             "maxLength": 50
           },
           "useAd": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "adDomain": {
             "type": "string",
@@ -120377,8 +120386,7 @@
             "maxLength": 50
           },
           "useAd": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "adDomain": {
             "type": "string",
@@ -120748,7 +120756,6 @@
         "type": "string",
         "description": "The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it.",
         "enum": [
-          "",
           "unknown",
           "nonefi",
           "noefivars",
@@ -121811,11 +121818,7 @@
             "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
           },
           "format": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 1
+            "$ref": "#/components/schemas/ImageFormat"
           },
           "magnet": {
             "type": "string"
@@ -122093,11 +122096,7 @@
             "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
           },
           "format": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 1
+            "$ref": "#/components/schemas/ImageFormat"
           },
           "magnet": {
             "type": "string"
@@ -122206,6 +122205,19 @@
           "archiveKeep",
           "engine",
           "storageGroupIds"
+        ]
+      },
+      "ImageFormat": {
+        "type": "string",
+        "description": "The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it.",
+        "enum": [
+          "partclone-gzip",
+          "partimage",
+          "partclone-gzip-split",
+          "partclone-uncompressed",
+          "partclone-uncompressed-split",
+          "partclone-zstd",
+          "partclone-zstd-split"
         ]
       },
       "ImageGeneration": {
@@ -122642,11 +122654,7 @@
             "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
           },
           "format": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 1
+            "$ref": "#/components/schemas/ImageFormat"
           },
           "magnet": {
             "type": "string"
@@ -122775,11 +122783,7 @@
             "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
           },
           "format": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 1
+            "$ref": "#/components/schemas/ImageFormat"
           },
           "magnet": {
             "type": "string"
@@ -125671,6 +125675,27 @@
           "-family"
         ]
       },
+      "NameFilter": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/NameFilterOperators"
+          }
+        ],
+        "description": "One of the values the field answers."
+      },
+      "NameFilterOperators": {
+        "type": "object",
+        "properties": {
+          "ne": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One of the values the field answers."
+      },
       "NodeFailure": {
         "type": "object",
         "properties": {
@@ -126293,13 +126318,11 @@
             "maxLength": 100
           },
           "state": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "installed": {
             "readOnly": true,
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "version": {
             "type": "string",
@@ -126321,10 +126344,6 @@
             "readOnly": true,
             "type": "integer",
             "default": 0
-          },
-          "pAnon5": {
-            "type": "string",
-            "maxLength": 100
           }
         },
         "additionalProperties": false,
@@ -126341,8 +126360,7 @@
             "maxLength": 100
           },
           "state": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "version": {
             "type": "string",
@@ -126359,10 +126377,6 @@
           },
           "description": {
             "type": "string"
-          },
-          "pAnon5": {
-            "type": "string",
-            "maxLength": 100
           }
         },
         "additionalProperties": false,
@@ -126382,8 +126396,7 @@
           "runFile",
           "location",
           "description",
-          "schema",
-          "pAnon5"
+          "schema"
         ]
       },
       "PluginList": {
@@ -126421,13 +126434,11 @@
             "maxLength": 100
           },
           "state": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "installed": {
             "readOnly": true,
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "version": {
             "type": "string",
@@ -126449,10 +126460,6 @@
             "readOnly": true,
             "type": "integer",
             "default": 0
-          },
-          "pAnon5": {
-            "type": "string",
-            "maxLength": 100
           }
         },
         "additionalProperties": false
@@ -126469,13 +126476,11 @@
             "maxLength": 100
           },
           "state": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "installed": {
             "readOnly": true,
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "version": {
             "type": "string",
@@ -126497,10 +126502,6 @@
             "readOnly": true,
             "type": "integer",
             "default": 0
-          },
-          "pAnon5": {
-            "type": "string",
-            "maxLength": 100
           }
         },
         "additionalProperties": false,
@@ -126511,8 +126512,7 @@
           "icon",
           "runFile",
           "location",
-          "description",
-          "pAnon5"
+          "description"
         ]
       },
       "PluginSortField": {
@@ -126524,14 +126524,12 @@
           "installed",
           "version",
           "schema",
-          "pAnon5",
           "-id",
           "-name",
           "-state",
           "-installed",
           "-version",
-          "-schema",
-          "-pAnon5"
+          "-schema"
         ]
       },
       "PowerManagementEntry": {
@@ -127247,7 +127245,7 @@
         "type": "string",
         "description": "The code of a problem. The list is open: a newer server or a plugin can answer a code that is not here, so a client must accept it.",
         "enum": [
-          "agentwake.not_found",
+          "agent_wake.not_found",
           "architecture.not_found",
           "auth.bearer_required",
           "auth.csrf_invalid",
@@ -127260,64 +127258,62 @@
           "auth.token_invalid",
           "auth.token_revoked",
           "auth.unauthenticated",
-          "bootpin.not_found",
           "bundle.not_found",
-          "bundleassociation.not_found",
-          "bundleitem.not_found",
-          "filedeletequeue.not_found",
+          "bundle_association.not_found",
+          "bundle_item.not_found",
+          "file_deletion.not_found",
           "group.not_found",
-          "groupassociation.not_found",
-          "groupbundleassociation.not_found",
-          "groupsoftwareassociation.not_found",
-          "hardwaremanufacturer.not_found",
-          "hardwaremanufactureralias.not_found",
-          "hardwaremodel.not_found",
-          "hardwaremodelbundleassociation.not_found",
-          "hardwaremodelrule.not_found",
-          "history.not_found",
-          "hookevent.not_found",
+          "group_association.not_found",
+          "group_bundle_association.not_found",
+          "group_software_association.not_found",
+          "hardware_manufacturer.not_found",
+          "hardware_manufacturer_alias.not_found",
+          "hardware_model.not_found",
+          "hardware_model_bundle_association.not_found",
+          "hardware_model_rule.not_found",
+          "history_entry.not_found",
+          "hook_event.not_found",
           "host.not_found",
-          "hostautologout.not_found",
-          "hostdirectory.not_found",
-          "hostfactstate.not_found",
-          "hostnetwork.not_found",
-          "hostprinter.not_found",
-          "hostsoftware.not_found",
-          "hostspooler.not_found",
-          "hostusersession.not_found",
+          "host_auto_logout.not_found",
+          "host_directory.not_found",
+          "host_fact_state.not_found",
+          "host_network.not_found",
+          "host_printer.not_found",
+          "host_software.not_found",
+          "host_spooler.not_found",
+          "host_user_session.not_found",
           "idempotency.in_progress",
           "idempotency.key_invalid",
           "idempotency.key_reused",
           "image.not_found",
-          "imagearchive.not_found",
-          "imageassociation.not_found",
-          "imagepartitiontype.not_found",
-          "imagerestore.not_found",
+          "image_association.not_found",
+          "image_generation.not_found",
+          "image_partition_type.not_found",
+          "image_restore.not_found",
+          "image_type.not_found",
+          "image_verification.not_found",
           "imagetransfer.no_serving_node",
-          "imagetransfer.not_found",
           "imagetransfer.not_verified",
-          "imagetype.not_found",
-          "imageverification.not_found",
           "inventory.not_found",
-          "ipxe.not_found",
-          "keysequence.not_found",
-          "macaddressassociation.not_found",
+          "ipxe_entry.not_found",
+          "key_sequence.not_found",
+          "mac_address_association.not_found",
           "module.not_found",
-          "moduleassociation.not_found",
-          "multicastsession.not_found",
-          "multicastsessionassociation.not_found",
-          "nodefailure.not_found",
-          "notifyevent.not_found",
-          "os.not_found",
+          "module_association.not_found",
+          "multicast_session.not_found",
+          "multicast_session_association.not_found",
+          "node_failure.not_found",
+          "notify_event.not_found",
+          "operating_system.not_found",
           "oui.not_found",
           "plugin.not_found",
-          "powermanagement.not_found",
+          "power_management_entry.not_found",
           "printer.not_found",
-          "printerassociation.not_found",
-          "pxemenuoptions.not_found",
+          "printer_association.not_found",
+          "pxe_menu_option.not_found",
           "rate_limit.auth_failures",
           "rate_limit.exceeded",
-          "regprofile.not_found",
+          "registration_profile.not_found",
           "request.body_not_object",
           "request.conflict",
           "request.invalid",
@@ -127328,11 +127324,11 @@
           "request.unknown_filter",
           "resource.duplicate",
           "role.not_found",
-          "rolepermission.not_found",
-          "roleuserassociation.not_found",
-          "roleusergroupassociation.not_found",
+          "role_permission.not_found",
+          "role_user_association.not_found",
+          "role_user_group_association.not_found",
           "route.not_found",
-          "scheduledtask.not_found",
+          "scheduled_task.not_found",
           "server.busy",
           "server.database",
           "server.internal",
@@ -127341,35 +127337,34 @@
           "setting.not_found",
           "site.not_found",
           "snapin.not_found",
-          "snapinassociation.not_found",
-          "snapingroupassociation.not_found",
-          "snapinjob.not_found",
-          "snapintask.not_found",
+          "snapin_association.not_found",
+          "snapin_group_association.not_found",
+          "snapin_job.not_found",
+          "snapin_task.not_found",
           "software.not_found",
-          "softwareassociation.not_found",
-          "softwarestatus.not_found",
-          "storagegroup.not_found",
-          "storagenode.not_found",
-          "syncpath.not_found",
-          "syncpathassociation.not_found",
+          "software_association.not_found",
+          "software_status.not_found",
+          "storage_group.not_found",
+          "storage_node.not_found",
+          "sync_path.not_found",
+          "sync_path_association.not_found",
           "task.not_found",
-          "tasklog.not_found",
-          "taskstate.not_found",
-          "tasktype.not_found",
+          "task_log.not_found",
+          "task_state.not_found",
+          "task_type.not_found",
           "user.not_found",
-          "usergroup.not_found",
-          "usergroupmember.not_found",
-          "usertracking.not_found",
+          "user_group.not_found",
+          "user_group_member.not_found",
+          "user_tracking_entry.not_found",
           "validation.failed",
           "validation.invalid",
           "validation.required",
           "validation.unknown_field",
           "webhook.key_unavailable",
           "webhook.not_found",
-          "webhookattempt.not_found",
-          "webhookdelivery.not_found",
-          "webhookendpoint.not_found",
-          "webhookevent.not_found"
+          "webhook_attempt.not_found",
+          "webhook_delivery.not_found",
+          "webhook_event.not_found"
         ]
       },
       "ProblemField": {
@@ -127929,7 +127924,7 @@
           },
           "nextNumber": {
             "readOnly": true,
-            "description": "Settable when the profile is created. A PUT that sends it is accepted but the value is ignored: the counter moves only by registration or from the profile page. It is set on create. A later write must send the stored value.",
+            "description": "It is set on create. A later write may leave it out, or send the stored value.",
             "type": "integer",
             "default": 0
           },
@@ -128006,7 +128001,7 @@
           },
           "nextNumber": {
             "readOnly": true,
-            "description": "Settable when the profile is created. A PUT that sends it is accepted but the value is ignored: the counter moves only by registration or from the profile page. It is set on create. A later write must send the stored value.",
+            "description": "It is set on create. A later write may leave it out, or send the stored value.",
             "type": "integer",
             "default": 0
           },
@@ -128477,16 +128472,14 @@
             "maxLength": 240
           },
           "isGroupTask": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "0"
+            "type": "boolean",
+            "default": false
           },
           "hostId": {
             "type": "integer"
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 2
+            "type": "boolean"
           },
           "other1": {
             "type": "string",
@@ -128513,9 +128506,8 @@
             "default": 0
           },
           "isActive": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "1"
+            "type": "boolean",
+            "default": true
           },
           "imageId": {
             "type": [
@@ -128572,16 +128564,14 @@
             "maxLength": 240
           },
           "isGroupTask": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "0"
+            "type": "boolean",
+            "default": false
           },
           "hostId": {
             "type": "integer"
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 2
+            "type": "boolean"
           },
           "other1": {
             "type": "string",
@@ -128608,9 +128598,8 @@
             "default": 0
           },
           "isActive": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "1"
+            "type": "boolean",
+            "default": true
           },
           "imageId": {
             "type": [
@@ -128722,16 +128711,14 @@
             "maxLength": 240
           },
           "isGroupTask": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "0"
+            "type": "boolean",
+            "default": false
           },
           "hostId": {
             "type": "integer"
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 2
+            "type": "boolean"
           },
           "other1": {
             "type": "string",
@@ -128758,9 +128745,8 @@
             "default": 0
           },
           "isActive": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "1"
+            "type": "boolean",
+            "default": true
           },
           "imageId": {
             "type": [
@@ -128817,16 +128803,14 @@
             "maxLength": 240
           },
           "isGroupTask": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "0"
+            "type": "boolean",
+            "default": false
           },
           "hostId": {
             "type": "integer"
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 2
+            "type": "boolean"
           },
           "other1": {
             "type": "string",
@@ -128853,9 +128837,8 @@
             "default": 0
           },
           "isActive": {
-            "type": "string",
-            "maxLength": 2,
-            "default": "1"
+            "type": "boolean",
+            "default": true
           },
           "imageId": {
             "type": [
@@ -129087,7 +129070,7 @@
           },
           "name": {
             "readOnly": true,
-            "description": "It is set on create. A later write must send the stored value.",
+            "description": "It is set on create. A later write may leave it out, or send the stored value.",
             "type": "string",
             "maxLength": 255
           },
@@ -129117,7 +129100,7 @@
           },
           "name": {
             "readOnly": true,
-            "description": "It is set on create. A later write must send the stored value.",
+            "description": "It is set on create. A later write may leave it out, or send the stored value.",
             "type": "string",
             "maxLength": 255
           },
@@ -129303,8 +129286,7 @@
             "maxLength": 200
           },
           "reboot": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "shutdown": {
             "type": "boolean",
@@ -129339,7 +129321,7 @@
             "default": false
           },
           "os": {
-            "type": "string",
+            "$ref": "#/components/schemas/SnapinOs",
             "maxLength": 20
           },
           "timeout": {
@@ -129530,8 +129512,7 @@
             "type": "string"
           },
           "reboot": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "shutdown": {
             "type": "boolean",
@@ -129566,7 +129547,7 @@
             "default": false
           },
           "os": {
-            "type": "string",
+            "$ref": "#/components/schemas/SnapinOs",
             "maxLength": 20
           },
           "timeout": {
@@ -129663,13 +129644,19 @@
             "items": {
               "type": "string",
               "format": "binary"
-            }
+            },
+            "description": "One or more files."
+          },
+          "snapinFiles": {
+            "type": "string",
+            "format": "binary",
+            "description": "One file."
           }
         },
         "additionalProperties": false,
-        "required": [
-          "snapinFiles[]"
-        ]
+        "description": "One of the two properties.",
+        "minProperties": 1,
+        "maxProperties": 1
       },
       "SnapinGroupAssociation": {
         "type": "object",
@@ -129979,6 +129966,16 @@
           "links"
         ]
       },
+      "SnapinOs": {
+        "type": "string",
+        "description": "The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it.",
+        "enum": [
+          "",
+          "windows",
+          "linux",
+          "darwin"
+        ]
+      },
       "SnapinPatch": {
         "type": "object",
         "properties": {
@@ -130015,8 +130012,7 @@
             "maxLength": 200
           },
           "reboot": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "shutdown": {
             "type": "boolean",
@@ -130051,7 +130047,7 @@
             "default": false
           },
           "os": {
-            "type": "string",
+            "$ref": "#/components/schemas/SnapinOs",
             "maxLength": 20
           },
           "timeout": {
@@ -130139,8 +130135,7 @@
             "maxLength": 200
           },
           "reboot": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "shutdown": {
             "type": "boolean",
@@ -130175,7 +130170,7 @@
             "default": false
           },
           "os": {
-            "type": "string",
+            "$ref": "#/components/schemas/SnapinOs",
             "maxLength": 20
           },
           "timeout": {
@@ -131769,15 +131764,13 @@
             "type": "string"
           },
           "isMaster": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "storageGroupId": {
             "type": "integer"
           },
           "isEnabled": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "isGraphEnabled": {
             "type": "boolean",
@@ -131890,15 +131883,13 @@
             "type": "string"
           },
           "isMaster": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "storageGroupId": {
             "type": "integer"
           },
           "isEnabled": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "isGraphEnabled": {
             "type": "boolean",
@@ -132082,15 +132073,13 @@
             "type": "string"
           },
           "isMaster": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "storageGroupId": {
             "type": "integer"
           },
           "isEnabled": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "isGraphEnabled": {
             "type": "boolean",
@@ -132215,15 +132204,13 @@
             "type": "string"
           },
           "isMaster": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "storageGroupId": {
             "type": "integer"
           },
           "isEnabled": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "isGraphEnabled": {
             "type": "boolean",
@@ -132623,8 +132610,7 @@
             "maxLength": 200
           },
           "isForced": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "scheduledStartTime": {
             "type": [
@@ -132684,10 +132670,6 @@
               "null"
             ]
           },
-          "nfsFailures": {
-            "type": "string",
-            "maxLength": 1
-          },
           "nfsLastMemberId": {
             "type": [
               "integer",
@@ -132695,8 +132677,7 @@
             ]
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "passReset": {
             "type": "string",
@@ -132798,7 +132779,6 @@
           "dataTotal",
           "storageGroupId",
           "storageNodeId",
-          "nfsFailures",
           "nfsLastMemberId",
           "shutdown",
           "passReset",
@@ -133061,8 +133041,7 @@
             "maxLength": 200
           },
           "isForced": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "scheduledStartTime": {
             "type": [
@@ -133122,10 +133101,6 @@
               "null"
             ]
           },
-          "nfsFailures": {
-            "type": "string",
-            "maxLength": 1
-          },
           "nfsLastMemberId": {
             "type": [
               "integer",
@@ -133133,8 +133108,7 @@
             ]
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "passReset": {
             "type": "string",
@@ -133254,8 +133228,7 @@
             "maxLength": 200
           },
           "isForced": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "scheduledStartTime": {
             "type": [
@@ -133315,10 +133288,6 @@
               "null"
             ]
           },
-          "nfsFailures": {
-            "type": "string",
-            "maxLength": 1
-          },
           "nfsLastMemberId": {
             "type": [
               "integer",
@@ -133326,8 +133295,7 @@
             ]
           },
           "shutdown": {
-            "type": "string",
-            "maxLength": 1
+            "type": "boolean"
           },
           "passReset": {
             "type": "string",
@@ -133412,7 +133380,6 @@
           "typeId",
           "storageGroupId",
           "storageNodeId",
-          "nfsFailures",
           "nfsLastMemberId",
           "shutdown",
           "passReset",
@@ -133443,7 +133410,6 @@
           "dataCopied",
           "percent",
           "dataTotal",
-          "nfsFailures",
           "shutdown",
           "passReset",
           "isDebug",
@@ -133469,7 +133435,6 @@
           "-dataCopied",
           "-percent",
           "-dataTotal",
-          "-nfsFailures",
           "-shutdown",
           "-passReset",
           "-isDebug",

@@ -166,10 +166,6 @@ export type ArchitectureSortField =
 export type BooleanFilter = boolean | BooleanFilterOperators;
 
 export interface BooleanFilterOperators {
-  gt?: boolean;
-  gte?: boolean;
-  lt?: boolean;
-  lte?: boolean;
   ne?: boolean;
 }
 
@@ -349,11 +345,23 @@ export type BundleSortField =
   | '-createdTime'
   | (string & {});
 
-/** A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form. */
+/** A date and time is RFC 3339 with a zone (Z or an offset). */
 export type DateFilter = string | DateFilterOperators;
 
-/** A date and time is RFC 3339 with a zone (Z or an offset). A field that answers a date with no time takes YYYY-MM-DD and no other form. */
+/** A date and time is RFC 3339 with a zone (Z or an offset). */
 export interface DateFilterOperators {
+  gt?: string;
+  gte?: string;
+  lt?: string;
+  lte?: string;
+  ne?: string;
+}
+
+/** A day is YYYY-MM-DD, with no time and no zone. */
+export type DayFilter = string | DayFilterOperators;
+
+/** A day is YYYY-MM-DD, with no time and no zone. */
+export interface DayFilterOperators {
   gt?: string;
   gte?: string;
   lt?: string;
@@ -1060,7 +1068,7 @@ export interface HardwareModel {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
-  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403. */
+  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy: HardwareModelFirmwarePolicy;
 }
 
@@ -1115,7 +1123,7 @@ export type HardwareModelBundleAssociationSortField =
 export interface HardwareModelCreate {
   name: string;
   description?: string;
-  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403. */
+  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy?: HardwareModelFirmwarePolicy;
 }
 
@@ -1128,8 +1136,9 @@ export type HardwareModelField =
   | 'firmwarePolicy'
   | (string & {});
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
 export type HardwareModelFirmwarePolicy =
-  | ''
+  | 'inherit'
   | 'off'
   | 'required'
   | 'none'
@@ -1144,14 +1153,14 @@ export interface HardwareModelList {
 export interface HardwareModelPatch {
   name?: string;
   description?: string;
-  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403. */
+  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy?: HardwareModelFirmwarePolicy;
 }
 
 export interface HardwareModelReplace {
   name: string;
   description: string;
-  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403. */
+  /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy: HardwareModelFirmwarePolicy;
 }
 
@@ -1366,7 +1375,7 @@ export interface Host {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed: string | null;
   createdBy: string;
-  useAd: string;
+  useAd: boolean;
   adDomain: string;
   adOu: string;
   adUser: string;
@@ -1508,7 +1517,7 @@ export interface HostCreate {
   building?: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed?: string | null;
-  useAd?: string;
+  useAd?: boolean;
   adDomain?: string;
   adOu?: string;
   adUser?: string;
@@ -1919,7 +1928,7 @@ export interface HostPatch {
   building?: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed?: string | null;
-  useAd?: string;
+  useAd?: boolean;
   adDomain?: string;
   adOu?: string;
   adUser?: string;
@@ -2072,7 +2081,7 @@ export interface HostReplace {
   building: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed: string | null;
-  useAd: string;
+  useAd: boolean;
   adDomain: string;
   adOu: string;
   adUser: string;
@@ -2134,7 +2143,6 @@ export type HostSbEnrollVia =
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
 export type HostSbState =
-  | ''
   | 'unknown'
   | 'nonefi'
   | 'noefivars'
@@ -2539,7 +2547,7 @@ export interface Image {
   osId: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed: string | null;
-  format: string | null;
+  format: ImageFormat;
   magnet: string;
   protected: number;
   compress: number | null;
@@ -2615,7 +2623,7 @@ export interface ImageCreate {
   osId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed?: string | null;
-  format?: string | null;
+  format?: ImageFormat;
   magnet?: string;
   protected?: number;
   compress?: number | null;
@@ -2664,6 +2672,17 @@ export type ImageField =
   | 'archiveKeep'
   | 'engine'
   | 'storageGroupIds'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type ImageFormat =
+  | 'partclone-gzip'
+  | 'partimage'
+  | 'partclone-gzip-split'
+  | 'partclone-uncompressed'
+  | 'partclone-uncompressed-split'
+  | 'partclone-zstd'
+  | 'partclone-zstd-split'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -2797,7 +2816,7 @@ export interface ImagePatch {
   osId?: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed?: string | null;
-  format?: string | null;
+  format?: ImageFormat;
   magnet?: string;
   protected?: number;
   compress?: number | null;
@@ -2825,7 +2844,7 @@ export interface ImageReplace {
   osId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   deployed: string | null;
-  format: string | null;
+  format: ImageFormat;
   magnet: string;
   protected: number;
   compress: number | null;
@@ -3834,6 +3853,14 @@ export type MulticastSessionSortField =
   | '-family'
   | (string & {});
 
+/** One of the values the field answers. */
+export type NameFilter = string | NameFilterOperators;
+
+/** One of the values the field answers. */
+export interface NameFilterOperators {
+  ne?: string;
+}
+
 /** Without the `fields` parameter the answer holds every property. */
 export interface NodeFailure {
   id: number;
@@ -4055,26 +4082,24 @@ export interface PageLinks {
 export interface Plugin {
   id: number;
   name: string;
-  state: string;
-  installed: string;
+  state: boolean;
+  installed: boolean;
   version: string;
   icon: string;
   runFile: string;
   location: string;
   description: string;
   schema: number;
-  pAnon5: string;
 }
 
 export interface PluginCreate {
   name: string;
-  state?: string;
+  state?: boolean;
   version?: string;
   icon?: string;
   runFile?: string;
   location?: string;
   description?: string;
-  pAnon5?: string;
 }
 
 export type PluginField =
@@ -4088,7 +4113,6 @@ export type PluginField =
   | 'location'
   | 'description'
   | 'schema'
-  | 'pAnon5'
   | (string & {});
 
 export interface PluginList {
@@ -4099,24 +4123,22 @@ export interface PluginList {
 
 export interface PluginPatch {
   name?: string;
-  state?: string;
+  state?: boolean;
   version?: string;
   icon?: string;
   runFile?: string;
   location?: string;
   description?: string;
-  pAnon5?: string;
 }
 
 export interface PluginReplace {
   name: string;
-  state: string;
+  state: boolean;
   version: string;
   icon: string;
   runFile: string;
   location: string;
   description: string;
-  pAnon5: string;
 }
 
 export type PluginSortField =
@@ -4126,14 +4148,12 @@ export type PluginSortField =
   | 'installed'
   | 'version'
   | 'schema'
-  | 'pAnon5'
   | '-id'
   | '-name'
   | '-state'
   | '-installed'
   | '-version'
   | '-schema'
-  | '-pAnon5'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -4389,7 +4409,7 @@ export interface Problem {
 
 /** The code of a problem. The list is open: a newer server or a plugin can answer a code that is not here, so a client must accept it. */
 export type ProblemCode =
-  | 'agentwake.not_found'
+  | 'agent_wake.not_found'
   | 'architecture.not_found'
   | 'auth.bearer_required'
   | 'auth.csrf_invalid'
@@ -4402,64 +4422,62 @@ export type ProblemCode =
   | 'auth.token_invalid'
   | 'auth.token_revoked'
   | 'auth.unauthenticated'
-  | 'bootpin.not_found'
   | 'bundle.not_found'
-  | 'bundleassociation.not_found'
-  | 'bundleitem.not_found'
-  | 'filedeletequeue.not_found'
+  | 'bundle_association.not_found'
+  | 'bundle_item.not_found'
+  | 'file_deletion.not_found'
   | 'group.not_found'
-  | 'groupassociation.not_found'
-  | 'groupbundleassociation.not_found'
-  | 'groupsoftwareassociation.not_found'
-  | 'hardwaremanufacturer.not_found'
-  | 'hardwaremanufactureralias.not_found'
-  | 'hardwaremodel.not_found'
-  | 'hardwaremodelbundleassociation.not_found'
-  | 'hardwaremodelrule.not_found'
-  | 'history.not_found'
-  | 'hookevent.not_found'
+  | 'group_association.not_found'
+  | 'group_bundle_association.not_found'
+  | 'group_software_association.not_found'
+  | 'hardware_manufacturer.not_found'
+  | 'hardware_manufacturer_alias.not_found'
+  | 'hardware_model.not_found'
+  | 'hardware_model_bundle_association.not_found'
+  | 'hardware_model_rule.not_found'
+  | 'history_entry.not_found'
+  | 'hook_event.not_found'
   | 'host.not_found'
-  | 'hostautologout.not_found'
-  | 'hostdirectory.not_found'
-  | 'hostfactstate.not_found'
-  | 'hostnetwork.not_found'
-  | 'hostprinter.not_found'
-  | 'hostsoftware.not_found'
-  | 'hostspooler.not_found'
-  | 'hostusersession.not_found'
+  | 'host_auto_logout.not_found'
+  | 'host_directory.not_found'
+  | 'host_fact_state.not_found'
+  | 'host_network.not_found'
+  | 'host_printer.not_found'
+  | 'host_software.not_found'
+  | 'host_spooler.not_found'
+  | 'host_user_session.not_found'
   | 'idempotency.in_progress'
   | 'idempotency.key_invalid'
   | 'idempotency.key_reused'
   | 'image.not_found'
-  | 'imagearchive.not_found'
-  | 'imageassociation.not_found'
-  | 'imagepartitiontype.not_found'
-  | 'imagerestore.not_found'
+  | 'image_association.not_found'
+  | 'image_generation.not_found'
+  | 'image_partition_type.not_found'
+  | 'image_restore.not_found'
+  | 'image_type.not_found'
+  | 'image_verification.not_found'
   | 'imagetransfer.no_serving_node'
-  | 'imagetransfer.not_found'
   | 'imagetransfer.not_verified'
-  | 'imagetype.not_found'
-  | 'imageverification.not_found'
   | 'inventory.not_found'
-  | 'ipxe.not_found'
-  | 'keysequence.not_found'
-  | 'macaddressassociation.not_found'
+  | 'ipxe_entry.not_found'
+  | 'key_sequence.not_found'
+  | 'mac_address_association.not_found'
   | 'module.not_found'
-  | 'moduleassociation.not_found'
-  | 'multicastsession.not_found'
-  | 'multicastsessionassociation.not_found'
-  | 'nodefailure.not_found'
-  | 'notifyevent.not_found'
-  | 'os.not_found'
+  | 'module_association.not_found'
+  | 'multicast_session.not_found'
+  | 'multicast_session_association.not_found'
+  | 'node_failure.not_found'
+  | 'notify_event.not_found'
+  | 'operating_system.not_found'
   | 'oui.not_found'
   | 'plugin.not_found'
-  | 'powermanagement.not_found'
+  | 'power_management_entry.not_found'
   | 'printer.not_found'
-  | 'printerassociation.not_found'
-  | 'pxemenuoptions.not_found'
+  | 'printer_association.not_found'
+  | 'pxe_menu_option.not_found'
   | 'rate_limit.auth_failures'
   | 'rate_limit.exceeded'
-  | 'regprofile.not_found'
+  | 'registration_profile.not_found'
   | 'request.body_not_object'
   | 'request.conflict'
   | 'request.invalid'
@@ -4470,11 +4488,11 @@ export type ProblemCode =
   | 'request.unknown_filter'
   | 'resource.duplicate'
   | 'role.not_found'
-  | 'rolepermission.not_found'
-  | 'roleuserassociation.not_found'
-  | 'roleusergroupassociation.not_found'
+  | 'role_permission.not_found'
+  | 'role_user_association.not_found'
+  | 'role_user_group_association.not_found'
   | 'route.not_found'
-  | 'scheduledtask.not_found'
+  | 'scheduled_task.not_found'
   | 'server.busy'
   | 'server.database'
   | 'server.internal'
@@ -4483,35 +4501,34 @@ export type ProblemCode =
   | 'setting.not_found'
   | 'site.not_found'
   | 'snapin.not_found'
-  | 'snapinassociation.not_found'
-  | 'snapingroupassociation.not_found'
-  | 'snapinjob.not_found'
-  | 'snapintask.not_found'
+  | 'snapin_association.not_found'
+  | 'snapin_group_association.not_found'
+  | 'snapin_job.not_found'
+  | 'snapin_task.not_found'
   | 'software.not_found'
-  | 'softwareassociation.not_found'
-  | 'softwarestatus.not_found'
-  | 'storagegroup.not_found'
-  | 'storagenode.not_found'
-  | 'syncpath.not_found'
-  | 'syncpathassociation.not_found'
+  | 'software_association.not_found'
+  | 'software_status.not_found'
+  | 'storage_group.not_found'
+  | 'storage_node.not_found'
+  | 'sync_path.not_found'
+  | 'sync_path_association.not_found'
   | 'task.not_found'
-  | 'tasklog.not_found'
-  | 'taskstate.not_found'
-  | 'tasktype.not_found'
+  | 'task_log.not_found'
+  | 'task_state.not_found'
+  | 'task_type.not_found'
   | 'user.not_found'
-  | 'usergroup.not_found'
-  | 'usergroupmember.not_found'
-  | 'usertracking.not_found'
+  | 'user_group.not_found'
+  | 'user_group_member.not_found'
+  | 'user_tracking_entry.not_found'
   | 'validation.failed'
   | 'validation.invalid'
   | 'validation.required'
   | 'validation.unknown_field'
   | 'webhook.key_unavailable'
   | 'webhook.not_found'
-  | 'webhookattempt.not_found'
-  | 'webhookdelivery.not_found'
-  | 'webhookendpoint.not_found'
-  | 'webhookevent.not_found'
+  | 'webhook_attempt.not_found'
+  | 'webhook_delivery.not_found'
+  | 'webhook_event.not_found'
   | (string & {});
 
 export interface ProblemField {
@@ -4853,16 +4870,16 @@ export interface ScheduledTask {
   dayOfMonth: string;
   month: string;
   dayOfWeek: string;
-  isGroupTask: string;
+  isGroupTask: boolean;
   hostId: number;
-  shutdown: string;
+  shutdown: boolean;
   other1: string;
   other2: string;
   other3: string;
   other4: string;
   other5: string;
   scheduleTime: number;
-  isActive: string;
+  isActive: boolean;
   imageId: number | null;
   cancelSnapins: boolean;
 }
@@ -4877,16 +4894,16 @@ export interface ScheduledTaskCreate {
   dayOfMonth?: string;
   month?: string;
   dayOfWeek?: string;
-  isGroupTask?: string;
+  isGroupTask?: boolean;
   hostId: number;
-  shutdown?: string;
+  shutdown?: boolean;
   other1?: string;
   other2?: string;
   other3?: string;
   other4?: string;
   other5?: string;
   scheduleTime?: number;
-  isActive?: string;
+  isActive?: boolean;
   imageId?: number | null;
   cancelSnapins?: boolean;
 }
@@ -4932,16 +4949,16 @@ export interface ScheduledTaskPatch {
   dayOfMonth?: string;
   month?: string;
   dayOfWeek?: string;
-  isGroupTask?: string;
+  isGroupTask?: boolean;
   hostId?: number;
-  shutdown?: string;
+  shutdown?: boolean;
   other1?: string;
   other2?: string;
   other3?: string;
   other4?: string;
   other5?: string;
   scheduleTime?: number;
-  isActive?: string;
+  isActive?: boolean;
   imageId?: number | null;
   cancelSnapins?: boolean;
 }
@@ -4956,16 +4973,16 @@ export interface ScheduledTaskReplace {
   dayOfMonth: string;
   month: string;
   dayOfWeek: string;
-  isGroupTask: string;
+  isGroupTask: boolean;
   hostId: number;
-  shutdown: string;
+  shutdown: boolean;
   other1: string;
   other2: string;
   other3: string;
   other4: string;
   other5: string;
   scheduleTime: number;
-  isActive: string;
+  isActive: boolean;
   imageId: number | null;
   cancelSnapins: boolean;
 }
@@ -5131,7 +5148,7 @@ export interface Snapin {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
-  reboot: string;
+  reboot: boolean;
   shutdown: boolean;
   runWith: string;
   runWithArgs: string;
@@ -5140,7 +5157,7 @@ export interface Snapin {
   toReplicate: boolean;
   hide: boolean;
   beforeSoftware: boolean;
-  os: string;
+  os: SnapinOs;
   timeout: number;
   returnCodes: string | null;
   packType: boolean;
@@ -5199,7 +5216,7 @@ export interface SnapinCreate {
   description?: string;
   file: string;
   args?: string;
-  reboot?: string;
+  reboot?: boolean;
   shutdown?: boolean;
   runWith?: string;
   runWithArgs?: string;
@@ -5208,7 +5225,7 @@ export interface SnapinCreate {
   toReplicate?: boolean;
   hide?: boolean;
   beforeSoftware?: boolean;
-  os?: string;
+  os?: SnapinOs;
   timeout?: number;
   returnCodes?: string | null;
   packType?: boolean;
@@ -5252,9 +5269,10 @@ export type SnapinField =
   | 'storageGroupIds'
   | (string & {});
 
-export interface SnapinFilesUpload {
-  'snapinFiles[]': Array<Blob | { name: string; data: Blob }>;
-}
+/** One of the two properties. */
+export type SnapinFilesUpload =
+  | { 'snapinFiles[]': Array<Blob | { name: string; data: Blob }>; snapinFiles?: never }
+  | { snapinFiles: Blob | { name: string; data: Blob }; 'snapinFiles[]'?: never };
 
 /** Without the `fields` parameter the answer holds every property. */
 export interface SnapinGroupAssociation {
@@ -5357,12 +5375,20 @@ export interface SnapinList {
   links: PageLinks;
 }
 
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type SnapinOs =
+  | ''
+  | 'windows'
+  | 'linux'
+  | 'darwin'
+  | (string & {});
+
 export interface SnapinPatch {
   name?: string;
   description?: string;
   file?: string;
   args?: string;
-  reboot?: string;
+  reboot?: boolean;
   shutdown?: boolean;
   runWith?: string;
   runWithArgs?: string;
@@ -5371,7 +5397,7 @@ export interface SnapinPatch {
   toReplicate?: boolean;
   hide?: boolean;
   beforeSoftware?: boolean;
-  os?: string;
+  os?: SnapinOs;
   timeout?: number;
   returnCodes?: string | null;
   packType?: boolean;
@@ -5390,7 +5416,7 @@ export interface SnapinReplace {
   description: string;
   file: string;
   args: string;
-  reboot: string;
+  reboot: boolean;
   shutdown: boolean;
   runWith: string;
   runWithArgs: string;
@@ -5399,7 +5425,7 @@ export interface SnapinReplace {
   toReplicate: boolean;
   hide: boolean;
   beforeSoftware: boolean;
-  os: string;
+  os: SnapinOs;
   timeout: number;
   returnCodes: string | null;
   packType: boolean;
@@ -5971,9 +5997,9 @@ export interface StorageNode {
   id: number;
   name: string;
   description: string;
-  isMaster: string;
+  isMaster: boolean;
   storageGroupId: number;
-  isEnabled: string;
+  isEnabled: boolean;
   isGraphEnabled: boolean;
   path: string;
   ftpPath: string;
@@ -6001,9 +6027,9 @@ export interface StorageNode {
 export interface StorageNodeCreate {
   name?: string;
   description?: string;
-  isMaster?: string;
+  isMaster?: boolean;
   storageGroupId: number;
-  isEnabled?: string;
+  isEnabled?: boolean;
   isGraphEnabled?: boolean;
   path: string;
   ftpPath: string;
@@ -6071,9 +6097,9 @@ export interface StorageNodeList {
 export interface StorageNodePatch {
   name?: string;
   description?: string;
-  isMaster?: string;
+  isMaster?: boolean;
   storageGroupId?: number;
-  isEnabled?: string;
+  isEnabled?: boolean;
   isGraphEnabled?: boolean;
   path?: string;
   ftpPath?: string;
@@ -6104,9 +6130,9 @@ export interface StorageNodePatch {
 export interface StorageNodeReplace {
   name: string;
   description: string;
-  isMaster: string;
+  isMaster: boolean;
   storageGroupId: number;
-  isEnabled: string;
+  isEnabled: boolean;
   isGraphEnabled: boolean;
   path: string;
   ftpPath: string;
@@ -6267,7 +6293,7 @@ export interface Task {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
-  isForced: string;
+  isForced: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   scheduledStartTime: string | null;
   typeId: number;
@@ -6280,9 +6306,8 @@ export interface Task {
   dataTotal: string;
   storageGroupId: number | null;
   storageNodeId: number | null;
-  nfsFailures: string;
   nfsLastMemberId: number | null;
-  shutdown: string;
+  shutdown: boolean;
   passReset: string;
   isDebug: number;
   imageId: number | null;
@@ -6320,7 +6345,6 @@ export type TaskField =
   | 'dataTotal'
   | 'storageGroupId'
   | 'storageNodeId'
-  | 'nfsFailures'
   | 'nfsLastMemberId'
   | 'shutdown'
   | 'passReset'
@@ -6431,15 +6455,14 @@ export interface TaskPatch {
   checkInTime?: string | null;
   hostId?: number | null;
   stateId?: number;
-  isForced?: string;
+  isForced?: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   scheduledStartTime?: string | null;
   typeId?: number;
   storageGroupId?: number | null;
   storageNodeId?: number | null;
-  nfsFailures?: string;
   nfsLastMemberId?: number | null;
-  shutdown?: string;
+  shutdown?: boolean;
   passReset?: string;
   isDebug?: number;
   imageId?: number | null;
@@ -6458,15 +6481,14 @@ export interface TaskReplace {
   checkInTime: string | null;
   hostId: number | null;
   stateId: number;
-  isForced: string;
+  isForced: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   scheduledStartTime: string | null;
   typeId: number;
   storageGroupId: number | null;
   storageNodeId: number | null;
-  nfsFailures: string;
   nfsLastMemberId: number | null;
-  shutdown: string;
+  shutdown: boolean;
   passReset: string;
   isDebug: number;
   imageId: number | null;
@@ -6494,7 +6516,6 @@ export type TaskSortField =
   | 'dataCopied'
   | 'percent'
   | 'dataTotal'
-  | 'nfsFailures'
   | 'shutdown'
   | 'passReset'
   | 'isDebug'
@@ -6520,7 +6541,6 @@ export type TaskSortField =
   | '-dataCopied'
   | '-percent'
   | '-dataTotal'
-  | '-nfsFailures'
   | '-shutdown'
   | '-passReset'
   | '-isDebug'
@@ -7161,7 +7181,7 @@ export interface TaskFilter {
   stateId?: IntegerFilter;
   createdTime?: DateFilter;
   createdBy?: TextFilter;
-  isForced?: TextFilter;
+  isForced?: BooleanFilter;
   scheduledStartTime?: DateFilter;
   typeId?: IntegerFilter;
   pct?: IntegerFilter;
@@ -7173,9 +7193,8 @@ export interface TaskFilter {
   dataTotal?: TextFilter;
   storageGroupId?: IntegerFilter;
   storageNodeId?: IntegerFilter;
-  nfsFailures?: TextFilter;
   nfsLastMemberId?: IntegerFilter;
-  shutdown?: TextFilter;
+  shutdown?: BooleanFilter;
   passReset?: TextFilter;
   isDebug?: IntegerFilter;
   imageId?: IntegerFilter;
@@ -7244,16 +7263,16 @@ export interface ScheduledTaskFilter {
   dayOfMonth?: TextFilter;
   month?: TextFilter;
   dayOfWeek?: TextFilter;
-  isGroupTask?: TextFilter;
+  isGroupTask?: BooleanFilter;
   hostId?: IntegerFilter;
-  shutdown?: TextFilter;
+  shutdown?: BooleanFilter;
   other1?: TextFilter;
   other2?: TextFilter;
   other3?: TextFilter;
   other4?: TextFilter;
   other5?: TextFilter;
   scheduleTime?: IntegerFilter;
-  isActive?: TextFilter;
+  isActive?: BooleanFilter;
   imageId?: IntegerFilter;
   cancelSnapins?: BooleanFilter;
 }
@@ -7332,7 +7351,7 @@ export interface HostFilter {
   createdTime?: DateFilter;
   deployed?: DateFilter;
   createdBy?: TextFilter;
-  useAd?: TextFilter;
+  useAd?: BooleanFilter;
   adDomain?: TextFilter;
   adOu?: TextFilter;
   adUser?: TextFilter;
@@ -7447,7 +7466,7 @@ export interface HostSoftwareFilter {
   publisher?: TextFilter;
   source?: TextFilter;
   arch?: TextFilter;
-  installDate?: DateFilter;
+  installDate?: DayFilter;
   firstSeen?: DateFilter;
   lastSeen?: DateFilter;
   removedAt?: DateFilter;
@@ -7558,7 +7577,7 @@ export interface ImageFilter {
   imagePartitionTypeId?: IntegerFilter;
   osId?: IntegerFilter;
   deployed?: DateFilter;
-  format?: TextFilter;
+  format?: NameFilter;
   magnet?: TextFilter;
   protected?: IntegerFilter;
   compress?: IntegerFilter;
@@ -7616,7 +7635,7 @@ export interface SnapinFilter {
   args?: TextFilter;
   createdTime?: DateFilter;
   createdBy?: TextFilter;
-  reboot?: TextFilter;
+  reboot?: BooleanFilter;
   shutdown?: BooleanFilter;
   runWith?: TextFilter;
   runWithArgs?: TextFilter;
@@ -7721,9 +7740,9 @@ export interface StorageNodeFilter {
   id?: IntegerFilter;
   name?: TextFilter;
   description?: TextFilter;
-  isMaster?: TextFilter;
+  isMaster?: BooleanFilter;
   storageGroupId?: IntegerFilter;
-  isEnabled?: TextFilter;
+  isEnabled?: BooleanFilter;
   isGraphEnabled?: BooleanFilter;
   path?: TextFilter;
   ftpPath?: TextFilter;
@@ -7874,7 +7893,7 @@ export interface HardwareModelFilter {
   description?: TextFilter;
   createdTime?: DateFilter;
   createdBy?: TextFilter;
-  firmwarePolicy?: TextFilter;
+  firmwarePolicy?: NameFilter;
 }
 
 export interface HardwareModelRuleFilter {
@@ -7935,7 +7954,7 @@ export interface UserTrackingEntryFilter {
   action?: TextFilter;
   createdTime?: DateFilter;
   description?: TextFilter;
-  date?: DateFilter;
+  date?: DayFilter;
   anon3?: TextFilter;
   createdBy?: TextFilter;
   ip?: TextFilter;
@@ -8003,15 +8022,14 @@ export interface SettingFilter {
 export interface PluginFilter {
   id?: IntegerFilter;
   name?: TextFilter;
-  state?: TextFilter;
-  installed?: TextFilter;
+  state?: BooleanFilter;
+  installed?: BooleanFilter;
   version?: TextFilter;
   icon?: TextFilter;
   runFile?: TextFilter;
   location?: TextFilter;
   description?: TextFilter;
   schema?: IntegerFilter;
-  pAnon5?: TextFilter;
 }
 
 export interface HookEventFilter {
