@@ -13,8 +13,9 @@ What follows is only what is different about this repo.
 
 1. **`spec/`** — the pinned snapshot of FOG's OpenAPI document, its provenance
    record, the overlay, and the generator configuration.
-2. **The generated clients** — PowerShell (AutoRest) and Python
-   (openapi-generator), generated from that document.
+2. **The generated clients** — for v1, PowerShell (AutoRest) and Python
+   (openapi-generator); for v2, TypeScript (`typescript/`) from
+   `spec/generators/v2/`, with its output committed.
 3. **The hand-written credential and authentication layer** the generated
    clients cannot produce for themselves.
 

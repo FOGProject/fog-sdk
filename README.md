@@ -1,7 +1,8 @@
 # fog-sdk
 
-Generated API clients for [FOG Project](https://fogproject.org), in PowerShell
-and Python, plus the hand-written authentication layer they need.
+Generated API clients for [FOG Project](https://fogproject.org), plus the
+hand-written layer they need: PowerShell and Python for API v1, and TypeScript
+([`typescript/`](typescript/README.md), `@fogproject/sdk`) for the v2 preview.
 
 > **Status: under construction.** Nothing here is published yet.
 
@@ -59,15 +60,15 @@ falling back to a permissioned file only where none is available.
 
 Notes that surprise people, all of them intentional server-side behaviour:
 
-- **There is no token endpoint.** The SDK cannot mint, refresh, or revoke a
+- **There is no token endpoint in v1.** The v1 clients cannot mint, refresh, or revoke a
   token; FOG deliberately exposes no token-management REST surface, so that one
   API credential cannot mint another. Issue and revoke tokens in the FOG UI.
-- **Tokens do not expire**, and carry no scope of their own — a token acts with
+- **v1 tokens do not expire**, and carry no scope of their own — a token acts with
   its owner's roles. For least privilege, give it a narrowly-roled service
   account.
 - `Disconnect-FgServer` clears local state. It does **not** revoke anything.
 
-**This SDK is bearer-only.** The older `fog-api-token` + `fog-user-token`
+**The v1 clients are bearer-only.** The older `fog-api-token` + `fog-user-token`
 header pair still works against a FOG server and is not deprecated — but the
 SDK is generated from a 1.6 document and cannot describe a 1.5 server, so
 carrying a second credential shape would buy nothing.
@@ -75,7 +76,10 @@ carrying a second credential shape would buy nothing.
 
 ## Generating
 
-The generated output is not committed — it is reproducible from `spec/` and a
+The v2 output is committed (`typescript/src/generated/`), so a review shows
+what a new document changes. Its generator is `spec/generators/v2/`.
+
+The generated v1 output is not committed — it is reproducible from `spec/` and a
 pinned generator version. See `spec/generators/README.md` for the build, every
 generator limit found, and why each is handled where it is.
 

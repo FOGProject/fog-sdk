@@ -8,8 +8,10 @@ Guidance for Claude Code working in this repository.
 
 1. **`spec/`** — a pinned snapshot of FOG's OpenAPI document, its provenance
    record, the overlay, and the generator configuration.
-2. **The generated clients** — PowerShell via AutoRest, Python via
-   openapi-generator (scaffolding only so far).
+2. **The generated clients** — for v1, PowerShell via AutoRest and Python via
+   openapi-generator (scaffolding only so far). For v2, TypeScript
+   (`typescript/`) from the generator in `spec/generators/v2/`; its output is
+   committed.
 3. **The hand-written credential and authentication layer** the generated
    clients cannot produce for themselves.
 

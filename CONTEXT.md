@@ -51,9 +51,9 @@ in `OutputType`, in help and in IntelliSense. The fix is always upstream: name
 the schema and `$ref` it.
 
 **Surface** — the set of exported cmdlets and their parameters, recorded in
-`spec/generators/surface.txt`. Because the generated client is not committed,
+`spec/generators/surface.txt`. Because the generated v1 client is not committed,
 this snapshot is the only place a rename or a dropped parameter becomes visible
-in review.
+in review. (The v2 TypeScript output is committed, so its diff shows both.)
 
 **Inference warning** — `inferred without finding action` in the generator log,
 emitted when the verb could not be read from the `operationId` and was guessed.
