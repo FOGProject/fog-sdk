@@ -127,7 +127,11 @@ const multipart = async (
       else if (typeof part === 'object' && part !== null && ('data' in part || 'name' in part)) {
         const file = part as { name: string; data: unknown };
         form.append(name, fileContent(file.data), file.name);
-      } else if (part !== undefined) form.append(name, String(part));
+      } else if (typeof part === 'string' || typeof part === 'boolean' || Number.isFinite(part)) {
+        form.append(name, String(part));
+      } else if (part !== undefined) {
+        throw new FogError(`The upload field "${name}" takes a file, {name, data}, a string, a number or a boolean.`);
+      }
     }
   }
   // Serialized once, so every attempt sends the same boundary and bytes.

@@ -200,6 +200,32 @@ test('DT-7 the data of a named file is a string, bytes or a blob', async (t) => 
   assert.equal(server.requests.length, good.length);
 });
 
+test('DT-7 a bare value that is no file, text, number or boolean raises and nothing is sent', async (t) => {
+  const server = await stub(t, json(200, {}));
+  const fog = client(server);
+  const upload = (value) => fog.storageGroups.uploadSnapinFiles(1, { snapinFiles: value });
+  for (const value of [null, Buffer.from('a'), new ArrayBuffer(1), {}, NaN, 5n, () => 1, ['a', null]]) {
+    await assert.rejects(upload(value), FogError, String(value));
+  }
+  assert.equal(server.requests.length, 0);
+});
+
+test('CR-6 a credential hears of the refused token until it gives another', async (t) => {
+  const expired = json(401, { code: 'auth.token_revoked' });
+  const server = await stub(t, expired, json(200, {}));
+  const told = [];
+  const credential = {
+    getToken: async ({ rejected }) => {
+      told.push(rejected);
+      return rejected === undefined && told.length === 1 ? 'old' : 'new';
+    },
+  };
+  const fog = client(server, { credential });
+  await fog.hosts.get(5);
+  await fog.hosts.get(5);
+  assert.deepEqual(told, [undefined, 'old', undefined]);
+});
+
 test('CR-1 a token or a client id or secret that is missing raises when the credential is made', () => {
   for (const value of [undefined, null, '', 5]) {
     assert.throws(() => new StaticToken(value), FogError, `token ${value}`);

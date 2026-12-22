@@ -298,10 +298,10 @@ sent" means that no request leaves the client.
 - **DT-7** A multipart upload takes a map of field name to value. A file is a
   file or blob object, or a pair of a file name and its content
   (`{name, data}`). `data` is a string, bytes (every form the language has) or a
-  file or blob object. Anything else raises, null included, and nothing is
-  sent. A list sends the field once for each entry. A string is
-  sent as it is, a number or a boolean as JSON writes it. The document's upload
-  bodies allow no other value. An undefined value is not sent. The field names are the
+  file or blob object. A list sends the field once for each entry. A string is
+  sent as it is, a number or a boolean as JSON writes it. An undefined value is
+  not sent. Anything else raises, null and bytes without a name included, and
+  nothing is sent. The field names are the
   document's: for snapin files, `snapinFiles` takes one file and `snapinFiles[]`
   takes a list. The document allows one of the two in a call. The typed bodies
   say so, and the client does not check it at run time.
