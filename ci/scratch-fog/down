@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Remove the scratch FOG: containers, volumes and the work folder.
+#
+# MIT License. Copyright (c) FOG Project.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+work=${SCRATCH_DIR:-$here/.work}
+[[ -f $work/name ]] || { echo "scratch-fog: nothing to remove at $work"; exit 0; }
+name=$(cat "$work/name")
+CT=$(cat "$work/runtime")
+
+for c in "$name-web" "$name-db"; do
+    "$CT" rm -f -v "$c" >/dev/null 2>&1 || true
+done
+rm -rf "$work"
+echo "scratch FOG removed"

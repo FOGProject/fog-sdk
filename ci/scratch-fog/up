@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Start a throwaway FOG web API for live tests: the pinned fogproject commit,
+# a new MariaDB database, Apache with mod_php, HTTPS with a new CA.
+#
+# MIT License. Copyright (c) FOG Project.
+#
+# Usage: up [fogproject clone or URL]
+#        Default: the repo that spec/openapi/PROVENANCE.json names.
+#
+# Needs bash, git, curl, openssl, php and podman or docker (CT=docker).
+# Writes .work/scratch.env (mode 0600) with FOG_URL, FOG_CA, FOG_TOKEN,
+# FOG_OAUTH_CLIENT_ID and FOG_OAUTH_CLIENT_SECRET. `down` removes everything.
+#
+# Environment:
+#   SCRATCH_DIR         work folder. Default: .work beside this script
+#   SCRATCH_RATE_LIMIT  requests per minute for one token. Default 300, low
+#                       enough for a test to reach the 429.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+work=${SCRATCH_DIR:-$here/.work}
+CT=${CT:-$(command -v podman >/dev/null && echo podman || echo docker)}
+rate=${SCRATCH_RATE_LIMIT:-300}
+db_image=docker.io/library/mariadb:11.8
+web_image=localhost/fog-scratch-web:php8.3
+
+die() { echo "scratch-fog: $*" >&2; exit 1; }
+
+[[ -e $work ]] && die "$work exists. Run down first."
+for tool in git curl openssl php "$CT"; do
+    command -v "$tool" >/dev/null || die "needs $tool"
+done
+
+provenance() {
+    php -r 'echo json_decode(file_get_contents($argv[1]), true)[$argv[2]];' \
+        "$repo/spec/openapi/PROVENANCE.json" "$1"
+}
+source=${1:-$(provenance repo)}
+[[ -d $source ]] && source=$(cd "$source" && pwd)
+commit=$(provenance commit)
+
+umask 077
+mkdir -p "$work/tls"
+name=fog-scratch-$$
+echo "$name" >"$work/name"
+echo "$CT" >"$work/runtime"
+
+# --- the FOG tree --------------------------------------------------------
+git init -q "$work/src"
+git -C "$work/src" fetch -q --depth 1 "$source" "$commit"
+git -C "$work/src" checkout -q FETCH_HEAD
+# The web server reads this copy as www-data.
+cp -r "$work/src/packages/web" "$work/web"
+chmod -R a+rX "$work/web"
+
+rand() { openssl rand -hex "$1"; }
+db_password=$(rand 24)
+install_token=$(rand 24)
+printf 'MARIADB_ROOT_PASSWORD=%s\nMARIADB_DATABASE=fog\n' "$db_password" >"$work/db.env"
+printf 'X-Fog-Install-Token: %s\n' "$install_token" >"$work/install-header"
+
+# The config comes from the installer's own template, so it cannot drift from
+# what an install writes.
+(
+    set +eu
+    # shellcheck disable=SC1090,SC1091
+    source "$work/src/lib/common/functions.sh" >/dev/null 2>&1
+    export DB_host=127.0.0.1 DB_name=fog DB_user=root DB_password="$db_password"
+    export NET_interface=lo NET_fog_server_ip=127.0.0.1
+    export SVC_user=fogproject SVC_password="$(rand 16)"
+    export webdirdest=/var/www/html/fog tftpdirdst=/tftpboot snapindir=/opt/fog/snapins
+    export STORAGE_image_share_path=/images storageLocationCapture=/images/dev WEB_root=/fog/
+    writeFogConfig "$work/web/commons/config.class.php" "$install_token"
+) || die "writeFogConfig failed"
+php -l "$work/web/commons/config.class.php" >/dev/null || die "the config is not valid PHP"
+printf "<?php\ndefine('FOG_BASE_DIR', '/var/fog');\n" >"$work/web/commons/fogpaths.php"
+chmod 644 "$work/web/commons/config.class.php" "$work/web/commons/fogpaths.php"
+
+# --- throwaway CA and server certificate ---------------------------------
+(
+    cd "$work/tls"
+    openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj '/CN=FOG scratch CA' \
+        -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+        -keyout ca.key -out ca.pem 2>/dev/null
+    openssl req -newkey rsa:2048 -nodes -subj '/CN=localhost' \
+        -keyout server.key -out server.csr 2>/dev/null
+    # Strict verifiers (Python 3.13) want the key usage and key id fields.
+    printf '%s\n' 'subjectAltName=DNS:localhost,IP:127.0.0.1' 'extendedKeyUsage=serverAuth' \
+        'keyUsage=critical,digitalSignature,keyEncipherment' 'authorityKeyIdentifier=keyid' >ext
+    openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial \
+        -days 7 -extfile ext -out server.pem 2>/dev/null
+)
+
+# --- containers ----------------------------------------------------------
+"$CT" build -q -t "$web_image" -f "$here/Containerfile" "$here" >"$work/build.log" 2>&1 \
+    || { cat "$work/build.log" >&2; die "could not build the web server image"; }
+# The web container joins the database's network namespace, so no network is
+# created. The published port belongs to the namespace; 3306 is not published.
+"$CT" run -d --name "$name-db" -p 127.0.0.1::443 \
+    --env-file "$work/db.env" "$db_image" \
+    --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=0 >/dev/null
+# The key is copied in, not mounted, so it can stay private on the host.
+"$CT" create --name "$name-web" --network "container:$name-db" \
+    --security-opt label=disable \
+    -v "$work/web:/var/www/html/fog:ro" "$web_image" >/dev/null
+"$CT" cp "$work/tls/server.pem" "$name-web:/etc/ssl/fog-server.pem"
+"$CT" cp "$work/tls/server.key" "$name-web:/etc/ssl/fog-server.key"
+"$CT" cp "$here/seed.php" "$name-web:/usr/local/share/seed.php"
+"$CT" start "$name-web" >/dev/null
+
+for _ in $(seq 1 90); do
+    "$CT" exec "$name-db" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && break
+    sleep 1
+done
+port=$("$CT" port "$name-db" 443/tcp | head -n1)
+port=${port##*:}
+url=https://127.0.0.1:$port/fog
+
+# --- the schema, the way the installer deploys it ------------------------
+for _ in $(seq 1 60); do
+    curl -s -o /dev/null --cacert "$work/tls/ca.pem" "https://127.0.0.1:$port/" && break
+    sleep 1
+done
+code=$(curl -s -o "$work/schema.log" -w '%{http_code}' --cacert "$work/tls/ca.pem" \
+    -X POST -H "@$work/install-header" -d 'schemaupdate=1' \
+    "$url/management/index.php?node=schema")
+[[ $code == 2* ]] || { "$CT" logs "$name-web" 2>&1 | tail -30 >&2; die "schema deploy answered HTTP $code"; }
+
+# --- the token and the OAuth client, through FOG's own classes -----------
+{
+    printf 'FOG_URL=%s\n' "$url"
+    printf 'FOG_CA=%s\n' "$work/tls/ca.pem"
+    "$CT" exec -u www-data "$name-web" php /usr/local/share/seed.php "$rate"
+} >"$work/scratch.env"
+grep -q '^FOG_OAUTH_CLIENT_SECRET=.' "$work/scratch.env" || die "seed.php did not finish"
+chmod 600 "$work/scratch.env"
+
+echo "scratch FOG is up"
+echo "  url: $url"
+echo "  CA:  $work/tls/ca.pem"
+echo "  env: $work/scratch.env"
