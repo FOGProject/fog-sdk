@@ -1,13 +1,13 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-Resolves spec/openapi/fog-1.6.json plus spec/overlay/fog-api-overlay.json into
+Resolves spec/openapi/fog-v1.json plus spec/overlay/fog-api-overlay.json into
 the single flat spec every emitter reads.
 
 .DESCRIPTION
 Two inputs, and the split between them is the point.
 
-spec/openapi/fog-1.6.json is FOG describing itself -- every path, method, field,
+spec/openapi/fog-v1.json is FOG describing itself -- every path, method, field,
 type, length, enum, required flag and permission. It is regenerated from a
 fogproject checkout (spec/tools/dump-openapi.php) and never hand-edited, so it
 cannot drift from the server.
@@ -82,7 +82,7 @@ function Add-Problem { param([string]$Message) $script:Problems.Add($Message) }
 
 # --- inputs ---------------------------------------------------------------
 
-$openApiPath = Join-Path (Join-Path $SpecRoot 'openapi') 'fog-1.6.json'
+$openApiPath = Join-Path (Join-Path $SpecRoot 'openapi') 'fog-v1.json'
 $overlayPath = Join-Path (Join-Path $SpecRoot 'overlay') 'fog-api-overlay.json'
 foreach ($p in @($openApiPath, $overlayPath)) {
     if (-not (Test-Path -LiteralPath $p)) {
@@ -723,13 +723,13 @@ $spec = [ordered]@{
     '$comment'   = @(
         'GENERATED FILE. Do not edit.',
         'Rebuild with spec/tools/Build-FogApiSpec.ps1 after changing either input.',
-        'Inputs: spec/openapi/fog-1.6.json (regenerated from fogproject) and',
+        'Inputs: spec/openapi/fog-v1.json (regenerated from fogproject) and',
         'spec/overlay/fog-api-overlay.json (hand-maintained decisions).',
         'Every emitter -- PowerShell, Python, bash -- reads this file and nothing else.'
     )
     specVersion  = 1
     source       = [ordered]@{
-        openapi     = 'spec/openapi/fog-1.6.json'
+        openapi     = 'spec/openapi/fog-v1.json'
         fogVersion  = $fogRelease
         overlay     = 'spec/overlay/fog-api-overlay.json'
         oasVersion  = $oas.openapi

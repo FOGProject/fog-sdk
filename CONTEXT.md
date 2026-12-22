@@ -10,10 +10,10 @@ duplicate every term to say the same thing in two languages.
 ## The document
 
 **OpenAPI document** — FOG's own description of its API, served live from
-`GET {webroot}/system/openapi` and built per request, so it describes the classes
+`GET {webroot}/api/v1/system/openapi` and built per request, so it describes the classes
 *that* server exposes, plugin contributions included.
 
-**Snapshot** — `spec/openapi/fog-1.6.json`, the same document produced from a
+**Snapshot** — `spec/openapi/fog-v1.json`, the v1 document produced from a
 checkout by `spec/tools/dump-openapi.php` with no server and no database. Fires
 no plugin hooks, so it describes stock FOG. Its origin is recorded in
 `spec/openapi/PROVENANCE.json`; the two are regenerated together, because a

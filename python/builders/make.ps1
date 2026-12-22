@@ -28,7 +28,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $stages = [ordered]@{
-    Generate = 'Generate the client from the committed snapshot'
+    Generate = 'Generate the client from the pinned v1 document'
     Restore  = 'Create a repo-local venv and install the generated requirements'
     Verify   = 'Import every generated module and count the surface'
 }
@@ -58,7 +58,9 @@ foreach ($stage in $run) {
 
     switch ($stage) {
         'Generate' {
-            & (Join-Path $PSScriptRoot 'Invoke-FogSdkPythonGeneration.ps1')
+            Import-Module (Join-Path $repoRoot 'pwsh/builders/buildFunctions.psm1') -Force
+            & (Join-Path $PSScriptRoot 'Invoke-FogSdkPythonGeneration.ps1') `
+                -Document (Get-FogApiDocument)
         }
         'Restore' {
             # A repo-local venv, never the user's global site-packages. The

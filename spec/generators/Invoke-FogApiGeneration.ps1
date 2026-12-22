@@ -109,7 +109,7 @@ Every generator splits operationId on '_' to find the verb. Generating from
 this document produces 0 Get- cmdlets and one inference warning per operation.
 Re-dump from a checkout that includes FOGProject/fogproject#1373:
 
-  php spec/tools/dump-openapi.php --web <fogproject>/packages/web --out spec/openapi/fog-1.6.json
+  ./make.ps1 -Target Document
 
 Pass -SkipInputCheck to generate anyway.
 "@
@@ -219,7 +219,7 @@ if ($UpdateWarningBaseline) {
 
 } elseif (Test-Path -LiteralPath $baselineFile) {
     $baseline = Get-Content -LiteralPath $baselineFile -Raw | ConvertFrom-Json
-    $expectedDoc = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../openapi/fog-1.6.json')).Path
+    $expectedDoc = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../build/fog-v1-oas30.json')).Path
     $isSnapshot = $document -eq $expectedDoc
 
     $drift = @()

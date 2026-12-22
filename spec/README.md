@@ -15,13 +15,14 @@ renders them its own way.
 ```
 spec/
 ├── openapi/
-│   ├── fog-1.6.json       FOG's own OpenAPI document. Generated. Never edited.
-│   └── PROVENANCE.json    Which commit it came from, and how it was verified.
+│   ├── fog-v1.json        FOG's v1 OpenAPI document. Generated. Never edited.
+│   └── PROVENANCE.json    Which commit it came from, with a hash and counts.
 ├── overlay/
 │   └── fog-api-overlay.json   FogApi's decisions. Hand-maintained. Small.
 ├── fog-api-spec.json      The two resolved together. Generated. What emitters read.
 └── tools/
     ├── dump-openapi.php          Produces the snapshot from a fogproject checkout.
+    ├── check-pins                Dumps the pinned commit again and compares.
     ├── Build-FogApiSpec.ps1      snapshot + overlay -> fog-api-spec.json
     ├── New-FogApiFunctionFile.ps1   The PowerShell emitter.
     └── Get-FogApiCoverage.ps1    Writes docs/ApiCoverage.md.
@@ -36,10 +37,10 @@ hand-written and must stay that way, and where FOG 1.5 differs.
 
 ## Where the snapshot comes from
 
-FOG 1.6 serves an OpenAPI 3.0.3 document at `GET {webroot}/system/openapi`, with
-`GET {webroot}/swagger.json` as an alias for the same handler. Both are in the
-router's unauthenticated allowlist, so a client can discover the API before it
-has credentials.
+FOG serves the v1 document at `GET {webroot}/api/v1/system/openapi`. It is
+OpenAPI 3.1. The server also has a 3.0 form of it, which its API page reads at
+`/api/v1/system/openapi/ui`. AutoRest and openapi-generator are fed the 3.0
+form.
 
 It is built **per request**, on purpose: `Route::$validClasses` and the
 sensitive-field lists are both mutated at runtime by plugin hooks, so a file
@@ -48,28 +49,26 @@ right for a server and wrong for a code generator — generating cmdlets has to 
 reproducible from a commit, reviewable as a diff, and possible on a machine with
 no FOG server on it.
 
-So the snapshot is produced by `tools/dump-openapi.php`, which calls
-`OpenAPI::document()` directly against a checkout. It works because building the
-document touches no data: the class lists are literal static arrays, the field
-maps come from `ReflectionClass::getDefaultProperties()`, the column types come
-from `commons/schema-expected.php`, and defining a PHP class has no side effects.
+So the snapshot is produced by `tools/dump-openapi.php`, which calls the
+document builder directly against a checkout. It starts FOG with the checkout's
+own test harness (`tests/lib/fog-test-harness.php`) and its fake database, as
+fogproject's own OpenAPI tests do. The output depends only on the commit and the
+options.
 
 ```bash
 php spec/tools/dump-openapi.php \
     --web /path/to/fogproject/packages/web \
-    --version 1.6.0-beta.3789 \
-    --out spec/openapi/fog-1.6.json
+    --api v1 \
+    --version <FOG version> \
+    --out spec/openapi/fog-v1.json
+
+spec/tools/check-pins /path/to/fogproject   # exit 1 when a pin differs
 ```
 
-Four things are stubbed, and only four: `FOG_VERSION`, the request host, the
-hook manager, and two `FOGBase` statics. The document produced this way was
-diffed key by key against a live FOG 1.6 server built from the same commit and
-came back identical apart from `servers[0].url`, which is a deliberate
-placeholder. See `openapi/PROVENANCE.json`.
+`--api v2` writes the v2 document, and `--api v1 --oas 3.0` writes the 3.0 form.
 
-**1.6 only.** The 1.5 line ships no `commons/schema-expected.php`, so nothing
-describes its types. The 1.5 deltas are hand-recorded in the overlay's
-`fifteen` block, which is the honest place for them.
+**PSR-4 checkouts only.** An older fogproject layout has no v1 document. The 1.5
+deltas are hand-recorded in the overlay's `fifteen` block.
 
 ## Regenerating
 
@@ -77,9 +76,10 @@ Order matters — each step reads the previous one's output.
 
 ```powershell
 # 1. Only when tracking a newer fogproject commit.
-php spec/tools/dump-openapi.php --web <fogproject>/packages/web --version <ver> `
-    --out spec/openapi/fog-1.6.json
-# ... and update spec/openapi/PROVENANCE.json in the same commit.
+php spec/tools/dump-openapi.php --web <fogproject>/packages/web --api v1 --version <ver> `
+    --out spec/openapi/fog-v1.json
+# ... update spec/openapi/PROVENANCE.json in the same commit, then run
+# spec/tools/check-pins.
 
 # 2. After changing either input.
 ./spec/tools/Build-FogApiSpec.ps1
@@ -156,7 +156,7 @@ planned as siblings, reading the same spec rather than reimplementing it.
 
 ## Rules
 
-- **`fog-api-spec.json` and `openapi/fog-1.6.json` are generated.** Editing
+- **`fog-api-spec.json` and `openapi/fog-v1.json` are generated.** Editing
   either is a change that disappears on the next rebuild, silently. Change an
   input.
 - **Generated cmdlets in `FogApi/Public/` are generated too.** The same applies,

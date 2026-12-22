@@ -8,15 +8,14 @@ generated surface is not committed, so an unpinned run is the one thing that can
 change the shipped module without changing a tracked file.
 
 ``` yaml
-# The committed snapshot, produced by spec/tools/dump-openapi.php and recorded
-# in spec/openapi/PROVENANCE.json. Relative to this file.
+# The 3.0 form of the pinned v1 document (spec/openapi/fog-v1.json is 3.1,
+# which AutoRest cannot read). `make.ps1 -Target Document` writes it, from the
+# commit in spec/openapi/PROVENANCE.json. Relative to this file.
 #
-# It must be a document whose operationIds carry the underscore that
-# FOGProject/fogproject#1373 added -- every generator splits operationId on `_`
-# to find the verb, and without it AutoRest falls into its guess-a-verb path and
-# warns once per operation. Invoke-FogApiGeneration.ps1 asserts this before
-# spending three minutes on a run that cannot succeed.
-input-file: ../openapi/fog-1.6.json
+# Its operationIds must carry the underscore that FOGProject/fogproject#1373
+# added: every generator splits operationId on `_` to find the verb.
+# Invoke-FogApiGeneration.ps1 checks this before the run.
+input-file: ../build/fog-v1-oas30.json
 
 module-name: FogSdk
 namespace: FogSdk

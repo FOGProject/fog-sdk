@@ -13,7 +13,8 @@
     at all.
 
 .PARAMETER Document
-    The OpenAPI document. Defaults to the committed snapshot.
+    The OpenAPI document. Defaults to the 3.0 form of the pinned v1 document,
+    spec/build/fog-v1-oas30.json, which `./make.ps1 -Target Document` writes.
 
 .PARAMETER OutputFolder
     Where to write the client. Defaults to python/src, which is gitignored.
@@ -43,7 +44,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if (-not $Document)     { $Document     = Join-Path $repoRoot 'spec/openapi/fog-1.6.json' }
+if (-not $Document)     { $Document     = Join-Path $repoRoot 'spec/build/fog-v1-oas30.json' }
 if (-not $OutputFolder) { $OutputFolder = Join-Path $repoRoot 'python/src' }
 $config = Join-Path $repoRoot 'spec/generators/openapi-generator-config.json'
 

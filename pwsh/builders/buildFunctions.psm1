@@ -36,7 +36,8 @@ function Get-FogApiBuildPath {
         Builders   = $script:BuilderRoot
         Scaffold   = $script:ScaffoldPath
         Spec       = $script:SpecPath
-        Snapshot   = Join-Path $script:SpecPath 'openapi/fog-1.6.json'
+        Snapshot   = Join-Path $script:SpecPath 'openapi/fog-v1.json'
+        Document30 = Join-Path $script:SpecPath 'build/fog-v1-oas30.json'
         Generators = Join-Path $script:SpecPath 'generators'
         Manifest   = Join-Path $script:ScaffoldPath 'FogSdk.psd1'
         Assembly   = Join-Path $script:ScaffoldPath 'bin/FogSdk.private.dll'
@@ -87,15 +88,15 @@ function Get-FogApiDocument {
     .SYNOPSIS
         Produces the OpenAPI document a build generates from.
     .DESCRIPTION
-        Three sources, in order of specificity:
+        AutoRest cannot read OpenAPI 3.1, the version of the v1 pin. So every
+        source gives the server's own 3.0 form of the v1 document.
 
         -Web        dump from a fogproject checkout. No server, no database.
         -Live       fetch from a running server. This is the only way plugin
-                    classes appear, AND the only way the generated client
-                    learns a real base URL: servers[0].url is compiled in at
-                    989 call sites, and an offline dump has no request to read
-                    a host from, so it emits a placeholder.
-        neither     the committed snapshot.
+                    classes appear.
+        neither     dump the pinned commit (spec/openapi/PROVENANCE.json) into
+                    spec/build/. An earlier dump of the same version is reused,
+                    so a machine with no PHP can build from it.
     .PARAMETER Web
         Path to a fogproject checkout's packages/web.
     .PARAMETER Live
@@ -108,39 +109,55 @@ function Get-FogApiDocument {
     )
 
     $p = Get-FogApiBuildPath
+    $dump = Join-Path $p.Spec 'tools/dump-openapi.php'
 
     if ($Web -and $Live) {
         throw 'Pass -Web or -Live, not both.'
     }
 
     if ($Live) {
-        $uri = ($Live.TrimEnd('/')) + '/system/openapi'
+        $uri = ($Live.TrimEnd('/')) + '/api/v1/system/openapi/ui'
         $out = Join-Path ([System.IO.Path]::GetTempPath()) "fog-openapi-live-$PID.json"
         Write-Host "  fetching $uri" -ForegroundColor DarkGray
-        # Both openapi routes are in the router's unauthenticated allowlist, so
-        # discovery needs no tokens.
         Invoke-WebRequest -Uri $uri -OutFile $out -UseBasicParsing -ErrorAction Stop
         return $out
     }
 
     if ($Web) {
         Test-FogApiPrerequisite -Stage Document
-        if (-not (Test-Path -LiteralPath (Join-Path $Web 'lib/fog'))) {
-            throw "Not a packages/web directory (no lib/fog): $Web"
-        }
         $out = Join-Path ([System.IO.Path]::GetTempPath()) "fog-openapi-$PID.json"
-        & php (Join-Path $p.Spec 'tools/dump-openapi.php') --web $Web --out $out
+        & php $dump --web $Web --api v1 --oas 3.0 --out $out
         if ($LASTEXITCODE -ne 0) {
             throw "dump-openapi.php failed with exit code $LASTEXITCODE"
         }
         return $out
     }
 
-    if (-not (Test-Path -LiteralPath $p.Snapshot)) {
-        throw "No committed snapshot at $($p.Snapshot), and neither -Web nor -Live given."
+    $pin = Get-Content -LiteralPath (Join-Path $p.Spec 'openapi/PROVENANCE.json') -Raw |
+        ConvertFrom-Json
+    if ((Test-Path -LiteralPath $p.Document30) -and
+        (Get-Content -LiteralPath $p.Document30 -Raw | ConvertFrom-Json -AsHashtable).info['x-fog-version'] -eq $pin.fogVersion) {
+        Write-Host "  using the dump of $($pin.fogVersion)" -ForegroundColor DarkGray
+        return $p.Document30
     }
-    Write-Host "  using committed snapshot" -ForegroundColor DarkGray
-    return $p.Snapshot
+
+    Test-FogApiPrerequisite -Stage Document
+    # FOGPROJECT names a local clone, to save the download.
+    $source = if ($env:FOGPROJECT) { (Resolve-Path -LiteralPath $env:FOGPROJECT).Path } else { $pin.repo }
+    $checkout = Join-Path $p.Spec 'build/fogproject-pin'
+    if (-not (Test-Path -LiteralPath $checkout)) {
+        & git init -q $checkout
+    }
+    & git -C $checkout fetch -q --depth 1 $source $pin.commit
+    if ($LASTEXITCODE -ne 0) { throw "Could not fetch $($pin.commit) from $source." }
+    & git -C $checkout checkout -q --force $pin.commit
+    if ($LASTEXITCODE -ne 0) { throw "Could not check out $($pin.commit)." }
+    & php $dump --web (Join-Path $checkout 'packages/web') --api v1 --oas 3.0 `
+        --version $pin.fogVersion --out $p.Document30
+    if ($LASTEXITCODE -ne 0) {
+        throw "dump-openapi.php failed with exit code $LASTEXITCODE"
+    }
+    return $p.Document30
 }
 
 function Invoke-FogApiGeneration {
