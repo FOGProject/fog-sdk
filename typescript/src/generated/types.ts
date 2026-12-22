@@ -153,6 +153,16 @@ export type ArchitectureSortField =
   | '-description'
   | (string & {});
 
+export type BooleanFilter = boolean | BooleanFilterOperators;
+
+export interface BooleanFilterOperators {
+  gt?: boolean;
+  gte?: boolean;
+  lt?: boolean;
+  lte?: boolean;
+  ne?: boolean;
+}
+
 export interface Bundle {
   id: number;
   name?: string;
@@ -311,6 +321,16 @@ export type BundleSortField =
   | '-createdBy'
   | '-createdTime'
   | (string & {});
+
+export type DateFilter = string | DateFilterOperators;
+
+export interface DateFilterOperators {
+  gt?: string;
+  gte?: string;
+  lt?: string;
+  lte?: string;
+  ne?: string;
+}
 
 export interface FileDeletion {
   id: number;
@@ -2605,6 +2625,16 @@ export type ImageVerificationState =
   | 'stale'
   | 'expired'
   | (string & {});
+
+export type IntegerFilter = number | IntegerFilterOperators;
+
+export interface IntegerFilterOperators {
+  gt?: number;
+  gte?: number;
+  lt?: number;
+  lte?: number;
+  ne?: number;
+}
 
 export interface Inventory {
   id: number;
@@ -6081,6 +6111,17 @@ export type TaskTypeType =
   | 'user'
   | (string & {});
 
+export type TextFilter = string | TextFilterOperators;
+
+export interface TextFilterOperators {
+  gt?: string;
+  gte?: string;
+  lt?: string;
+  lte?: string;
+  ne?: string;
+  like?: string;
+}
+
 export interface User {
   id: number;
   name?: string | null;
@@ -6486,966 +6527,966 @@ export type WebhookSortField =
   | (string & {});
 
 export interface TaskFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  checkInTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isForced?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  scheduledStartTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  typeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  pct?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  bpm?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  timeElapsed?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  timeRemaining?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dataCopied?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  percent?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dataTotal?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageNodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  nfsFailures?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  nfsLastMemberId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  shutdown?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  passReset?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isDebug?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  wol?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  bypassBitlocker?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  diskSelect?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  stateChangedTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  mac?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  multicastSessionId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  linkMbps?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  firmwareFirst?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  bootIp?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  bootTime?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  secretsServed?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  checkInTime?: DateFilter;
+  hostId?: IntegerFilter;
+  stateId?: IntegerFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  isForced?: TextFilter;
+  scheduledStartTime?: DateFilter;
+  typeId?: IntegerFilter;
+  pct?: IntegerFilter;
+  bpm?: TextFilter;
+  timeElapsed?: TextFilter;
+  timeRemaining?: TextFilter;
+  dataCopied?: TextFilter;
+  percent?: TextFilter;
+  dataTotal?: TextFilter;
+  storageGroupId?: IntegerFilter;
+  storageNodeId?: IntegerFilter;
+  nfsFailures?: TextFilter;
+  nfsLastMemberId?: IntegerFilter;
+  shutdown?: TextFilter;
+  passReset?: TextFilter;
+  isDebug?: IntegerFilter;
+  imageId?: IntegerFilter;
+  wol?: BooleanFilter;
+  bypassBitlocker?: BooleanFilter;
+  diskSelect?: BooleanFilter;
+  stateChangedTime?: DateFilter;
+  mac?: TextFilter;
+  multicastSessionId?: IntegerFilter;
+  linkMbps?: IntegerFilter;
+  firmwareFirst?: BooleanFilter;
+  bootIp?: TextFilter;
+  bootTime?: IntegerFilter;
+  secretsServed?: BooleanFilter;
 }
 
 export interface TaskLogFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  taskId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  text?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  taskTypeName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  imageName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mac?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  taskTypeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageNodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  taskId?: IntegerFilter;
+  stateId?: IntegerFilter;
+  ip?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  type?: TextFilter;
+  text?: TextFilter;
+  hostId?: IntegerFilter;
+  hostName?: TextFilter;
+  taskTypeName?: TextFilter;
+  imageName?: TextFilter;
+  mac?: TextFilter;
+  taskTypeId?: IntegerFilter;
+  imageId?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  storageNodeId?: IntegerFilter;
 }
 
 export interface TaskStateFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  order?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  icon?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  order?: IntegerFilter;
+  icon?: TextFilter;
 }
 
 export interface TaskTypeFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  icon?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernelArgs?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isAdvanced?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  access?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  initrd?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  icon?: TextFilter;
+  kernel?: TextFilter;
+  kernelArgs?: TextFilter;
+  type?: TextFilter;
+  isAdvanced?: BooleanFilter;
+  access?: TextFilter;
+  initrd?: TextFilter;
 }
 
 export interface ScheduledTaskFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  taskTypeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  minute?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hour?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dayOfMonth?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  month?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dayOfWeek?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isGroupTask?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  shutdown?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other1?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other2?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other3?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other4?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other5?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  scheduleTime?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  isActive?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  cancelSnapins?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  type?: TextFilter;
+  taskTypeId?: IntegerFilter;
+  minute?: TextFilter;
+  hour?: TextFilter;
+  dayOfMonth?: TextFilter;
+  month?: TextFilter;
+  dayOfWeek?: TextFilter;
+  isGroupTask?: TextFilter;
+  hostId?: IntegerFilter;
+  shutdown?: TextFilter;
+  other1?: TextFilter;
+  other2?: TextFilter;
+  other3?: TextFilter;
+  other4?: TextFilter;
+  other5?: TextFilter;
+  scheduleTime?: IntegerFilter;
+  isActive?: TextFilter;
+  imageId?: IntegerFilter;
+  cancelSnapins?: BooleanFilter;
 }
 
 export interface MulticastSessionFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  port?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  logPath?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  image?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  clients?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sessClients?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  interface?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  startTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  percent?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  completeTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  isDd?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  shutdown?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  maxWait?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  senderPid?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  senderNode?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  senderStart?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  anon5?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  transferStart?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  family?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  predictedSecs?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  nodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  parentId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  port?: IntegerFilter;
+  logPath?: TextFilter;
+  image?: TextFilter;
+  clients?: IntegerFilter;
+  sessClients?: IntegerFilter;
+  interface?: TextFilter;
+  startTime?: DateFilter;
+  percent?: IntegerFilter;
+  stateId?: IntegerFilter;
+  completeTime?: DateFilter;
+  isDd?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  shutdown?: BooleanFilter;
+  maxWait?: IntegerFilter;
+  senderPid?: IntegerFilter;
+  senderNode?: IntegerFilter;
+  senderStart?: DateFilter;
+  anon5?: TextFilter;
+  transferStart?: DateFilter;
+  family?: IntegerFilter;
+  predictedSecs?: IntegerFilter;
+  nodeId?: IntegerFilter;
+  parentId?: IntegerFilter;
 }
 
 export interface FileDeletionFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  path?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  completedTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  pathType?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  path?: TextFilter;
+  storageGroupId?: IntegerFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  completedTime?: DateFilter;
+  stateId?: IntegerFilter;
+  pathType?: TextFilter;
 }
 
 export interface NodeFailureFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageNodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  taskId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  failureTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  storageNodeId?: IntegerFilter;
+  taskId?: IntegerFilter;
+  hostId?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  failureTime?: DateFilter;
 }
 
 export interface GroupFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  order?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  expectedHosts?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  building?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  kernel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernelArgs?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernelDevice?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  init?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  autoSpeedSplit?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  order?: IntegerFilter;
+  expectedHosts?: IntegerFilter;
+  createdBy?: TextFilter;
+  createdTime?: DateFilter;
+  building?: IntegerFilter;
+  kernel?: TextFilter;
+  kernelArgs?: TextFilter;
+  kernelDevice?: TextFilter;
+  init?: TextFilter;
+  autoSpeedSplit?: BooleanFilter;
 }
 
 export interface HostFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  building?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  deployed?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  useAd?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  adDomain?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  adOu?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  adUser?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  printerLevel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernelArgs?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  kernelDevice?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  init?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  pending?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  pingStatus?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  pingMethod?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  lastPing?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  lastCheckin?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  archId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sbState?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sbStateTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  sbEnrolled?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  sbEnrollCert?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sbEnrollVia?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  biosExit?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  efiExit?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  enforce?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  tokenLock?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  tokenLockTime?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  agentFingerprint?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  agentNotAfter?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  agentVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  agentDesiredVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  agentUpdateRing?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  agentCheckin?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  agentUpdateState?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  authFailSince?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  authFailCode?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  authFailCount?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  authFailIp?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  softwareLevel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hardwareModelId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hardwareModelManual?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  siteScopeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  ip?: TextFilter;
+  imageId?: IntegerFilter;
+  building?: IntegerFilter;
+  createdTime?: DateFilter;
+  deployed?: DateFilter;
+  createdBy?: TextFilter;
+  useAd?: TextFilter;
+  adDomain?: TextFilter;
+  adOu?: TextFilter;
+  adUser?: TextFilter;
+  printerLevel?: TextFilter;
+  kernelArgs?: TextFilter;
+  kernel?: TextFilter;
+  kernelDevice?: TextFilter;
+  init?: TextFilter;
+  pending?: BooleanFilter;
+  pingStatus?: TextFilter;
+  pingMethod?: TextFilter;
+  lastPing?: DateFilter;
+  lastCheckin?: DateFilter;
+  archId?: IntegerFilter;
+  sbState?: TextFilter;
+  sbStateTime?: DateFilter;
+  sbEnrolled?: DateFilter;
+  sbEnrollCert?: TextFilter;
+  sbEnrollVia?: TextFilter;
+  biosExit?: TextFilter;
+  efiExit?: TextFilter;
+  enforce?: BooleanFilter;
+  tokenLock?: BooleanFilter;
+  tokenLockTime?: IntegerFilter;
+  agentFingerprint?: TextFilter;
+  agentNotAfter?: DateFilter;
+  agentVersion?: TextFilter;
+  agentDesiredVersion?: TextFilter;
+  agentUpdateRing?: TextFilter;
+  agentCheckin?: DateFilter;
+  agentUpdateState?: TextFilter;
+  authFailSince?: DateFilter;
+  authFailCode?: TextFilter;
+  authFailCount?: IntegerFilter;
+  authFailIp?: TextFilter;
+  softwareLevel?: TextFilter;
+  hardwareModelId?: IntegerFilter;
+  hardwareModelManual?: BooleanFilter;
+  siteScopeId?: IntegerFilter;
 }
 
 export interface InventoryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  primaryUser?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other1?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  other2?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  deleteDate?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  sysMan?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sysProduct?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sysVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sysSerial?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sysUuid?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sysType?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  biosVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  biosVendor?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  biosDate?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mbMan?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mbProductName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mbVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mbSerial?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mbAsset?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  cpuMan?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  cpuVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  cpuCurrent?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  cpuMax?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mem?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hdModel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hdSerial?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hdFirmware?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  caseMan?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  caseVer?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  caseSerial?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  caseAsset?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  memSerials?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  gpuVendors?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  gpuProducts?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  primaryUser?: TextFilter;
+  other1?: TextFilter;
+  other2?: TextFilter;
+  createdTime?: DateFilter;
+  deleteDate?: DateFilter;
+  sysMan?: TextFilter;
+  sysProduct?: TextFilter;
+  sysVersion?: TextFilter;
+  sysSerial?: TextFilter;
+  sysUuid?: TextFilter;
+  sysType?: TextFilter;
+  biosVersion?: TextFilter;
+  biosVendor?: TextFilter;
+  biosDate?: TextFilter;
+  mbMan?: TextFilter;
+  mbProductName?: TextFilter;
+  mbVersion?: TextFilter;
+  mbSerial?: TextFilter;
+  mbAsset?: TextFilter;
+  cpuMan?: TextFilter;
+  cpuVersion?: TextFilter;
+  cpuCurrent?: TextFilter;
+  cpuMax?: TextFilter;
+  mem?: TextFilter;
+  hdModel?: TextFilter;
+  hdSerial?: TextFilter;
+  hdFirmware?: TextFilter;
+  caseMan?: TextFilter;
+  caseVer?: TextFilter;
+  caseSerial?: TextFilter;
+  caseAsset?: TextFilter;
+  memSerials?: TextFilter;
+  gpuVendors?: TextFilter;
+  gpuProducts?: TextFilter;
 }
 
 export interface MacAddressAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  mac?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  pending?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  primary?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  clientIgnore?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  imageIgnore?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  mac?: TextFilter;
+  description?: TextFilter;
+  pending?: BooleanFilter;
+  primary?: BooleanFilter;
+  clientIgnore?: BooleanFilter;
+  imageIgnore?: BooleanFilter;
 }
 
 export interface HostAutoLogoutFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  time?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  time?: TextFilter;
 }
 
 export interface HostFactStateFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  kind?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hash?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  updated?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  kind?: TextFilter;
+  hash?: TextFilter;
+  updated?: DateFilter;
 }
 
 export interface HostSoftwareFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  os?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  version?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  publisher?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  source?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  arch?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  installDate?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  firstSeen?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  lastSeen?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  removedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  os?: TextFilter;
+  name?: TextFilter;
+  version?: TextFilter;
+  publisher?: TextFilter;
+  source?: TextFilter;
+  arch?: TextFilter;
+  installDate?: DateFilter;
+  firstSeen?: DateFilter;
+  lastSeen?: DateFilter;
+  removedAt?: DateFilter;
 }
 
 export interface HostDirectoryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  joined?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  kind?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  domain?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  netbios?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  computerDn?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  machineAccount?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  site?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  observedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  placementAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  placementError?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  joinAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  joinError?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  rejoinConfig?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  rejoinState?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  joined?: BooleanFilter;
+  kind?: TextFilter;
+  domain?: TextFilter;
+  netbios?: TextFilter;
+  computerDn?: TextFilter;
+  machineAccount?: TextFilter;
+  site?: TextFilter;
+  observedAt?: DateFilter;
+  placementAt?: DateFilter;
+  placementError?: TextFilter;
+  joinAt?: DateFilter;
+  joinError?: TextFilter;
+  rejoinConfig?: TextFilter;
+  rejoinState?: TextFilter;
 }
 
 export interface HostNetworkFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mac?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ipv4?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  prefix?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  network?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  broadcast?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  up?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  wireless?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  observedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  name?: TextFilter;
+  mac?: TextFilter;
+  ipv4?: TextFilter;
+  prefix?: IntegerFilter;
+  network?: TextFilter;
+  broadcast?: TextFilter;
+  up?: BooleanFilter;
+  wireless?: BooleanFilter;
+  observedAt?: DateFilter;
 }
 
 export interface HostPrinterFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  uri?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  driver?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isDefault?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  shared?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  observedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  name?: TextFilter;
+  uri?: TextFilter;
+  driver?: TextFilter;
+  isDefault?: BooleanFilter;
+  shared?: BooleanFilter;
+  observedAt?: DateFilter;
 }
 
 export interface HostSpoolerFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  subsystem?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  observedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  subsystem?: TextFilter;
+  observedAt?: DateFilter;
 }
 
 export interface HostUserSessionFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sessionKey?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  username?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  domain?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sid?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  remoteHost?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  startedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  endedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  endReason?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  lastSeen?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  sessionKey?: TextFilter;
+  username?: TextFilter;
+  domain?: TextFilter;
+  sid?: TextFilter;
+  type?: TextFilter;
+  state?: TextFilter;
+  remoteHost?: TextFilter;
+  startedAt?: DateFilter;
+  endedAt?: DateFilter;
+  endReason?: TextFilter;
+  lastSeen?: DateFilter;
 }
 
 export interface PowerManagementEntryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  min?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hour?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dom?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  month?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  dow?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  onDemand?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  action?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  min?: TextFilter;
+  hour?: TextFilter;
+  dom?: TextFilter;
+  month?: TextFilter;
+  dow?: TextFilter;
+  onDemand?: BooleanFilter;
+  action?: TextFilter;
 }
 
 export interface AgentWakeFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  targetId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  senderId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  requestedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  expiresAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  status?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  packets?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  detail?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  reportedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  requestedBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  targetId?: IntegerFilter;
+  senderId?: IntegerFilter;
+  requestedAt?: DateFilter;
+  expiresAt?: DateFilter;
+  status?: TextFilter;
+  packets?: IntegerFilter;
+  detail?: TextFilter;
+  reportedAt?: DateFilter;
+  requestedBy?: TextFilter;
 }
 
 export interface ImageFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  path?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  building?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  size?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  imageTypeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imagePartitionTypeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  osId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  deployed?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  format?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  magnet?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  protected?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  compress?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  isEnabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  toReplicate?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  srvSize?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  archId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sectorSize?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  generation?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  allowRemotePull?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  archiveKeep?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  engine?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  path?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  building?: IntegerFilter;
+  size?: TextFilter;
+  imageTypeId?: IntegerFilter;
+  imagePartitionTypeId?: IntegerFilter;
+  osId?: IntegerFilter;
+  deployed?: DateFilter;
+  format?: TextFilter;
+  magnet?: TextFilter;
+  protected?: IntegerFilter;
+  compress?: IntegerFilter;
+  isEnabled?: BooleanFilter;
+  toReplicate?: BooleanFilter;
+  srvSize?: IntegerFilter;
+  archId?: IntegerFilter;
+  sectorSize?: IntegerFilter;
+  generation?: IntegerFilter;
+  allowRemotePull?: BooleanFilter;
+  archiveKeep?: IntegerFilter;
+  engine?: TextFilter;
 }
 
 export interface ImageAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  primary?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  newest?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  newestSince?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  imageId?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  primary?: BooleanFilter;
+  newest?: BooleanFilter;
+  newestSince?: DateFilter;
 }
 
 export interface ImagePartitionTypeFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  type?: TextFilter;
 }
 
 export interface ImageTypeFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  type?: TextFilter;
 }
 
 export interface OperatingSystemFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  family?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  family?: TextFilter;
 }
 
 export interface ArchitectureFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  access?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  access?: TextFilter;
 }
 
 export interface SnapinFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  file?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  args?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  reboot?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  shutdown?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  runWith?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  runWithArgs?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  protected?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  isEnabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  toReplicate?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  hide?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  beforeSoftware?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  os?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  timeout?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  returnCodes?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  packType?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  hash?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  size?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  anon3?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  rerunLimit?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  fileMtime?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  fileSource?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  file?: TextFilter;
+  args?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  reboot?: TextFilter;
+  shutdown?: BooleanFilter;
+  runWith?: TextFilter;
+  runWithArgs?: TextFilter;
+  protected?: IntegerFilter;
+  isEnabled?: BooleanFilter;
+  toReplicate?: BooleanFilter;
+  hide?: BooleanFilter;
+  beforeSoftware?: BooleanFilter;
+  os?: TextFilter;
+  timeout?: IntegerFilter;
+  returnCodes?: TextFilter;
+  packType?: BooleanFilter;
+  hash?: TextFilter;
+  size?: IntegerFilter;
+  anon3?: TextFilter;
+  rerunLimit?: IntegerFilter;
+  fileMtime?: IntegerFilter;
+  fileSource?: TextFilter;
 }
 
 export interface SnapinAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  snapinId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  snapinId?: IntegerFilter;
+  sequence?: IntegerFilter;
 }
 
 export interface SnapinGroupAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  snapinId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  primary?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  snapinId?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  primary?: BooleanFilter;
 }
 
 export interface SnapinJobFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  abortOnFail?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  stateId?: IntegerFilter;
+  abortOnFail?: BooleanFilter;
+  createdTime?: DateFilter;
 }
 
 export interface SnapinTaskFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  jobId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  stateId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  checkin?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  complete?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  snapinId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  return?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  details?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  status?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  reruns?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  jobId?: IntegerFilter;
+  stateId?: IntegerFilter;
+  checkin?: DateFilter;
+  complete?: DateFilter;
+  snapinId?: IntegerFilter;
+  sequence?: IntegerFilter;
+  return?: IntegerFilter;
+  details?: TextFilter;
+  status?: TextFilter;
+  reruns?: IntegerFilter;
 }
 
 export interface PrinterFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  port?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  file?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  model?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  config?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  configFile?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  uri?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  port?: TextFilter;
+  file?: TextFilter;
+  model?: TextFilter;
+  config?: TextFilter;
+  configFile?: TextFilter;
+  ip?: TextFilter;
+  uri?: TextFilter;
 }
 
 export interface PrinterAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  printerId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  isDefault?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  appliedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  error?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  printerId?: IntegerFilter;
+  isDefault?: BooleanFilter;
+  appliedAt?: DateFilter;
+  error?: TextFilter;
 }
 
 export interface ModuleFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  shortName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isDefault?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  shortName?: TextFilter;
+  description?: TextFilter;
+  isDefault?: IntegerFilter;
 }
 
 export interface ModuleAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  moduleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  moduleId?: IntegerFilter;
+  state?: BooleanFilter;
 }
 
 export interface StorageGroupFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  trustedCidrs?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  trustedCidrs?: TextFilter;
 }
 
 export interface StorageNodeFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isMaster?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  isEnabled?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isGraphEnabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  path?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ftpPath?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  bitrate?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  helloInterval?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  snapinPath?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sslPath?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  maxClients?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  user?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  interface?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  bandwidth?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  webroot?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  graphColor?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  sshPort?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  ftpPort?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imagingBudget?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  tlsPin?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  serveHttps?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  pullHttps?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  acceptUpload?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  isExternal?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  isMaster?: TextFilter;
+  storageGroupId?: IntegerFilter;
+  isEnabled?: TextFilter;
+  isGraphEnabled?: BooleanFilter;
+  path?: TextFilter;
+  ftpPath?: TextFilter;
+  bitrate?: TextFilter;
+  helloInterval?: TextFilter;
+  snapinPath?: TextFilter;
+  sslPath?: TextFilter;
+  ip?: TextFilter;
+  maxClients?: IntegerFilter;
+  user?: TextFilter;
+  interface?: TextFilter;
+  bandwidth?: IntegerFilter;
+  webroot?: TextFilter;
+  graphColor?: TextFilter;
+  sshPort?: IntegerFilter;
+  ftpPort?: IntegerFilter;
+  imagingBudget?: IntegerFilter;
+  tlsPin?: TextFilter;
+  serveHttps?: BooleanFilter;
+  pullHttps?: BooleanFilter;
+  acceptUpload?: BooleanFilter;
+  isExternal?: BooleanFilter;
 }
 
 export interface SyncPathFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  path?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isEnabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  toReplicate?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  deleteOnTarget?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  path?: TextFilter;
+  isEnabled?: BooleanFilter;
+  toReplicate?: BooleanFilter;
+  deleteOnTarget?: BooleanFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
 }
 
 export interface SyncPathAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  syncPathId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  storageGroupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  primary?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  syncPathId?: IntegerFilter;
+  storageGroupId?: IntegerFilter;
+  primary?: BooleanFilter;
 }
 
 export interface SoftwareFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  backend?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  package?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  version?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  source?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  args?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  timeout?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  returnCodes?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  isEnabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  stopSnapins?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  cache?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  installSnapin?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  uninstallSnapin?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  detectType?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  detectValue?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  revision?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  backend?: TextFilter;
+  package?: TextFilter;
+  version?: TextFilter;
+  state?: TextFilter;
+  source?: TextFilter;
+  args?: TextFilter;
+  timeout?: IntegerFilter;
+  returnCodes?: TextFilter;
+  isEnabled?: BooleanFilter;
+  stopSnapins?: BooleanFilter;
+  cache?: BooleanFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  installSnapin?: IntegerFilter;
+  uninstallSnapin?: IntegerFilter;
+  detectType?: TextFilter;
+  detectValue?: TextFilter;
+  revision?: IntegerFilter;
 }
 
 export interface SoftwareAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  softwareId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  softwareId?: IntegerFilter;
+  sequence?: IntegerFilter;
+  state?: TextFilter;
 }
 
 export interface GroupSoftwareAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  groupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  softwareId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  groupId?: IntegerFilter;
+  softwareId?: IntegerFilter;
+  sequence?: IntegerFilter;
+  state?: TextFilter;
 }
 
 export interface SoftwareStatusFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  softwareId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  installedVersion?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  status?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  return?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  details?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  checked?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  softwareId?: IntegerFilter;
+  installedVersion?: TextFilter;
+  status?: TextFilter;
+  return?: IntegerFilter;
+  details?: TextFilter;
+  checked?: DateFilter;
 }
 
 export interface BundleFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  createdBy?: TextFilter;
+  createdTime?: DateFilter;
 }
 
 export interface BundleItemFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  bundleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  itemId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  bundleId?: IntegerFilter;
+  type?: TextFilter;
+  itemId?: IntegerFilter;
+  sequence?: IntegerFilter;
+  state?: TextFilter;
 }
 
 export interface BundleAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  bundleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  bundleId?: IntegerFilter;
+  sequence?: IntegerFilter;
 }
 
 export interface GroupBundleAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  groupId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  bundleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sequence?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  groupId?: IntegerFilter;
+  bundleId?: IntegerFilter;
+  sequence?: IntegerFilter;
 }
 
 export interface HardwareModelBundleAssociationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  modelId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  bundleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  osId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  modelId?: IntegerFilter;
+  bundleId?: IntegerFilter;
+  osId?: IntegerFilter;
 }
 
 export interface HardwareManufacturerFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
 }
 
 export interface HardwareManufacturerAliasFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  manufacturerId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  alias?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  manufacturerId?: IntegerFilter;
+  alias?: TextFilter;
 }
 
 export interface HardwareModelFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  firmwarePolicy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  firmwarePolicy?: TextFilter;
 }
 
 export interface HardwareModelRuleFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  modelId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  manufacturerId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  source?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mode?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  pattern?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  modelId?: IntegerFilter;
+  manufacturerId?: IntegerFilter;
+  source?: TextFilter;
+  mode?: TextFilter;
+  pattern?: TextFilter;
 }
 
 export interface UserFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  display?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  api?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  authSource?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  apiOnly?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  disabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
+  type?: IntegerFilter;
+  display?: TextFilter;
+  api?: BooleanFilter;
+  authSource?: TextFilter;
+  apiOnly?: BooleanFilter;
+  disabled?: BooleanFilter;
 }
 
 export interface UserGroupFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  createdBy?: TextFilter;
+  createdTime?: DateFilter;
 }
 
 export interface RoleFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  allowedNetworks?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  createdBy?: TextFilter;
+  createdTime?: DateFilter;
+  allowedNetworks?: TextFilter;
 }
 
 export interface RolePermissionFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  roleId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  roleId?: IntegerFilter;
+  name?: TextFilter;
 }
 
 export interface SiteFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
 }
 
 export interface UserTrackingEntryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  hostId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  username?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  action?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  date?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  anon3?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  subjectLabel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  username?: TextFilter;
+  action?: TextFilter;
+  createdTime?: DateFilter;
+  description?: TextFilter;
+  date?: DateFilter;
+  anon3?: TextFilter;
+  createdBy?: TextFilter;
+  ip?: TextFilter;
+  subjectLabel?: TextFilter;
 }
 
 export interface IpxeEntryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  product?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  manufacturer?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mac?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  success?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  failure?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  file?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  version?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  product?: TextFilter;
+  manufacturer?: TextFilter;
+  mac?: TextFilter;
+  success?: TextFilter;
+  failure?: TextFilter;
+  file?: TextFilter;
+  version?: TextFilter;
 }
 
 export interface KeySequenceFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  ascii?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  ascii?: TextFilter;
 }
 
 export interface PxeMenuOptionFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  params?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  default?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  regMenu?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  args?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  hotkey?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  keySequence?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  order?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  parent?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  submenu?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  winpeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  params?: TextFilter;
+  default?: IntegerFilter;
+  regMenu?: IntegerFilter;
+  args?: TextFilter;
+  hotkey?: BooleanFilter;
+  keySequence?: TextFilter;
+  order?: IntegerFilter;
+  parent?: IntegerFilter;
+  submenu?: BooleanFilter;
+  winpeId?: IntegerFilter;
 }
 
 export interface RegistrationProfileFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  slug?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  mask?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  nextNumber?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  productKey?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  deploy?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  enabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  manageMenu?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  menuId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  slug?: TextFilter;
+  description?: TextFilter;
+  mask?: TextFilter;
+  nextNumber?: IntegerFilter;
+  imageId?: IntegerFilter;
+  productKey?: BooleanFilter;
+  deploy?: BooleanFilter;
+  enabled?: BooleanFilter;
+  manageMenu?: BooleanFilter;
+  menuId?: IntegerFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
 }
 
 export interface SettingFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  value?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  category?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  description?: TextFilter;
+  value?: TextFilter;
+  category?: TextFilter;
 }
 
 export interface PluginFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  installed?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  version?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  icon?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  runFile?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  location?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  description?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  schema?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  pAnon5?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
+  state?: TextFilter;
+  installed?: TextFilter;
+  version?: TextFilter;
+  icon?: TextFilter;
+  runFile?: TextFilter;
+  location?: TextFilter;
+  description?: TextFilter;
+  schema?: IntegerFilter;
+  pAnon5?: TextFilter;
 }
 
 export interface HookEventFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
 }
 
 export interface NotifyEventFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  name?: TextFilter;
 }
 
 export interface HistoryEntryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  info?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  ip?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  type?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  subjectType?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  subjectId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  subjectLabel?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  info?: TextFilter;
+  createdBy?: TextFilter;
+  createdTime?: DateFilter;
+  ip?: TextFilter;
+  type?: TextFilter;
+  subjectType?: TextFilter;
+  subjectId?: IntegerFilter;
+  subjectLabel?: TextFilter;
 }
 
 export interface OuiFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  prefix?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  prefix?: TextFilter;
+  name?: TextFilter;
 }
 
 export interface WebhookFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  ownerId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  name?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  url?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  enabled?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  paused?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  deadCount?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdBy?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  ownerId?: IntegerFilter;
+  name?: TextFilter;
+  url?: TextFilter;
+  enabled?: BooleanFilter;
+  paused?: BooleanFilter;
+  deadCount?: IntegerFilter;
+  createdTime?: DateFilter;
+  createdBy?: TextFilter;
 }
 
 export interface WebhookDeliveryFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  eventId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  endpointId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  attempts?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  nextAttempt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  createdTime?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  eventId?: IntegerFilter;
+  endpointId?: IntegerFilter;
+  state?: TextFilter;
+  attempts?: IntegerFilter;
+  nextAttempt?: DateFilter;
+  createdTime?: DateFilter;
 }
 
 export interface WebhookAttemptFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  deliveryId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  time?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  status?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  durationMs?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
+  id?: IntegerFilter;
+  deliveryId?: IntegerFilter;
+  time?: DateFilter;
+  status?: IntegerFilter;
+  durationMs?: IntegerFilter;
 }
 
 export interface WebhookEventFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  uuid?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  wireName?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  occurredAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  uuid?: TextFilter;
+  wireName?: TextFilter;
+  occurredAt?: DateFilter;
 }
 
 export interface ImageGenerationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  generation?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  nodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  bytes?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  created?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  protected?: boolean | { gt?: boolean; gte?: boolean; lt?: boolean; lte?: boolean; ne?: boolean };
-  label?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  imageId?: IntegerFilter;
+  generation?: IntegerFilter;
+  nodeId?: IntegerFilter;
+  state?: TextFilter;
+  bytes?: IntegerFilter;
+  created?: DateFilter;
+  protected?: BooleanFilter;
+  label?: TextFilter;
 }
 
 export interface ImageRestoreFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  sourceImageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  generation?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  newImageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  state?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  checked?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  message?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
-  created?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
+  id?: IntegerFilter;
+  sourceImageId?: IntegerFilter;
+  generation?: IntegerFilter;
+  newImageId?: IntegerFilter;
+  state?: TextFilter;
+  checked?: TextFilter;
+  message?: TextFilter;
+  created?: DateFilter;
 }
 
 export interface ImageVerificationFilter {
-  id?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  imageId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  nodeId?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  generation?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  requestedAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  lastAttempt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  lastSuccess?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  lastSuccessGeneration?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  readAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  repairAt?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string };
-  repairAttempts?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  duration?: number | { gt?: number; gte?: number; lt?: number; lte?: number; ne?: number };
-  message?: string | { gt?: string; gte?: string; lt?: string; lte?: string; ne?: string; like?: string };
+  id?: IntegerFilter;
+  imageId?: IntegerFilter;
+  nodeId?: IntegerFilter;
+  generation?: IntegerFilter;
+  requestedAt?: DateFilter;
+  lastAttempt?: DateFilter;
+  lastSuccess?: DateFilter;
+  lastSuccessGeneration?: IntegerFilter;
+  readAt?: DateFilter;
+  repairAt?: DateFilter;
+  repairAttempts?: IntegerFilter;
+  duration?: IntegerFilter;
+  message?: TextFilter;
 }
