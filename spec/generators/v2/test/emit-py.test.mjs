@@ -1,0 +1,130 @@
+// MIT License
+// Copyright (c) 2026 FOG Project
+
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import * as py from '../emit-py.mjs';
+import { generate } from '../generate.mjs';
+import { read } from '../reader.mjs';
+
+const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const config = await json('../../v2.config.json');
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const answer = (name) => ({ content: { 'application/json': { schema: ref(name) } } });
+const body = (name) => ({ required: true, ...answer(name) });
+const id = { $ref: '#/components/parameters/Id' };
+const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
+const text = { type: 'string' };
+
+const probe = () => ({
+  openapi: '3.1.0',
+  info: { title: 'Probe', 'x-fog-stability': 'preview' },
+  servers: [{ url: '/fog/api/v2' }],
+  security: [{ bearerAuth: [] }],
+  paths: {
+    '/widget-kinds': {
+      get: { operationId: 'WidgetKind_List', summary: 'Says "all" \\ of it.', responses: { 200: answer('WidgetList') } },
+      post: { operationId: 'WidgetKind_Create', requestBody: body('WidgetCreate'), responses: { 201: answer('Widget') } },
+    },
+    '/widget-kinds/{id}': {
+      get: { operationId: 'WidgetKind_Get', parameters: [id], responses: { 200: answer('Widget'), 304: {} } },
+      patch: { operationId: 'WidgetKind_Patch', parameters: [id], requestBody: body('WidgetPatch'),
+        responses: { 200: answer('Widget') } },
+    },
+    '/widget-kinds/{id}/actions/spin-up': {
+      post: { operationId: 'WidgetKind_SpinUp', parameters: [id], responses: { 204: {} } },
+    },
+  },
+  components: {
+    parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+    schemas: {
+      Page: object({ nextCursor: { type: ['string', 'null'] } }),
+      Kind: { type: 'string', enum: ['a', 'b"c'] },
+      Widget: object({ id: { type: 'integer', readOnly: true }, return: text, kind: ref('Kind') }, ['id']),
+      WidgetCreate: object({ name: { ...text, description: 'Its name.' }, kind: ref('Kind') }, ['name']),
+      WidgetPatch: object({ return: text, kind: ref('Kind') }),
+      WidgetList: object({ data: { type: 'array', items: ref('Widget') }, page: ref('Page') }),
+    },
+  },
+});
+
+const emitted = (change = () => {}) => {
+  const document = probe();
+  change(document, document.components.schemas);
+  return py.emit(read(document, config));
+};
+const fails = (change, what) => assert.throws(() => emitted(change), what);
+
+test('types: open enums, required and optional keys, keys that are no Python name', () => {
+  const types = emitted().get('types.py');
+  assert.match(types, /^Kind: TypeAlias = Literal\["a", 'b"c'\] \| str$/m);
+  // The server sends every field of an answer.
+  assert.match(types, /^_WidgetKeys = TypedDict\("_WidgetKeys", \{"return": "str"\}\)$/m);
+  assert.match(types, /^class Widget\(_WidgetKeys\):\n {4}id: int\n {4}kind: Kind$/m);
+  assert.match(types,
+    /^class _WidgetCreateRequired\(TypedDict\):\n {4}name: str\n {4}"""Its name\."""\n\n\nclass WidgetCreate\(_WidgetCreateRequired, total=False\):\n {4}kind: Kind$/m);
+  assert.match(types, /^_WidgetPatchOptionalKeys = TypedDict\(.*, total=False\)$/m);
+  // With `fields`, only the id is sure.
+  assert.match(types, /^class _WidgetPartialRequired\(TypedDict\):\n {4}id: int$/m);
+  assert.match(types, /^__all__ = \[\n {4}"Kind",\n {4}"Page",\n/m);
+  assert.doesNotMatch(types, /^ {4}"_/m);
+});
+
+test('resources: names in snake_case, and the text of the document', () => {
+  const resources = emitted().get('resources.py');
+  assert.match(resources, /^ {4}widget_kinds: WidgetKindsResource$/m);
+  assert.match(resources, /^ {4}def spin_up\(\n {8}self,\n {8}id: int,\n {8}\*,\n {8}idempotency_key: /m);
+  assert.match(resources, /self\._at\(id, "\/actions\/spin-up"\)/);
+  assert.match(resources, /^ {4}_writable = \("return", "kind"\)$/m);
+  assert.match(resources, /Says 'all' \\\\ of it\./);
+});
+
+test('exactly one of two properties is a union of two types', () => {
+  const types = emitted((d, s) => {
+    s.WidgetCreate = { ...object({ file: text, 'file[]': text }), minProperties: 1, maxProperties: 1 };
+  }).get('types.py');
+  assert.match(types, /^class _WidgetCreate1\(TypedDict\):\n {4}file: str$/m);
+  assert.match(types, /^_WidgetCreate2 = TypedDict\("_WidgetCreate2", \{"file\[\]": "str"\}\)$/m);
+  assert.match(types, /^WidgetCreate: TypeAlias = _WidgetCreate1 \| _WidgetCreate2$/m);
+});
+
+test('a name Python cannot use fails', () => {
+  fails((d, s) => { s.Literal = object({ a: text }); }, /not usable as a Python type name/);
+  fails((d, s) => { s.WidgetPartial = object({ a: text }); }, /WidgetPartial clashes/);
+  fails((d) => { d.paths['/widget-kinds/{id}/actions/spin-up'].post.operationId = 'WidgetKind_Import'; },
+    /import is not usable as a Python method name/);
+  fails((d) => {
+    d.paths = { '/request': { get: { operationId: 'Request_List', responses: { 200: answer('WidgetList') } } } };
+  }, /request clashes with a client member/);
+});
+
+test('rules come from the configuration', () => {
+  const rules = emitted().get('rules.py');
+  assert.match(rules, /^RETRY_STATUSES = \(429, 503\)$/m);
+  const document = probe();
+  const changed = structuredClone(config);
+  changed.rules.retry.maxRetries = 7;
+  assert.match(py.emit(read(document, changed)).get('rules.py'), /^RETRY_MAX_RETRIES = 7$/m);
+});
+
+test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
+  const document = await json('../../../openapi/fog-v2.json');
+  const directory = new URL('../../../../python-v2/src/fogsdk_v2/_generated/', import.meta.url).pathname;
+  assert.deepEqual(await generate({ document, config, directory, emitter: py, check: true }), []);
+  assert.deepEqual([...py.emit(read(document, config))], [...py.emit(read(document, config))]);
+});
+
+test('--check ignores what Python leaves in the directory', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'fog-gen-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const run = (check) => generate({ document: probe(), config, directory, emitter: py, check });
+  await run(false);
+  await mkdir(join(directory, '__pycache__'));
+  assert.deepEqual(await run(true), []);
+  await writeFile(join(directory, 'old.py'), `${py.header}# stale\n`);
+  assert.deepEqual(await run(true), ['old.py']);
+});
