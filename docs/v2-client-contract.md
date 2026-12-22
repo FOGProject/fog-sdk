@@ -66,10 +66,10 @@ sent" means that no request leaves the client.
   not the token, not the client secret, and not the Basic value made from them.
   In an error, each is replaced with `[redacted]` in the message, the body, the
   headers, the fields and `errors[]`. This holds for the token endpoint and for
-  every other request. The raw text is redacted (the secret as it is, as JSON
-  writes it, with `\/`, and form encoded), and then every string of the parsed
-  JSON is redacted again, names included. Percent encoding is matched in any
-  letter case.
+  every other request. Each character of a secret matches as it is, as a JSON
+  escape (`\/` and `\u002f` included), percent encoded in any letter case, and a
+  space also as `+`. The raw text is redacted, and then every string of the
+  parsed JSON again, names included.
 - **CL-12** `resource(path)` gives `list`, `get`, `create`, `replace`, `patch`,
   `modify` and `delete` for a path the package has no types for, such as
   `/ext/widgets`. `path` starts at `/api/v2` and follows CL-8 on each call. The
@@ -109,8 +109,8 @@ sent" means that no request leaves the client.
     **one attempt**: no retry and no wait.
   - When an early refresh fails and the held token is still valid, the call
     uses the held token, and the client asks for no new token for 30 s from the
-    failure. When the held token is no longer valid by then, the call asks
-    again under the rules for no valid token.
+    failure. When the held token expired or was refused in the meantime, by any
+    call, the call asks again under the rules for no valid token.
   - With **no valid token**, the token request follows CR-7 in full. A
     caller with no valid token joins a token request that already runs, and
     waits for it.
@@ -126,7 +126,8 @@ sent" means that no request leaves the client.
   `auth.token_invalid` marks the token as refused.
   - **The client remembers the refused token**, for every request, a POST
     without a key included. It passes it to the credential on each later token
-    request, until the credential gives a different one.
+    request, until the credential gives a different one. A 401 on a token that
+    is not the last one the credential gave changes nothing here.
   - A credential does not treat a refused token as valid.
   - The call gets one new token and one more attempt, once. That attempt does
     not count toward `maxRetries`. When the credential gives the same token
@@ -164,7 +165,7 @@ sent" means that no request leaves the client.
 - **RT-4** A POST gets a UUID v4 `Idempotency-Key`. Every attempt sends the
   same key and the same bytes. The caller can give the key, as the option or as
   a header (the option wins). A given key is 1 to 255 printable ASCII
-  characters and not only spaces. Anything else raises and nothing is sent.
+  characters, with no space at either end. Anything else raises and nothing is sent.
   Turning the option off is the only way to send no key.
 - **RT-5** A POST without a key is never retried.
 - **RT-6** 409 `idempotency.in_progress` is retried: the first attempt still

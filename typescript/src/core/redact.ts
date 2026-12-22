@@ -6,29 +6,30 @@
 /** A credential gives the secrets a server could echo, by this key. */
 export const SECRETS = Symbol('fog.secrets');
 
-// As it is, as a JSON body may spell it, and as a form spells it.
-const spellings = (secret: string): string[] => [
-  JSON.stringify(secret).slice(1, -1),
-  secret.replaceAll('/', '\\/'),
-  new URLSearchParams({ v: secret }).toString().slice(2),
-  secret,
-];
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// %2F and %2f are the same, and so are the three spellings of a space in a form.
-const pattern = (spelling: string): string => {
-  const either = (digit: string) => `[${digit.toLowerCase()}${digit.toUpperCase()}]`;
-  let source = spelling
-    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/%([0-9A-Fa-f])([0-9A-Fa-f])/g, (_, a: string, b: string) => `%${either(a)}${either(b)}`);
-  if (/%|\\\+/.test(source)) source = source.replaceAll('\\+', '(?:\\+| |%20)');
-  return source;
+// Hex digits match in any letter case.
+const hex = (text: string): string => escaped(text).replace(/[a-f]/g, (c) => `[${c}${c.toUpperCase()}]`);
+
+// Every way a server can write one character: as it is, escaped in JSON, or
+// encoded in a URL or a form.
+const spellings = (character: string): string => {
+  const units = Array.from({ length: character.length }, (_, i) => character.charCodeAt(i));
+  return `(?:${[
+    escaped(character),
+    escaped(JSON.stringify(character).slice(1, -1)),
+    ...(character === '/' ? ['\\\\/'] : []),
+    ...(character === ' ' ? ['\\+'] : []),
+    `\\\\u${units.map((unit) => hex(unit.toString(16).padStart(4, '0'))).join('\\\\u')}`,
+    [...Buffer.from(character)].map((byte) => `%${hex(byte.toString(16).padStart(2, '0'))}`).join(''),
+  ].join('|')})`;
 };
 
 // One pass, so nothing is replaced inside a replacement.
 export const redact = (text: string, secrets: readonly string[]): string => {
   // The longest first, so a short one cannot cut a long one in two.
-  const all = secrets.filter(Boolean).flatMap(spellings).sort((a, b) => b.length - a.length);
-  return all.length ? text.replace(new RegExp(all.map(pattern).join('|'), 'g'), '[redacted]') : text;
+  const all = [...new Set(secrets)].filter(Boolean).sort((a, b) => b.length - a.length);
+  return all.length ? text.replace(new RegExp(all.map((secret) => [...secret].map(spellings).join('')).join('|'), 'g'), '[redacted]') : text;
 };
 
 const FORM_SECRETS = ['client_secret', 'refresh_token', 'assertion'];

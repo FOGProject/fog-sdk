@@ -5,7 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { rules } from '../generated/rules.js';
-import { checkCount, checkTimeout, inspectAs, jsonBody } from './check.js';
+import { checkCount, checkTimeout, inspectAs, jsonBody, plain } from './check.js';
 import type { Credential, TokenAnswer, TokenContext } from './credentials.js';
 import { createFetch, type Fetch, type TrustOptions } from './dispatcher.js';
 import {
@@ -120,6 +120,7 @@ const fileContent = (data: unknown): Blob => {
 const multipart = async (
   fields: Record<string, unknown>,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string }> => {
+  if (!plain(fields)) throw new FogError('An upload takes an object of field names and values.');
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) {
     for (const part of [value].flat()) {
@@ -173,6 +174,7 @@ export class Transport {
   readonly #random: () => number;
   // The token the server last refused, until the credential gives another.
   #refusedToken: string | undefined;
+  #lastToken: string | undefined;
 
   constructor(options: TransportOptions) {
     let url: URL;
@@ -218,8 +220,8 @@ export class Transport {
   #idempotencyKey(given: unknown): string {
     if (given === undefined) return randomUUID();
     const longest = rules.maxIdempotencyKeyLength;
-    if (typeof given !== 'string' || given.length > longest || !/^[\x20-\x7e]*[\x21-\x7e][\x20-\x7e]*$/.test(given)) {
-      throw new FogError(`An idempotency key is 1 to ${longest} printable ASCII characters, not only spaces.`);
+    if (typeof given !== 'string' || given.length > longest || !/^[!-~]([ -~]*[!-~])?$/.test(given)) {
+      throw new FogError(`An idempotency key is 1 to ${longest} printable ASCII characters, with no space at either end.`);
     }
     return given;
   }
@@ -249,9 +251,10 @@ export class Transport {
       entries.push(['content-type', 'application/json']);
     }
     const headers = Object.entries(options.headers ?? {});
+    const isKey = ([name]: [string, string]) => verb === 'POST' && name.toLowerCase() === 'idempotency-key';
     // As the caller wrote it: Headers would trim it.
-    const keyHeader = headers.filter(([name]) => name.toLowerCase() === 'idempotency-key').at(-1)?.[1];
-    entries.push(...headers.filter(([name]) => name.toLowerCase() !== 'idempotency-key'));
+    const keyHeader = headers.filter(isKey).at(-1)?.[1];
+    entries.push(...headers.filter((entry) => !isKey(entry)));
     // After the caller's headers, so the option wins.
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
@@ -261,8 +264,6 @@ export class Transport {
       base.set('idempotency-key', this.#idempotencyKey(
         options.idempotencyKey !== undefined ? options.idempotencyKey : keyHeader));
       key = base.get('idempotency-key')!;
-    } else if (verb !== 'POST' && keyHeader !== undefined) {
-      base.set('idempotency-key', keyHeader);
     }
 
     try {
@@ -294,10 +295,11 @@ export class Transport {
       let token: string;
       const rejected = this.#refusedToken;
       try {
-        token = await this.#token(rejected, signal);
+        token = await this.#token(signal);
       } catch (error) {
         throw key !== undefined && error instanceof FogError ? copied(error) : error;
       }
+      this.#lastToken = token;
       if (rejected !== undefined && token !== rejected && this.#refusedToken === rejected) {
         this.#refusedToken = undefined;
       }
@@ -340,8 +342,9 @@ export class Transport {
       }
 
       if (status === 401 && (rules.auth.refreshCodes as readonly string[]).includes(error.code)) {
-        // Remembered even when this call cannot be sent again.
-        this.#refusedToken = token;
+        // Remembered even when this call cannot be sent again. A late answer
+        // about an older token says nothing about the last one.
+        if (token === this.#lastToken) this.#refusedToken = token;
         if (!replayed && repeatable) {
           replayed = true;
           refused = { token, error };
@@ -383,9 +386,11 @@ export class Transport {
     return (this.#credential as { [SECRETS]?(): string[] })[SECRETS]?.() ?? [];
   }
 
-  async #token(rejected: string | undefined, signal?: AbortSignal): Promise<string> {
+  async #token(signal?: AbortSignal): Promise<string> {
+    const refused = () => this.#refusedToken;
     const context: TokenContext = {
-      ...(rejected === undefined ? {} : { rejected }),
+      // Read when it is used: the token can be refused while a credential waits.
+      get rejected() { return refused(); },
       tokenUrl: `${this.root}/api/v1/oauth/token`,
       now: () => this.#clock.now() / 1000,
       post: (url, headers, body) => this.#tokenPost(url, headers, body, this.maxRetries),

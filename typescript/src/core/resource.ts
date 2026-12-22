@@ -5,7 +5,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { paging } from '../generated/rules.js';
-import { checkCount, jsonBody } from './check.js';
+import { checkCount, jsonBody, plain } from './check.js';
 import { FogError, FogPreconditionFailedError } from './errors.js';
 import type { Answer, CallOptions, PostOptions, Transport } from './transport.js';
 
@@ -145,9 +145,6 @@ export const untypedEntry = (path: string): ResourceEntry => ({
   },
 });
 
-const plain = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' &&
-  [Object.prototype, null].includes(Object.getPrototypeOf(value) as object | null);
 
 const unsendable = (name: string): FogError =>
   new FogError(`The query parameter ${name} holds a value that cannot be sent.`);
@@ -172,6 +169,7 @@ export const queryString = (query: object): URLSearchParams => {
   for (const [name, value] of Object.entries(query)) {
     // A filter written as one key, filter[name], is a filter too.
     if (name.startsWith('filter[')) {
+      if (!/^filter(\[[^[\]]+\]){1,2}$/.test(name)) throw unsendable(name);
       out.append(name, scalar(name, value));
       continue;
     }
@@ -292,7 +290,7 @@ const modifier = (get: Get, patch: Patch, { writable, masked = [] }: ResourceEnt
             options.signal?.throwIfAborted();
             return undefined;
           });
-          if (fresh && fields.every((field) => isDeepStrictEqual(fresh.data[field], body[field]))) return fresh;
+          if (fresh && fields.every((field) => isDeepStrictEqual(fresh.data?.[field], body[field]))) return fresh;
         }
         error.message += ' The change may have been saved: an earlier attempt got no answer.';
         throw error;
