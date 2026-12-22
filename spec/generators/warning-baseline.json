@@ -3,14 +3,14 @@
   "$why": "The generator prints ~145 warnings and the pass/fail gate used to grep for one string, so 144 of them scrolled past unread. That is this project's recurring failure: the operationId defect warned once per operation for weeks and nobody looked. Suppressing the known ones would hide the same risk more neatly. Counting them keeps every warning on screen while making any change loud.",
   "$scope": "Enforced only when generating from the committed snapshot. A live document carries whatever plugin classes that server has installed, so its counts legitimately differ and are reported rather than enforced.",
   "document": "spec/build/fog-v1-oas30.json",
-  "documentVersion": "1.6.0-beta.4219",
+  "documentVersion": "1.9.0-beta.877",
   "classes": {
     "Modeler/MissingType": {
-      "count": 88,
+      "count": 313,
       "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source."
     },
     "PreCheck/SchemaMissingType": {
-      "count": 52,
+      "count": 78,
       "why": "The same fields, reported by the pre-check stage rather than the modeler."
     },
     "MultipleSecurityLayerUnsupported": {

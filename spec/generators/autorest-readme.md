@@ -125,4 +125,22 @@ directive:
       parameter-name: Debug
     set:
       parameter-name: DebugMode
+
+  # firmwarePolicy is an enum that holds the empty string ("use the server
+  # setting"). AutoRest cannot derive a member name from '' and stops with
+  # Prenamer/NameEmpty, so every value is named here.
+  - from: openapi-document
+    where: $.components.schemas.Hardwaremodel.properties.firmwarePolicy
+    transform: >-
+      $['x-ms-enum'] = { name: 'FirmwarePolicy', modelAsString: true, values: [
+      { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
+      { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
+      return $;
+  - from: openapi-document
+    where: $.components.schemas.HardwaremodelUpdate.properties.firmwarePolicy
+    transform: >-
+      $['x-ms-enum'] = { name: 'FirmwarePolicy', modelAsString: true, values: [
+      { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
+      { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
+      return $;
 ```
