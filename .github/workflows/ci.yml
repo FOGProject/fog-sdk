@@ -130,8 +130,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Generate and import
-        run: ./make.sh --client python
+      # The generator is a download from Maven Central, which limits the
+      # shared addresses of the runners.
+      - name: Generate
+        run: |
+          for wait in 60 180 0; do
+            ./make.sh --client python --target Generate && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Install and import
+        run: |
+          ./make.sh --client python --target Restore
+          ./make.sh --client python --target Verify
       - run: python/.venv/bin/python -m unittest discover -s python/tests
 
   v1-credentials:
