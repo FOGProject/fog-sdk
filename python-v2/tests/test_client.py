@@ -14,6 +14,7 @@ import ssl
 import subprocess
 import threading
 import time
+from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,7 @@ from fogsdk_v2 import (
     StaticToken,
     __version__,
 )
+from fogsdk_v2._transport import Clock
 
 BASE = "https://fog.example.com/fog"
 
@@ -72,8 +74,13 @@ def test_cl_1_the_block_closes_the_connections(stub: Stub) -> None:
         fog.hosts.get(1)
 
 
-def test_cl_1_close_ends_a_call_that_waits(make: Any, stub: Stub) -> None:
-    fog = real_time(make, timeout=20)
+@pytest.mark.parametrize("retries", [0, 2])
+@pytest.mark.parametrize("part", [None, 0.05], ids=["one wait", "short waits"])
+def test_cl_1_close_ends_a_call_that_waits(
+    make: Any, stub: Stub, monkeypatch: pytest.MonkeyPatch, part: float | None, retries: int
+) -> None:
+    monkeypatch.setattr("fogsdk_v2._transport._SLICE", part)
+    fog = real_time(make, timeout=20, max_retries=retries)
     stub.script(Hang)
     started = time.monotonic()
     threads, results = in_threads(1, lambda: fog.hosts.create({"name": "a"}))
@@ -83,6 +90,16 @@ def test_cl_1_close_ends_a_call_that_waits(make: Any, stub: Stub) -> None:
     assert time.monotonic() - started < 10
     assert (type(results[0]), str(results[0])) == (FogError, "The client is closed.")
     assert results[0].idempotency_key == stub.last.headers["Idempotency-Key"]
+
+
+@pytest.mark.parametrize("part", [None, 0.05], ids=["one wait", "short waits"])
+def test_cl_6_a_wait_lasts_its_whole_time(
+    monkeypatch: pytest.MonkeyPatch, part: float | None
+) -> None:
+    monkeypatch.setattr("fogsdk_v2._transport._SLICE", part)
+    started = time.monotonic()
+    Clock().sleep(0.3, Future())
+    assert 0.29 < time.monotonic() - started < 5
 
 
 def test_cl_1_close_ends_a_call_before_its_next_attempt(
@@ -238,8 +255,6 @@ def test_cl_5_the_largest_timeout_is_allowed() -> None:
 
 
 def real_time(make: Any, **options: Any) -> FogClient:
-    from fogsdk_v2._transport import Clock
-
     fog: FogClient = make(**options)
     fog._transport.clock = Clock()
     return fog

@@ -68,8 +68,10 @@ A call that gets no answer is sent again, twice by default. A POST has an
 A PATCH that timed out can still reach FOG. Send `if_match`, or use `modify()`,
 when another write can follow.
 
-After a timeout, a server that sends its answer headers a few bytes at a time
-can keep a background thread busy until the headers end.
+`close()` ends every call at once, but the background thread of a request
+already sent can stay until its `timeout`. After a timeout, a server that sends
+its answer headers a few bytes at a time can keep a thread busy until the
+headers end.
 
 ## Errors
 

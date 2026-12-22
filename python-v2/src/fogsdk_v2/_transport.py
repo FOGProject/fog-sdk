@@ -10,6 +10,7 @@ import os
 import random
 import re
 import ssl
+import sys
 import threading
 import time
 import uuid
@@ -50,6 +51,20 @@ T = TypeVar("T")
 # Bytes of a body between two checks that its caller still waits.
 _CHUNK = 16_384
 
+# On Windows, Ctrl+C does not end a wait on a lock. Python sees it between two
+# short waits.
+_SLICE = 0.5 if sys.platform == "win32" else None
+
+
+def _wait_first(of: list[futures.Future[Any]], seconds: float | None) -> None:
+    """Waits for the first of these futures, or for the time."""
+    end = None if seconds is None else time.monotonic() + seconds
+    while True:
+        left = None if end is None else max(0.0, end - time.monotonic())
+        part = left if _SLICE is None else _SLICE if left is None else min(left, _SLICE)
+        if futures.wait(of, part, futures.FIRST_COMPLETED).done or part == left:
+            return
+
 
 @dataclass(frozen=True)
 class Result(Generic[T]):
@@ -70,13 +85,13 @@ class Clock:
 
     def sleep(self, seconds: float, closing: futures.Future[None]) -> None:
         """Ends early when the client is closed."""
-        futures.wait([closing], seconds)
+        _wait_first([closing], seconds)
 
     def wait(
         self, answer: futures.Future[Any], closing: futures.Future[None], seconds: float | None
     ) -> bool:
         """Whether the answer came in time, and before the client was closed."""
-        futures.wait([answer, closing], seconds, futures.FIRST_COMPLETED)
+        _wait_first([answer, closing], seconds)
         return answer.done()
 
 
