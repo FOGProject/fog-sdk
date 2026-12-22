@@ -222,8 +222,11 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
       const { data: body, requestId, status, headers } = result<Record<string, unknown>>(answer);
       const items = body?.[paging.items];
       const page = body?.[paging.page] as Record<string, unknown> | undefined;
-      if (!Array.isArray(items) || !page) throw answer.fail('The answer is not a page of a list.');
-      cursor = (page[paging.nextCursor] as string | null | undefined) ?? null;
+      // A page that does not say whether there is another one would end the list early.
+      if (!Array.isArray(items) || page?.[paging.nextCursor] === undefined) {
+        throw answer.fail('The answer is not a page of a list.');
+      }
+      cursor = page[paging.nextCursor] as string | null;
       yield {
         data: items as T[],
         total: page[paging.total] as number,

@@ -24,7 +24,9 @@ sent" means that no request leaves the client.
 
 - **CL-1** One client object holds: `baseUrl`, `credential`, `timeout`,
   `connectTimeout`, `maxRetries`, `ca`, `appId`, `allowHttp`. It is set up
-  once.
+  once. In a language that can fork, a client and a `ClientCredentials` belong
+  to the process that made them. Using one in a child process raises, before any
+  lock or connection is touched.
 - **CL-2** `baseUrl` is the FOG web root (`https://fog.example.com/fog`).
   Trailing slashes are dropped. The client adds `/api/v2`. There is no default
   server.
@@ -117,6 +119,8 @@ sent" means that no request leaves the client.
   - After `invalid_client`, the client sends no token request for 30 s. A call
     in that time that has a valid held token uses it. A call that has none
     raises the same error again.
+  - Only a 200 is a success (RFC 6749 section 5.1). Any other answer, another
+    2xx included, is an error.
   - A 200 answer with no `access_token` raises `FogApiError` with status 200.
     Its body is not kept.
 - **CR-5** Calls at the same time share one token request. One caller's cancel
@@ -178,7 +182,8 @@ sent" means that no request leaves the client.
 - **PG-1** `list()` gives an iterator over items. It reads the next page when
   the caller needs it.
 - **PG-2** It follows `page.nextCursor` until that is null. A short or empty
-  page is not the end. When a `nextCursor` is a cursor that this iteration has
+  page is not the end. An answer with no `nextCursor` (missing, not null) is not
+  a page, and raises by ER-6. When a `nextCursor` is a cursor that this iteration has
   already sent (the caller's own `cursor` included), the client gives that page
   and then raises instead of asking for it: the list would never end.
 - **PG-3** `byPage()` gives the pages: the items, `total`, `nextCursor`,
