@@ -85,6 +85,7 @@ passes only when all the others do, so a branch rule needs that one name.
 |---|---|
 | Pins and generated v2 code | A pinned document that differs from what the pinned FOG commit writes, or v2 code that differs from what the generator writes |
 | TypeScript | A test on Linux or Windows, or an operation that the Prism mock refuses |
+| Python | The same, on the oldest and the newest Python; also a lint or type error, or a wheel that does not import |
 | Live test | A client that does not work against the scratch FOG in `ci/scratch-fog` |
 | v1 PowerShell, v1 Python | A generation or compile error, or a public command that differs from `surface.txt` |
 | v1 credential layer | A test on Linux or Windows |
