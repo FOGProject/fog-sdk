@@ -3,7 +3,7 @@
     "info": {
         "title": "FOG Project API",
         "version": "1.2.0",
-        "x-fog-version": "1.9.0-beta.877",
+        "x-fog-version": "1.9.0-beta.962",
         "description": "Generated from this server's own routing and model metadata,\nso it describes the classes and routes THIS server exposes,\nincluding any a plugin has added.\n\nEnable under FOG Configuration > FOG Settings > API System.\nPreferred: issue an API token from the API tab and send it\nas `Authorization: Bearer <token>`, which needs nothing\nelse. These are `fog_` prefixed, hashed at rest and shown\nonce; a user may hold several, each revocable on its own.\nThey are a separate credential from the per-user token that\n`fog-user-token` carries, which Bearer does not accept.\nOtherwise the `fog-api-token` (server-wide) header is\nrequired, plus one caller identity -- either the\n`fog-user-token` header or HTTP basic auth. Basic auth does\nnot replace the `fog-api-token` header.\n\nHTTPS: send credentials over HTTPS. The unversioned routes\nstill answer over plain HTTP, and every such response\ncarries a `Deprecation` header (RFC 9745) and a `Link` to\nthe migration page. `<base>/api/v1` refuses every API\ncredential over plain HTTP (a Bearer token, Basic auth, the\n`fog-api-token` or `fog-user-token` header) or a session\ncookie with 403\n`auth.tls_required`, and its token endpoint refuses plain\nHTTP outright.\n\nField names: the REST API reads and writes property names\nonly. A request body key spelled as a database column name\nis ignored, and the response carries a `Deprecation` header\nso the script that sends it can be found. `x-fog-column` on\na property names its column and is informational, for\ntooling.\n\nVersions: `<base>/api/v1` is version 1 of this contract. It\nserves its own document at `<base>/api/v1/system/openapi`.\nThe unversioned routes under `<base>` are frozen: they keep\ntoday's status codes and body keys. They are also\ndeprecated: every answer carries a `Deprecation` header and\na `Link` with `rel=\"successor-version\"` to the same path\nunder `<base>/api/v1`. No removal date is set, so there is\nno `Sunset`. Version 1 differs from\nthem in its errors and in its data layer. A validation\nfailure is 422 where the unversioned route answers 400. An\nobject outside the caller's sites is 404, the same answer\nas a missing object. A request is never refused with 406.\nEvery v1 error is `application/problem+json`.\n`info.version` is the contract\nversion and `info.x-fog-version` is the FOG release.\nA deprecated item is announced with a `Deprecation` header\n(RFC 9745), a `Sunset` header (RFC 8594) when a removal date\nis decided, and a `Link` header with `rel=\"deprecation\"` to\nthe migration page. The FOG server logs each use.\n\nErrors: every 4xx and 5xx body is a problem document (RFC\n9457) that also keeps the legacy `error` key. Branch on\n`code`, a stable key such as `host.not_found`, never on\n`title` or `detail`, which are translated. `errors[]` lists\nthe fields of a validation failure. `instance` carries the\nrequest id, which every response also returns in the\n`FOG-Request-Id` header. A 5xx never carries the cause:\nquote the request id to the administrator, who finds the\ncause in the PHP error log. To join your own traces, send\na W3C `traceparent` or an `X-Request-Id`: a valid one comes\nback in `FOG-Trace-Id` and `traceId`, and the log writes it\nbeside the request id. It never replaces the request id.\nThe body is\n`application/problem+json` when the request sends that in\n`Accept`, else `application/json`.\n\nWrite safety: a single GET carries an `ETag`. Send it as\n`If-Match` on the PUT or the DELETE of that object and a\nchange made by someone else in between answers 412\n`request.precondition_failed` and nothing changes; send it\nas `If-None-Match` on a GET to get a 304. A create or a\ntask create with an `Idempotency-Key` header runs once: a\nrepeat gets the stored answer with `Idempotent-Replayed:\ntrue`. Every list is ordered by the primary key as its last\nsort key, so paging with start and length repeats and\nskips no row. Rate limits answer 429 with `Retry-After` and\nthe `RateLimit` and `RateLimit-Policy` headers; the\nfog-agent channel and the web interface are not limited.\nOnly a presented credential that is refused counts as a\nfailed sign-in. FOG_API_AUTH_FAIL_LIMIT=0 disables the\nfailed sign-in limit; the window is at least 1 second.\n\nData layer (v1 only): v1 shapes entity lists and entity\nbodies. A datetime is an RFC 3339 instant in UTC with a Z,\nor null. A tinyint(1) column is true or false. An empty\ndate, id or nullable string is null. A list, a search, a\ncurrent list and pendingmacs answer `{data, page, links}`.\nFollow `links.next` until it is null. A create answers 201\nwith a `Location` header. A request or filter datetime with\nno zone answers 422. Names, ids, unisearch and saved filters\ntype their stored values as a list does, and keep their keys\nand envelopes. Count, status and the other system routes\nkeep the unversioned bodies.\n\nWebhooks (v1 only): this document lists the events FOG sends\nin its top-level `webhooks`. A delivery is a POST with a JSON\nbody and the headers `X-FOG-Event`, `X-FOG-Delivery`,\n`X-FOG-Timestamp` and `X-FOG-Signature`. The signature is\n`v1=` and the lowercase hex HMAC-SHA256, keyed with the\nendpoint secret, of the string\n`{X-FOG-Timestamp}.{X-FOG-Delivery}.{raw body}`. During the 24\nhours after a rotation the header holds two `v1=` values,\ncomma separated, and one of them matches. Compare in constant\ntime, reject a timestamp more than 300 seconds from your\nclock, and dedupe on `X-FOG-Delivery`. FOG does not follow\nredirects.",
         "license": {
             "name": "GPL-3.0",
@@ -11807,7 +11807,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. The caller must also hold image.delete for the pathtype Image, or snapin.delete for Snapin. A path that is not exactly the path of an image or the file of a snapin needs full access. Otherwise the answer is 403 and nothing is written. The answer is 409 when the image or snapin is protected, or when a host outside the sites of the caller uses the image. An edit checks the stored path and pathtype too, so an edit of a row whose image or snapin is gone needs full access. To stop such a row, use /filedeletequeue/{id}/cancel, which does not make this check. The files stay on a node while an image or a snapin there uses them, and the row is still completed. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -12359,7 +12359,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must also hold image.delete for the pathtype Image, or snapin.delete for Snapin. A path that is not exactly the path of an image or the file of a snapin needs full access. Otherwise the answer is 403 and nothing is written. The answer is 409 when the image or snapin is protected, or when a host outside the sites of the caller uses the image. An edit checks the stored path and pathtype too, so an edit of a row whose image or snapin is gone needs full access. To stop such a row, use /filedeletequeue/{id}/cancel, which does not make this check. The files stay on a node while an image or a snapin there uses them, and the row is still completed. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -12847,7 +12847,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must also hold image.delete for the pathtype Image, or snapin.delete for Snapin. A path that is not exactly the path of an image or the file of a snapin needs full access. Otherwise the answer is 403 and nothing is written. The answer is 409 when the image or snapin is protected, or when a host outside the sites of the caller uses the image. An edit checks the stored path and pathtype too, so an edit of a row whose image or snapin is gone needs full access. To stop such a row, use /filedeletequeue/{id}/cancel, which does not make this check. The files stay on a node while an image or a snapin there uses them, and the row is still completed. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -13055,7 +13055,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must also hold image.delete for the pathtype Image, or snapin.delete for Snapin. A path that is not exactly the path of an image or the file of a snapin needs full access. Otherwise the answer is 403 and nothing is written. The answer is 409 when the image or snapin is protected, or when a host outside the sites of the caller uses the image. An edit checks the stored path and pathtype too, so an edit of a row whose image or snapin is gone needs full access. To stop such a row, use /filedeletequeue/{id}/cancel, which does not make this check. The files stay on a node while an image or a snapin there uses them, and the row is still completed. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -16566,7 +16566,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "description": "The request body is not a JSON object. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`). A capture of a protected image also answers 400. Nothing was created.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -35522,7 +35522,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "description": "The request body is not a JSON object. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`). A capture of a protected image also answers 400. Nothing was created.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -51297,7 +51297,7 @@
                         "description": "Success. No object or message is returned; the body is a placeholder (\"\" or []) to ignore."
                     },
                     "409": {
-                        "description": "Another record still refers to this one and the database refused the delete. The message names what is holding it; retry once that is reassigned or removed.",
+                        "description": "Another record still refers to this one and the database refused the delete. The message names what is holding it; retry once that is reassigned or removed. Also the answer when protected is set on the object. Nothing is deleted.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -97319,7 +97319,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -97742,7 +97742,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -98373,7 +98373,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -98581,7 +98581,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -99126,7 +99126,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -99549,7 +99549,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -100180,7 +100180,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -100388,7 +100388,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -100787,7 +100787,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, a required field is missing or empty, or a string is longer than its column (see maxLength). One answer names every missing or refused field, each in `errors`. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "description": "The request body is not a JSON object, a required field is missing or empty, or a string is longer than its column (see maxLength). One answer names every missing or refused field, each in `errors`. Also answered when the write makes it a capture of a host whose image is protected. Nothing is written. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -101370,7 +101370,7 @@
                         "description": "Applied. No body is returned."
                     },
                     "400": {
-                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written.",
+                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written. Also answered when the write makes it a capture of a host whose image is protected. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -101966,7 +101966,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when the write makes it a capture of a host whose image is protected. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -102174,7 +102174,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when the write makes it a capture of a host whose image is protected. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -107018,7 +107018,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /delete and /remove. A success answers 200 with no object or message; the body is a placeholder to ignore. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path.",
+                "description": "Also reachable as /delete and /remove. A success answers 200 with no object or message; the body is a placeholder to ignore. Only a caller with full access can delete the last site that is not the catch-all. Otherwise the answer is 403 and nothing is deleted. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -109373,7 +109373,7 @@
                         "description": "Success. No object or message is returned; the body is a placeholder (\"\" or []) to ignore."
                     },
                     "409": {
-                        "description": "Another record still refers to this one and the database refused the delete. The message names what is holding it; retry once that is reassigned or removed.",
+                        "description": "Another record still refers to this one and the database refused the delete. The message names what is holding it; retry once that is reassigned or removed. Also the answer when protected is set on the object. Nothing is deleted.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -125599,7 +125599,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example values are placeholders. Edit them before you send the request. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example values are placeholders. Edit them before you send the request. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -126460,7 +126460,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -127106,7 +127106,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -127329,7 +127329,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -132161,7 +132161,7 @@
                         "description": "Applied. No body is returned."
                     },
                     "400": {
-                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written.",
+                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written. Also answered when the write makes the task a capture of a protected image, or makes a finished or canceled one active again. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -132757,7 +132757,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when the write makes the task a capture of a protected image, or makes a finished or canceled one active again. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -132965,7 +132965,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when the write makes the task a capture of a protected image, or makes a finished or canceled one active again. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -143000,7 +143000,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -143423,7 +143423,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -144054,7 +144054,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -144262,7 +144262,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. The caller must hold every permission that the role grants. For a user group, that is every role of the group. The caller must also be in every site that the role or the user group grants. Otherwise the answer is 403 and nothing is written. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
