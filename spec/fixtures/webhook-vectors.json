@@ -29,5 +29,15 @@
         "delivery": "a3bb189e-8bf9-3888-9912-ace4e6543002",
         "body": "{\"id\": \"a3bb189e-8bf9-3888-9912-ace4e6543002\", \"type\": \"host.updated\",\n \"occurredAt\": \"2027-01-15T08:10:00Z\", \"data\": {\"description\": \"Café ✓ a/b\"}}",
         "signature": "v1=a70cd1c195396c67647f165a67e29e57d1e49ca09ce21c07e0950f90820b49f5"
+    },
+    {
+        "name": "body bytes that are not UTF-8",
+        "secrets": [
+            "test-secret-current"
+        ],
+        "timestamp": 1800000900,
+        "delivery": "5b0a1c52-2d41-4c0e-8a1f-3c6b0f2a9d11",
+        "signature": "v1=fa6a835e476de81ac61ee35e3a0601866b55a0db8d3376ad78f41c72b01bf04d",
+        "bodyBase64": "eyJpZCI6IjViMGExYzUyLTJkNDEtNGMwZS04YTFmLTNjNmIwZjJhOWQxMSIsInR5cGUiOiJob3N0LnVwZGF0ZWQiLCJvY2N1cnJlZEF0IjoiMjAyNy0wMS0xNVQwODoxNTowMFoiLCJkYXRhIjp7ImRlc2NyaXB0aW9uIjoi//4ifX0="
     }
 ]

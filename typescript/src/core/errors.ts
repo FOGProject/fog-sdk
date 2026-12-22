@@ -6,6 +6,9 @@ import type { ProblemCode, ProblemField } from '../generated/types.js';
 
 /** Base of every error this package raises. */
 export class FogError extends Error {
+  /** The Idempotency-Key of the POST that failed. Send it again to resume. */
+  idempotencyKey?: string;
+
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
     this.name = new.target.name;
@@ -27,7 +30,9 @@ export interface ApiErrorFields {
   requestId: string | undefined;
   /** Seconds, from Retry-After. */
   retryAfter: number | undefined;
+  /** The answer's headers, with the request's token removed. */
   headers: Headers;
+  /** The raw body, with the request's token removed. */
   body: string;
 }
 
@@ -42,6 +47,8 @@ export class FogApiError extends FogError {
   readonly retryAfter: number | undefined;
   readonly headers: Headers;
   readonly body: string;
+  /** @internal An earlier attempt got no answer, so it may have been applied. */
+  answerLost?: boolean;
 
   constructor(fields: ApiErrorFields) {
     const what = fields.code ? `${fields.status} ${fields.code}` : `${fields.status}`;
@@ -127,16 +134,42 @@ export const errorClass = (status: number, code: string): typeof FogApiError => 
   return family ? classes[family.class] : byStatus(status);
 };
 
-/** Seconds from a Retry-After header: a number or an HTTP date. */
+const HTTP_DATE =
+  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+/**
+ * Seconds from a Retry-After header: digits, or an HTTP date that is still to
+ * come. Anything else gives nothing, and the client uses its own wait.
+ * `now` is in milliseconds.
+ */
 export const retryAfterSeconds = (value: string | null, now: number): number | undefined => {
   if (value === null) return undefined;
-  if (/^\s*\d+\s*$/.test(value)) return Number(value);
+  if (/^\d+$/.test(value)) return Number(value);
+  if (!HTTP_DATE.test(value)) return undefined;
   const date = Date.parse(value);
-  return Number.isNaN(date) ? undefined : Math.max(0, (date - now) / 1000);
+  return date > now ? (date - now) / 1000 : undefined;
 };
 
+// The token as it is, and as a JSON body may spell it.
+const redacted = (text: string, secret: string): string =>
+  [JSON.stringify(secret).slice(1, -1), secret.replaceAll('/', '\\/'), secret]
+    .reduce((out, spelling) => out.replaceAll(spelling, '[redacted]'), text);
+
 /** Builds the error for an answer. Never fails on a body it cannot read. */
-export const apiError = (status: number, headers: Headers, body: string, now: number): FogApiError => {
+export const apiError = (
+  status: number,
+  answered: Headers,
+  raw: string,
+  now: number,
+  secret?: string,
+): FogApiError => {
+  let headers = answered;
+  if (secret) {
+    headers = new Headers();
+    const copy = headers;
+    answered.forEach((value, name) => copy.append(name, redacted(value, secret)));
+  }
+  const body = secret ? redacted(raw, secret) : raw;
   let problem: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(body);

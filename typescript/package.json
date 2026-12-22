@@ -10,7 +10,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=20.3"
+    "node": ">=20.18.1"
   },
   "types": "./dist/index.d.ts",
   "exports": {
@@ -27,13 +27,14 @@
     "tag": "preview"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "npm run build && npm run typecheck && node --test test/*.test.mjs ../spec/generators/v2/test/*.test.mjs",
+    "test:prism": "npm run build && node --test test/mock/prism.test.mjs",
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "undici": ">=6.19 <9"
+    "undici": "^7.30.5"
   },
   "peerDependenciesMeta": {
     "undici": {

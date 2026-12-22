@@ -4,8 +4,8 @@
 // One request: credentials, retries, timeouts and errors.
 
 import { randomUUID } from 'node:crypto';
-import { inspect } from 'node:util';
-import { retryRules } from '../generated/rules.js';
+import { rules } from '../generated/rules.js';
+import { checkNumber } from './check.js';
 import type { Credential, TokenContext } from './credentials.js';
 import { createFetch, type Fetch, type TrustOptions } from './dispatcher.js';
 import {
@@ -13,6 +13,7 @@ import {
 } from './errors.js';
 import { userAgent } from './version.js';
 
+/** @internal Test hook. Its times are in milliseconds, as timers are. */
 export interface Clock {
   now(): number;
   sleep(ms: number, signal?: AbortSignal): Promise<void>;
@@ -20,6 +21,7 @@ export interface Clock {
   timer(ms: number, fire: () => void): () => void;
 }
 
+/** @internal */
 export const systemClock: Clock = {
   now: () => Date.now(),
   sleep: (ms, signal) =>
@@ -45,21 +47,24 @@ export interface TransportOptions extends TrustOptions {
   /** The FOG web root, such as https://fog.example.com/fog */
   baseUrl: string;
   credential: Credential;
-  /** Milliseconds for one attempt. */
+  /** Seconds for one attempt. The default is 60. */
   timeout?: number;
-  retry?: { maxRetries?: number };
+  /** Attempts after the first one. The default is 2. */
+  maxRetries?: number;
   appId?: string;
   allowHttp?: boolean;
-  /** For tests. */
+  /** @internal */
   clock?: Clock;
-  /** For tests. */
+  /** @internal */
   random?: () => number;
 }
 
 /** Options every call takes. */
 export interface CallOptions {
+  /** Seconds for one attempt. */
   timeout?: number;
-  retries?: number;
+  /** Attempts after the first one. */
+  maxRetries?: number;
   headers?: Record<string, string>;
   signal?: AbortSignal;
 }
@@ -83,10 +88,11 @@ export interface Answer {
   status: number;
   headers: Headers;
   text: string;
+  /** The error for this answer, when it is not what the caller can use. */
+  fail(title?: string): FogApiError;
 }
 
-const REJECTED_TOKEN = ['auth.token_expired', 'auth.token_revoked', 'auth.token_invalid'];
-const MAX_RETRY_AFTER = 120;
+type Received = Omit<Answer, 'fail'>;
 
 // Header values are checked here, so no error message ever repeats one.
 const headerSet = (entries: Array<[string, string]>): Headers => {
@@ -100,6 +106,16 @@ const headerSet = (entries: Array<[string, string]>): Headers => {
   }
   return headers;
 };
+
+const BINARY = [Blob, FormData, URLSearchParams, ArrayBuffer];
+
+const jsonBody = (body: unknown): string =>
+  JSON.stringify(body, (_name, value: unknown) => {
+    if (BINARY.some((type) => value instanceof type) || ArrayBuffer.isView(value)) {
+      throw new FogError('A Blob or other binary value cannot be sent as JSON.');
+    }
+    return value;
+  });
 
 const multipart = async (
   fields: Record<string, unknown>,
@@ -120,6 +136,13 @@ const multipart = async (
     bytes: new Uint8Array(await response.arrayBuffer()),
     type: response.headers.get('content-type') ?? 'multipart/form-data',
   };
+};
+
+// A credential's error can be shared by many calls, and each has its own key.
+const copied = (error: FogError): FogError => {
+  const own = Object.getOwnPropertyDescriptors(error) as PropertyDescriptorMap;
+  own.stack = { value: error.stack, writable: true, configurable: true };
+  return Object.create(Object.getPrototypeOf(error), own) as FogError;
 };
 
 export class Transport {
@@ -145,9 +168,11 @@ export class Transport {
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && options.allowHttp)) {
       throw new FogError('baseUrl must be https. Set allowHttp to use plain HTTP.');
     }
+    checkNumber('timeout', options.timeout);
+    checkNumber('maxRetries', options.maxRetries);
     this.root = url.href.replace(/\/+$/, '');
-    this.timeout = options.timeout ?? 60_000;
-    this.maxRetries = options.retry?.maxRetries ?? 2;
+    this.timeout = options.timeout ?? rules.defaults.timeoutSeconds;
+    this.maxRetries = options.maxRetries ?? rules.retry.maxRetries;
     this.userAgent = userAgent(options.appId);
     this.#credential = options.credential;
     this.#fetch = createFetch(options);
@@ -155,14 +180,28 @@ export class Transport {
     this.#random = options.random ?? Math.random;
   }
 
-  async send(method: string, path: string, options: SendOptions = {}): Promise<Answer> {
-    // A path is appended to the base, so it can never name another host.
-    if (!path.startsWith('/') || path.startsWith('//') || /[?#\\]/.test(path) || /(^|\/)(\.|%2e){1,2}(\/|$)/i.test(path)) {
-      throw new FogError('A path starts with one "/" and holds no query, fragment or dot segment.');
+  // The URL a path gives, only if it stays under /api/v2/.
+  #target(path: string): string {
+    if (!path.startsWith('/') || path.startsWith('//') || /[\u0000-\u001f\u007f\\?#]/.test(path)) {
+      throw new FogError('A path starts with one "/" and holds no control character, backslash, query or fragment.');
     }
+    const target = new URL(`${this.root}/api/v2${path}`);
+    if (!target.href.startsWith(`${this.root}/api/v2/`)) {
+      throw new FogError('The path leaves /api/v2/.');
+    }
+    return target.href;
+  }
+
+  async send(method: string, path: string, options: SendOptions = {}): Promise<Answer> {
+    checkNumber('timeout', options.timeout);
+    checkNumber('maxRetries', options.maxRetries);
+    const target = this.#target(path);
     const verb = method.toUpperCase();
+    if ((verb === 'GET' || verb === 'HEAD') && (options.body !== undefined || options.form !== undefined)) {
+      throw new FogError(`A ${verb} cannot have a body.`);
+    }
     const query = options.query?.toString();
-    const url = `${this.root}/api/v2${path}${query ? `?${query}` : ''}`;
+    const url = `${target}${query ? `?${query}` : ''}`;
     const entries: Array<[string, string]> = [['accept', 'application/json'], ['user-agent', this.userAgent]];
 
     let body: string | Uint8Array<ArrayBuffer> | undefined;
@@ -171,30 +210,58 @@ export class Transport {
       body = form.bytes;
       entries.push(['content-type', form.type]);
     } else if (options.body !== undefined) {
-      body = JSON.stringify(options.body);
+      body = jsonBody(options.body);
       entries.push(['content-type', 'application/json']);
     }
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
     entries.push(...Object.entries(options.headers ?? {}));
     const base = headerSet(entries);
+    let key: string | undefined;
     if (verb === 'POST') {
       if (options.idempotencyKey === false) base.delete('idempotency-key');
-      else if (options.idempotencyKey !== undefined) {
-        base.set('idempotency-key', headerSet([['idempotency-key', options.idempotencyKey]]).get('idempotency-key')!);
-      } else if (!base.has('idempotency-key')) base.set('idempotency-key', randomUUID());
+      else {
+        const given = options.idempotencyKey ?? base.get('idempotency-key') ?? randomUUID();
+        base.set('idempotency-key', headerSet([['idempotency-key', given]]).get('idempotency-key')!);
+        key = base.get('idempotency-key')!;
+      }
     }
-    const repeatable = verb !== 'POST' || base.has('idempotency-key');
-    const retries = options.retries ?? this.maxRetries;
+
+    try {
+      const answer = await this.#attempts(verb, url, base, body, key, options);
+      return answer;
+    } catch (error) {
+      if (key !== undefined && error instanceof FogError) error.idempotencyKey = key;
+      throw error;
+    }
+  }
+
+  async #attempts(
+    verb: string,
+    url: string,
+    base: Headers,
+    body: string | Uint8Array<ArrayBuffer> | undefined,
+    key: string | undefined,
+    options: SendOptions,
+  ): Promise<Answer> {
+    const repeatable = verb !== 'POST' || key !== undefined;
+    const retries = options.maxRetries ?? this.maxRetries;
     const { signal } = options;
 
     let rejected: string | undefined;
     let replayed = false;
     let refused: FogApiError | undefined;
+    // Whether an earlier attempt may have done its work unseen.
+    let lost = false;
     for (let attempt = 0; ;) {
       signal?.throwIfAborted();
-      // A failure here is the credential's own and is never retried.
-      const token = await this.#token(rejected, signal);
+      // A failure here is the credential's own and is not retried here.
+      let token: string;
+      try {
+        token = await this.#token(rejected, signal);
+      } catch (error) {
+        throw key !== undefined && error instanceof FogError ? copied(error) : error;
+      }
       if (refused && token === rejected) throw refused;
       refused = undefined;
       if (!/^[\x21-\x7e]+$/.test(token)) {
@@ -203,41 +270,58 @@ export class Transport {
       const headers = new Headers(base);
       headers.set('authorization', `Bearer ${token}`);
 
-      let answer: Answer;
+      let received: Received;
       try {
-        answer = await this.#once(url, { method: verb, headers, body }, options.timeout ?? this.timeout, signal);
+        received = await this.#once(url, { method: verb, headers, body }, options.timeout ?? this.timeout, signal);
       } catch (error) {
         signal?.throwIfAborted();
         if (!(error instanceof FogConnectionError) || !repeatable || attempt >= retries) throw error;
+        lost = true;
         await this.#clock.sleep(this.#backoff(attempt++), signal);
         continue;
       }
-      this.#refuseRedirect(answer.status);
-      if ((answer.status >= 200 && answer.status < 300) || answer.status === 304) return answer;
+      this.#refuseRedirect(received.status);
+      const { status } = received;
+      const failure = (title?: string): FogApiError => {
+        const error = apiError(status, received.headers, received.text, this.#clock.now(), token);
+        if (title !== undefined) error.message = `${status}: ${title}`;
+        if (key !== undefined) error.idempotencyKey = key;
+        if (lost) error.answerLost = true;
+        return error;
+      };
+      if ((status >= 200 && status < 300) || status === 304) return { ...received, fail: failure };
+      // The first attempt deleted it, and its answer was lost.
+      if (verb === 'DELETE' && status === 404 && lost) return { ...received, text: '', fail: failure };
 
-      const error = apiError(answer.status, answer.headers, answer.text, this.#clock.now());
-      if (error.status === 401 && !replayed && repeatable && REJECTED_TOKEN.includes(error.code)) {
+      const error = failure();
+      if (status === 401 && !replayed && repeatable &&
+        (rules.auth.refreshCodes as readonly string[]).includes(error.code)) {
         replayed = true;
         rejected = token;
         refused = error;
         continue;
       }
-      if (!this.#retryable(error) || !repeatable || attempt >= retries) throw error;
-      if (error.retryAfter !== undefined && error.retryAfter > MAX_RETRY_AFTER) throw error;
-      const wait = error.retryAfter === undefined ? this.#backoff(attempt) : error.retryAfter * 1000;
+      const wait = this.#wait(error, attempt);
+      if (wait === undefined || !repeatable || attempt >= retries) throw error;
       attempt += 1;
       await this.#clock.sleep(wait, signal);
     }
   }
 
-  #retryable(error: FogApiError): boolean {
-    if ((retryRules.neverRetryCodes as readonly string[]).includes(error.code)) return false;
-    return (retryRules.statuses as readonly number[]).includes(error.status) ||
-      retryRules.retryCodes.some((rule) => rule.status === error.status && rule.code === error.code);
+  // Milliseconds to wait before a retry, or nothing when there must be none.
+  #wait(error: FogApiError, attempt: number): number | undefined {
+    const { neverRetryCodes, statuses, retryCodes, maxRetryAfterSeconds } = rules.retry;
+    if ((neverRetryCodes as readonly string[]).includes(error.code)) return undefined;
+    const retried = (statuses as readonly number[]).includes(error.status) ||
+      retryCodes.some((rule) => rule.status === error.status && rule.code === error.code);
+    if (!retried) return undefined;
+    if (error.retryAfter === undefined) return this.#backoff(attempt);
+    return error.retryAfter > maxRetryAfterSeconds ? undefined : error.retryAfter * 1000;
   }
 
   #backoff(attempt: number): number {
-    return Math.min(0.5 * 2 ** attempt, 8) * (1 - 0.25 * this.#random()) * 1000;
+    const { baseDelaySeconds, maxDelaySeconds, jitter } = rules.retry;
+    return Math.min(baseDelaySeconds * 2 ** attempt, maxDelaySeconds) * (1 - jitter * this.#random()) * 1000;
   }
 
   #refuseRedirect(status: number): void {
@@ -252,15 +336,7 @@ export class Transport {
       ...(rejected === undefined ? {} : { rejected }),
       tokenUrl: `${this.root}/api/v1/oauth/token`,
       now: () => this.#clock.now(),
-      // Other calls can share this request, so no caller's signal cancels it.
-      post: async (url, headers, body) => {
-        const answer = await this.#once(
-          url,
-          { method: 'POST', headers: headerSet([['user-agent', this.userAgent], ...Object.entries(headers)]), body },
-          this.timeout);
-        this.#refuseRedirect(answer.status);
-        return answer;
-      },
+      post: (url, headers, body) => this.#tokenPost(url, headers, body),
     };
     const token = this.#credential.getToken(context);
     if (!signal) return token;
@@ -276,9 +352,33 @@ export class Transport {
     }
   }
 
-  async #once(url: string, init: RequestInit, timeout: number, signal?: AbortSignal): Promise<Answer> {
+  // The token request is safe to repeat. Other calls can share it, so no
+  // caller's signal cancels it.
+  async #tokenPost(url: string, headers: Record<string, string>, body: string): Promise<Received> {
+    const sent = headerSet([['user-agent', this.userAgent], ...Object.entries(headers)]);
+    for (let attempt = 0; ; attempt += 1) {
+      let received: Received;
+      try {
+        received = await this.#once(url, { method: 'POST', headers: sent, body }, this.timeout);
+      } catch (error) {
+        if (!(error instanceof FogConnectionError) || attempt >= this.maxRetries) throw error;
+        await this.#clock.sleep(this.#backoff(attempt));
+        continue;
+      }
+      this.#refuseRedirect(received.status);
+      if (received.status === 200 || attempt >= this.maxRetries) return received;
+      const error = apiError(received.status, received.headers, received.text, this.#clock.now());
+      const rejected = (rules.auth.rejectedClientErrors as readonly string[])
+        .some((name) => received.text.includes(`"${name}"`));
+      const wait = rejected ? undefined : this.#wait(error, attempt);
+      if (wait === undefined) return received;
+      await this.#clock.sleep(wait);
+    }
+  }
+
+  async #once(url: string, init: RequestInit, timeout: number, signal?: AbortSignal): Promise<Received> {
     const limit = new AbortController();
-    const cancel = this.#clock.timer(timeout, () => limit.abort());
+    const cancel = this.#clock.timer(timeout * 1000, () => limit.abort());
     try {
       const response = await this.#fetch(url, {
         ...init,
@@ -288,7 +388,7 @@ export class Transport {
       return { status: response.status, headers: response.headers, text: await response.text() };
     } catch (cause) {
       if (cause instanceof FogError) throw cause;
-      if (limit.signal.aborted) throw new FogTimeoutError(`No answer in ${timeout} ms.`, { cause });
+      if (limit.signal.aborted) throw new FogTimeoutError(`No answer in ${timeout} s.`, { cause });
       const code = (cause as { cause?: { code?: string } }).cause?.code;
       if (code === 'UND_ERR_CONNECT_TIMEOUT') throw new FogTimeoutError('The connection timed out.', { cause });
       throw new FogConnectionError(`The request did not get an answer${code ? ` (${code})` : ''}.`, { cause });
@@ -296,8 +396,9 @@ export class Transport {
       cancel();
     }
   }
-
-  [inspect.custom](): string {
-    return `Transport { root: '${this.root}' }`;
-  }
 }
+Object.defineProperty(Transport.prototype, Symbol.for('nodejs.util.inspect.custom'), {
+  value(this: Transport) {
+    return `Transport { root: '${this.root}' }`;
+  },
+});

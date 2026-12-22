@@ -5,18 +5,18 @@
 
 export interface AgentWake {
   id: number;
-  targetId?: number;
-  senderId?: number;
+  targetId: number;
+  senderId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  requestedAt?: string | null;
+  requestedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  expiresAt?: string | null;
-  status?: string;
-  packets?: number;
-  detail?: string;
+  expiresAt: string | null;
+  status: string;
+  packets: number;
+  detail: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  reportedAt?: string | null;
-  requestedBy?: string;
+  reportedAt: string | null;
+  requestedBy: string;
 }
 
 export interface AgentWakeCreate {
@@ -102,9 +102,9 @@ export type AgentWakeSortField =
 
 export interface Architecture {
   id: number;
-  name?: string;
-  description?: string;
-  access?: ArchitectureAccess;
+  name: string;
+  description: string;
+  access: ArchitectureAccess;
 }
 
 export type ArchitectureAccess =
@@ -165,18 +165,18 @@ export interface BooleanFilterOperators {
 
 export interface Bundle {
   id: number;
-  name?: string;
-  description?: string | null;
-  createdBy?: string;
+  name: string;
+  description: string | null;
+  createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
 }
 
 export interface BundleAssociation {
   id: number;
-  hostId?: number;
-  bundleId?: number;
-  sequence?: number;
+  hostId: number;
+  bundleId: number;
+  sequence: number;
 }
 
 export interface BundleAssociationCreate {
@@ -236,11 +236,11 @@ export type BundleField =
 
 export interface BundleItem {
   id: number;
-  bundleId?: number;
-  type?: string;
-  itemId?: number;
-  sequence?: number;
-  state?: string | null;
+  bundleId: number;
+  type: string;
+  itemId: number;
+  sequence: number;
+  state: string | null;
 }
 
 export interface BundleItemCreate {
@@ -334,15 +334,15 @@ export interface DateFilterOperators {
 
 export interface FileDeletion {
   id: number;
-  path?: string;
-  storageGroupId?: number;
+  path: string;
+  storageGroupId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string | null;
+  createdTime: string | null;
+  createdBy: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  completedTime?: string | null;
-  stateId?: number;
-  pathType?: string;
+  completedTime: string | null;
+  stateId: number;
+  pathType: string;
 }
 
 export interface FileDeletionCreate {
@@ -404,34 +404,34 @@ export type FileDeletionSortField =
 
 export interface Group {
   id: number;
-  name?: string;
-  description?: string;
-  order?: number;
-  expectedHosts?: number;
-  createdBy?: string;
+  name: string;
+  description: string;
+  order: number;
+  expectedHosts: number;
+  createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  building?: number;
-  kernel?: string;
-  kernelArgs?: string;
-  kernelDevice?: string;
-  init?: string;
-  autoSpeedSplit?: boolean;
+  createdTime: string | null;
+  building: number;
+  kernel: string;
+  kernelArgs: string;
+  kernelDevice: string;
+  init: string;
+  autoSpeedSplit: boolean;
   /** The whole list. A write replaces it. */
-  hostIds?: number[];
+  hostIds: number[];
   /** The whole list. A write replaces it. */
-  snapinIds?: number[];
+  snapinIds: number[];
   /** The whole list. A write replaces it. */
-  printerIds?: number[];
+  printerIds: number[];
   /** The whole list. A write replaces it. */
-  moduleIds?: number[];
+  moduleIds: number[];
 }
 
 export interface GroupBundleAssociation {
   id: number;
-  groupId?: number;
-  bundleId?: number;
-  sequence?: number;
+  groupId: number;
+  bundleId: number;
+  sequence: number;
 }
 
 export interface GroupBundleAssociationCreate {
@@ -572,10 +572,10 @@ export interface GroupReplace {
 
 export interface GroupSoftwareAssociation {
   id: number;
-  groupId?: number;
-  softwareId?: number;
-  sequence?: number;
-  state?: string | null;
+  groupId: number;
+  softwareId: number;
+  sequence: number;
+  state: string | null;
 }
 
 export interface GroupSoftwareAssociationCreate {
@@ -677,17 +677,17 @@ export interface GroupTaskStart {
 
 export interface HardwareManufacturer {
   id: number;
-  name?: string;
+  name: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
+  createdTime: string | null;
+  createdBy: string;
 }
 
 export interface HardwareManufacturerAlias {
   id: number;
-  manufacturerId?: number;
+  manufacturerId: number;
   /** Another spelling of the manufacturer name. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. */
-  alias?: string;
+  alias: string;
 }
 
 export interface HardwareManufacturerAliasCreate {
@@ -767,20 +767,20 @@ export type HardwareManufacturerSortField =
 
 export interface HardwareModel {
   id: number;
-  name?: string;
-  description?: string;
+  name: string;
+  description: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
+  createdTime: string | null;
+  createdBy: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. An empty string uses the setting. none lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. Any other value is refused with a 400. Changing the value needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the write is refused with a 403. */
-  firmwarePolicy?: HardwareModelFirmwarePolicy;
+  firmwarePolicy: HardwareModelFirmwarePolicy;
 }
 
 export interface HardwareModelBundleAssociation {
   id: number;
-  modelId?: number;
-  bundleId?: number;
-  osId?: number | null;
+  modelId: number;
+  bundleId: number;
+  osId: number | null;
 }
 
 export interface HardwareModelBundleAssociationCreate {
@@ -868,14 +868,14 @@ export interface HardwareModelReplace {
 
 export interface HardwareModelRule {
   id: number;
-  modelId?: number;
-  manufacturerId?: number;
+  modelId: number;
+  manufacturerId: number;
   /** The inventory string the pattern is compared with. */
-  source?: HardwareModelRuleSource;
+  source: HardwareModelRuleSource;
   /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
-  mode?: HardwareModelRuleMode;
+  mode: HardwareModelRuleMode;
   /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
-  pattern?: string;
+  pattern: string;
 }
 
 export interface HardwareModelRuleCreate {
@@ -969,15 +969,15 @@ export type HardwareModelSortField =
 
 export interface HistoryEntry {
   id: number;
-  info?: string;
-  createdBy?: string;
+  info: string;
+  createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  ip?: string;
-  type?: string;
-  subjectType?: string;
-  subjectId?: number | null;
-  subjectLabel?: string;
+  createdTime: string | null;
+  ip: string;
+  type: string;
+  subjectType: string;
+  subjectId: number | null;
+  subjectLabel: string;
 }
 
 export type HistoryEntryField =
@@ -1017,7 +1017,7 @@ export type HistoryEntrySortField =
 
 export interface HookEvent {
   id: number;
-  name?: string;
+  name: string;
 }
 
 export interface HookEventCreate {
@@ -1053,82 +1053,82 @@ export type HookEventSortField =
 export interface Host {
   id: number;
   /** Enforced by Host::isHostnameSafe(), which is stricter than the column: at most 15 characters, and only letters, digits, underscore and ! @ # $ % ^ ( ) - ' { } . ~ A name that fails this is refused by Host::save() with a 406. */
-  name?: string;
-  description?: string;
-  ip?: string;
-  imageId?: number | null;
-  building?: number;
+  name: string;
+  description: string;
+  ip: string;
+  imageId: number | null;
+  building: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  deployed?: string | null;
-  createdBy?: string;
-  useAd?: string;
-  adDomain?: string;
-  adOu?: string;
-  adUser?: string;
-  printerLevel?: string;
-  kernelArgs?: string;
-  kernel?: string;
-  kernelDevice?: string;
-  init?: string | null;
-  pending?: boolean;
-  pingStatus?: string | null;
-  pingMethod?: string | null;
+  deployed: string | null;
+  createdBy: string;
+  useAd: string;
+  adDomain: string;
+  adOu: string;
+  adUser: string;
+  printerLevel: string;
+  kernelArgs: string;
+  kernel: string;
+  kernelDevice: string;
+  init: string | null;
+  pending: boolean;
+  pingStatus: string | null;
+  pingMethod: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastPing?: string | null;
+  lastPing: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastCheckin?: string | null;
-  archId?: number | null;
-  sbState?: string | null;
+  lastCheckin: string | null;
+  archId: number | null;
+  sbState: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  sbStateTime?: string | null;
+  sbStateTime: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  sbEnrolled?: string | null;
-  sbEnrollCert?: string | null;
-  sbEnrollVia?: string | null;
-  biosExit?: string | null;
-  efiExit?: string | null;
-  enforce?: boolean;
-  tokenLock?: boolean | null;
-  tokenLockTime?: number;
-  agentFingerprint?: string;
+  sbEnrolled: string | null;
+  sbEnrollCert: string | null;
+  sbEnrollVia: string | null;
+  biosExit: string | null;
+  efiExit: string | null;
+  enforce: boolean;
+  tokenLock: boolean | null;
+  tokenLockTime: number;
+  agentFingerprint: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  agentNotAfter?: string | null;
-  agentVersion?: string;
-  agentDesiredVersion?: string;
-  agentUpdateRing?: string;
+  agentNotAfter: string | null;
+  agentVersion: string;
+  agentDesiredVersion: string;
+  agentUpdateRing: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  agentCheckin?: string | null;
-  agentUpdateState?: string;
+  agentCheckin: string | null;
+  agentUpdateState: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  authFailSince?: string | null;
-  authFailCode?: string;
-  authFailCount?: number;
-  authFailIp?: string;
-  softwareLevel?: string;
+  authFailSince: string | null;
+  authFailCode: string;
+  authFailCount: number;
+  authFailIp: string;
+  softwareLevel: string;
   /** The id of the hardware model of the host, or null. Inventory sets it for a host whose hardwareModelManual is 0. A value that names no model is refused with a 400. Changing it without sending hardwareModelManual in the same request sets hardwareModelManual to 1. */
-  hardwareModelId?: number | null;
+  hardwareModelId: number | null;
   /** Whether a person chose the model of the host (1) or inventory chooses it (0). A host with 1 keeps its model, or no model, whatever inventory reports. Send hardwareModelID as an empty string and hardwareModelManual 0 to return a host to automatic. A JSON null is ignored, as it is for every field of a PUT. */
-  hardwareModelManual?: boolean;
+  hardwareModelManual: boolean;
   /** The id of the network scope whose site nodes serve this host, or null (use the host's address). A value naming no scope is refused with 400. Send '' or 0 to clear; a JSON null is ignored. */
-  siteScopeId?: number | null;
+  siteScopeId: number | null;
   /** Every MAC address of the host. The first one is the primary. */
-  macs?: string[];
+  macs: string[];
   /** The whole list. A write replaces it. */
-  snapinIds?: number[];
+  snapinIds: number[];
   /** The whole list. A write replaces it. */
-  printerIds?: number[];
+  printerIds: number[];
   /** Read-only. The modules a /module-associations row turns on for this host. */
-  moduleIds?: number[];
+  moduleIds: number[];
   /** Read-only. The groups of the host. `hostIds` of a group writes them. */
-  groupIds?: number[];
+  groupIds: number[];
 }
 
 export interface HostAutoLogout {
   id: number;
-  hostId?: number;
-  time?: string;
+  hostId: number;
+  time: string;
 }
 
 export interface HostAutoLogoutCreate {
@@ -1227,24 +1227,24 @@ export interface HostCreate {
 
 export interface HostDirectory {
   id: number;
-  hostId?: number;
-  joined?: boolean;
-  kind?: string;
-  domain?: string;
-  netbios?: string;
-  computerDn?: string;
-  machineAccount?: string;
-  site?: string;
+  hostId: number;
+  joined: boolean;
+  kind: string;
+  domain: string;
+  netbios: string;
+  computerDn: string;
+  machineAccount: string;
+  site: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  observedAt?: string | null;
+  observedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  placementAt?: string | null;
-  placementError?: string;
+  placementAt: string | null;
+  placementError: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  joinAt?: string | null;
-  joinError?: string;
-  rejoinConfig?: string | null;
-  rejoinState?: string | null;
+  joinAt: string | null;
+  joinError: string;
+  rejoinConfig: string | null;
+  rejoinState: string | null;
 }
 
 export type HostDirectoryField =
@@ -1335,11 +1335,11 @@ export type HostDirectorySortField =
 
 export interface HostFactState {
   id: number;
-  hostId?: number;
-  kind?: string;
-  hash?: string;
+  hostId: number;
+  kind: string;
+  hash: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  updated?: string | null;
+  updated: string | null;
 }
 
 export interface HostFactStateCreate {
@@ -1456,17 +1456,17 @@ export interface HostList {
 
 export interface HostNetwork {
   id: number;
-  hostId?: number;
-  name?: string;
-  mac?: string;
-  ipv4?: string;
-  prefix?: number;
-  network?: string;
-  broadcast?: string;
-  up?: boolean;
-  wireless?: boolean;
+  hostId: number;
+  name: string;
+  mac: string;
+  ipv4: string;
+  prefix: number;
+  network: string;
+  broadcast: string;
+  up: boolean;
+  wireless: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  observedAt?: string | null;
+  observedAt: string | null;
 }
 
 export interface HostNetworkCreate {
@@ -1614,14 +1614,14 @@ export interface HostPatch {
 
 export interface HostPrinter {
   id: number;
-  hostId?: number;
-  name?: string;
-  uri?: string;
-  driver?: string;
-  isDefault?: boolean;
-  shared?: boolean;
+  hostId: number;
+  name: string;
+  uri: string;
+  driver: string;
+  isDefault: boolean;
+  shared: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  observedAt?: string | null;
+  observedAt: string | null;
 }
 
 export interface HostPrinterCreate {
@@ -1751,20 +1751,20 @@ export interface HostReplace {
 
 export interface HostSoftware {
   id: number;
-  hostId?: number;
-  os?: string;
-  name?: string;
-  version?: string;
-  publisher?: string;
-  source?: string;
-  arch?: string;
-  installDate?: string | null;
+  hostId: number;
+  os: string;
+  name: string;
+  version: string;
+  publisher: string;
+  source: string;
+  arch: string;
+  installDate: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  firstSeen?: string | null;
+  firstSeen: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastSeen?: string | null;
+  lastSeen: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  removedAt?: string | null;
+  removedAt: string | null;
 }
 
 export interface HostSoftwareCreate {
@@ -1915,10 +1915,10 @@ export type HostSortField =
 
 export interface HostSpooler {
   id: number;
-  hostId?: number;
-  subsystem?: string;
+  hostId: number;
+  subsystem: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  observedAt?: string | null;
+  observedAt: string | null;
 }
 
 export interface HostSpoolerCreate {
@@ -1986,21 +1986,21 @@ export interface HostTaskStart {
 
 export interface HostUserSession {
   id: number;
-  hostId?: number;
-  sessionKey?: string;
-  username?: string;
-  domain?: string;
-  sid?: string;
-  type?: string;
-  state?: string;
-  remoteHost?: string;
+  hostId: number;
+  sessionKey: string;
+  username: string;
+  domain: string;
+  sid: string;
+  type: string;
+  state: string;
+  remoteHost: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  startedAt?: string | null;
+  startedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  endedAt?: string | null;
-  endReason?: string;
+  endedAt: string | null;
+  endReason: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastSeen?: string | null;
+  lastSeen: string | null;
 }
 
 export interface HostUserSessionCreate {
@@ -2106,45 +2106,45 @@ export type HostUserSessionSortField =
 
 export interface Image {
   id: number;
-  name?: string;
-  description?: string;
-  path?: string;
+  name: string;
+  description: string;
+  path: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
-  building?: number;
-  size?: string;
-  imageTypeId?: number;
-  imagePartitionTypeId?: number;
-  osId?: number | null;
+  createdTime: string | null;
+  createdBy: string;
+  building: number;
+  size: string;
+  imageTypeId: number;
+  imagePartitionTypeId: number;
+  osId: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  deployed?: string | null;
-  format?: string | null;
-  magnet?: string;
-  protected?: number;
-  compress?: number | null;
-  isEnabled?: boolean;
-  toReplicate?: boolean;
-  srvSize?: number;
-  archId?: number | null;
-  sectorSize?: number | null;
-  generation?: number;
-  allowRemotePull?: boolean;
-  archiveKeep?: number | null;
+  deployed: string | null;
+  format: string | null;
+  magnet: string;
+  protected: number;
+  compress: number | null;
+  isEnabled: boolean;
+  toReplicate: boolean;
+  srvSize: number;
+  archId: number | null;
+  sectorSize: number | null;
+  generation: number;
+  allowRemotePull: boolean;
+  archiveKeep: number | null;
   /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
-  engine?: ImageEngine;
+  engine: ImageEngine;
   /** The whole list. A write replaces it. */
-  storageGroupIds?: number[];
+  storageGroupIds: number[];
 }
 
 export interface ImageAssociation {
   id: number;
-  imageId?: number;
-  storageGroupId?: number;
-  primary?: boolean;
-  newest?: boolean;
+  imageId: number;
+  storageGroupId: number;
+  primary: boolean;
+  newest: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  newestSince?: string | null;
+  newestSince: string | null;
 }
 
 export type ImageAssociationField =
@@ -2247,15 +2247,15 @@ export type ImageField =
 
 export interface ImageGeneration {
   id: number;
-  imageId?: number;
-  generation?: number;
-  nodeId?: number;
-  state?: string;
-  bytes?: number;
+  imageId: number;
+  generation: number;
+  nodeId: number;
+  state: string;
+  bytes: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  created?: string | null;
-  protected?: boolean;
-  label?: string;
+  created: string | null;
+  protected: boolean;
+  label: string;
 }
 
 export type ImageGenerationField =
@@ -2315,8 +2315,8 @@ export interface ImageList {
 
 export interface ImagePartitionType {
   id: number;
-  name?: string;
-  type?: string;
+  name: string;
+  type: string;
 }
 
 export interface ImagePartitionTypeCreate {
@@ -2413,14 +2413,14 @@ export interface ImageReplace {
 
 export interface ImageRestore {
   id: number;
-  sourceImageId?: number;
-  generation?: number;
-  newImageId?: number;
-  state?: string;
-  checked?: string;
-  message?: string;
+  sourceImageId: number;
+  generation: number;
+  newImageId: number;
+  state: string;
+  checked: string;
+  message: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  created?: string | null;
+  created: string | null;
 }
 
 export interface ImageRestoreCreate {
@@ -2499,8 +2499,8 @@ export type ImageSortField =
 
 export interface ImageType {
   id: number;
-  name?: string;
-  type?: string;
+  name: string;
+  type: string;
 }
 
 export interface ImageTypeCreate {
@@ -2541,25 +2541,25 @@ export type ImageTypeSortField =
 
 export interface ImageVerification {
   id: number;
-  imageId?: number;
-  nodeId?: number;
-  generation?: number;
-  state?: ImageVerificationState;
+  imageId: number;
+  nodeId: number;
+  generation: number;
+  state: ImageVerificationState;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  requestedAt?: string | null;
+  requestedAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastAttempt?: string | null;
+  lastAttempt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  lastSuccess?: string | null;
-  lastSuccessGeneration?: number;
+  lastSuccess: string | null;
+  lastSuccessGeneration: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  readAt?: string | null;
+  readAt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  repairAt?: string | null;
-  repairAttempts?: number;
-  duration?: number;
-  failures?: ImageVerificationFailures;
-  message?: string;
+  repairAt: string | null;
+  repairAttempts: number;
+  duration: number;
+  failures: ImageVerificationFailures;
+  message: string;
 }
 
 /** The files that failed. `items` holds the first 200; `count` counts all of them. */
@@ -2638,43 +2638,43 @@ export interface IntegerFilterOperators {
 
 export interface Inventory {
   id: number;
-  hostId?: number;
-  primaryUser?: string;
-  other1?: string;
-  other2?: string;
+  hostId: number;
+  primaryUser: string;
+  other1: string;
+  other2: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  deleteDate?: string | null;
-  sysMan?: string;
-  sysProduct?: string;
-  sysVersion?: string;
-  sysSerial?: string;
-  sysUuid?: string;
-  sysType?: string;
-  biosVersion?: string;
-  biosVendor?: string;
-  biosDate?: string;
-  mbMan?: string;
-  mbProductName?: string;
-  mbVersion?: string;
-  mbSerial?: string;
-  mbAsset?: string;
-  cpuMan?: string;
-  cpuVersion?: string;
-  cpuCurrent?: string;
-  cpuMax?: string;
-  mem?: string;
-  hdModel?: string;
-  hdSerial?: string;
-  hdFirmware?: string;
-  caseMan?: string;
-  caseVer?: string;
-  caseSerial?: string;
-  caseAsset?: string;
-  memSerials?: string;
-  gpuVendors?: string;
-  gpuProducts?: string;
+  deleteDate: string | null;
+  sysMan: string;
+  sysProduct: string;
+  sysVersion: string;
+  sysSerial: string;
+  sysUuid: string;
+  sysType: string;
+  biosVersion: string;
+  biosVendor: string;
+  biosDate: string;
+  mbMan: string;
+  mbProductName: string;
+  mbVersion: string;
+  mbSerial: string;
+  mbAsset: string;
+  cpuMan: string;
+  cpuVersion: string;
+  cpuCurrent: string;
+  cpuMax: string;
+  mem: string;
+  hdModel: string;
+  hdSerial: string;
+  hdFirmware: string;
+  caseMan: string;
+  caseVer: string;
+  caseSerial: string;
+  caseAsset: string;
+  memSerials: string;
+  gpuVendors: string;
+  gpuProducts: string;
 }
 
 export interface InventoryCreate {
@@ -2911,13 +2911,13 @@ export type InventorySortField =
 
 export interface IpxeEntry {
   id: number;
-  product?: string;
-  manufacturer?: string;
-  mac?: string;
-  success?: string;
-  failure?: string;
-  file?: string;
-  version?: string;
+  product: string;
+  manufacturer: string;
+  mac: string;
+  success: string;
+  failure: string;
+  file: string;
+  version: string;
 }
 
 export interface IpxeEntryCreate {
@@ -2980,8 +2980,8 @@ export type IpxeEntrySortField =
 
 export interface KeySequence {
   id: number;
-  name?: string;
-  ascii?: string;
+  name: string;
+  ascii: string;
 }
 
 export interface KeySequenceCreate {
@@ -3022,13 +3022,13 @@ export type KeySequenceSortField =
 
 export interface MacAddressAssociation {
   id: number;
-  hostId?: number;
-  mac?: string;
-  description?: string;
-  pending?: boolean;
-  primary?: boolean;
-  clientIgnore?: boolean;
-  imageIgnore?: boolean;
+  hostId: number;
+  mac: string;
+  description: string;
+  pending: boolean;
+  primary: boolean;
+  clientIgnore: boolean;
+  imageIgnore: boolean;
 }
 
 export type MacAddressAssociationField =
@@ -3081,17 +3081,17 @@ export type MacAddressAssociationSortField =
 
 export interface Module {
   id: number;
-  name?: string;
-  shortName?: string;
-  description?: string;
-  isDefault?: number;
+  name: string;
+  shortName: string;
+  description: string;
+  isDefault: number;
 }
 
 export interface ModuleAssociation {
   id: number;
-  hostId?: number;
-  moduleId?: number;
-  state?: boolean;
+  hostId: number;
+  moduleId: number;
+  state: boolean;
 }
 
 export interface ModuleAssociationCreate {
@@ -3184,36 +3184,36 @@ export type ModuleSortField =
 
 export interface MulticastSession {
   id: number;
-  name?: string;
-  port?: number;
-  logPath?: string;
-  image?: string;
-  clients?: number;
-  sessClients?: number;
-  interface?: string;
+  name: string;
+  port: number;
+  logPath: string;
+  image: string;
+  clients: number;
+  sessClients: number;
+  interface: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  startTime?: string | null;
-  percent?: number;
-  stateId?: number | null;
+  startTime: string | null;
+  percent: number;
+  stateId: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  completeTime?: string | null;
-  isDd?: number;
-  storageGroupId?: number;
-  shutdown?: boolean;
-  maxWait?: number;
-  senderPid?: number;
-  senderNode?: number | null;
+  completeTime: string | null;
+  isDd: number;
+  storageGroupId: number;
+  shutdown: boolean;
+  maxWait: number;
+  senderPid: number;
+  senderNode: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  senderStart?: string | null;
-  anon5?: string;
+  senderStart: string | null;
+  anon5: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  transferStart?: string | null;
-  family?: number;
-  predictedSecs?: number | null;
-  nodeId?: number | null;
-  parentId?: number | null;
+  transferStart: string | null;
+  family: number;
+  predictedSecs: number | null;
+  nodeId: number | null;
+  parentId: number | null;
   /** Read-only. The tasks in the session. A task start adds them. */
-  taskIds?: number[];
+  taskIds: number[];
 }
 
 export interface MulticastSessionCreate {
@@ -3371,12 +3371,12 @@ export type MulticastSessionSortField =
 
 export interface NodeFailure {
   id: number;
-  storageNodeId?: number;
-  taskId?: number;
-  hostId?: number;
-  storageGroupId?: number;
+  storageNodeId: number;
+  taskId: number;
+  hostId: number;
+  storageGroupId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  failureTime?: string | null;
+  failureTime: string | null;
 }
 
 export interface NodeFailureCreate {
@@ -3438,7 +3438,7 @@ export type NodeFailureSortField =
 
 export interface NotifyEvent {
   id: number;
-  name?: string;
+  name: string;
 }
 
 export interface NotifyEventCreate {
@@ -3476,9 +3476,9 @@ export type OpenApiDocument = Record<string, unknown>;
 
 export interface OperatingSystem {
   id: number;
-  name?: string;
-  description?: string;
-  family?: OperatingSystemFamily;
+  name: string;
+  description: string;
+  family: OperatingSystemFamily;
 }
 
 export interface OperatingSystemCreate {
@@ -3528,8 +3528,8 @@ export type OperatingSystemSortField =
 
 export interface Oui {
   id: number;
-  prefix?: string;
-  name?: string;
+  prefix: string;
+  name: string;
 }
 
 export interface OuiCreate {
@@ -3584,16 +3584,16 @@ export interface PageLinks {
 
 export interface Plugin {
   id: number;
-  name?: string;
-  state?: string;
-  installed?: string;
-  version?: string;
-  icon?: string;
-  runFile?: string;
-  location?: string;
-  description?: string;
-  schema?: number;
-  pAnon5?: string;
+  name: string;
+  state: string;
+  installed: string;
+  version: string;
+  icon: string;
+  runFile: string;
+  location: string;
+  description: string;
+  schema: number;
+  pAnon5: string;
 }
 
 export interface PluginCreate {
@@ -3668,14 +3668,14 @@ export type PluginSortField =
 
 export interface PowerManagementEntry {
   id: number;
-  hostId?: number;
-  min?: string;
-  hour?: string;
-  dom?: string;
-  month?: string;
-  dow?: string;
-  onDemand?: boolean;
-  action?: PowerManagementEntryAction;
+  hostId: number;
+  min: string;
+  hour: string;
+  dom: string;
+  month: string;
+  dow: string;
+  onDemand: boolean;
+  action: PowerManagementEntryAction;
 }
 
 export type PowerManagementEntryAction =
@@ -3756,25 +3756,25 @@ export type PowerManagementEntrySortField =
 
 export interface Printer {
   id: number;
-  name?: string;
-  description?: string | null;
-  port?: string;
-  file?: string;
-  model?: string;
-  config?: string;
-  configFile?: string;
-  ip?: string;
-  uri?: string;
+  name: string;
+  description: string | null;
+  port: string;
+  file: string;
+  model: string;
+  config: string;
+  configFile: string;
+  ip: string;
+  uri: string;
 }
 
 export interface PrinterAssociation {
   id: number;
-  hostId?: number;
-  printerId?: number;
-  isDefault?: boolean;
+  hostId: number;
+  printerId: number;
+  isDefault: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  appliedAt?: string | null;
-  error?: string;
+  appliedAt: string | null;
+  error: string;
 }
 
 export type PrinterAssociationField =
@@ -4040,18 +4040,18 @@ export interface ProblemField {
 
 export interface PxeMenuOption {
   id: number;
-  name?: string;
-  description?: string;
-  params?: string;
-  default?: number;
-  regMenu?: number;
-  args?: string | null;
-  hotkey?: boolean;
-  keySequence?: string;
-  order?: number | null;
-  parent?: number | null;
-  submenu?: boolean;
-  winpeId?: number | null;
+  name: string;
+  description: string;
+  params: string;
+  default: number;
+  regMenu: number;
+  args: string | null;
+  hotkey: boolean;
+  keySequence: string;
+  order: number | null;
+  parent: number | null;
+  submenu: boolean;
+  winpeId: number | null;
 }
 
 export interface PxeMenuOptionCreate {
@@ -4140,23 +4140,23 @@ export type PxeMenuOptionSortField =
 
 export interface RegistrationProfile {
   id: number;
-  name?: string;
-  slug?: string;
-  description?: string;
-  mask?: string;
+  name: string;
+  slug: string;
+  description: string;
+  mask: string;
   /** Settable when the profile is created. A PUT that sends it is accepted but the value is ignored: the counter moves only by registration or from the profile page. */
-  nextNumber?: number;
-  imageId?: number | null;
-  productKey?: boolean;
-  deploy?: boolean;
-  enabled?: boolean;
+  nextNumber: number;
+  imageId: number | null;
+  productKey: boolean;
+  deploy: boolean;
+  enabled: boolean;
   /** When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile updates it. Setting it to 0 deletes that entry. */
-  manageMenu?: boolean;
+  manageMenu: boolean;
   /** The id of the iPXE boot menu entry the profile owns, or null. The server maintains it: a PUT or a create that sends it is accepted but the value is ignored. */
-  menuId?: number | null;
+  menuId: number | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
+  createdTime: string | null;
+  createdBy: string;
 }
 
 export interface RegistrationProfileCreate {
@@ -4254,14 +4254,14 @@ export type RegistrationProfileSortField =
 
 export interface Role {
   id: number;
-  name?: string;
-  description?: string;
-  createdBy?: string;
+  name: string;
+  description: string;
+  createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  allowedNetworks?: string;
+  createdTime: string | null;
+  allowedNetworks: string;
   /** The whole list. A write replaces it. */
-  userIds?: number[];
+  userIds: number[];
 }
 
 export interface RoleCreate {
@@ -4298,8 +4298,8 @@ export interface RolePatch {
 
 export interface RolePermission {
   id: number;
-  roleId?: number;
-  name?: string;
+  roleId: number;
+  name: string;
 }
 
 export interface RolePermissionCreate {
@@ -4361,27 +4361,27 @@ export type RoleSortField =
 
 export interface ScheduledTask {
   id: number;
-  name?: string;
-  description?: string;
-  type?: string;
-  taskTypeId?: number;
-  minute?: string;
-  hour?: string;
-  dayOfMonth?: string;
-  month?: string;
-  dayOfWeek?: string;
-  isGroupTask?: string;
-  hostId?: number;
-  shutdown?: string;
-  other1?: string;
-  other2?: string;
-  other3?: string;
-  other4?: string;
-  other5?: string;
-  scheduleTime?: number;
-  isActive?: string;
-  imageId?: number | null;
-  cancelSnapins?: boolean;
+  name: string;
+  description: string;
+  type: string;
+  taskTypeId: number;
+  minute: string;
+  hour: string;
+  dayOfMonth: string;
+  month: string;
+  dayOfWeek: string;
+  isGroupTask: string;
+  hostId: number;
+  shutdown: string;
+  other1: string;
+  other2: string;
+  other3: string;
+  other4: string;
+  other5: string;
+  scheduleTime: number;
+  isActive: string;
+  imageId: number | null;
+  cancelSnapins: boolean;
 }
 
 export interface ScheduledTaskCreate {
@@ -4540,11 +4540,11 @@ export interface ServerInformation {
 
 export interface Setting {
   id: number;
-  name?: string;
-  description?: string;
+  name: string;
+  description: string;
   /** The answer is null when the value is a secret. */
-  value?: string | null;
-  category?: string;
+  value: string | null;
+  category: string;
 }
 
 export interface SettingCreate {
@@ -4594,8 +4594,8 @@ export type SettingSortField =
 
 export interface Site {
   id: number;
-  name?: string;
-  description?: string;
+  name: string;
+  description: string;
 }
 
 export interface SiteCreate {
@@ -4634,41 +4634,41 @@ export type SiteSortField =
 
 export interface Snapin {
   id: number;
-  name?: string;
-  description?: string;
-  file?: string;
-  args?: string;
+  name: string;
+  description: string;
+  file: string;
+  args: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
-  reboot?: string;
-  shutdown?: boolean;
-  runWith?: string;
-  runWithArgs?: string;
-  protected?: number;
-  isEnabled?: boolean;
-  toReplicate?: boolean;
-  hide?: boolean;
-  beforeSoftware?: boolean;
-  os?: string;
-  timeout?: number;
-  returnCodes?: string | null;
-  packType?: boolean;
-  hash?: string;
-  size?: number;
-  anon3?: string;
-  rerunLimit?: number;
-  fileMtime?: number;
-  fileSource?: string;
+  createdTime: string | null;
+  createdBy: string;
+  reboot: string;
+  shutdown: boolean;
+  runWith: string;
+  runWithArgs: string;
+  protected: number;
+  isEnabled: boolean;
+  toReplicate: boolean;
+  hide: boolean;
+  beforeSoftware: boolean;
+  os: string;
+  timeout: number;
+  returnCodes: string | null;
+  packType: boolean;
+  hash: string;
+  size: number;
+  anon3: string;
+  rerunLimit: number;
+  fileMtime: number;
+  fileSource: string;
   /** The whole list. A write replaces it. */
-  storageGroupIds?: number[];
+  storageGroupIds: number[];
 }
 
 export interface SnapinAssociation {
   id: number;
-  hostId?: number;
-  snapinId?: number;
-  sequence?: number;
+  hostId: number;
+  snapinId: number;
+  sequence: number;
 }
 
 export type SnapinAssociationField =
@@ -4767,9 +4767,9 @@ export interface SnapinFilesUpload {
 
 export interface SnapinGroupAssociation {
   id: number;
-  snapinId?: number;
-  storageGroupId?: number;
-  primary?: boolean;
+  snapinId: number;
+  storageGroupId: number;
+  primary: boolean;
 }
 
 export type SnapinGroupAssociationField =
@@ -4806,11 +4806,11 @@ export type SnapinGroupAssociationSortField =
 
 export interface SnapinJob {
   id: number;
-  hostId?: number;
-  stateId?: number;
-  abortOnFail?: boolean;
+  hostId: number;
+  stateId: number;
+  abortOnFail: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
 }
 
 export interface SnapinJobCreate {
@@ -4969,18 +4969,18 @@ export type SnapinSortField =
 
 export interface SnapinTask {
   id: number;
-  jobId?: number;
-  stateId?: number;
+  jobId: number;
+  stateId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  checkin?: string | null;
+  checkin: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  complete?: string | null;
-  snapinId?: number;
-  sequence?: number;
-  return?: number;
-  details?: string;
-  status?: string;
-  reruns?: number;
+  complete: string | null;
+  snapinId: number;
+  sequence: number;
+  return: number;
+  details: string;
+  status: string;
+  reruns: number;
 }
 
 export interface SnapinTaskCreate {
@@ -5071,35 +5071,35 @@ export type SnapinTaskSortField =
 
 export interface Software {
   id: number;
-  name?: string;
-  description?: string;
-  backend?: string;
-  package?: string;
-  version?: string;
-  state?: string;
-  source?: string;
-  args?: string;
-  timeout?: number;
-  returnCodes?: string | null;
-  isEnabled?: boolean;
-  stopSnapins?: boolean;
-  cache?: boolean;
+  name: string;
+  description: string;
+  backend: string;
+  package: string;
+  version: string;
+  state: string;
+  source: string;
+  args: string;
+  timeout: number;
+  returnCodes: string | null;
+  isEnabled: boolean;
+  stopSnapins: boolean;
+  cache: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
-  installSnapin?: number | null;
-  uninstallSnapin?: number | null;
-  detectType?: string;
-  detectValue?: string | null;
-  revision?: number;
+  createdTime: string | null;
+  createdBy: string;
+  installSnapin: number | null;
+  uninstallSnapin: number | null;
+  detectType: string;
+  detectValue: string | null;
+  revision: number;
 }
 
 export interface SoftwareAssociation {
   id: number;
-  hostId?: number;
-  softwareId?: number;
-  sequence?: number;
-  state?: string | null;
+  hostId: number;
+  softwareId: number;
+  sequence: number;
+  state: string | null;
 }
 
 export interface SoftwareAssociationCreate {
@@ -5278,14 +5278,14 @@ export type SoftwareSortField =
 
 export interface SoftwareStatus {
   id: number;
-  hostId?: number;
-  softwareId?: number;
-  installedVersion?: string;
-  status?: string;
-  return?: number;
-  details?: string;
+  hostId: number;
+  softwareId: number;
+  installedVersion: string;
+  status: string;
+  return: number;
+  details: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  checked?: string | null;
+  checked: string | null;
 }
 
 export interface SoftwareStatusCreate {
@@ -5364,9 +5364,9 @@ export interface StartedTasks {
 
 export interface StorageGroup {
   id: number;
-  name?: string;
-  description?: string;
-  trustedCidrs?: string;
+  name: string;
+  description: string;
+  trustedCidrs: string;
 }
 
 export interface StorageGroupCreate {
@@ -5411,33 +5411,33 @@ export type StorageGroupSortField =
 
 export interface StorageNode {
   id: number;
-  name?: string;
-  description?: string;
-  isMaster?: string;
-  storageGroupId?: number;
-  isEnabled?: string;
-  isGraphEnabled?: boolean;
-  path?: string;
-  ftpPath?: string;
-  bitrate?: string | null;
-  helloInterval?: string | null;
-  snapinPath?: string;
-  sslPath?: string;
-  ip?: string;
-  maxClients?: number;
-  user?: string;
-  interface?: string;
-  bandwidth?: number;
-  webroot?: string;
-  graphColor?: string | null;
-  sshPort?: number;
-  ftpPort?: number;
-  imagingBudget?: number;
-  tlsPin?: string;
-  serveHttps?: boolean;
-  pullHttps?: boolean;
-  acceptUpload?: boolean;
-  isExternal?: boolean;
+  name: string;
+  description: string;
+  isMaster: string;
+  storageGroupId: number;
+  isEnabled: string;
+  isGraphEnabled: boolean;
+  path: string;
+  ftpPath: string;
+  bitrate: string | null;
+  helloInterval: string | null;
+  snapinPath: string;
+  sslPath: string;
+  ip: string;
+  maxClients: number;
+  user: string;
+  interface: string;
+  bandwidth: number;
+  webroot: string;
+  graphColor: string | null;
+  sshPort: number;
+  ftpPort: number;
+  imagingBudget: number;
+  tlsPin: string;
+  serveHttps: boolean;
+  pullHttps: boolean;
+  acceptUpload: boolean;
+  isExternal: boolean;
 }
 
 export interface StorageNodeCreate {
@@ -5619,21 +5619,21 @@ export type StorageNodeSortField =
 
 export interface SyncPath {
   id: number;
-  name?: string;
-  path?: string;
-  isEnabled?: boolean;
-  toReplicate?: boolean;
-  deleteOnTarget?: boolean;
+  name: string;
+  path: string;
+  isEnabled: boolean;
+  toReplicate: boolean;
+  deleteOnTarget: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
+  createdTime: string | null;
+  createdBy: string;
 }
 
 export interface SyncPathAssociation {
   id: number;
-  syncPathId?: number;
-  storageGroupId?: number;
-  primary?: boolean;
+  syncPathId: number;
+  storageGroupId: number;
+  primary: boolean;
 }
 
 export type SyncPathAssociationField =
@@ -5698,45 +5698,45 @@ export type SyncPathSortField =
 
 export interface Task {
   id: number;
-  name?: string;
+  name: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  checkInTime?: string | null;
-  hostId?: number | null;
-  stateId?: number;
+  checkInTime: string | null;
+  hostId: number | null;
+  stateId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
-  isForced?: string;
+  createdTime: string | null;
+  createdBy: string;
+  isForced: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  scheduledStartTime?: string | null;
-  typeId?: number;
-  pct?: number;
-  bpm?: string;
-  timeElapsed?: string;
-  timeRemaining?: string;
-  dataCopied?: string;
-  percent?: string;
-  dataTotal?: string;
-  storageGroupId?: number | null;
-  storageNodeId?: number | null;
-  nfsFailures?: string;
-  nfsLastMemberId?: number | null;
-  shutdown?: string;
-  passReset?: string;
-  isDebug?: number;
-  imageId?: number | null;
-  wol?: boolean;
-  bypassBitlocker?: boolean;
-  diskSelect?: boolean;
+  scheduledStartTime: string | null;
+  typeId: number;
+  pct: number;
+  bpm: string;
+  timeElapsed: string;
+  timeRemaining: string;
+  dataCopied: string;
+  percent: string;
+  dataTotal: string;
+  storageGroupId: number | null;
+  storageNodeId: number | null;
+  nfsFailures: string;
+  nfsLastMemberId: number | null;
+  shutdown: string;
+  passReset: string;
+  isDebug: number;
+  imageId: number | null;
+  wol: boolean;
+  bypassBitlocker: boolean;
+  diskSelect: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  stateChangedTime?: string | null;
-  mac?: string;
-  multicastSessionId?: number | null;
-  linkMbps?: number | null;
-  firmwareFirst?: boolean;
-  bootIp?: string;
-  bootTime?: number;
-  secretsServed?: boolean;
+  stateChangedTime: string | null;
+  mac: string;
+  multicastSessionId: number | null;
+  linkMbps: number | null;
+  firmwareFirst: boolean;
+  bootIp: string;
+  bootTime: number;
+  secretsServed: boolean;
 }
 
 export type TaskField =
@@ -5786,23 +5786,23 @@ export interface TaskList {
 
 export interface TaskLog {
   id: number;
-  taskId?: number;
-  stateId?: number;
-  ip?: string;
+  taskId: number;
+  stateId: number;
+  ip: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
-  type?: string;
-  text?: string | null;
-  hostId?: number | null;
-  hostName?: string;
-  taskTypeName?: string;
-  imageName?: string;
-  mac?: string;
-  taskTypeId?: number | null;
-  imageId?: number | null;
-  storageGroupId?: number | null;
-  storageNodeId?: number | null;
+  createdTime: string | null;
+  createdBy: string;
+  type: string;
+  text: string | null;
+  hostId: number | null;
+  hostName: string;
+  taskTypeName: string;
+  imageName: string;
+  mac: string;
+  taskTypeId: number | null;
+  imageId: number | null;
+  storageGroupId: number | null;
+  storageNodeId: number | null;
 }
 
 export type TaskLogField =
@@ -5967,10 +5967,10 @@ export type TaskSortField =
 
 export interface TaskState {
   id: number;
-  name?: string;
-  description?: string;
-  order?: number;
-  icon?: string;
+  name: string;
+  description: string;
+  order: number;
+  icon: string;
 }
 
 export interface TaskStateCreate {
@@ -6021,15 +6021,15 @@ export type TaskStateSortField =
 
 export interface TaskType {
   id: number;
-  name?: string;
-  description?: string;
-  icon?: string;
-  kernel?: string;
-  kernelArgs?: string;
-  type?: TaskTypeType;
-  isAdvanced?: boolean;
-  access?: TaskTypeAccess;
-  initrd?: string;
+  name: string;
+  description: string;
+  icon: string;
+  kernel: string;
+  kernelArgs: string;
+  type: TaskTypeType;
+  isAdvanced: boolean;
+  access: TaskTypeAccess;
+  initrd: string;
 }
 
 export type TaskTypeAccess =
@@ -6124,16 +6124,16 @@ export interface TextFilterOperators {
 
 export interface User {
   id: number;
-  name?: string | null;
+  name: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string | null;
-  type?: number;
-  display?: string;
-  api?: boolean;
-  authSource?: string;
-  apiOnly?: boolean;
-  disabled?: boolean;
+  createdTime: string | null;
+  createdBy: string | null;
+  type: number;
+  display: string;
+  api: boolean;
+  authSource: string;
+  apiOnly: boolean;
+  disabled: boolean;
 }
 
 export interface UserCreate {
@@ -6163,15 +6163,15 @@ export type UserField =
 
 export interface UserGroup {
   id: number;
-  name?: string;
-  description?: string;
-  createdBy?: string;
+  name: string;
+  description: string;
+  createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
   /** The whole list. A write replaces it. */
-  userIds?: number[];
+  userIds: number[];
   /** The whole list. A write replaces it. */
-  roleIds?: number[];
+  roleIds: number[];
 }
 
 export interface UserGroupCreate {
@@ -6279,17 +6279,17 @@ export type UserSortField =
 
 export interface UserTrackingEntry {
   id: number;
-  hostId?: number;
-  username?: string;
-  action?: string;
+  hostId: number;
+  username: string;
+  action: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  description?: string;
-  date?: string | null;
-  anon3?: string;
-  createdBy?: string;
-  ip?: string;
-  subjectLabel?: string;
+  createdTime: string | null;
+  description: string;
+  date: string | null;
+  anon3: string;
+  createdBy: string;
+  ip: string;
+  subjectLabel: string;
 }
 
 export type UserTrackingEntryField =
@@ -6337,30 +6337,30 @@ export type UserTrackingEntrySortField =
 
 export interface Webhook {
   id: number;
-  ownerId?: number;
-  name?: string;
-  url?: string;
+  ownerId: number;
+  name: string;
+  url: string;
   /** The events to send. An empty list is every event. */
-  events?: string[];
-  enabled?: boolean;
-  paused?: boolean;
-  deadCount?: number;
+  events: string[];
+  enabled: boolean;
+  paused: boolean;
+  deadCount: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  prevSecretExpires?: string | null;
+  prevSecretExpires: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
-  createdBy?: string;
+  createdTime: string | null;
+  createdBy: string;
 }
 
 export interface WebhookAttempt {
   id: number;
-  deliveryId?: number;
+  deliveryId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  time?: string | null;
-  status?: number | null;
-  durationMs?: number;
-  response?: string | null;
-  error?: string | null;
+  time: string | null;
+  status: number | null;
+  durationMs: number;
+  response: string | null;
+  error: string | null;
 }
 
 export type WebhookAttemptField =
@@ -6392,14 +6392,14 @@ export type WebhookAttemptSortField =
 
 export interface WebhookDelivery {
   id: number;
-  eventId?: number;
-  endpointId?: number;
-  state?: string;
-  attempts?: number;
+  eventId: number;
+  endpointId: number;
+  state: string;
+  attempts: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  nextAttempt?: string | null;
+  nextAttempt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  createdTime?: string | null;
+  createdTime: string | null;
 }
 
 export type WebhookDeliveryField =
@@ -6435,11 +6435,11 @@ export type WebhookDeliverySortField =
 
 export interface WebhookEvent {
   id: number;
-  uuid?: string;
-  taskId?: number | null;
-  wireName?: string;
+  uuid: string;
+  taskId: number | null;
+  wireName: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
-  occurredAt?: string | null;
+  occurredAt: string | null;
 }
 
 export type WebhookEventField =

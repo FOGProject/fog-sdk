@@ -3,8 +3,10 @@
 //
 // What every resource does, built from the generated table.
 
+import { isDeepStrictEqual } from 'node:util';
 import { paging } from '../generated/rules.js';
-import { apiError, FogApiError, FogError, FogPreconditionFailedError } from './errors.js';
+import { checkNumber } from './check.js';
+import { FogError, FogPreconditionFailedError } from './errors.js';
 import type { Answer, CallOptions, PostOptions, Transport } from './transport.js';
 
 export type { CallOptions, PostOptions } from './transport.js';
@@ -38,6 +40,9 @@ export interface Pager<T> extends AsyncIterable<T> {
   byPage(): AsyncIterableIterator<ListPage<T>>;
 }
 
+/** An object asked for with `fields`: the id, and whatever was named. */
+export type Narrowed<T> = Partial<T> & Pick<T, Extract<keyof T, 'id'>>;
+
 export interface ListQuery<Filter, Field extends string, Sort extends string> {
   filter?: Filter;
   fields?: Field[];
@@ -56,17 +61,21 @@ export interface MatchOptions extends CallOptions {
 }
 
 export interface ModifyOptions extends CallOptions {
-  /** New tries after a 412. */
+  /** How many times `change` is called again after a 412. The default is 0. */
   preconditionRetries?: number;
 }
 
 export interface ListMethods<T, Filter, Field extends string, Sort extends string> {
-  list(query?: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<T>;
+  list(query?: ListQuery<Filter, Field, Sort> & { fields?: never }, options?: CallOptions): Pager<T>;
+  list(query: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<Narrowed<T>>;
 }
 
 export interface GetMethods<T, Field extends string> {
-  get(id: number, options: GetOptions<Field> & { ifNoneMatch: string }): Promise<Result<T> | NotModified>;
-  get(id: number, options?: GetOptions<Field>): Promise<Result<T>>;
+  get(id: number, options: GetOptions<Field> & { fields?: never; ifNoneMatch: string }):
+    Promise<Result<T> | NotModified>;
+  get(id: number, options?: GetOptions<Field> & { fields?: never; ifNoneMatch?: never }): Promise<Result<T>>;
+  get(id: number, options: GetOptions<Field> & { ifNoneMatch: string }): Promise<Result<Narrowed<T>> | NotModified>;
+  get(id: number, options?: GetOptions<Field> & { ifNoneMatch?: never }): Promise<Result<Narrowed<T>>>;
 }
 
 export interface CreateMethods<Body, T> {
@@ -131,19 +140,46 @@ export const untypedEntry = (path: string): ResourceEntry => ({
   },
 });
 
-/** Turns a plain object into query parameters: comma lists and filter[a][op]. */
+const plain = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' &&
+  [Object.prototype, null].includes(Object.getPrototypeOf(value) as object | null);
+
+const unsendable = (name: string): FogError =>
+  new FogError(`The query parameter ${name} holds a value that cannot be sent.`);
+
+const scalar = (name: string, value: unknown): string => {
+  if (typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return String(value);
+  throw unsendable(name);
+};
+
+/**
+ * Turns a plain object into query parameters: comma lists and filter[a][op].
+ * A value that cannot be sent raises. A dropped filter would match more rows.
+ */
 export const queryString = (query: object): URLSearchParams => {
+  if (!plain(query)) throw unsendable('query');
   const out = new URLSearchParams();
-  const add = (name: string, value: unknown): void => {
-    if (value === undefined) return;
-    if (value === null) throw new FogError(`The query parameter ${name} is null.`);
-    if (Array.isArray(value)) {
-      if (value.length) out.append(name, value.join(','));
-    } else if (typeof value === 'object') {
-      for (const [key, inner] of Object.entries(value)) add(`${name}[${key}]`, inner);
-    } else out.append(name, String(value));
+  const nested = (name: string, value: Record<string, unknown>) => {
+    const entries = Object.entries(value);
+    if (!entries.length) throw unsendable(name);
+    for (const [key, inner] of entries) out.append(`${name}[${key}]`, scalar(`${name}[${key}]`, inner));
   };
-  for (const [name, value] of Object.entries(query)) add(name, value);
+  for (const [name, value] of Object.entries(query)) {
+    if (value === undefined) continue;
+    if (name === 'filter') {
+      if (!plain(value)) throw unsendable(name);
+      for (const [field, test] of Object.entries(value)) {
+        const key = `filter[${field}]`;
+        if (/[[\]]/.test(field)) throw unsendable(key);
+        if (plain(test)) nested(key, test);
+        else out.append(key, scalar(key, test));
+      }
+    } else if (name.startsWith('filter[')) out.append(name, scalar(name, value));
+    else if (Array.isArray(value)) {
+      if (value.length) out.append(name, value.map((entry) => scalar(name, entry)).join(','));
+    } else if (plain(value)) nested(name, value);
+    else out.append(name, scalar(name, value));
+  }
   return out;
 };
 
@@ -153,7 +189,7 @@ export const result = <T>(answer: Answer): Result<T> => {
     try {
       data = JSON.parse(answer.text);
     } catch {
-      throw apiError(answer.status, answer.headers, answer.text, 0);
+      throw answer.fail('The answer is not JSON.');
     }
   }
   return {
@@ -177,12 +213,8 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
       const { data: body, requestId, status, headers } = result<Record<string, unknown>>(answer);
       const items = body?.[paging.items];
       const page = body?.[paging.page] as Record<string, unknown> | undefined;
-      if (!Array.isArray(items) || !page) {
-        throw new FogApiError({
-          status, code: '', title: 'The answer is not a page of a list.', detail: '', errors: [],
-          requestId, retryAfter: undefined, headers, body: answer.text,
-        });
-      }
+      if (!Array.isArray(items) || !page) throw answer.fail('The answer is not a page of a list.');
+      const sent = cursor;
       cursor = (page[paging.nextCursor] as string | null | undefined) ?? null;
       yield {
         data: items as T[],
@@ -193,6 +225,7 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
         status,
         headers,
       };
+      if (cursor !== null && cursor === sent) throw new FogError('The server repeated a cursor: the list cannot end.');
     } while (cursor !== null);
   }
   return {
@@ -208,6 +241,43 @@ const at = (path: string, id: number | undefined): string => {
   if (!Number.isSafeInteger(id) || id < 1) throw new FogError('An id is a whole number above 0.');
   return path.replace('{id}', String(id));
 };
+
+type Get = (id: number, options: CallOptions) => Promise<Result<Item>>;
+type Patch = (id: number, body: unknown, options: MatchOptions) => Promise<Result<Item>>;
+
+const modifier = (get: Get, patch: Patch, writable: readonly string[] | undefined) =>
+  async (
+    id: number,
+    change: (current: Item) => Item | Promise<Item>,
+    { preconditionRetries = 0, ...options }: ModifyOptions = {},
+  ): Promise<Result<Item>> => {
+    checkNumber('preconditionRetries', preconditionRetries);
+    let current = await get(id, options);
+    for (let attempt = 0; ; attempt += 1) {
+      if (!current.etag) throw new FogError('The answer has no ETag, so the change cannot be guarded.');
+      const changed = await change(structuredClone(current.data));
+      // Through JSON, so it compares as the server will read it.
+      const body = JSON.parse(JSON.stringify(writable
+        ? Object.fromEntries(Object.entries(changed).filter(([field]) => writable.includes(field)))
+        : changed)) as Item;
+      try {
+        return await patch(id, body, { ...options, ifMatch: current.etag });
+      } catch (error) {
+        if (!(error instanceof FogPreconditionFailedError)) throw error;
+        const fresh = await get(id, options);
+        const fields = Object.keys(body);
+        const holds = (data: Item, wanted: Item) =>
+          fields.every((field) => field in data && field in wanted && isDeepStrictEqual(data[field], wanted[field]));
+        // Saved already: the answer of an earlier attempt was lost.
+        if (holds(fresh.data, body)) return fresh;
+        // After a lost answer, call `change` again only when none of these
+        // fields moved. Otherwise it could run on top of its own write.
+        if (error.answerLost && !holds(fresh.data, current.data)) throw error;
+        if (attempt >= preconditionRetries) throw error;
+        current = fresh;
+      }
+    }
+  };
 
 export const buildResource = (transport: Transport, entry: ResourceEntry): object => {
   const methods: Record<string, unknown> = {};
@@ -241,31 +311,7 @@ export const buildResource = (transport: Transport, entry: ResourceEntry): objec
     }
   }
 
-  const { get, patch } = methods as {
-    get?: (id: number, options: CallOptions) => Promise<Result<Item>>;
-    patch?: (id: number, body: unknown, options: MatchOptions) => Promise<Result<Item>>;
-  };
-  if (get && patch) {
-    const { writable } = entry;
-    methods.modify = async (
-      id: number,
-      change: (current: Item) => Item | Promise<Item>,
-      { preconditionRetries = 0, ...options }: ModifyOptions = {},
-    ) => {
-      for (let attempt = 0; ; attempt += 1) {
-        const current = await get(id, options);
-        if (!current.etag) throw new FogError('The answer has no ETag, so the change cannot be guarded.');
-        const changed = await change(current.data);
-        const body = writable
-          ? Object.fromEntries(Object.entries(changed).filter(([field]) => writable.includes(field)))
-          : changed;
-        try {
-          return await patch(id, body, { ...options, ifMatch: current.etag });
-        } catch (error) {
-          if (!(error instanceof FogPreconditionFailedError) || attempt >= preconditionRetries) throw error;
-        }
-      }
-    };
-  }
+  const { get, patch } = methods as { get?: Get; patch?: Patch };
+  if (get && patch) methods.modify = modifier(get, patch, entry.writable);
   return methods;
 };

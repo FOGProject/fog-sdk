@@ -527,668 +527,1225 @@ import type {
 } from './types.js';
 
 export interface OpenapiResource {
-  getOpenApi(options?: CallOptions): Promise<Result<OpenApiDocument>>;
+  /** Get this document. */
+  get(options?: CallOptions): Promise<Result<OpenApiDocument>>;
 }
 
 export interface ServerInformationResource {
-  getInformation(options?: CallOptions): Promise<Result<ServerInformation>>;
+  /** Get the version and the facts of the server that answers. */
+  get(options?: CallOptions): Promise<Result<ServerInformation>>;
 }
 
-export interface TasksResource extends
-  ListMethods<Task, TaskFilter, TaskField, TaskSortField>,
-  GetMethods<Task, TaskField>,
-  ReplaceMethods<TaskReplace, Task>,
-  PatchMethods<TaskPatch, Task>,
-  ModifyMethods<Task, TaskPatch, Task>,
-  DeleteMethods {
+export interface TasksResource {
+  /** List /tasks. */
+  list: ListMethods<Task, TaskFilter, TaskField, TaskSortField>['list'];
+  /** Get one object of /tasks/{id}. */
+  get: GetMethods<Task, TaskField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<TaskReplace, Task>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<TaskPatch, Task>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Task, TaskPatch, Task>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Cancel. The answer is a 409 when nothing is active. A cancel keeps the task and moves it to a final state. It also cancels the snapin job and frees the multicast session, so it is not a write of stateId. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface TaskLogsResource extends
-  ListMethods<TaskLog, TaskLogFilter, TaskLogField, TaskLogSortField>,
-  GetMethods<TaskLog, TaskLogField> {}
+export interface TaskLogsResource {
+  /** List /task-logs. */
+  list: ListMethods<TaskLog, TaskLogFilter, TaskLogField, TaskLogSortField>['list'];
+  /** Get one object of /task-logs/{id}. */
+  get: GetMethods<TaskLog, TaskLogField>['get'];
+}
 
-export interface TaskStatesResource extends
-  ListMethods<TaskState, TaskStateFilter, TaskStateField, TaskStateSortField>,
-  CreateMethods<TaskStateCreate, TaskState>,
-  GetMethods<TaskState, TaskStateField>,
-  ReplaceMethods<TaskStateReplace, TaskState>,
-  PatchMethods<TaskStatePatch, TaskState>,
-  ModifyMethods<TaskState, TaskStatePatch, TaskState>,
-  DeleteMethods {}
+export interface TaskStatesResource {
+  /** List /task-states. */
+  list: ListMethods<TaskState, TaskStateFilter, TaskStateField, TaskStateSortField>['list'];
+  /** Create an object in /task-states. */
+  create: CreateMethods<TaskStateCreate, TaskState>['create'];
+  /** Get one object of /task-states/{id}. */
+  get: GetMethods<TaskState, TaskStateField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<TaskStateReplace, TaskState>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<TaskStatePatch, TaskState>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<TaskState, TaskStatePatch, TaskState>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface TaskTypesResource extends
-  ListMethods<TaskType, TaskTypeFilter, TaskTypeField, TaskTypeSortField>,
-  CreateMethods<TaskTypeCreate, TaskType>,
-  GetMethods<TaskType, TaskTypeField>,
-  ReplaceMethods<TaskTypeReplace, TaskType>,
-  PatchMethods<TaskTypePatch, TaskType>,
-  ModifyMethods<TaskType, TaskTypePatch, TaskType>,
-  DeleteMethods {}
+export interface TaskTypesResource {
+  /** List /task-types. */
+  list: ListMethods<TaskType, TaskTypeFilter, TaskTypeField, TaskTypeSortField>['list'];
+  /** Create an object in /task-types. */
+  create: CreateMethods<TaskTypeCreate, TaskType>['create'];
+  /** Get one object of /task-types/{id}. */
+  get: GetMethods<TaskType, TaskTypeField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<TaskTypeReplace, TaskType>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<TaskTypePatch, TaskType>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<TaskType, TaskTypePatch, TaskType>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ScheduledTasksResource extends
-  ListMethods<ScheduledTask, ScheduledTaskFilter, ScheduledTaskField, ScheduledTaskSortField>,
-  CreateMethods<ScheduledTaskCreate, ScheduledTask>,
-  GetMethods<ScheduledTask, ScheduledTaskField>,
-  ReplaceMethods<ScheduledTaskReplace, ScheduledTask>,
-  PatchMethods<ScheduledTaskPatch, ScheduledTask>,
-  ModifyMethods<ScheduledTask, ScheduledTaskPatch, ScheduledTask>,
-  DeleteMethods {}
+export interface ScheduledTasksResource {
+  /** List /scheduled-tasks. */
+  list: ListMethods<ScheduledTask, ScheduledTaskFilter, ScheduledTaskField, ScheduledTaskSortField>['list'];
+  /** Create an object in /scheduled-tasks. */
+  create: CreateMethods<ScheduledTaskCreate, ScheduledTask>['create'];
+  /** Get one object of /scheduled-tasks/{id}. */
+  get: GetMethods<ScheduledTask, ScheduledTaskField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ScheduledTaskReplace, ScheduledTask>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ScheduledTaskPatch, ScheduledTask>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ScheduledTask, ScheduledTaskPatch, ScheduledTask>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface MulticastSessionsResource extends
-  ListMethods<MulticastSession, MulticastSessionFilter, MulticastSessionField, MulticastSessionSortField>,
-  CreateMethods<MulticastSessionCreate, MulticastSession>,
-  GetMethods<MulticastSession, MulticastSessionField>,
-  ReplaceMethods<MulticastSessionReplace, MulticastSession>,
-  PatchMethods<MulticastSessionPatch, MulticastSession>,
-  ModifyMethods<MulticastSession, MulticastSessionPatch, MulticastSession>,
-  DeleteMethods {
+export interface MulticastSessionsResource {
+  /** List /multicast-sessions. */
+  list: ListMethods<MulticastSession, MulticastSessionFilter, MulticastSessionField, MulticastSessionSortField>['list'];
+  /** Create an object in /multicast-sessions. */
+  create: CreateMethods<MulticastSessionCreate, MulticastSession>['create'];
+  /** Get one object of /multicast-sessions/{id}. */
+  get: GetMethods<MulticastSession, MulticastSessionField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<MulticastSessionReplace, MulticastSession>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<MulticastSessionPatch, MulticastSession>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<MulticastSession, MulticastSessionPatch, MulticastSession>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Cancel. The answer is a 409 when nothing is active. It cancels the tasks of every host in the session. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface FileDeletionsResource extends
-  ListMethods<FileDeletion, FileDeletionFilter, FileDeletionField, FileDeletionSortField>,
-  CreateMethods<FileDeletionCreate, FileDeletion>,
-  GetMethods<FileDeletion, FileDeletionField>,
-  ReplaceMethods<FileDeletionReplace, FileDeletion>,
-  PatchMethods<FileDeletionPatch, FileDeletion>,
-  ModifyMethods<FileDeletion, FileDeletionPatch, FileDeletion>,
-  DeleteMethods {
+export interface FileDeletionsResource {
+  /** List /file-deletions. */
+  list: ListMethods<FileDeletion, FileDeletionFilter, FileDeletionField, FileDeletionSortField>['list'];
+  /** Create an object in /file-deletions. */
+  create: CreateMethods<FileDeletionCreate, FileDeletion>['create'];
+  /** Get one object of /file-deletions/{id}. */
+  get: GetMethods<FileDeletion, FileDeletionField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<FileDeletionReplace, FileDeletion>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<FileDeletionPatch, FileDeletion>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<FileDeletion, FileDeletionPatch, FileDeletion>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Cancel. The answer is a 409 when nothing is active. The row stays, in the canceled state. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface NodeFailuresResource extends
-  ListMethods<NodeFailure, NodeFailureFilter, NodeFailureField, NodeFailureSortField>,
-  CreateMethods<NodeFailureCreate, NodeFailure>,
-  GetMethods<NodeFailure, NodeFailureField>,
-  ReplaceMethods<NodeFailureReplace, NodeFailure>,
-  PatchMethods<NodeFailurePatch, NodeFailure>,
-  ModifyMethods<NodeFailure, NodeFailurePatch, NodeFailure>,
-  DeleteMethods {}
+export interface NodeFailuresResource {
+  /** List /node-failures. */
+  list: ListMethods<NodeFailure, NodeFailureFilter, NodeFailureField, NodeFailureSortField>['list'];
+  /** Create an object in /node-failures. */
+  create: CreateMethods<NodeFailureCreate, NodeFailure>['create'];
+  /** Get one object of /node-failures/{id}. */
+  get: GetMethods<NodeFailure, NodeFailureField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<NodeFailureReplace, NodeFailure>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<NodeFailurePatch, NodeFailure>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<NodeFailure, NodeFailurePatch, NodeFailure>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface GroupsResource extends
-  ListMethods<Group, GroupFilter, GroupField, GroupSortField>,
-  CreateMethods<GroupCreate, Group>,
-  GetMethods<Group, GroupField>,
-  ReplaceMethods<GroupReplace, Group>,
-  PatchMethods<GroupPatch, Group>,
-  ModifyMethods<Group, GroupPatch, Group>,
-  DeleteMethods {
+export interface GroupsResource {
+  /** List /groups. */
+  list: ListMethods<Group, GroupFilter, GroupField, GroupSortField>['list'];
+  /** Create an object in /groups. */
+  create: CreateMethods<GroupCreate, Group>['create'];
+  /** Get one object of /groups/{id}. */
+  get: GetMethods<Group, GroupField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<GroupReplace, Group>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<GroupPatch, Group>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Group, GroupPatch, Group>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Start a task. */
   startTask(id: number, body: GroupTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
+  /** Cancel. The answer is a 409 when nothing is active. It cancels the active task of every host of the group in one step. */
   cancelTasks(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface HostsResource extends
-  ListMethods<Host, HostFilter, HostField, HostSortField>,
-  CreateMethods<HostCreate, Host>,
-  GetMethods<Host, HostField>,
-  ReplaceMethods<HostReplace, Host>,
-  PatchMethods<HostPatch, Host>,
-  ModifyMethods<Host, HostPatch, Host>,
-  DeleteMethods {
+export interface HostsResource {
+  /** List /hosts. */
+  list: ListMethods<Host, HostFilter, HostField, HostSortField>['list'];
+  /** Create an object in /hosts. */
+  create: CreateMethods<HostCreate, Host>['create'];
+  /** Get one object of /hosts/{id}. */
+  get: GetMethods<Host, HostField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostReplace, Host>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostPatch, Host>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Host, HostPatch, Host>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Start a task. */
   startTask(id: number, body: HostTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
+  /** Cancel. The answer is a 409 when nothing is active. It cancels the active task of the host, whatever its id is. */
   cancelTask(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface InventoriesResource extends
-  ListMethods<Inventory, InventoryFilter, InventoryField, InventorySortField>,
-  CreateMethods<InventoryCreate, Inventory>,
-  GetMethods<Inventory, InventoryField>,
-  ReplaceMethods<InventoryReplace, Inventory>,
-  PatchMethods<InventoryPatch, Inventory>,
-  ModifyMethods<Inventory, InventoryPatch, Inventory>,
-  DeleteMethods {}
+export interface InventoriesResource {
+  /** List /inventories. */
+  list: ListMethods<Inventory, InventoryFilter, InventoryField, InventorySortField>['list'];
+  /** Create an object in /inventories. */
+  create: CreateMethods<InventoryCreate, Inventory>['create'];
+  /** Get one object of /inventories/{id}. */
+  get: GetMethods<Inventory, InventoryField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<InventoryReplace, Inventory>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<InventoryPatch, Inventory>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Inventory, InventoryPatch, Inventory>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface MacAddressAssociationsResource extends
-  ListMethods<MacAddressAssociation, MacAddressAssociationFilter, MacAddressAssociationField, MacAddressAssociationSortField>,
-  GetMethods<MacAddressAssociation, MacAddressAssociationField>,
-  ReplaceMethods<MacAddressAssociationReplace, MacAddressAssociation>,
-  PatchMethods<MacAddressAssociationPatch, MacAddressAssociation>,
-  ModifyMethods<MacAddressAssociation, MacAddressAssociationPatch, MacAddressAssociation> {}
+export interface MacAddressAssociationsResource {
+  /** List /mac-address-associations. */
+  list: ListMethods<MacAddressAssociation, MacAddressAssociationFilter, MacAddressAssociationField, MacAddressAssociationSortField>['list'];
+  /** Get one object of /mac-address-associations/{id}. */
+  get: GetMethods<MacAddressAssociation, MacAddressAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<MacAddressAssociationReplace, MacAddressAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<MacAddressAssociationPatch, MacAddressAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<MacAddressAssociation, MacAddressAssociationPatch, MacAddressAssociation>['modify'];
+}
 
-export interface HostAutoLogoutsResource extends
-  ListMethods<HostAutoLogout, HostAutoLogoutFilter, HostAutoLogoutField, HostAutoLogoutSortField>,
-  CreateMethods<HostAutoLogoutCreate, HostAutoLogout>,
-  GetMethods<HostAutoLogout, HostAutoLogoutField>,
-  ReplaceMethods<HostAutoLogoutReplace, HostAutoLogout>,
-  PatchMethods<HostAutoLogoutPatch, HostAutoLogout>,
-  ModifyMethods<HostAutoLogout, HostAutoLogoutPatch, HostAutoLogout>,
-  DeleteMethods {}
+export interface HostAutoLogoutsResource {
+  /** List /host-auto-logouts. */
+  list: ListMethods<HostAutoLogout, HostAutoLogoutFilter, HostAutoLogoutField, HostAutoLogoutSortField>['list'];
+  /** Create an object in /host-auto-logouts. */
+  create: CreateMethods<HostAutoLogoutCreate, HostAutoLogout>['create'];
+  /** Get one object of /host-auto-logouts/{id}. */
+  get: GetMethods<HostAutoLogout, HostAutoLogoutField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostAutoLogoutReplace, HostAutoLogout>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostAutoLogoutPatch, HostAutoLogout>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostAutoLogout, HostAutoLogoutPatch, HostAutoLogout>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostFactStatesResource extends
-  ListMethods<HostFactState, HostFactStateFilter, HostFactStateField, HostFactStateSortField>,
-  CreateMethods<HostFactStateCreate, HostFactState>,
-  GetMethods<HostFactState, HostFactStateField>,
-  ReplaceMethods<HostFactStateReplace, HostFactState>,
-  PatchMethods<HostFactStatePatch, HostFactState>,
-  ModifyMethods<HostFactState, HostFactStatePatch, HostFactState>,
-  DeleteMethods {}
+export interface HostFactStatesResource {
+  /** List /host-fact-states. */
+  list: ListMethods<HostFactState, HostFactStateFilter, HostFactStateField, HostFactStateSortField>['list'];
+  /** Create an object in /host-fact-states. */
+  create: CreateMethods<HostFactStateCreate, HostFactState>['create'];
+  /** Get one object of /host-fact-states/{id}. */
+  get: GetMethods<HostFactState, HostFactStateField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostFactStateReplace, HostFactState>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostFactStatePatch, HostFactState>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostFactState, HostFactStatePatch, HostFactState>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostSoftwareResource extends
-  ListMethods<HostSoftware, HostSoftwareFilter, HostSoftwareField, HostSoftwareSortField>,
-  CreateMethods<HostSoftwareCreate, HostSoftware>,
-  GetMethods<HostSoftware, HostSoftwareField>,
-  ReplaceMethods<HostSoftwareReplace, HostSoftware>,
-  PatchMethods<HostSoftwarePatch, HostSoftware>,
-  ModifyMethods<HostSoftware, HostSoftwarePatch, HostSoftware>,
-  DeleteMethods {}
+export interface HostSoftwareResource {
+  /** List /host-software. */
+  list: ListMethods<HostSoftware, HostSoftwareFilter, HostSoftwareField, HostSoftwareSortField>['list'];
+  /** Create an object in /host-software. */
+  create: CreateMethods<HostSoftwareCreate, HostSoftware>['create'];
+  /** Get one object of /host-software/{id}. */
+  get: GetMethods<HostSoftware, HostSoftwareField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostSoftwareReplace, HostSoftware>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostSoftwarePatch, HostSoftware>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostSoftware, HostSoftwarePatch, HostSoftware>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostDirectoriesResource extends
-  ListMethods<HostDirectory, HostDirectoryFilter, HostDirectoryField, HostDirectorySortField>,
-  GetMethods<HostDirectory, HostDirectoryField>,
-  ReplaceMethods<HostDirectoryReplace, HostDirectory>,
-  PatchMethods<HostDirectoryPatch, HostDirectory>,
-  ModifyMethods<HostDirectory, HostDirectoryPatch, HostDirectory>,
-  DeleteMethods {}
+export interface HostDirectoriesResource {
+  /** List /host-directories. */
+  list: ListMethods<HostDirectory, HostDirectoryFilter, HostDirectoryField, HostDirectorySortField>['list'];
+  /** Get one object of /host-directories/{id}. */
+  get: GetMethods<HostDirectory, HostDirectoryField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostDirectoryReplace, HostDirectory>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostDirectoryPatch, HostDirectory>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostDirectory, HostDirectoryPatch, HostDirectory>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostNetworksResource extends
-  ListMethods<HostNetwork, HostNetworkFilter, HostNetworkField, HostNetworkSortField>,
-  CreateMethods<HostNetworkCreate, HostNetwork>,
-  GetMethods<HostNetwork, HostNetworkField>,
-  ReplaceMethods<HostNetworkReplace, HostNetwork>,
-  PatchMethods<HostNetworkPatch, HostNetwork>,
-  ModifyMethods<HostNetwork, HostNetworkPatch, HostNetwork>,
-  DeleteMethods {}
+export interface HostNetworksResource {
+  /** List /host-networks. */
+  list: ListMethods<HostNetwork, HostNetworkFilter, HostNetworkField, HostNetworkSortField>['list'];
+  /** Create an object in /host-networks. */
+  create: CreateMethods<HostNetworkCreate, HostNetwork>['create'];
+  /** Get one object of /host-networks/{id}. */
+  get: GetMethods<HostNetwork, HostNetworkField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostNetworkReplace, HostNetwork>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostNetworkPatch, HostNetwork>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostNetwork, HostNetworkPatch, HostNetwork>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostPrintersResource extends
-  ListMethods<HostPrinter, HostPrinterFilter, HostPrinterField, HostPrinterSortField>,
-  CreateMethods<HostPrinterCreate, HostPrinter>,
-  GetMethods<HostPrinter, HostPrinterField>,
-  ReplaceMethods<HostPrinterReplace, HostPrinter>,
-  PatchMethods<HostPrinterPatch, HostPrinter>,
-  ModifyMethods<HostPrinter, HostPrinterPatch, HostPrinter>,
-  DeleteMethods {}
+export interface HostPrintersResource {
+  /** List /host-printers. */
+  list: ListMethods<HostPrinter, HostPrinterFilter, HostPrinterField, HostPrinterSortField>['list'];
+  /** Create an object in /host-printers. */
+  create: CreateMethods<HostPrinterCreate, HostPrinter>['create'];
+  /** Get one object of /host-printers/{id}. */
+  get: GetMethods<HostPrinter, HostPrinterField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostPrinterReplace, HostPrinter>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostPrinterPatch, HostPrinter>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostPrinter, HostPrinterPatch, HostPrinter>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostSpoolersResource extends
-  ListMethods<HostSpooler, HostSpoolerFilter, HostSpoolerField, HostSpoolerSortField>,
-  CreateMethods<HostSpoolerCreate, HostSpooler>,
-  GetMethods<HostSpooler, HostSpoolerField>,
-  ReplaceMethods<HostSpoolerReplace, HostSpooler>,
-  PatchMethods<HostSpoolerPatch, HostSpooler>,
-  ModifyMethods<HostSpooler, HostSpoolerPatch, HostSpooler>,
-  DeleteMethods {}
+export interface HostSpoolersResource {
+  /** List /host-spoolers. */
+  list: ListMethods<HostSpooler, HostSpoolerFilter, HostSpoolerField, HostSpoolerSortField>['list'];
+  /** Create an object in /host-spoolers. */
+  create: CreateMethods<HostSpoolerCreate, HostSpooler>['create'];
+  /** Get one object of /host-spoolers/{id}. */
+  get: GetMethods<HostSpooler, HostSpoolerField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostSpoolerReplace, HostSpooler>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostSpoolerPatch, HostSpooler>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostSpooler, HostSpoolerPatch, HostSpooler>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HostUserSessionsResource extends
-  ListMethods<HostUserSession, HostUserSessionFilter, HostUserSessionField, HostUserSessionSortField>,
-  CreateMethods<HostUserSessionCreate, HostUserSession>,
-  GetMethods<HostUserSession, HostUserSessionField>,
-  ReplaceMethods<HostUserSessionReplace, HostUserSession>,
-  PatchMethods<HostUserSessionPatch, HostUserSession>,
-  ModifyMethods<HostUserSession, HostUserSessionPatch, HostUserSession>,
-  DeleteMethods {}
+export interface HostUserSessionsResource {
+  /** List /host-user-sessions. */
+  list: ListMethods<HostUserSession, HostUserSessionFilter, HostUserSessionField, HostUserSessionSortField>['list'];
+  /** Create an object in /host-user-sessions. */
+  create: CreateMethods<HostUserSessionCreate, HostUserSession>['create'];
+  /** Get one object of /host-user-sessions/{id}. */
+  get: GetMethods<HostUserSession, HostUserSessionField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HostUserSessionReplace, HostUserSession>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HostUserSessionPatch, HostUserSession>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HostUserSession, HostUserSessionPatch, HostUserSession>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface PowerManagementEntriesResource extends
-  ListMethods<PowerManagementEntry, PowerManagementEntryFilter, PowerManagementEntryField, PowerManagementEntrySortField>,
-  CreateMethods<PowerManagementEntryCreate, PowerManagementEntry>,
-  GetMethods<PowerManagementEntry, PowerManagementEntryField>,
-  ReplaceMethods<PowerManagementEntryReplace, PowerManagementEntry>,
-  PatchMethods<PowerManagementEntryPatch, PowerManagementEntry>,
-  ModifyMethods<PowerManagementEntry, PowerManagementEntryPatch, PowerManagementEntry>,
-  DeleteMethods {}
+export interface PowerManagementEntriesResource {
+  /** List /power-management-entries. */
+  list: ListMethods<PowerManagementEntry, PowerManagementEntryFilter, PowerManagementEntryField, PowerManagementEntrySortField>['list'];
+  /** Create an object in /power-management-entries. */
+  create: CreateMethods<PowerManagementEntryCreate, PowerManagementEntry>['create'];
+  /** Get one object of /power-management-entries/{id}. */
+  get: GetMethods<PowerManagementEntry, PowerManagementEntryField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<PowerManagementEntryReplace, PowerManagementEntry>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<PowerManagementEntryPatch, PowerManagementEntry>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<PowerManagementEntry, PowerManagementEntryPatch, PowerManagementEntry>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface AgentWakesResource extends
-  ListMethods<AgentWake, AgentWakeFilter, AgentWakeField, AgentWakeSortField>,
-  CreateMethods<AgentWakeCreate, AgentWake>,
-  GetMethods<AgentWake, AgentWakeField>,
-  ReplaceMethods<AgentWakeReplace, AgentWake>,
-  PatchMethods<AgentWakePatch, AgentWake>,
-  ModifyMethods<AgentWake, AgentWakePatch, AgentWake>,
-  DeleteMethods {}
+export interface AgentWakesResource {
+  /** List /agent-wakes. */
+  list: ListMethods<AgentWake, AgentWakeFilter, AgentWakeField, AgentWakeSortField>['list'];
+  /** Create an object in /agent-wakes. */
+  create: CreateMethods<AgentWakeCreate, AgentWake>['create'];
+  /** Get one object of /agent-wakes/{id}. */
+  get: GetMethods<AgentWake, AgentWakeField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<AgentWakeReplace, AgentWake>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<AgentWakePatch, AgentWake>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<AgentWake, AgentWakePatch, AgentWake>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ImagesResource extends
-  ListMethods<Image, ImageFilter, ImageField, ImageSortField>,
-  CreateMethods<ImageCreate, Image>,
-  GetMethods<Image, ImageField>,
-  ReplaceMethods<ImageReplace, Image>,
-  PatchMethods<ImagePatch, Image>,
-  ModifyMethods<Image, ImagePatch, Image>,
-  DeleteMethods {
+export interface ImagesResource {
+  /** List /images. */
+  list: ListMethods<Image, ImageFilter, ImageField, ImageSortField>['list'];
+  /** Create an object in /images. */
+  create: CreateMethods<ImageCreate, Image>['create'];
+  /** Get one object of /images/{id}. */
+  get: GetMethods<Image, ImageField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ImageReplace, Image>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ImagePatch, Image>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Image, ImagePatch, Image>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Check every copy of an image. It asks every storage node that holds the image to check its copy. The rows of /image-verifications show the results. */
   verify(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface ImageAssociationsResource extends
-  ListMethods<ImageAssociation, ImageAssociationFilter, ImageAssociationField, ImageAssociationSortField>,
-  GetMethods<ImageAssociation, ImageAssociationField>,
-  ReplaceMethods<ImageAssociationReplace, ImageAssociation>,
-  PatchMethods<ImageAssociationPatch, ImageAssociation>,
-  ModifyMethods<ImageAssociation, ImageAssociationPatch, ImageAssociation> {}
+export interface ImageAssociationsResource {
+  /** List /image-associations. */
+  list: ListMethods<ImageAssociation, ImageAssociationFilter, ImageAssociationField, ImageAssociationSortField>['list'];
+  /** Get one object of /image-associations/{id}. */
+  get: GetMethods<ImageAssociation, ImageAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ImageAssociationReplace, ImageAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ImageAssociationPatch, ImageAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ImageAssociation, ImageAssociationPatch, ImageAssociation>['modify'];
+}
 
-export interface ImagePartitionTypesResource extends
-  ListMethods<ImagePartitionType, ImagePartitionTypeFilter, ImagePartitionTypeField, ImagePartitionTypeSortField>,
-  CreateMethods<ImagePartitionTypeCreate, ImagePartitionType>,
-  GetMethods<ImagePartitionType, ImagePartitionTypeField>,
-  ReplaceMethods<ImagePartitionTypeReplace, ImagePartitionType>,
-  PatchMethods<ImagePartitionTypePatch, ImagePartitionType>,
-  ModifyMethods<ImagePartitionType, ImagePartitionTypePatch, ImagePartitionType>,
-  DeleteMethods {}
+export interface ImagePartitionTypesResource {
+  /** List /image-partition-types. */
+  list: ListMethods<ImagePartitionType, ImagePartitionTypeFilter, ImagePartitionTypeField, ImagePartitionTypeSortField>['list'];
+  /** Create an object in /image-partition-types. */
+  create: CreateMethods<ImagePartitionTypeCreate, ImagePartitionType>['create'];
+  /** Get one object of /image-partition-types/{id}. */
+  get: GetMethods<ImagePartitionType, ImagePartitionTypeField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ImagePartitionTypeReplace, ImagePartitionType>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ImagePartitionTypePatch, ImagePartitionType>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ImagePartitionType, ImagePartitionTypePatch, ImagePartitionType>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ImageTypesResource extends
-  ListMethods<ImageType, ImageTypeFilter, ImageTypeField, ImageTypeSortField>,
-  CreateMethods<ImageTypeCreate, ImageType>,
-  GetMethods<ImageType, ImageTypeField>,
-  ReplaceMethods<ImageTypeReplace, ImageType>,
-  PatchMethods<ImageTypePatch, ImageType>,
-  ModifyMethods<ImageType, ImageTypePatch, ImageType>,
-  DeleteMethods {}
+export interface ImageTypesResource {
+  /** List /image-types. */
+  list: ListMethods<ImageType, ImageTypeFilter, ImageTypeField, ImageTypeSortField>['list'];
+  /** Create an object in /image-types. */
+  create: CreateMethods<ImageTypeCreate, ImageType>['create'];
+  /** Get one object of /image-types/{id}. */
+  get: GetMethods<ImageType, ImageTypeField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ImageTypeReplace, ImageType>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ImageTypePatch, ImageType>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ImageType, ImageTypePatch, ImageType>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface OperatingSystemsResource extends
-  ListMethods<OperatingSystem, OperatingSystemFilter, OperatingSystemField, OperatingSystemSortField>,
-  CreateMethods<OperatingSystemCreate, OperatingSystem>,
-  GetMethods<OperatingSystem, OperatingSystemField>,
-  ReplaceMethods<OperatingSystemReplace, OperatingSystem>,
-  PatchMethods<OperatingSystemPatch, OperatingSystem>,
-  ModifyMethods<OperatingSystem, OperatingSystemPatch, OperatingSystem>,
-  DeleteMethods {}
+export interface OperatingSystemsResource {
+  /** List /operating-systems. */
+  list: ListMethods<OperatingSystem, OperatingSystemFilter, OperatingSystemField, OperatingSystemSortField>['list'];
+  /** Create an object in /operating-systems. */
+  create: CreateMethods<OperatingSystemCreate, OperatingSystem>['create'];
+  /** Get one object of /operating-systems/{id}. */
+  get: GetMethods<OperatingSystem, OperatingSystemField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<OperatingSystemReplace, OperatingSystem>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<OperatingSystemPatch, OperatingSystem>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<OperatingSystem, OperatingSystemPatch, OperatingSystem>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ArchitecturesResource extends
-  ListMethods<Architecture, ArchitectureFilter, ArchitectureField, ArchitectureSortField>,
-  CreateMethods<ArchitectureCreate, Architecture>,
-  GetMethods<Architecture, ArchitectureField>,
-  ReplaceMethods<ArchitectureReplace, Architecture>,
-  PatchMethods<ArchitecturePatch, Architecture>,
-  ModifyMethods<Architecture, ArchitecturePatch, Architecture>,
-  DeleteMethods {}
+export interface ArchitecturesResource {
+  /** List /architectures. */
+  list: ListMethods<Architecture, ArchitectureFilter, ArchitectureField, ArchitectureSortField>['list'];
+  /** Create an object in /architectures. */
+  create: CreateMethods<ArchitectureCreate, Architecture>['create'];
+  /** Get one object of /architectures/{id}. */
+  get: GetMethods<Architecture, ArchitectureField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ArchitectureReplace, Architecture>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ArchitecturePatch, Architecture>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Architecture, ArchitecturePatch, Architecture>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SnapinsResource extends
-  ListMethods<Snapin, SnapinFilter, SnapinField, SnapinSortField>,
-  CreateMethods<SnapinCreate, Snapin>,
-  GetMethods<Snapin, SnapinField>,
-  ReplaceMethods<SnapinReplace, Snapin>,
-  PatchMethods<SnapinPatch, Snapin>,
-  ModifyMethods<Snapin, SnapinPatch, Snapin>,
-  DeleteMethods {}
+export interface SnapinsResource {
+  /** List /snapins. */
+  list: ListMethods<Snapin, SnapinFilter, SnapinField, SnapinSortField>['list'];
+  /** Create an object in /snapins. */
+  create: CreateMethods<SnapinCreate, Snapin>['create'];
+  /** Get one object of /snapins/{id}. */
+  get: GetMethods<Snapin, SnapinField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SnapinReplace, Snapin>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SnapinPatch, Snapin>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Snapin, SnapinPatch, Snapin>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SnapinAssociationsResource extends
-  ListMethods<SnapinAssociation, SnapinAssociationFilter, SnapinAssociationField, SnapinAssociationSortField>,
-  GetMethods<SnapinAssociation, SnapinAssociationField>,
-  ReplaceMethods<SnapinAssociationReplace, SnapinAssociation>,
-  PatchMethods<SnapinAssociationPatch, SnapinAssociation>,
-  ModifyMethods<SnapinAssociation, SnapinAssociationPatch, SnapinAssociation> {}
+export interface SnapinAssociationsResource {
+  /** List /snapin-associations. */
+  list: ListMethods<SnapinAssociation, SnapinAssociationFilter, SnapinAssociationField, SnapinAssociationSortField>['list'];
+  /** Get one object of /snapin-associations/{id}. */
+  get: GetMethods<SnapinAssociation, SnapinAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SnapinAssociationReplace, SnapinAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SnapinAssociationPatch, SnapinAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SnapinAssociation, SnapinAssociationPatch, SnapinAssociation>['modify'];
+}
 
-export interface SnapinGroupAssociationsResource extends
-  ListMethods<SnapinGroupAssociation, SnapinGroupAssociationFilter, SnapinGroupAssociationField, SnapinGroupAssociationSortField>,
-  GetMethods<SnapinGroupAssociation, SnapinGroupAssociationField>,
-  ReplaceMethods<SnapinGroupAssociationReplace, SnapinGroupAssociation>,
-  PatchMethods<SnapinGroupAssociationPatch, SnapinGroupAssociation>,
-  ModifyMethods<SnapinGroupAssociation, SnapinGroupAssociationPatch, SnapinGroupAssociation> {}
+export interface SnapinGroupAssociationsResource {
+  /** List /snapin-group-associations. */
+  list: ListMethods<SnapinGroupAssociation, SnapinGroupAssociationFilter, SnapinGroupAssociationField, SnapinGroupAssociationSortField>['list'];
+  /** Get one object of /snapin-group-associations/{id}. */
+  get: GetMethods<SnapinGroupAssociation, SnapinGroupAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SnapinGroupAssociationReplace, SnapinGroupAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SnapinGroupAssociationPatch, SnapinGroupAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SnapinGroupAssociation, SnapinGroupAssociationPatch, SnapinGroupAssociation>['modify'];
+}
 
-export interface SnapinJobsResource extends
-  ListMethods<SnapinJob, SnapinJobFilter, SnapinJobField, SnapinJobSortField>,
-  CreateMethods<SnapinJobCreate, SnapinJob>,
-  GetMethods<SnapinJob, SnapinJobField>,
-  ReplaceMethods<SnapinJobReplace, SnapinJob>,
-  PatchMethods<SnapinJobPatch, SnapinJob>,
-  ModifyMethods<SnapinJob, SnapinJobPatch, SnapinJob>,
-  DeleteMethods {
+export interface SnapinJobsResource {
+  /** List /snapin-jobs. */
+  list: ListMethods<SnapinJob, SnapinJobFilter, SnapinJobField, SnapinJobSortField>['list'];
+  /** Create an object in /snapin-jobs. */
+  create: CreateMethods<SnapinJobCreate, SnapinJob>['create'];
+  /** Get one object of /snapin-jobs/{id}. */
+  get: GetMethods<SnapinJob, SnapinJobField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SnapinJobReplace, SnapinJob>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SnapinJobPatch, SnapinJob>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SnapinJob, SnapinJobPatch, SnapinJob>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Cancel. The answer is a 409 when nothing is active. It cancels every snapin task of the job. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface SnapinTasksResource extends
-  ListMethods<SnapinTask, SnapinTaskFilter, SnapinTaskField, SnapinTaskSortField>,
-  CreateMethods<SnapinTaskCreate, SnapinTask>,
-  GetMethods<SnapinTask, SnapinTaskField>,
-  ReplaceMethods<SnapinTaskReplace, SnapinTask>,
-  PatchMethods<SnapinTaskPatch, SnapinTask>,
-  ModifyMethods<SnapinTask, SnapinTaskPatch, SnapinTask>,
-  DeleteMethods {
+export interface SnapinTasksResource {
+  /** List /snapin-tasks. */
+  list: ListMethods<SnapinTask, SnapinTaskFilter, SnapinTaskField, SnapinTaskSortField>['list'];
+  /** Create an object in /snapin-tasks. */
+  create: CreateMethods<SnapinTaskCreate, SnapinTask>['create'];
+  /** Get one object of /snapin-tasks/{id}. */
+  get: GetMethods<SnapinTask, SnapinTaskField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SnapinTaskReplace, SnapinTask>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SnapinTaskPatch, SnapinTask>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SnapinTask, SnapinTaskPatch, SnapinTask>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Cancel. The answer is a 409 when nothing is active. It can also finish the job the task belongs to. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface PrintersResource extends
-  ListMethods<Printer, PrinterFilter, PrinterField, PrinterSortField>,
-  CreateMethods<PrinterCreate, Printer>,
-  GetMethods<Printer, PrinterField>,
-  ReplaceMethods<PrinterReplace, Printer>,
-  PatchMethods<PrinterPatch, Printer>,
-  ModifyMethods<Printer, PrinterPatch, Printer>,
-  DeleteMethods {}
+export interface PrintersResource {
+  /** List /printers. */
+  list: ListMethods<Printer, PrinterFilter, PrinterField, PrinterSortField>['list'];
+  /** Create an object in /printers. */
+  create: CreateMethods<PrinterCreate, Printer>['create'];
+  /** Get one object of /printers/{id}. */
+  get: GetMethods<Printer, PrinterField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<PrinterReplace, Printer>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<PrinterPatch, Printer>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Printer, PrinterPatch, Printer>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface PrinterAssociationsResource extends
-  ListMethods<PrinterAssociation, PrinterAssociationFilter, PrinterAssociationField, PrinterAssociationSortField>,
-  GetMethods<PrinterAssociation, PrinterAssociationField>,
-  ReplaceMethods<PrinterAssociationReplace, PrinterAssociation>,
-  PatchMethods<PrinterAssociationPatch, PrinterAssociation>,
-  ModifyMethods<PrinterAssociation, PrinterAssociationPatch, PrinterAssociation> {}
+export interface PrinterAssociationsResource {
+  /** List /printer-associations. */
+  list: ListMethods<PrinterAssociation, PrinterAssociationFilter, PrinterAssociationField, PrinterAssociationSortField>['list'];
+  /** Get one object of /printer-associations/{id}. */
+  get: GetMethods<PrinterAssociation, PrinterAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<PrinterAssociationReplace, PrinterAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<PrinterAssociationPatch, PrinterAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<PrinterAssociation, PrinterAssociationPatch, PrinterAssociation>['modify'];
+}
 
-export interface ModulesResource extends
-  ListMethods<Module, ModuleFilter, ModuleField, ModuleSortField>,
-  CreateMethods<ModuleCreate, Module>,
-  GetMethods<Module, ModuleField>,
-  ReplaceMethods<ModuleReplace, Module>,
-  PatchMethods<ModulePatch, Module>,
-  ModifyMethods<Module, ModulePatch, Module>,
-  DeleteMethods {}
+export interface ModulesResource {
+  /** List /modules. */
+  list: ListMethods<Module, ModuleFilter, ModuleField, ModuleSortField>['list'];
+  /** Create an object in /modules. */
+  create: CreateMethods<ModuleCreate, Module>['create'];
+  /** Get one object of /modules/{id}. */
+  get: GetMethods<Module, ModuleField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ModuleReplace, Module>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ModulePatch, Module>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Module, ModulePatch, Module>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ModuleAssociationsResource extends
-  ListMethods<ModuleAssociation, ModuleAssociationFilter, ModuleAssociationField, ModuleAssociationSortField>,
-  CreateMethods<ModuleAssociationCreate, ModuleAssociation>,
-  GetMethods<ModuleAssociation, ModuleAssociationField>,
-  ReplaceMethods<ModuleAssociationReplace, ModuleAssociation>,
-  PatchMethods<ModuleAssociationPatch, ModuleAssociation>,
-  ModifyMethods<ModuleAssociation, ModuleAssociationPatch, ModuleAssociation>,
-  DeleteMethods {}
+export interface ModuleAssociationsResource {
+  /** List /module-associations. */
+  list: ListMethods<ModuleAssociation, ModuleAssociationFilter, ModuleAssociationField, ModuleAssociationSortField>['list'];
+  /** Create an object in /module-associations. */
+  create: CreateMethods<ModuleAssociationCreate, ModuleAssociation>['create'];
+  /** Get one object of /module-associations/{id}. */
+  get: GetMethods<ModuleAssociation, ModuleAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ModuleAssociationReplace, ModuleAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ModuleAssociationPatch, ModuleAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ModuleAssociation, ModuleAssociationPatch, ModuleAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface StorageGroupsResource extends
-  ListMethods<StorageGroup, StorageGroupFilter, StorageGroupField, StorageGroupSortField>,
-  CreateMethods<StorageGroupCreate, StorageGroup>,
-  GetMethods<StorageGroup, StorageGroupField>,
-  ReplaceMethods<StorageGroupReplace, StorageGroup>,
-  PatchMethods<StorageGroupPatch, StorageGroup>,
-  ModifyMethods<StorageGroup, StorageGroupPatch, StorageGroup>,
-  DeleteMethods {
+export interface StorageGroupsResource {
+  /** List /storage-groups. */
+  list: ListMethods<StorageGroup, StorageGroupFilter, StorageGroupField, StorageGroupSortField>['list'];
+  /** Create an object in /storage-groups. */
+  create: CreateMethods<StorageGroupCreate, StorageGroup>['create'];
+  /** Get one object of /storage-groups/{id}. */
+  get: GetMethods<StorageGroup, StorageGroupField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<StorageGroupReplace, StorageGroup>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<StorageGroupPatch, StorageGroup>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<StorageGroup, StorageGroupPatch, StorageGroup>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Put snapin files on the master node of the storage group. */
   uploadSnapinFiles(id: number, body: SnapinFilesUpload, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
-export interface StorageNodesResource extends
-  ListMethods<StorageNode, StorageNodeFilter, StorageNodeField, StorageNodeSortField>,
-  CreateMethods<StorageNodeCreate, StorageNode>,
-  GetMethods<StorageNode, StorageNodeField>,
-  ReplaceMethods<StorageNodeReplace, StorageNode>,
-  PatchMethods<StorageNodePatch, StorageNode>,
-  ModifyMethods<StorageNode, StorageNodePatch, StorageNode>,
-  DeleteMethods {}
+export interface StorageNodesResource {
+  /** List /storage-nodes. */
+  list: ListMethods<StorageNode, StorageNodeFilter, StorageNodeField, StorageNodeSortField>['list'];
+  /** Create an object in /storage-nodes. */
+  create: CreateMethods<StorageNodeCreate, StorageNode>['create'];
+  /** Get one object of /storage-nodes/{id}. */
+  get: GetMethods<StorageNode, StorageNodeField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<StorageNodeReplace, StorageNode>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<StorageNodePatch, StorageNode>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<StorageNode, StorageNodePatch, StorageNode>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SyncPathsResource extends
-  ListMethods<SyncPath, SyncPathFilter, SyncPathField, SyncPathSortField>,
-  GetMethods<SyncPath, SyncPathField> {}
+export interface SyncPathsResource {
+  /** List /sync-paths. */
+  list: ListMethods<SyncPath, SyncPathFilter, SyncPathField, SyncPathSortField>['list'];
+  /** Get one object of /sync-paths/{id}. */
+  get: GetMethods<SyncPath, SyncPathField>['get'];
+}
 
-export interface SyncPathAssociationsResource extends
-  ListMethods<SyncPathAssociation, SyncPathAssociationFilter, SyncPathAssociationField, SyncPathAssociationSortField>,
-  GetMethods<SyncPathAssociation, SyncPathAssociationField> {}
+export interface SyncPathAssociationsResource {
+  /** List /sync-path-associations. */
+  list: ListMethods<SyncPathAssociation, SyncPathAssociationFilter, SyncPathAssociationField, SyncPathAssociationSortField>['list'];
+  /** Get one object of /sync-path-associations/{id}. */
+  get: GetMethods<SyncPathAssociation, SyncPathAssociationField>['get'];
+}
 
-export interface SoftwareResource extends
-  ListMethods<Software, SoftwareFilter, SoftwareField, SoftwareSortField>,
-  CreateMethods<SoftwareCreate, Software>,
-  GetMethods<Software, SoftwareField>,
-  ReplaceMethods<SoftwareReplace, Software>,
-  PatchMethods<SoftwarePatch, Software>,
-  ModifyMethods<Software, SoftwarePatch, Software>,
-  DeleteMethods {}
+export interface SoftwareResource {
+  /** List /software. */
+  list: ListMethods<Software, SoftwareFilter, SoftwareField, SoftwareSortField>['list'];
+  /** Create an object in /software. */
+  create: CreateMethods<SoftwareCreate, Software>['create'];
+  /** Get one object of /software/{id}. */
+  get: GetMethods<Software, SoftwareField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SoftwareReplace, Software>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SoftwarePatch, Software>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Software, SoftwarePatch, Software>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SoftwareAssociationsResource extends
-  ListMethods<SoftwareAssociation, SoftwareAssociationFilter, SoftwareAssociationField, SoftwareAssociationSortField>,
-  CreateMethods<SoftwareAssociationCreate, SoftwareAssociation>,
-  GetMethods<SoftwareAssociation, SoftwareAssociationField>,
-  ReplaceMethods<SoftwareAssociationReplace, SoftwareAssociation>,
-  PatchMethods<SoftwareAssociationPatch, SoftwareAssociation>,
-  ModifyMethods<SoftwareAssociation, SoftwareAssociationPatch, SoftwareAssociation>,
-  DeleteMethods {}
+export interface SoftwareAssociationsResource {
+  /** List /software-associations. */
+  list: ListMethods<SoftwareAssociation, SoftwareAssociationFilter, SoftwareAssociationField, SoftwareAssociationSortField>['list'];
+  /** Create an object in /software-associations. */
+  create: CreateMethods<SoftwareAssociationCreate, SoftwareAssociation>['create'];
+  /** Get one object of /software-associations/{id}. */
+  get: GetMethods<SoftwareAssociation, SoftwareAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SoftwareAssociationReplace, SoftwareAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SoftwareAssociationPatch, SoftwareAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SoftwareAssociation, SoftwareAssociationPatch, SoftwareAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface GroupSoftwareAssociationsResource extends
-  ListMethods<GroupSoftwareAssociation, GroupSoftwareAssociationFilter, GroupSoftwareAssociationField, GroupSoftwareAssociationSortField>,
-  CreateMethods<GroupSoftwareAssociationCreate, GroupSoftwareAssociation>,
-  GetMethods<GroupSoftwareAssociation, GroupSoftwareAssociationField>,
-  ReplaceMethods<GroupSoftwareAssociationReplace, GroupSoftwareAssociation>,
-  PatchMethods<GroupSoftwareAssociationPatch, GroupSoftwareAssociation>,
-  ModifyMethods<GroupSoftwareAssociation, GroupSoftwareAssociationPatch, GroupSoftwareAssociation>,
-  DeleteMethods {}
+export interface GroupSoftwareAssociationsResource {
+  /** List /group-software-associations. */
+  list: ListMethods<GroupSoftwareAssociation, GroupSoftwareAssociationFilter, GroupSoftwareAssociationField, GroupSoftwareAssociationSortField>['list'];
+  /** Create an object in /group-software-associations. */
+  create: CreateMethods<GroupSoftwareAssociationCreate, GroupSoftwareAssociation>['create'];
+  /** Get one object of /group-software-associations/{id}. */
+  get: GetMethods<GroupSoftwareAssociation, GroupSoftwareAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<GroupSoftwareAssociationReplace, GroupSoftwareAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<GroupSoftwareAssociationPatch, GroupSoftwareAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<GroupSoftwareAssociation, GroupSoftwareAssociationPatch, GroupSoftwareAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SoftwareStatusesResource extends
-  ListMethods<SoftwareStatus, SoftwareStatusFilter, SoftwareStatusField, SoftwareStatusSortField>,
-  CreateMethods<SoftwareStatusCreate, SoftwareStatus>,
-  GetMethods<SoftwareStatus, SoftwareStatusField>,
-  ReplaceMethods<SoftwareStatusReplace, SoftwareStatus>,
-  PatchMethods<SoftwareStatusPatch, SoftwareStatus>,
-  ModifyMethods<SoftwareStatus, SoftwareStatusPatch, SoftwareStatus>,
-  DeleteMethods {}
+export interface SoftwareStatusesResource {
+  /** List /software-statuses. */
+  list: ListMethods<SoftwareStatus, SoftwareStatusFilter, SoftwareStatusField, SoftwareStatusSortField>['list'];
+  /** Create an object in /software-statuses. */
+  create: CreateMethods<SoftwareStatusCreate, SoftwareStatus>['create'];
+  /** Get one object of /software-statuses/{id}. */
+  get: GetMethods<SoftwareStatus, SoftwareStatusField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SoftwareStatusReplace, SoftwareStatus>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SoftwareStatusPatch, SoftwareStatus>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<SoftwareStatus, SoftwareStatusPatch, SoftwareStatus>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface BundlesResource extends
-  ListMethods<Bundle, BundleFilter, BundleField, BundleSortField>,
-  CreateMethods<BundleCreate, Bundle>,
-  GetMethods<Bundle, BundleField>,
-  ReplaceMethods<BundleReplace, Bundle>,
-  PatchMethods<BundlePatch, Bundle>,
-  ModifyMethods<Bundle, BundlePatch, Bundle>,
-  DeleteMethods {}
+export interface BundlesResource {
+  /** List /bundles. */
+  list: ListMethods<Bundle, BundleFilter, BundleField, BundleSortField>['list'];
+  /** Create an object in /bundles. */
+  create: CreateMethods<BundleCreate, Bundle>['create'];
+  /** Get one object of /bundles/{id}. */
+  get: GetMethods<Bundle, BundleField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<BundleReplace, Bundle>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<BundlePatch, Bundle>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Bundle, BundlePatch, Bundle>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface BundleItemsResource extends
-  ListMethods<BundleItem, BundleItemFilter, BundleItemField, BundleItemSortField>,
-  CreateMethods<BundleItemCreate, BundleItem>,
-  GetMethods<BundleItem, BundleItemField>,
-  ReplaceMethods<BundleItemReplace, BundleItem>,
-  PatchMethods<BundleItemPatch, BundleItem>,
-  ModifyMethods<BundleItem, BundleItemPatch, BundleItem>,
-  DeleteMethods {}
+export interface BundleItemsResource {
+  /** List /bundle-items. */
+  list: ListMethods<BundleItem, BundleItemFilter, BundleItemField, BundleItemSortField>['list'];
+  /** Create an object in /bundle-items. */
+  create: CreateMethods<BundleItemCreate, BundleItem>['create'];
+  /** Get one object of /bundle-items/{id}. */
+  get: GetMethods<BundleItem, BundleItemField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<BundleItemReplace, BundleItem>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<BundleItemPatch, BundleItem>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<BundleItem, BundleItemPatch, BundleItem>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface BundleAssociationsResource extends
-  ListMethods<BundleAssociation, BundleAssociationFilter, BundleAssociationField, BundleAssociationSortField>,
-  CreateMethods<BundleAssociationCreate, BundleAssociation>,
-  GetMethods<BundleAssociation, BundleAssociationField>,
-  ReplaceMethods<BundleAssociationReplace, BundleAssociation>,
-  PatchMethods<BundleAssociationPatch, BundleAssociation>,
-  ModifyMethods<BundleAssociation, BundleAssociationPatch, BundleAssociation>,
-  DeleteMethods {}
+export interface BundleAssociationsResource {
+  /** List /bundle-associations. */
+  list: ListMethods<BundleAssociation, BundleAssociationFilter, BundleAssociationField, BundleAssociationSortField>['list'];
+  /** Create an object in /bundle-associations. */
+  create: CreateMethods<BundleAssociationCreate, BundleAssociation>['create'];
+  /** Get one object of /bundle-associations/{id}. */
+  get: GetMethods<BundleAssociation, BundleAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<BundleAssociationReplace, BundleAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<BundleAssociationPatch, BundleAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<BundleAssociation, BundleAssociationPatch, BundleAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface GroupBundleAssociationsResource extends
-  ListMethods<GroupBundleAssociation, GroupBundleAssociationFilter, GroupBundleAssociationField, GroupBundleAssociationSortField>,
-  CreateMethods<GroupBundleAssociationCreate, GroupBundleAssociation>,
-  GetMethods<GroupBundleAssociation, GroupBundleAssociationField>,
-  ReplaceMethods<GroupBundleAssociationReplace, GroupBundleAssociation>,
-  PatchMethods<GroupBundleAssociationPatch, GroupBundleAssociation>,
-  ModifyMethods<GroupBundleAssociation, GroupBundleAssociationPatch, GroupBundleAssociation>,
-  DeleteMethods {}
+export interface GroupBundleAssociationsResource {
+  /** List /group-bundle-associations. */
+  list: ListMethods<GroupBundleAssociation, GroupBundleAssociationFilter, GroupBundleAssociationField, GroupBundleAssociationSortField>['list'];
+  /** Create an object in /group-bundle-associations. */
+  create: CreateMethods<GroupBundleAssociationCreate, GroupBundleAssociation>['create'];
+  /** Get one object of /group-bundle-associations/{id}. */
+  get: GetMethods<GroupBundleAssociation, GroupBundleAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<GroupBundleAssociationReplace, GroupBundleAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<GroupBundleAssociationPatch, GroupBundleAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<GroupBundleAssociation, GroupBundleAssociationPatch, GroupBundleAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HardwareModelBundleAssociationsResource extends
-  ListMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationFilter, HardwareModelBundleAssociationField, HardwareModelBundleAssociationSortField>,
-  CreateMethods<HardwareModelBundleAssociationCreate, HardwareModelBundleAssociation>,
-  GetMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationField>,
-  ReplaceMethods<HardwareModelBundleAssociationReplace, HardwareModelBundleAssociation>,
-  PatchMethods<HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>,
-  ModifyMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>,
-  DeleteMethods {}
+export interface HardwareModelBundleAssociationsResource {
+  /** List /hardware-model-bundle-associations. */
+  list: ListMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationFilter, HardwareModelBundleAssociationField, HardwareModelBundleAssociationSortField>['list'];
+  /** Create an object in /hardware-model-bundle-associations. */
+  create: CreateMethods<HardwareModelBundleAssociationCreate, HardwareModelBundleAssociation>['create'];
+  /** Get one object of /hardware-model-bundle-associations/{id}. */
+  get: GetMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareModelBundleAssociationReplace, HardwareModelBundleAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HardwareManufacturersResource extends
-  ListMethods<HardwareManufacturer, HardwareManufacturerFilter, HardwareManufacturerField, HardwareManufacturerSortField>,
-  CreateMethods<HardwareManufacturerCreate, HardwareManufacturer>,
-  GetMethods<HardwareManufacturer, HardwareManufacturerField>,
-  ReplaceMethods<HardwareManufacturerReplace, HardwareManufacturer>,
-  PatchMethods<HardwareManufacturerPatch, HardwareManufacturer>,
-  ModifyMethods<HardwareManufacturer, HardwareManufacturerPatch, HardwareManufacturer>,
-  DeleteMethods {}
+export interface HardwareManufacturersResource {
+  /** List /hardware-manufacturers. */
+  list: ListMethods<HardwareManufacturer, HardwareManufacturerFilter, HardwareManufacturerField, HardwareManufacturerSortField>['list'];
+  /** Create an object in /hardware-manufacturers. */
+  create: CreateMethods<HardwareManufacturerCreate, HardwareManufacturer>['create'];
+  /** Get one object of /hardware-manufacturers/{id}. */
+  get: GetMethods<HardwareManufacturer, HardwareManufacturerField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareManufacturerReplace, HardwareManufacturer>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareManufacturerPatch, HardwareManufacturer>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareManufacturer, HardwareManufacturerPatch, HardwareManufacturer>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HardwareManufacturerAliasesResource extends
-  ListMethods<HardwareManufacturerAlias, HardwareManufacturerAliasFilter, HardwareManufacturerAliasField, HardwareManufacturerAliasSortField>,
-  CreateMethods<HardwareManufacturerAliasCreate, HardwareManufacturerAlias>,
-  GetMethods<HardwareManufacturerAlias, HardwareManufacturerAliasField>,
-  ReplaceMethods<HardwareManufacturerAliasReplace, HardwareManufacturerAlias>,
-  PatchMethods<HardwareManufacturerAliasPatch, HardwareManufacturerAlias>,
-  ModifyMethods<HardwareManufacturerAlias, HardwareManufacturerAliasPatch, HardwareManufacturerAlias>,
-  DeleteMethods {}
+export interface HardwareManufacturerAliasesResource {
+  /** List /hardware-manufacturer-aliases. */
+  list: ListMethods<HardwareManufacturerAlias, HardwareManufacturerAliasFilter, HardwareManufacturerAliasField, HardwareManufacturerAliasSortField>['list'];
+  /** Create an object in /hardware-manufacturer-aliases. */
+  create: CreateMethods<HardwareManufacturerAliasCreate, HardwareManufacturerAlias>['create'];
+  /** Get one object of /hardware-manufacturer-aliases/{id}. */
+  get: GetMethods<HardwareManufacturerAlias, HardwareManufacturerAliasField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareManufacturerAliasReplace, HardwareManufacturerAlias>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareManufacturerAliasPatch, HardwareManufacturerAlias>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareManufacturerAlias, HardwareManufacturerAliasPatch, HardwareManufacturerAlias>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HardwareModelsResource extends
-  ListMethods<HardwareModel, HardwareModelFilter, HardwareModelField, HardwareModelSortField>,
-  CreateMethods<HardwareModelCreate, HardwareModel>,
-  GetMethods<HardwareModel, HardwareModelField>,
-  ReplaceMethods<HardwareModelReplace, HardwareModel>,
-  PatchMethods<HardwareModelPatch, HardwareModel>,
-  ModifyMethods<HardwareModel, HardwareModelPatch, HardwareModel>,
-  DeleteMethods {}
+export interface HardwareModelsResource {
+  /** List /hardware-models. */
+  list: ListMethods<HardwareModel, HardwareModelFilter, HardwareModelField, HardwareModelSortField>['list'];
+  /** Create an object in /hardware-models. */
+  create: CreateMethods<HardwareModelCreate, HardwareModel>['create'];
+  /** Get one object of /hardware-models/{id}. */
+  get: GetMethods<HardwareModel, HardwareModelField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareModelReplace, HardwareModel>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareModelPatch, HardwareModel>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareModel, HardwareModelPatch, HardwareModel>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HardwareModelRulesResource extends
-  ListMethods<HardwareModelRule, HardwareModelRuleFilter, HardwareModelRuleField, HardwareModelRuleSortField>,
-  CreateMethods<HardwareModelRuleCreate, HardwareModelRule>,
-  GetMethods<HardwareModelRule, HardwareModelRuleField>,
-  ReplaceMethods<HardwareModelRuleReplace, HardwareModelRule>,
-  PatchMethods<HardwareModelRulePatch, HardwareModelRule>,
-  ModifyMethods<HardwareModelRule, HardwareModelRulePatch, HardwareModelRule>,
-  DeleteMethods {}
+export interface HardwareModelRulesResource {
+  /** List /hardware-model-rules. */
+  list: ListMethods<HardwareModelRule, HardwareModelRuleFilter, HardwareModelRuleField, HardwareModelRuleSortField>['list'];
+  /** Create an object in /hardware-model-rules. */
+  create: CreateMethods<HardwareModelRuleCreate, HardwareModelRule>['create'];
+  /** Get one object of /hardware-model-rules/{id}. */
+  get: GetMethods<HardwareModelRule, HardwareModelRuleField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareModelRuleReplace, HardwareModelRule>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareModelRulePatch, HardwareModelRule>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareModelRule, HardwareModelRulePatch, HardwareModelRule>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface UsersResource extends
-  ListMethods<User, UserFilter, UserField, UserSortField>,
-  CreateMethods<UserCreate, User>,
-  GetMethods<User, UserField>,
-  ReplaceMethods<UserReplace, User>,
-  PatchMethods<UserPatch, User>,
-  ModifyMethods<User, UserPatch, User>,
-  DeleteMethods {}
+export interface UsersResource {
+  /** List /users. */
+  list: ListMethods<User, UserFilter, UserField, UserSortField>['list'];
+  /** Create an object in /users. */
+  create: CreateMethods<UserCreate, User>['create'];
+  /** Get one object of /users/{id}. */
+  get: GetMethods<User, UserField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<UserReplace, User>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<UserPatch, User>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<User, UserPatch, User>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface UserGroupsResource extends
-  ListMethods<UserGroup, UserGroupFilter, UserGroupField, UserGroupSortField>,
-  CreateMethods<UserGroupCreate, UserGroup>,
-  GetMethods<UserGroup, UserGroupField>,
-  ReplaceMethods<UserGroupReplace, UserGroup>,
-  PatchMethods<UserGroupPatch, UserGroup>,
-  ModifyMethods<UserGroup, UserGroupPatch, UserGroup>,
-  DeleteMethods {}
+export interface UserGroupsResource {
+  /** List /user-groups. */
+  list: ListMethods<UserGroup, UserGroupFilter, UserGroupField, UserGroupSortField>['list'];
+  /** Create an object in /user-groups. */
+  create: CreateMethods<UserGroupCreate, UserGroup>['create'];
+  /** Get one object of /user-groups/{id}. */
+  get: GetMethods<UserGroup, UserGroupField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<UserGroupReplace, UserGroup>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<UserGroupPatch, UserGroup>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<UserGroup, UserGroupPatch, UserGroup>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface RolesResource extends
-  ListMethods<Role, RoleFilter, RoleField, RoleSortField>,
-  CreateMethods<RoleCreate, Role>,
-  GetMethods<Role, RoleField>,
-  ReplaceMethods<RoleReplace, Role>,
-  PatchMethods<RolePatch, Role>,
-  ModifyMethods<Role, RolePatch, Role>,
-  DeleteMethods {}
+export interface RolesResource {
+  /** List /roles. */
+  list: ListMethods<Role, RoleFilter, RoleField, RoleSortField>['list'];
+  /** Create an object in /roles. */
+  create: CreateMethods<RoleCreate, Role>['create'];
+  /** Get one object of /roles/{id}. */
+  get: GetMethods<Role, RoleField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<RoleReplace, Role>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<RolePatch, Role>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Role, RolePatch, Role>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface RolePermissionsResource extends
-  ListMethods<RolePermission, RolePermissionFilter, RolePermissionField, RolePermissionSortField>,
-  CreateMethods<RolePermissionCreate, RolePermission>,
-  GetMethods<RolePermission, RolePermissionField>,
-  ReplaceMethods<RolePermissionReplace, RolePermission>,
-  PatchMethods<RolePermissionPatch, RolePermission>,
-  ModifyMethods<RolePermission, RolePermissionPatch, RolePermission>,
-  DeleteMethods {}
+export interface RolePermissionsResource {
+  /** List /role-permissions. */
+  list: ListMethods<RolePermission, RolePermissionFilter, RolePermissionField, RolePermissionSortField>['list'];
+  /** Create an object in /role-permissions. */
+  create: CreateMethods<RolePermissionCreate, RolePermission>['create'];
+  /** Get one object of /role-permissions/{id}. */
+  get: GetMethods<RolePermission, RolePermissionField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<RolePermissionReplace, RolePermission>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<RolePermissionPatch, RolePermission>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<RolePermission, RolePermissionPatch, RolePermission>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SitesResource extends
-  ListMethods<Site, SiteFilter, SiteField, SiteSortField>,
-  CreateMethods<SiteCreate, Site>,
-  GetMethods<Site, SiteField>,
-  ReplaceMethods<SiteReplace, Site>,
-  PatchMethods<SitePatch, Site>,
-  ModifyMethods<Site, SitePatch, Site>,
-  DeleteMethods {}
+export interface SitesResource {
+  /** List /sites. */
+  list: ListMethods<Site, SiteFilter, SiteField, SiteSortField>['list'];
+  /** Create an object in /sites. */
+  create: CreateMethods<SiteCreate, Site>['create'];
+  /** Get one object of /sites/{id}. */
+  get: GetMethods<Site, SiteField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SiteReplace, Site>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SitePatch, Site>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Site, SitePatch, Site>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface UserTrackingEntriesResource extends
-  ListMethods<UserTrackingEntry, UserTrackingEntryFilter, UserTrackingEntryField, UserTrackingEntrySortField>,
-  GetMethods<UserTrackingEntry, UserTrackingEntryField> {}
+export interface UserTrackingEntriesResource {
+  /** List /user-tracking-entries. */
+  list: ListMethods<UserTrackingEntry, UserTrackingEntryFilter, UserTrackingEntryField, UserTrackingEntrySortField>['list'];
+  /** Get one object of /user-tracking-entries/{id}. */
+  get: GetMethods<UserTrackingEntry, UserTrackingEntryField>['get'];
+}
 
-export interface IpxeEntriesResource extends
-  ListMethods<IpxeEntry, IpxeEntryFilter, IpxeEntryField, IpxeEntrySortField>,
-  CreateMethods<IpxeEntryCreate, IpxeEntry>,
-  GetMethods<IpxeEntry, IpxeEntryField>,
-  ReplaceMethods<IpxeEntryReplace, IpxeEntry>,
-  PatchMethods<IpxeEntryPatch, IpxeEntry>,
-  ModifyMethods<IpxeEntry, IpxeEntryPatch, IpxeEntry>,
-  DeleteMethods {}
+export interface IpxeEntriesResource {
+  /** List /ipxe-entries. */
+  list: ListMethods<IpxeEntry, IpxeEntryFilter, IpxeEntryField, IpxeEntrySortField>['list'];
+  /** Create an object in /ipxe-entries. */
+  create: CreateMethods<IpxeEntryCreate, IpxeEntry>['create'];
+  /** Get one object of /ipxe-entries/{id}. */
+  get: GetMethods<IpxeEntry, IpxeEntryField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<IpxeEntryReplace, IpxeEntry>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<IpxeEntryPatch, IpxeEntry>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<IpxeEntry, IpxeEntryPatch, IpxeEntry>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface KeySequencesResource extends
-  ListMethods<KeySequence, KeySequenceFilter, KeySequenceField, KeySequenceSortField>,
-  CreateMethods<KeySequenceCreate, KeySequence>,
-  GetMethods<KeySequence, KeySequenceField>,
-  ReplaceMethods<KeySequenceReplace, KeySequence>,
-  PatchMethods<KeySequencePatch, KeySequence>,
-  ModifyMethods<KeySequence, KeySequencePatch, KeySequence>,
-  DeleteMethods {}
+export interface KeySequencesResource {
+  /** List /key-sequences. */
+  list: ListMethods<KeySequence, KeySequenceFilter, KeySequenceField, KeySequenceSortField>['list'];
+  /** Create an object in /key-sequences. */
+  create: CreateMethods<KeySequenceCreate, KeySequence>['create'];
+  /** Get one object of /key-sequences/{id}. */
+  get: GetMethods<KeySequence, KeySequenceField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<KeySequenceReplace, KeySequence>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<KeySequencePatch, KeySequence>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<KeySequence, KeySequencePatch, KeySequence>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface PxeMenuOptionsResource extends
-  ListMethods<PxeMenuOption, PxeMenuOptionFilter, PxeMenuOptionField, PxeMenuOptionSortField>,
-  CreateMethods<PxeMenuOptionCreate, PxeMenuOption>,
-  GetMethods<PxeMenuOption, PxeMenuOptionField>,
-  ReplaceMethods<PxeMenuOptionReplace, PxeMenuOption>,
-  PatchMethods<PxeMenuOptionPatch, PxeMenuOption>,
-  ModifyMethods<PxeMenuOption, PxeMenuOptionPatch, PxeMenuOption>,
-  DeleteMethods {}
+export interface PxeMenuOptionsResource {
+  /** List /pxe-menu-options. */
+  list: ListMethods<PxeMenuOption, PxeMenuOptionFilter, PxeMenuOptionField, PxeMenuOptionSortField>['list'];
+  /** Create an object in /pxe-menu-options. */
+  create: CreateMethods<PxeMenuOptionCreate, PxeMenuOption>['create'];
+  /** Get one object of /pxe-menu-options/{id}. */
+  get: GetMethods<PxeMenuOption, PxeMenuOptionField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<PxeMenuOptionReplace, PxeMenuOption>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<PxeMenuOptionPatch, PxeMenuOption>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<PxeMenuOption, PxeMenuOptionPatch, PxeMenuOption>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface RegistrationProfilesResource extends
-  ListMethods<RegistrationProfile, RegistrationProfileFilter, RegistrationProfileField, RegistrationProfileSortField>,
-  CreateMethods<RegistrationProfileCreate, RegistrationProfile>,
-  GetMethods<RegistrationProfile, RegistrationProfileField>,
-  ReplaceMethods<RegistrationProfileReplace, RegistrationProfile>,
-  PatchMethods<RegistrationProfilePatch, RegistrationProfile>,
-  ModifyMethods<RegistrationProfile, RegistrationProfilePatch, RegistrationProfile>,
-  DeleteMethods {}
+export interface RegistrationProfilesResource {
+  /** List /registration-profiles. */
+  list: ListMethods<RegistrationProfile, RegistrationProfileFilter, RegistrationProfileField, RegistrationProfileSortField>['list'];
+  /** Create an object in /registration-profiles. */
+  create: CreateMethods<RegistrationProfileCreate, RegistrationProfile>['create'];
+  /** Get one object of /registration-profiles/{id}. */
+  get: GetMethods<RegistrationProfile, RegistrationProfileField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<RegistrationProfileReplace, RegistrationProfile>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<RegistrationProfilePatch, RegistrationProfile>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<RegistrationProfile, RegistrationProfilePatch, RegistrationProfile>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface SettingsResource extends
-  ListMethods<Setting, SettingFilter, SettingField, SettingSortField>,
-  CreateMethods<SettingCreate, Setting>,
-  GetMethods<Setting, SettingField>,
-  ReplaceMethods<SettingReplace, Setting>,
-  PatchMethods<SettingPatch, Setting>,
-  ModifyMethods<Setting, SettingPatch, Setting>,
-  DeleteMethods {}
+export interface SettingsResource {
+  /** List /settings. */
+  list: ListMethods<Setting, SettingFilter, SettingField, SettingSortField>['list'];
+  /** Create an object in /settings. */
+  create: CreateMethods<SettingCreate, Setting>['create'];
+  /** Get one object of /settings/{id}. */
+  get: GetMethods<Setting, SettingField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<SettingReplace, Setting>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<SettingPatch, Setting>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Setting, SettingPatch, Setting>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface PluginsResource extends
-  ListMethods<Plugin, PluginFilter, PluginField, PluginSortField>,
-  CreateMethods<PluginCreate, Plugin>,
-  GetMethods<Plugin, PluginField>,
-  ReplaceMethods<PluginReplace, Plugin>,
-  PatchMethods<PluginPatch, Plugin>,
-  ModifyMethods<Plugin, PluginPatch, Plugin>,
-  DeleteMethods {
+export interface PluginsResource {
+  /** List /plugins. */
+  list: ListMethods<Plugin, PluginFilter, PluginField, PluginSortField>['list'];
+  /** Create an object in /plugins. */
+  create: CreateMethods<PluginCreate, Plugin>['create'];
+  /** Get one object of /plugins/{id}. */
+  get: GetMethods<Plugin, PluginField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<PluginReplace, Plugin>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<PluginPatch, Plugin>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Plugin, PluginPatch, Plugin>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Install a plugin. It runs the schema steps of the plugin. A write of the installed field would not. */
   install(id: number, options?: CallOptions & PostOptions): Promise<Result<Plugin>>;
 }
 
-export interface HookEventsResource extends
-  ListMethods<HookEvent, HookEventFilter, HookEventField, HookEventSortField>,
-  CreateMethods<HookEventCreate, HookEvent>,
-  GetMethods<HookEvent, HookEventField>,
-  ReplaceMethods<HookEventReplace, HookEvent>,
-  PatchMethods<HookEventPatch, HookEvent>,
-  ModifyMethods<HookEvent, HookEventPatch, HookEvent>,
-  DeleteMethods {}
+export interface HookEventsResource {
+  /** List /hook-events. */
+  list: ListMethods<HookEvent, HookEventFilter, HookEventField, HookEventSortField>['list'];
+  /** Create an object in /hook-events. */
+  create: CreateMethods<HookEventCreate, HookEvent>['create'];
+  /** Get one object of /hook-events/{id}. */
+  get: GetMethods<HookEvent, HookEventField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HookEventReplace, HookEvent>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HookEventPatch, HookEvent>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HookEvent, HookEventPatch, HookEvent>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface NotifyEventsResource extends
-  ListMethods<NotifyEvent, NotifyEventFilter, NotifyEventField, NotifyEventSortField>,
-  CreateMethods<NotifyEventCreate, NotifyEvent>,
-  GetMethods<NotifyEvent, NotifyEventField>,
-  ReplaceMethods<NotifyEventReplace, NotifyEvent>,
-  PatchMethods<NotifyEventPatch, NotifyEvent>,
-  ModifyMethods<NotifyEvent, NotifyEventPatch, NotifyEvent>,
-  DeleteMethods {}
+export interface NotifyEventsResource {
+  /** List /notify-events. */
+  list: ListMethods<NotifyEvent, NotifyEventFilter, NotifyEventField, NotifyEventSortField>['list'];
+  /** Create an object in /notify-events. */
+  create: CreateMethods<NotifyEventCreate, NotifyEvent>['create'];
+  /** Get one object of /notify-events/{id}. */
+  get: GetMethods<NotifyEvent, NotifyEventField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<NotifyEventReplace, NotifyEvent>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<NotifyEventPatch, NotifyEvent>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<NotifyEvent, NotifyEventPatch, NotifyEvent>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface HistoryEntriesResource extends
-  ListMethods<HistoryEntry, HistoryEntryFilter, HistoryEntryField, HistoryEntrySortField>,
-  GetMethods<HistoryEntry, HistoryEntryField> {}
+export interface HistoryEntriesResource {
+  /** List /history-entries. */
+  list: ListMethods<HistoryEntry, HistoryEntryFilter, HistoryEntryField, HistoryEntrySortField>['list'];
+  /** Get one object of /history-entries/{id}. */
+  get: GetMethods<HistoryEntry, HistoryEntryField>['get'];
+}
 
-export interface OuisResource extends
-  ListMethods<Oui, OuiFilter, OuiField, OuiSortField>,
-  CreateMethods<OuiCreate, Oui>,
-  GetMethods<Oui, OuiField>,
-  ReplaceMethods<OuiReplace, Oui>,
-  PatchMethods<OuiPatch, Oui>,
-  ModifyMethods<Oui, OuiPatch, Oui>,
-  DeleteMethods {}
+export interface OuisResource {
+  /** List /ouis. */
+  list: ListMethods<Oui, OuiFilter, OuiField, OuiSortField>['list'];
+  /** Create an object in /ouis. */
+  create: CreateMethods<OuiCreate, Oui>['create'];
+  /** Get one object of /ouis/{id}. */
+  get: GetMethods<Oui, OuiField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<OuiReplace, Oui>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<OuiPatch, Oui>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Oui, OuiPatch, Oui>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface WebhooksResource extends
-  ListMethods<Webhook, WebhookFilter, WebhookField, WebhookSortField>,
-  GetMethods<Webhook, WebhookField>,
-  ReplaceMethods<WebhookReplace, Webhook>,
-  PatchMethods<WebhookPatch, Webhook>,
-  ModifyMethods<Webhook, WebhookPatch, Webhook>,
-  DeleteMethods {
+export interface WebhooksResource {
+  /** List /webhooks. */
+  list: ListMethods<Webhook, WebhookFilter, WebhookField, WebhookSortField>['list'];
+  /** Get one object of /webhooks/{id}. */
+  get: GetMethods<Webhook, WebhookField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<WebhookReplace, Webhook>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<WebhookPatch, Webhook>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<Webhook, WebhookPatch, Webhook>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+  /** Send a test event. It sends a test event to this webhook only. The server makes the event and the delivery, so a client has no fields to give. The answer is the delivery. */
   test(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
 }
 
-export interface WebhookDeliveriesResource extends
-  ListMethods<WebhookDelivery, WebhookDeliveryFilter, WebhookDeliveryField, WebhookDeliverySortField>,
-  GetMethods<WebhookDelivery, WebhookDeliveryField> {
+export interface WebhookDeliveriesResource {
+  /** List /webhook-deliveries. */
+  list: ListMethods<WebhookDelivery, WebhookDeliveryFilter, WebhookDeliveryField, WebhookDeliverySortField>['list'];
+  /** Get one object of /webhook-deliveries/{id}. */
+  get: GetMethods<WebhookDelivery, WebhookDeliveryField>['get'];
+  /** Send a delivery again. It puts a finished delivery back in the queue and starts the retries again. The answer is a 409 when the delivery is still pending. */
   redeliver(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
 }
 
-export interface WebhookAttemptsResource extends
-  ListMethods<WebhookAttempt, WebhookAttemptFilter, WebhookAttemptField, WebhookAttemptSortField>,
-  GetMethods<WebhookAttempt, WebhookAttemptField> {}
+export interface WebhookAttemptsResource {
+  /** List /webhook-attempts. */
+  list: ListMethods<WebhookAttempt, WebhookAttemptFilter, WebhookAttemptField, WebhookAttemptSortField>['list'];
+  /** Get one object of /webhook-attempts/{id}. */
+  get: GetMethods<WebhookAttempt, WebhookAttemptField>['get'];
+}
 
-export interface WebhookEventsResource extends
-  ListMethods<WebhookEvent, WebhookEventFilter, WebhookEventField, WebhookEventSortField>,
-  GetMethods<WebhookEvent, WebhookEventField> {}
+export interface WebhookEventsResource {
+  /** List /webhook-events. */
+  list: ListMethods<WebhookEvent, WebhookEventFilter, WebhookEventField, WebhookEventSortField>['list'];
+  /** Get one object of /webhook-events/{id}. */
+  get: GetMethods<WebhookEvent, WebhookEventField>['get'];
+}
 
-export interface ImageGenerationsResource extends
-  ListMethods<ImageGeneration, ImageGenerationFilter, ImageGenerationField, ImageGenerationSortField>,
-  GetMethods<ImageGeneration, ImageGenerationField>,
-  ReplaceMethods<ImageGenerationReplace, ImageGeneration>,
-  PatchMethods<ImageGenerationPatch, ImageGeneration>,
-  ModifyMethods<ImageGeneration, ImageGenerationPatch, ImageGeneration>,
-  DeleteMethods {}
+export interface ImageGenerationsResource {
+  /** List /image-generations. */
+  list: ListMethods<ImageGeneration, ImageGenerationFilter, ImageGenerationField, ImageGenerationSortField>['list'];
+  /** Get one object of /image-generations/{id}. */
+  get: GetMethods<ImageGeneration, ImageGenerationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<ImageGenerationReplace, ImageGeneration>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<ImageGenerationPatch, ImageGeneration>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<ImageGeneration, ImageGenerationPatch, ImageGeneration>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
 
-export interface ImageRestoresResource extends
-  ListMethods<ImageRestore, ImageRestoreFilter, ImageRestoreField, ImageRestoreSortField>,
-  CreateMethods<ImageRestoreCreate, ImageRestore>,
-  GetMethods<ImageRestore, ImageRestoreField> {}
+export interface ImageRestoresResource {
+  /** List /image-restores. */
+  list: ListMethods<ImageRestore, ImageRestoreFilter, ImageRestoreField, ImageRestoreSortField>['list'];
+  /** Create an object in /image-restores. */
+  create: CreateMethods<ImageRestoreCreate, ImageRestore>['create'];
+  /** Get one object of /image-restores/{id}. */
+  get: GetMethods<ImageRestore, ImageRestoreField>['get'];
+}
 
-export interface ImageVerificationsResource extends
-  ListMethods<ImageVerification, ImageVerificationFilter, ImageVerificationField, ImageVerificationSortField>,
-  GetMethods<ImageVerification, ImageVerificationField> {}
+export interface ImageVerificationsResource {
+  /** List /image-verifications. */
+  list: ListMethods<ImageVerification, ImageVerificationFilter, ImageVerificationField, ImageVerificationSortField>['list'];
+  /** Get one object of /image-verifications/{id}. */
+  get: GetMethods<ImageVerification, ImageVerificationField>['get'];
+}
 
 export interface Resources {
   /** /openapi */
@@ -1355,13 +1912,13 @@ export const resourceTable: ResourceTable = {
   openapi: {
     path: '/openapi',
     operations: {
-      getOpenApi: { kind: 'read', method: 'GET', path: '' },
+      get: { kind: 'read', method: 'GET', path: '' },
     },
   },
   serverInformation: {
     path: '/server-information',
     operations: {
-      getInformation: { kind: 'read', method: 'GET', path: '' },
+      get: { kind: 'read', method: 'GET', path: '' },
     },
   },
   tasks: {

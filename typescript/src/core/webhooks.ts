@@ -2,6 +2,8 @@
 // Copyright (c) 2026 FOG Project
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { rules } from '../generated/rules.js';
+import { checkNumber } from './check.js';
 import { FogWebhookSignatureError } from './errors.js';
 
 export interface FogEvent {
@@ -13,10 +15,12 @@ export interface FogEvent {
 }
 
 export interface VerifyOptions {
-  /** Seconds, in the past and in the future. */
+  /** Seconds, in the past and in the future. The default is 300. */
   tolerance?: number;
-  /** Milliseconds since the epoch. For tests. */
+  /** Seconds since the epoch, to check a stored delivery. The default is now. */
   now?: number;
+  /** @internal Test hook. */
+  compare?: (a: Uint8Array, b: Uint8Array) => boolean;
 }
 
 export type WebhookHeaders = Headers | Record<string, string | string[] | undefined>;
@@ -42,14 +46,19 @@ export function verifyWebhook(
   rawBody: string | Uint8Array,
   headers: WebhookHeaders,
   secrets: string | string[],
-  { tolerance = 300, now = Date.now() }: VerifyOptions = {},
+  options: VerifyOptions = {},
 ): FogEvent {
+  const { tolerance = rules.webhook.toleranceSeconds, compare = timingSafeEqual } = options;
+  const now = options.now ?? Math.floor(Date.now() / 1000);
+  // NaN would let any timestamp through.
+  checkNumber('tolerance', tolerance);
+  checkNumber('now', now);
   const timestamp = header(headers, 'X-FOG-Timestamp');
   const delivery = header(headers, 'X-FOG-Delivery');
   const signature = header(headers, 'X-FOG-Signature');
   const keys = [secrets].flat().filter(Boolean);
   if (!keys.length) throw new FogWebhookSignatureError('secret', 'No secret was given.');
-  if (!/^\d+$/.test(timestamp) || Math.abs(Math.floor(now / 1000) - Number(timestamp)) > tolerance) {
+  if (!/^\d+$/.test(timestamp) || Math.abs(now - Number(timestamp)) > tolerance) {
     throw new FogWebhookSignatureError('timestamp', 'The timestamp is outside the tolerance.');
   }
   const body = Buffer.from(rawBody);
@@ -64,7 +73,7 @@ export function verifyWebhook(
     const expected = createHmac('sha256', key).update(signed).digest();
     // Every pair is compared, so the time does not tell which one matched.
     for (const candidate of given) {
-      if (timingSafeEqual(candidate, expected)) passed = true;
+      if (compare(candidate, expected)) passed = true;
     }
   }
   if (!passed) throw new FogWebhookSignatureError('signature', 'No signature matches.');

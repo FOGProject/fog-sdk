@@ -4,7 +4,8 @@ TypeScript client for the FOG Project API v2. It is a **preview**: FOG API v2
 can change, and so can this package. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence
 the warning at import.
 
-Node 20.3 or later. ESM only. No runtime dependencies.
+Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
+seconds.
 
 ```ts
 import { FogClient, StaticToken } from '@fogproject/sdk';
@@ -35,8 +36,8 @@ The rules every FOG v2 client follows are in
 
 ## A custom CA or a connect timeout
 
-Node's built-in `fetch` takes neither. Install the optional peer `undici`; it is
-loaded only when `ca` or `connectTimeout` is set. There is no option to turn
+Node's built-in `fetch` takes neither. Install the optional peer `undici` 7 (the
+tested line); it is loaded only when `ca` or `connectTimeout` is set. There is no option to turn
 certificate verification off.
 
 ## Develop
@@ -45,6 +46,7 @@ certificate verification off.
 node ../spec/generators/v2/generate.mjs          # rewrite src/generated
 node ../spec/generators/v2/generate.mjs --check  # fail if it is stale
 npm ci
+npm test                                          # no mock server
 (cd ../spec/tools/prism && SCARF_ANALYTICS=false npm ci)  # the mock server, Node 24.18 or later
-npm test
+npm run test:prism
 ```

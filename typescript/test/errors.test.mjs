@@ -11,13 +11,13 @@ import { client, drop, problem, stub } from './stub.mjs';
 
 const failing = async (t, answer) => {
   const server = await stub(t, () => answer);
-  return client(server, { retry: { maxRetries: 0 } }).hosts.get(5).then(
+  return client(server, { maxRetries: 0 }).hosts.get(5).then(
     () => assert.fail('no error'), (error) => error);
 };
 
 test('ER-1 FogError is the base; connection errors and API errors are apart', async (t) => {
   const server = await stub(t, drop);
-  await assert.rejects(client(server, { retry: { maxRetries: 0 } }).hosts.get(5), (error) =>
+  await assert.rejects(client(server, { maxRetries: 0 }).hosts.get(5), (error) =>
     error instanceof sdk.FogConnectionError && error instanceof sdk.FogError && !(error instanceof sdk.FogApiError));
   const answered = await failing(t, problem(500, 'server.internal'));
   assert.ok(answered instanceof sdk.FogApiError && answered instanceof sdk.FogError);

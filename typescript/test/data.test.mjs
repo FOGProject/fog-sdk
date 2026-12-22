@@ -54,9 +54,10 @@ test('DT-4 modify() gets, changes and patches with If-Match', async (t) => {
 });
 
 test('DT-4 a 412 raises by default', async (t) => {
-  const server = await stub(t, host('"v1"'), stale);
+  const server = await stub(t, host('"v1"'), stale, host('"v2"'));
   await assert.rejects(client(server).hosts.modify(5, () => ({ name: 'b' })), FogPreconditionFailedError);
-  assert.equal(server.requests.length, 2);
+  // The read after the 412 only looks for the values that were sent.
+  assert.deepEqual(server.requests.map((r) => r.method), ['GET', 'PATCH', 'GET']);
 });
 
 test('DT-4 the caller can ask for new tries, each from a new read', async (t) => {

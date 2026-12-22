@@ -12,14 +12,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer, request as forward } from 'node:http';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FogClient, StaticToken } from '../dist/index.js';
-import { resourceTable } from '../dist/generated/resources.js';
+import { FogClient, StaticToken } from '../../dist/index.js';
+import { resourceTable } from '../../dist/generated/resources.js';
 
 const file = (path) => fileURLToPath(new URL(path, import.meta.url));
-const prism = file('../../spec/tools/prism/node_modules/@stoplight/prism-cli/dist/index.js');
-const spec = file('../../spec/openapi/fog-v2.json');
+const prism = file('../../../spec/tools/prism/node_modules/@stoplight/prism-cli/dist/index.js');
+const spec = file('../../../spec/openapi/fog-v2.json');
 const document = JSON.parse(readFileSync(spec, 'utf8'));
-const gaps = JSON.parse(readFileSync(file('../../spec/fixtures/prism-gaps.json'), 'utf8'));
+const gaps = JSON.parse(readFileSync(file('../../../spec/fixtures/prism-gaps.json'), 'utf8'));
 
 // The smallest value the schema accepts, from its required fields.
 const sample = (schema) => {
@@ -90,7 +90,7 @@ test('every generated operation is accepted by the mock and its answer parses', 
     baseUrl: await mock(t),
     allowHttp: true,
     credential: new StaticToken('fog_mock'),
-    retry: { maxRetries: 0 },
+    maxRetries: 0,
   });
   const failures = {};
   const responseOnly = new Set();

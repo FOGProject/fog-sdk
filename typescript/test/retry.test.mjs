@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FogClient, StaticToken } from '../dist/index.js';
 import { client, drop, fakeClock, hang, json, problem, stub } from './stub.mjs';
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -47,8 +48,38 @@ test('RT-2 two retries by default, with exponential waits less up to 25%', async
 test('RT-2 the wait stops growing at 8 s', async (t) => {
   const server = await stub(t, busy);
   const clock = fakeClock();
-  await assert.rejects(client(server, { clock, retry: { maxRetries: 6 } }).hosts.get(5));
+  await assert.rejects(client(server, { clock, maxRetries: 6 }).hosts.get(5));
   assert.deepEqual(clock.sleeps, [500, 1000, 2000, 4000, 8000, 8000]);
+});
+
+test('RT-2 the real clock waits before a retry', { timeout: 10_000 }, async (t) => {
+  const times = [];
+  const server = await stub(t, () => {
+    times.push(Date.now());
+    return times.length === 1 ? busy() : ok();
+  });
+  const fog = new FogClient({ baseUrl: server.url, allowHttp: true, credential: new StaticToken('fog_a') });
+  await fog.hosts.get(5);
+  // The first wait is 500 ms less up to 25%.
+  assert.ok(times[1] - times[0] >= 350, String(times[1] - times[0]));
+});
+
+test('RT-3 a Retry-After that is past or not understood falls back to the backoff', async (t) => {
+  const clock = fakeClock();
+  const past = new Date(clock.time - 30_000).toUTCString();
+  for (const value of [past, '-5', '1.5', '0x10', '1e3', 'soon', '2027-01-15T08:00:30Z', 'Jan 15 2027']) {
+    const server = await stub(t, () => problem(503, 'server.busy', { 'retry-after': value }), ok);
+    const own = fakeClock();
+    await client(server, { clock: own }).hosts.get(5);
+    assert.deepEqual(own.sleeps, [500], value);
+  }
+});
+
+test('RT-3 a Retry-After of 0 is waited as 0', async (t) => {
+  const server = await stub(t, () => problem(503, 'server.busy', { 'retry-after': '0' }), ok);
+  const clock = fakeClock();
+  await client(server, { clock }).hosts.get(5);
+  assert.deepEqual(clock.sleeps, [0]);
 });
 
 test('RT-3 Retry-After in seconds or as a date replaces the wait', async (t) => {
@@ -140,7 +171,7 @@ test('RT-7 429 rate_limit.auth_failures is never retried', async (t) => {
 
 test('RT-8 the retry count can be 0, for the client or one call', async (t) => {
   const server = await stub(t, busy);
-  await assert.rejects(client(server, { retry: { maxRetries: 0 } }).hosts.get(5));
-  await assert.rejects(client(server).hosts.get(5, { retries: 0 }));
+  await assert.rejects(client(server, { maxRetries: 0 }).hosts.get(5));
+  await assert.rejects(client(server).hosts.get(5, { maxRetries: 0 }));
   assert.equal(server.requests.length, 2);
 });

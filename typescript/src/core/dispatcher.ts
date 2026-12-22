@@ -5,12 +5,16 @@
 // Agent. undici is an optional peer, loaded only when one of the two is set.
 
 import * as tls from 'node:tls';
+import { rules } from '../generated/rules.js';
+import { checkNumber } from './check.js';
 import { FogError } from './errors.js';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface TrustOptions {
+  /** PEM certificates to trust as well as the usual ones. */
   ca?: string | string[];
+  /** Seconds to connect. The default is 10. */
   connectTimeout?: number;
 }
 
@@ -20,14 +24,15 @@ export const trusted = (ca: string | string[]): string[] => {
   return [...(current ? current('default') : tls.rootCertificates), ...[ca].flat()];
 };
 
-export const agentOptions = ({ ca, connectTimeout }: TrustOptions) => ({
+export const agentOptions = ({ ca, connectTimeout = rules.defaults.connectTimeoutSeconds }: TrustOptions) => ({
   connect: {
     ...(ca === undefined ? {} : { ca: trusted(ca) }),
-    ...(connectTimeout === undefined ? {} : { timeout: connectTimeout }),
+    timeout: connectTimeout * 1000,
   },
 });
 
 export const createFetch = (options: TrustOptions): Fetch => {
+  checkNumber('connectTimeout', options.connectTimeout);
   if (options.ca === undefined && options.connectTimeout === undefined) {
     // Its own connect timeout is 10 s, which is the default here.
     return (url, init) => fetch(url, init);

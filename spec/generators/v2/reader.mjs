@@ -36,6 +36,15 @@ const PARAMETERS = {
   'header If-None-Match': 'ifNoneMatch',
 };
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
+const ROOT_KEYS = new Set(['openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'components']);
+const PARAMETER_KEYS = new Set(['name', 'in', 'required', 'description', 'schema']);
+const PARAMETER_SCHEMA_KEYS = new Set(['type', 'minimum', 'maximum', 'default']);
+// A line break or another control character would break the generated text.
+const CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/;
+
+const onlyKeys = (object, allowed, where, what) => {
+  for (const key of Object.keys(object)) if (!allowed.has(key)) fail(`${where}/${key}`, what);
+};
 
 // The words of a name, so each language can case them.
 export const words = (name) =>
@@ -63,8 +72,26 @@ const refName = (ref, kind, where) => {
 
 export function read(document, config) {
   if (!String(document.openapi).startsWith('3.1')) fail('#/openapi', `expected 3.1, got ${document.openapi}`);
+  onlyKeys(document, ROOT_KEYS, '#', 'unknown top-level key');
   const components = document.components ?? {};
   const rawSchemas = components.schemas ?? {};
+
+  // The clients take the base URL from the caller and send a Bearer token.
+  // Anything else at the top would be silently wrong.
+  const [server, ...others] = Array.isArray(document.servers) ? document.servers : [];
+  if (others.length || !server?.url?.endsWith('/api/v2') || Object.keys(server).join() !== 'url') {
+    fail('#/servers', 'expected one server, a url that ends in /api/v2');
+  }
+  const bearer = (scheme) =>
+    (scheme?.type === 'http' && scheme.scheme === 'bearer') ||
+    (scheme?.type === 'oauth2' && Object.keys(scheme.flows ?? {}).join() === 'clientCredentials');
+  if (!Array.isArray(document.security) || !document.security.length) fail('#/security', 'expected a list');
+  document.security.forEach((requirement, index) => {
+    const [[name, scopes] = [], ...more] = Object.entries(requirement ?? {});
+    if (more.length || !Array.isArray(scopes) || scopes.length || !bearer(components.securitySchemes?.[name])) {
+      fail(`#/security/${index}`, 'expected one Bearer or client credentials scheme with no scopes');
+    }
+  });
 
   const schemaName = (name) => config.naming.schemas[name] ?? name;
 
@@ -107,9 +134,11 @@ export function read(document, config) {
     unique(schemaNames, renamed, where);
     const base = { name: renamed, description: schema.description };
     if (schema.enum) {
+      onlyKeys(schema, new Set(['type', 'enum', 'description']), where, 'unknown enum keyword');
       if (schema.type !== 'string' || schema.enum.some((value) => typeof value !== 'string')) {
         fail(where, 'only a string enum is understood');
       }
+      if (schema.enum.some((value) => CONTROL.test(value))) fail(`${where}/enum`, 'control character in a value');
       // Every enum is open: a newer server can answer a value that is not here.
       schemas.set(renamed, { ...base, kind: 'enum', values: schema.enum });
     } else if (schema.oneOf) {
@@ -126,6 +155,12 @@ export function read(document, config) {
     } else if (schema.type === 'object') {
       for (const key of Object.keys(schema)) {
         if (!SCHEMA_KEYS.has(key)) fail(`${where}/${key}`, 'unknown schema keyword');
+      }
+      if (schema.additionalProperties !== undefined && schema.additionalProperties !== false) {
+        fail(`${where}/additionalProperties`, 'only false is understood');
+      }
+      if (Object.keys(schema.properties ?? {}).some((property) => CONTROL.test(property))) {
+        fail(`${where}/properties`, 'control character in a name');
       }
       const required = new Set(schema.required ?? []);
       for (const property of required) {
@@ -146,6 +181,18 @@ export function read(document, config) {
     }
   }
 
+  // A shared parameter is what the clients are written for, so it may not
+  // change shape unseen.
+  for (const [name, target] of Object.entries(components.parameters ?? {})) {
+    const where = `#/components/parameters/${name}`;
+    onlyKeys(target, PARAMETER_KEYS, where, 'unknown parameter keyword');
+    const known = PARAMETERS[`${target.in} ${target.name}`];
+    if (!known) fail(where, `unknown parameter ${target.in} ${target.name}`);
+    const type = known === 'id' || known === 'limit' ? 'integer' : 'string';
+    if (target.schema?.type !== type) fail(`${where}/schema`, `expected ${type}`);
+    onlyKeys(target.schema, PARAMETER_SCHEMA_KEYS, `${where}/schema`, 'unknown parameter schema keyword');
+  }
+
   const parameter = (entry, where) => {
     if (entry.$ref) {
       const name = refName(entry.$ref, 'parameters', where);
@@ -164,21 +211,10 @@ export function read(document, config) {
       if (entry.style !== 'deepObject') fail(where, 'filter must be a deepObject');
       const fields = Object.entries(entry.schema?.properties ?? {}).map(([field, value]) => {
         const at = `${where}/schema/properties/${field}`;
-        if (value.$ref) {
-          const type = typeOf(value, at);
-          if (schemas.get(type.name)?.kind !== 'union') fail(at, `${type.name} is not a filter value schema`);
-          return { name: field, type };
-        }
-        const [equal, operators, ...rest] = value.oneOf ?? [];
-        if (!equal || operators?.type !== 'object' || rest.length) fail(at, 'expected a value or an operator object');
-        return {
-          name: field,
-          type: typeOf(equal, at),
-          operators: Object.entries(operators.properties ?? {}).map(([operator, type]) => ({
-            name: operator,
-            type: typeOf(type, `${at}/${operator}`),
-          })),
-        };
+        if (!value.$ref) fail(at, 'a filter field must be a $ref to a filter value schema');
+        const type = typeOf(value, at);
+        if (schemas.get(type.name)?.kind !== 'union') fail(at, `${type.name} is not a filter value schema`);
+        return { name: field, type };
       });
       return { kind: 'filter', fields };
     }
@@ -250,6 +286,7 @@ export function read(document, config) {
   };
 
   const resources = new Map();
+  const groups = new Map();
   const operationIds = new Set();
   for (const [path, item] of Object.entries(document.paths ?? {})) {
     for (const key of Object.keys(item)) {
@@ -297,12 +334,20 @@ export function read(document, config) {
         if (!cursor) fail(where, `the page has no ${config.paging.nextCursor}`);
       }
 
+      // A free-form body would become a type with no fields, so nothing could
+      // be sent in it.
+      if (requestSchema && schemas.get(requestSchema).kind !== 'object') {
+        fail(`#/components/schemas/${requestSchema}`, 'a request body needs named properties');
+      }
+
       if (!resources.has(segment)) {
-        resources.set(segment, { segment, path: `/${segment}`, group, noun: null, tags: [], operations: [] });
+        resources.set(segment, { path: `/${segment}`, noun: null, operations: [] });
+        groups.set(segment, group);
       }
       const resource = resources.get(segment);
-      if (resource.group !== group) fail(`${where}/operationId`, `group ${group} differs from ${resource.group}`);
-      for (const tag of operation.tags ?? []) if (!resource.tags.includes(tag)) resource.tags.push(tag);
+      if (groups.get(segment) !== group) {
+        fail(`${where}/operationId`, `group ${group} differs from ${groups.get(segment)}`);
+      }
       const query = {};
       for (const entry of parameters) {
         if (entry.kind === 'fields' || entry.kind === 'sort') query[entry.kind] = entry.schema;
@@ -311,7 +356,6 @@ export function read(document, config) {
       resource.operations.push({
         kind,
         name: config.naming.operations[id] ?? (kind === 'action' || kind === 'read' ? action : kind),
-        operationId: id,
         method: method.toUpperCase(),
         path,
         subPath,
@@ -320,24 +364,23 @@ export function read(document, config) {
         requestSchema,
         responseSchema,
         multipart,
-        ifMatch: has('ifMatch'),
-        ifNoneMatch: has('ifNoneMatch'),
-        idempotencyKey: has('idempotencyKey'),
+        summary: operation.summary,
+        description: operation.description,
         query,
       });
     }
   }
 
   const accessors = new Map();
-  for (const resource of resources.values()) {
-    resource.accessor = config.naming.accessors[resource.segment] ?? resource.segment;
+  for (const [segment, resource] of resources) {
+    resource.accessor = config.naming.accessors[segment] ?? segment;
     unique(accessors, resource.accessor, `#/paths${resource.path}`);
     const names = new Map();
     for (const operation of resource.operations) {
       unique(names, operation.name, `#/paths/${operation.path}/${operation.method.toLowerCase()}`);
     }
     const typed = resource.operations.find((op) => op.kind === 'list' || op.kind === 'get');
-    resource.noun = typed?.itemSchema ?? resource.group;
+    resource.noun = typed?.itemSchema ?? groups.get(segment);
 
     // A field is read-only when the resource's own schema says so. The request
     // schemas do not repeat it, so their copy of the field is dropped here.
@@ -358,11 +401,45 @@ export function read(document, config) {
     }
   }
 
+  // What an answer can hold, and what a request can. The server sends every
+  // field of an object it answers with; a request holds what the caller chose.
+  const reach = (names) => {
+    const seen = new Set();
+    const visitType = (type) => {
+      if (type.kind === 'ref') visit(type.name);
+      if (type.kind === 'array') visitType(type.items);
+      if (type.kind === 'union') type.of.forEach(visitType);
+    };
+    const visit = (name) => {
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      const schema = schemas.get(name);
+      (schema.properties ?? []).forEach((property) => visitType(property.type));
+      (schema.of ?? []).forEach(visitType);
+    };
+    names.forEach(visit);
+    return seen;
+  };
+  const operations = [...resources.values()].flatMap((resource) => resource.operations);
+  const answered = reach(operations.map((op) => op.responseSchema));
+  const sent = reach(operations.map((op) => op.requestSchema));
+  for (const schema of schemas.values()) {
+    if (schema.kind === 'object') {
+      if (answered.has(schema.name) && sent.has(schema.name)) {
+        fail(`#/components/schemas/${schema.name}`, 'one object schema is in a request and in an answer');
+      }
+      schema.answer = answered.has(schema.name);
+    }
+    for (const property of schema.properties ?? []) {
+      delete property.readOnly;
+      delete property.writeOnly;
+    }
+  }
+
   return {
-    title: document.info?.title,
     preview: document.info?.['x-fog-stability'] === 'preview',
     paging: config.paging,
-    retry: config.retry,
+    rules: config.rules,
     errorFamilies: config.errorFamilies,
     resources: [...resources.values()],
     schemas: [...schemas.values()],

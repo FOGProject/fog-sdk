@@ -3,7 +3,9 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../dist/index.js';
@@ -46,6 +48,46 @@ test('PK-3 the package ships its types', () => {
 test('the package has no runtime dependency', () => {
   assert.equal(manifest.dependencies, undefined);
   assert.equal(manifest.peerDependenciesMeta.undici.optional, true);
+});
+
+// Changing this list changes the public API.
+const PUBLIC = [
+  'ClientCredentials', 'FogApiError', 'FogAuthenticationError', 'FogClient', 'FogConflictError',
+  'FogConnectionError', 'FogError', 'FogIdempotencyError', 'FogNotFoundError', 'FogPermissionError',
+  'FogPluginError', 'FogPreconditionFailedError', 'FogRateLimitError', 'FogRequestError', 'FogServerError',
+  'FogTimeoutError', 'FogValidationError', 'FogWebhookSignatureError', 'StaticToken', 'VERSION', 'verifyWebhook',
+];
+
+test('the package exports exactly this list, and no internal or test hook', async () => {
+  assert.deepEqual(Object.keys(await import('../dist/index.js')).sort(), PUBLIC);
+  assert.doesNotMatch(read('dist/index.d.ts'), /export \*(?! from '\.\/generated)/);
+  assert.doesNotMatch(read('dist/index.d.ts'), /Clock|systemClock/);
+  assert.doesNotMatch(read('dist/core/transport.d.ts'), /\bclock\b|\brandom\b/);
+  assert.doesNotMatch(read('dist/core/webhooks.d.ts'), /compare/);
+});
+
+test('PK-3 a strict consumer with no @types/node compiles', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'fog-sdk-consumer-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const installed = join(dir, 'node_modules/@fogproject/sdk');
+  cpSync(fileURLToPath(new URL('dist', root)), join(installed, 'dist'), { recursive: true });
+  cpSync(fileURLToPath(new URL('package.json', root)), join(installed, 'package.json'));
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(dir, 'use.ts'), [
+    "import { FogClient, StaticToken, verifyWebhook } from '@fogproject/sdk';",
+    "export const fog = new FogClient({ baseUrl: 'https://a.example/fog', credential: new StaticToken('t') });",
+    "export const event = verifyWebhook('{}', {}, 's');",
+  ].join('\n'));
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: {
+      strict: true, noEmit: true, skipLibCheck: false, types: [], module: 'nodenext', target: 'es2022',
+      lib: ['es2022', 'dom'],
+    },
+    files: ['use.ts'],
+  }));
+  const tsc = fileURLToPath(new URL('node_modules/typescript/bin/tsc', root));
+  const run = spawnSync(process.execPath, [tsc, '-p', dir], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout);
 });
 
 test('every source file has the MIT header', () => {

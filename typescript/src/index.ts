@@ -2,6 +2,8 @@
 // Copyright (c) 2026 FOG Project
 //
 // Preview: the v2 API, and this package, can change without notice.
+//
+// Every public name is listed here or is a generated type. Nothing else is.
 
 import { preview } from './generated/rules.js';
 
@@ -11,12 +13,51 @@ if (preview && !process.env.FOG_SDK_SILENCE_PREVIEW) {
     'FogPreviewWarning');
 }
 
-export * from './core/client.js';
-export * from './core/credentials.js';
-export * from './core/errors.js';
-export * from './core/resource.js';
-export * from './core/webhooks.js';
+export { FogClient, type FogClientOptions, type RequestOptions } from './core/client.js';
+export { ClientCredentials, StaticToken, type Credential, type TokenContext } from './core/credentials.js';
+export {
+  FogApiError,
+  FogAuthenticationError,
+  FogConflictError,
+  FogConnectionError,
+  FogError,
+  FogIdempotencyError,
+  FogNotFoundError,
+  FogPermissionError,
+  FogPluginError,
+  FogPreconditionFailedError,
+  FogRateLimitError,
+  FogRequestError,
+  FogServerError,
+  FogTimeoutError,
+  FogValidationError,
+  FogWebhookSignatureError,
+  type ApiErrorFields,
+  type WebhookFailure,
+} from './core/errors.js';
+export type {
+  CallOptions,
+  CreateMethods,
+  DeleteMethods,
+  GetMethods,
+  GetOptions,
+  Item,
+  ListMethods,
+  ListPage,
+  ListQuery,
+  MatchOptions,
+  ModifyMethods,
+  ModifyOptions,
+  Narrowed,
+  NotModified,
+  Pager,
+  PatchMethods,
+  PostOptions,
+  ReplaceMethods,
+  Result,
+  UntypedResource,
+} from './core/resource.js';
+export { verifyWebhook, type FogEvent, type VerifyOptions, type WebhookHeaders } from './core/webhooks.js';
 export { VERSION } from './core/version.js';
-export { systemClock, type Clock } from './core/transport.js';
 export type * from './generated/resources.js';
 export type * from './generated/types.js';

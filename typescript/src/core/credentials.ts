@@ -1,8 +1,14 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 
-import { inspect } from 'node:util';
+import { rules } from '../generated/rules.js';
 import { apiError, FogApiError, FogAuthenticationError } from './errors.js';
+
+// Node's inspect() asks an object for this. Set on the prototype, so the
+// published types do not need Node's.
+const inspected = (target: { prototype: object }, text: () => string): void => {
+  Object.defineProperty(target.prototype, Symbol.for('nodejs.util.inspect.custom'), { value: text });
+};
 
 /** What the client hands a credential for one request. */
 export interface TokenContext {
@@ -10,12 +16,16 @@ export interface TokenContext {
   rejected?: string;
   /** The token endpoint of this server. */
   tokenUrl: string;
-  /** One POST with the client's trust, timeout and user agent. Never retried. */
+  /**
+   * One POST with the client's trust, timeout, user agent and retry rules. A
+   * rejected client is not retried.
+   */
   post(url: string, headers: Record<string, string>, body: string): Promise<{
     status: number;
     headers: Headers;
     text: string;
   }>;
+  /** Milliseconds since the epoch. */
   now(): number;
 }
 
@@ -34,11 +44,8 @@ export class StaticToken implements Credential {
   async getToken(_context?: TokenContext): Promise<string> {
     return this.#token;
   }
-
-  [inspect.custom](): string {
-    return 'StaticToken { [hidden] }';
-  }
 }
+inspected(StaticToken, () => 'StaticToken { [hidden] }');
 
 // application/x-www-form-urlencoded, as RFC 6749 section 2.3.1 asks.
 const form = (value: string): string => new URLSearchParams({ v: value }).toString().slice(2);
@@ -46,7 +53,14 @@ const form = (value: string): string => new URLSearchParams({ v: value }).toStri
 interface Issued {
   token: string;
   refreshAt: number;
+  expiresAt: number;
 }
+
+// The server refused this client. Asking again counts toward its lockout.
+const refusedClient = (error: unknown): boolean =>
+  error instanceof FogApiError &&
+  ((rules.auth.rejectedClientErrors as readonly string[]).includes(error.code) ||
+    (rules.retry.neverRetryCodes as readonly string[]).includes(error.code));
 
 /** OAuth 2.0 client credentials. Refreshes before the token expires. */
 export class ClientCredentials implements Credential {
@@ -73,7 +87,13 @@ export class ClientCredentials implements Credential {
       pending = this.#fetch(context).finally(() => this.#pending.delete(tokenUrl));
       this.#pending.set(tokenUrl, pending);
     }
-    return pending;
+    // A failed early refresh does not spoil a token that still works.
+    return pending.catch((error: unknown) => {
+      const held = this.#issued.get(tokenUrl);
+      if (!held || held.token === rejected || context.now() >= held.expiresAt) throw error;
+      if (refusedClient(error)) held.refreshAt = held.expiresAt;
+      return held.token;
+    });
   }
 
   async #fetch(context: TokenContext): Promise<string> {
@@ -120,13 +140,18 @@ export class ClientCredentials implements Credential {
         headers: answer.headers, body: '',
       });
     }
-    const lifetime = typeof json.expires_in === 'number' ? json.expires_in : Infinity;
-    const early = Math.min(300, lifetime / 2);
-    this.#issued.set(context.tokenUrl, { token, refreshAt: asked + (lifetime - early) * 1000 });
+    // Some servers write the number as a string.
+    const given = json.expires_in;
+    const lifetime = typeof given === 'number' || (typeof given === 'string' && /^\d+(\.\d+)?$/.test(given))
+      ? Number(given)
+      : Infinity;
+    const early = Math.min(rules.auth.refreshEarlySeconds, lifetime * rules.auth.refreshEarlyFraction);
+    this.#issued.set(context.tokenUrl, {
+      token,
+      refreshAt: asked + (lifetime - early) * 1000,
+      expiresAt: asked + lifetime * 1000,
+    });
     return token;
   }
-
-  [inspect.custom](): string {
-    return 'ClientCredentials { [hidden] }';
-  }
 }
+inspected(ClientCredentials, () => 'ClientCredentials { [hidden] }');

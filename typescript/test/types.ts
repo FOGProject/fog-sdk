@@ -10,10 +10,21 @@ import {
 export async function usage(token: string): Promise<void> {
   const fog = new FogClient({ baseUrl: 'https://fog.example.com/fog', credential: new StaticToken(token) });
   for await (const host of fog.hosts.list({ filter: { name: { like: 'lab*' } }, sort: ['name'] })) {
-    const name: string | undefined = host.name;
+    // The server sends every field.
+    const name: string = host.name;
     void name;
   }
+  for await (const host of fog.hosts.list({ fields: ['name'] })) {
+    const id: number = host.id;
+    // @ts-expect-error a narrowed object may lack any other field
+    const name: string = host.name;
+    void [id, name];
+  }
+  const some = await fog.hosts.get(5, { fields: ['name'] });
+  // @ts-expect-error a narrowed object may lack any other field
+  export_(some.data.description);
   const host = await fog.hosts.get(5);
+  export_(host.data.description);
   await fog.hosts.patch(5, { description: 'x' }, { ifMatch: host.etag });
   await fog.hosts.modify(5, (h) => ({ description: h.description + '!' }));
   await fog.hosts.startTask(5, { taskTypeId: 1 });
@@ -21,6 +32,8 @@ export async function usage(token: string): Promise<void> {
   const maybe = await fog.hosts.get(5, { ifNoneMatch: '"a"' });
   if (!maybe.notModified) void maybe.data.id;
 }
+
+declare function export_(value: string): void;
 
 // DT-1: a value the package does not know still types.
 export const unknownCode: ProblemCode = 'ext.something_new';

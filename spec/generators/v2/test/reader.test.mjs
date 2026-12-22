@@ -20,6 +20,8 @@ const object = (properties, required) => ({ type: 'object', properties, ...(requ
 const probe = () => structuredClone({
   openapi: '3.1.0',
   info: { title: 'Probe', 'x-fog-stability': 'preview' },
+  servers: [{ url: '/fog/api/v2' }],
+  security: [{ bearerAuth: [] }],
   paths: {
     '/widgets': {
       get: { operationId: 'Widget_List', responses: { 200: json('WidgetList'), 401: failure } },
@@ -36,6 +38,7 @@ const probe = () => structuredClone({
   },
   components: {
     parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
     schemas: {
       Problem: object({ code: { type: 'string' } }),
       Page: object({ nextCursor: { type: ['string', 'null'] } }),
@@ -75,18 +78,13 @@ const filtered = (document, property) => {
   }];
 };
 
-test('a filter field can be a named schema or an inline union', () => {
-  for (const [property, expected] of [
-    [ref('TextFilter'), /name\?: TextFilter;/],
-    [{ oneOf: [{ type: 'string' }, { type: 'object', properties: { like: { type: 'string' } } }] },
-      /name\?: string \| \{ like\?: string \};/],
-  ]) {
-    const document = probe();
-    filtered(document, property);
-    const types = ts.emit(read(document, config)).get('types.ts');
-    assert.match(types, expected);
-    assert.match(types, /export type TextFilter = string \| TextOperators;/);
-  }
+test('a filter field is a named filter schema', () => {
+  const document = probe();
+  filtered(document, ref('TextFilter'));
+  const types = ts.emit(read(document, config)).get('types.ts');
+  assert.match(types, /name\?: TextFilter;/);
+  assert.match(types, /export type TextFilter = string \| TextOperators;/);
+  fails((d) => filtered(d, { oneOf: [{ type: 'string' }, { type: 'object' }] }), 'properties/name', /must be a \$ref/);
   fails((d) => filtered(d, ref('Widget')), 'properties/name', /not a filter value schema/);
   fails((d, p, s) => { filtered(d, ref('TextFilter')); s.TextFilter.oneOf[1] = { type: 'object' }; },
     'TextFilter/oneOf', /operator object/);
@@ -137,6 +135,79 @@ test('an unknown schema, parameter, content type or status fails', () => {
   }, 'responses/401', /problem\+json/);
   fails((d, p) => { p['/widgets'].post.requestBody = { content: { 'text/plain': {} } }; },
     'requestBody', /unknown content type/);
+});
+
+test('an unknown key or nullable on an enum schema fails', () => {
+  const kind = (extra) => (d, p, s) => { s.Kind = { type: 'string', enum: ['a'], ...extra }; };
+  fails(kind({ nullable: true }), 'Kind/nullable', /unknown enum keyword/);
+  fails(kind({ 'x-enum-names': ['A'] }), 'Kind/x-enum-names', /unknown enum keyword/);
+});
+
+test('typed additionalProperties fails', () => {
+  fails((d, p, s) => { s.Widget.additionalProperties = { type: 'string' }; }, 'Widget/additionalProperties', /only false/);
+  fails((d, p, s) => { s.Widget.additionalProperties = true; }, 'Widget/additionalProperties', /only false/);
+});
+
+test('security, servers or another top-level key in another shape fails', () => {
+  fails((d) => { delete d.security; }, '#/security', /expected a list/);
+  fails((d) => { d.security = []; }, '#/security', /expected a list/);
+  fails((d) => { d.security = [{}]; }, '#/security/0', /Bearer/);
+  fails((d) => { d.security = [{ bearerAuth: ['admin'] }]; }, '#/security/0', /Bearer/);
+  fails((d) => { d.components.securitySchemes.bearerAuth = { type: 'apiKey' }; }, '#/security/0', /Bearer/);
+  fails((d) => { delete d.servers; }, '#/servers', /one server/);
+  fails((d) => { d.servers.push({ url: '/other/api/v2' }); }, '#/servers', /one server/);
+  fails((d) => { d.servers = [{ url: '/fog/api/v3' }]; }, '#/servers', /one server/);
+  fails((d) => { d.servers[0].variables = {}; }, '#/servers', /one server/);
+  fails((d) => { d.jsonSchemaDialect = 'x'; }, '#/jsonSchemaDialect', /unknown top-level/);
+});
+
+test('a changed schema on a shared parameter fails', () => {
+  const Id = (change) => (d) => change(d.components.parameters.Id);
+  fails(Id((p) => { p.schema = { type: 'string' }; }), 'parameters/Id/schema', /expected integer/);
+  fails(Id((p) => { p.schema.format = 'uuid'; }), 'parameters/Id/schema/format', /unknown parameter schema/);
+  fails(Id((p) => { p.style = 'matrix'; }), 'parameters/Id/style', /unknown parameter keyword/);
+});
+
+test('a free-form request body fails', () => {
+  fails((d, p, s) => { s.WidgetPatch = { type: 'object' }; }, 'schemas/WidgetPatch', /named properties/);
+});
+
+test('a line break in an enum value or a property name fails', () => {
+  for (const bad of ['a\nb', 'a\r', 'a\u2028b']) {
+    fails((d, p, s) => { s.Kind = { type: 'string', enum: [bad] }; }, 'Kind/enum', /control character/);
+    fails((d, p, s) => { s.Widget.properties[bad] = { type: 'string' }; }, 'Widget/properties', /control character/);
+  }
+});
+
+test('an object schema used both in a request and in an answer fails', () => {
+  fails((d, p, s) => {
+    s.Part = object({});
+    s.Widget.properties.part = ref('Part');
+    s.WidgetCreate.properties.part = ref('Part');
+  }, 'schemas/Part', /request and in an answer/);
+});
+
+test('the server sends every field, so an answer type has no optional one', () => {
+  const types = ts.emit(read(probe(), config)).get('types.ts');
+  assert.match(types, /export interface Widget \{\n {2}id: number;\n {2}name: string;\n\}/);
+});
+
+test('each operation carries the summary and description of the document', () => {
+  const document = probe();
+  for (const [path, item] of Object.entries(document.paths)) {
+    for (const [method, operation] of Object.entries(item)) {
+      operation.summary = `About ${method} ${path}.`;
+      operation.description = 'Ends */ safely.';
+    }
+  }
+  const resources = ts.emit(read(document, config)).get('resources.ts');
+  for (const [path, item] of Object.entries(document.paths)) {
+    for (const method of Object.keys(item)) {
+      // The comment end inside the text is split, so it cannot close early.
+      const written = `About ${method} ${path}.`.replaceAll('*/', '* /');
+      assert.ok(resources.includes(`${written} Ends * / safely. */\n`), `${method} ${path}`);
+    }
+  }
 });
 
 test('--check names the files that differ and writes nothing', async (t) => {

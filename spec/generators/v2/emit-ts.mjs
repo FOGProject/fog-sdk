@@ -31,6 +31,8 @@ const key = (name) => (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : quote(na
 const comment = (text, indent = '') =>
   text ? `${indent}/** ${text.replace(/\*\//g, '* /').replace(/\s+/g, ' ')} */\n` : '';
 
+const about = (op) => comment([op.summary, op.description].filter(Boolean).join(' '), '  ');
+
 const type = (t) => {
   switch (t.kind) {
     case 'ref':
@@ -63,18 +65,14 @@ const declaration = (schema) => {
   }
   if (schema.kind === 'union') return `${doc}export type ${schema.name} = ${schema.of.map(type).join(' | ')};\n`;
   if (schema.kind === 'map') return `${doc}export type ${schema.name} = Record<string, unknown>;\n`;
+  // The server sends every field of an object; `fields` narrows it in the core.
   const lines = schema.properties.map(
-    (p) => `${comment(p.description, '  ')}  ${key(p.name)}${p.required ? '' : '?'}: ${type(p.type)};\n`);
+    (p) => `${comment(p.description, '  ')}  ${key(p.name)}${p.required || schema.answer ? '' : '?'}: ${type(p.type)};\n`);
   return `${doc}export interface ${schema.name} {\n${lines.join('')}}\n`;
 };
 
 const filterType = (name, fields) => {
-  const lines = fields.map((field) => {
-    // A named filter schema already holds the value and the operators.
-    if (!field.operators) return `  ${key(field.name)}?: ${type(field.type)};\n`;
-    const operators = field.operators.map((o) => `${key(o.name)}?: ${type(o.type)}`).join('; ');
-    return `  ${key(field.name)}?: ${type(field.type)} | { ${operators} };\n`;
-  });
+  const lines = fields.map((field) => `  ${key(field.name)}?: ${type(field.type)};\n`);
   return `export interface ${name} {\n${lines.join('')}}\n`;
 };
 
@@ -113,9 +111,11 @@ export function emit(model) {
     }
     const name = added(`${pascal(resource.accessor)}Resource`, `#/paths${resource.path}`);
     const find = (kind) => resource.operations.find((op) => op.kind === kind);
-    const heritage = [];
     const own = [];
     const ops = [];
+    // A member for each operation, so each one has the document's own words.
+    const member = (op, method, from) => own.push(`${about(op)}  ${method}: ${methods(from.split('<')[0])}${
+      from.includes('<') ? from.slice(from.indexOf('<')) : ''}['${method}'];\n`);
 
     for (const op of resource.operations) {
       const query = op.query;
@@ -128,28 +128,29 @@ export function emit(model) {
           use(filter);
         }
         const sort = query.sort ? use(query.sort) : 'never';
-        heritage.push(`${methods('ListMethods')}<${use(op.itemSchema)}, ${filter}, ${fields}, ${sort}>`);
+        member(op, 'list', `ListMethods<${use(op.itemSchema)}, ${filter}, ${fields}, ${sort}>`);
       } else if (op.kind === 'get') {
-        heritage.push(`${methods('GetMethods')}<${use(op.responseSchema)}, ${fields}>`);
+        member(op, 'get', `GetMethods<${use(op.responseSchema)}, ${fields}>`);
       } else if (op.kind === 'create') {
-        heritage.push(`${methods('CreateMethods')}<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
+        member(op, 'create', `CreateMethods<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
       } else if (op.kind === 'replace') {
-        heritage.push(`${methods('ReplaceMethods')}<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
+        member(op, 'replace', `ReplaceMethods<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
       } else if (op.kind === 'patch') {
-        heritage.push(`${methods('PatchMethods')}<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
+        member(op, 'patch', `PatchMethods<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
         if (find('get')) {
-          heritage.push(
-            `${methods('ModifyMethods')}<${use(find('get').responseSchema)}, ${op.requestSchema}, ${op.responseSchema}>`);
+          member(
+            { summary: 'Gets, calls `change`, and patches its result with If-Match.' }, 'modify',
+            `ModifyMethods<${use(find('get').responseSchema)}, ${op.requestSchema}, ${op.responseSchema}>`);
         }
       } else if (op.kind === 'delete') {
-        heritage.push(methods('DeleteMethods'));
+        member(op, 'delete', 'DeleteMethods');
       } else {
         const args = [];
         if (op.hasId) args.push('id: number');
         if (op.requestSchema) args.push(`body: ${use(op.requestSchema)}`);
         args.push(`options?: ${methods('CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}`);
         const answer = op.responseSchema ? use(op.responseSchema) : 'void';
-        own.push(`  ${camel(op.name)}(${args.join(', ')}): Promise<${methods('Result')}<${answer}>>;\n`);
+        own.push(`${about(op)}  ${camel(op.name)}(${args.join(', ')}): Promise<${methods('Result')}<${answer}>>;\n`);
       }
       const entry = [`kind: ${quote(op.kind)}`, `method: ${quote(op.method)}`, `path: ${quote(op.subPath)}`];
       if (op.hasId) entry.push('id: true');
@@ -159,9 +160,7 @@ export function emit(model) {
       ops.push(`      ${key(method)}: { ${entry.join(', ')} },\n`);
     }
 
-    // An interface with no members of its own still merges its parents.
-    const extend = heritage.length ? ` extends\n  ${heritage.join(',\n  ')}` : '';
-    interfaces.push(`export interface ${name}${extend} {${own.length ? `\n${own.join('')}` : ''}}\n`);
+    interfaces.push(`export interface ${name} {\n${own.join('')}}\n`);
     members.push(`${comment(resource.path, '  ')}  readonly ${accessor}: ${name};\n`);
     const writable = resource.writable ? `    writable: [${resource.writable.map(quote).join(', ')}],\n` : '';
     table.push(
@@ -186,7 +185,7 @@ export function emit(model) {
     header,
     `export const preview = ${model.preview};\n\n`,
     `export const paging = ${literal(model.paging)} as const;\n\n`,
-    `export const retryRules = ${literal(model.retry)} as const;\n\n`,
+    `export const rules = ${literal(model.rules)} as const;\n\n`,
     `export const errorFamilies = ${literal(model.errorFamilies)} as const;\n`,
   ].join('');
 

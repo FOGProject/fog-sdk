@@ -43,6 +43,13 @@ Two facts limit how the clients can be generated:
    the same with its Beta module.
 6. The SDK version is independent of the FOG version. Every v2 package carries
    a prerelease version and the word "preview" until v2 is frozen.
+7. **The generated v2 code is committed.** v1 output stays uncommitted. The v2
+   generator is ours, small and has no dependency, so its output is stable. A
+   review then shows what a new document changes in the public types, a client
+   builds without running the generator, and `--check` fails when the two
+   differ.
+8. The numbers the rules use live in the generator configuration, so the three
+   cores read them and cannot drift apart.
 
 ### Behavior
 

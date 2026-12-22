@@ -72,7 +72,7 @@ for (const code of ['auth.token_expired', 'auth.token_revoked', 'auth.token_inva
     const issue = issuer();
     const server = await stub(t, (request) =>
       request.headers.authorization === 'Bearer at-1' ? problem(401, code) : issue(request));
-    const fog = client(server, { credential: new ClientCredentials('id', 'secret'), retry: { maxRetries: 0 } });
+    const fog = client(server, { credential: new ClientCredentials('id', 'secret'), maxRetries: 0 });
     await fog.hosts.create({ name: 'a' });
     assert.equal(tokenCalls(server).length, 2);
     const [first, second] = apiCalls(server);

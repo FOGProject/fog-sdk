@@ -40,6 +40,14 @@ $cases = [
         'body' => "{\"id\": \"a3bb189e-8bf9-3888-9912-ace4e6543002\", \"type\": \"host.updated\",\n"
             . " \"occurredAt\": \"2027-01-15T08:10:00Z\", \"data\": {\"description\": \"Caf\u{e9} \u{2713} a/b\"}}",
     ],
+    [
+        'name' => 'body bytes that are not UTF-8',
+        'secrets' => ['test-secret-current'],
+        'timestamp' => 1800000900,
+        'delivery' => '5b0a1c52-2d41-4c0e-8a1f-3c6b0f2a9d11',
+        'body' => "{\"id\":\"5b0a1c52-2d41-4c0e-8a1f-3c6b0f2a9d11\",\"type\":\"host.updated\","
+            . "\"occurredAt\":\"2027-01-15T08:15:00Z\",\"data\":{\"description\":\"\xff\xfe\"}}",
+    ],
 ];
 
 $vectors = [];
@@ -50,6 +58,11 @@ foreach ($cases as $case) {
         $case['delivery'],
         $case['body']
     );
+    // JSON cannot hold bytes that are not text.
+    if (1 !== preg_match('//u', $case['body'])) {
+        $case['bodyBase64'] = base64_encode($case['body']);
+        unset($case['body']);
+    }
     $vectors[] = $case;
 }
 

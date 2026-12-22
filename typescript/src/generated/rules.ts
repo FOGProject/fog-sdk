@@ -13,20 +13,46 @@ export const paging = {
   total: 'total'
 } as const;
 
-export const retryRules = {
-  statuses: [
-    429,
-    503
-  ],
-  retryCodes: [
-    {
-      status: 409,
-      code: 'idempotency.in_progress'
-    }
-  ],
-  neverRetryCodes: [
-    'rate_limit.auth_failures'
-  ]
+export const rules = {
+  defaults: {
+    timeoutSeconds: 60,
+    connectTimeoutSeconds: 10
+  },
+  retry: {
+    maxRetries: 2,
+    baseDelaySeconds: 0.5,
+    maxDelaySeconds: 8,
+    jitter: 0.25,
+    maxRetryAfterSeconds: 120,
+    statuses: [
+      429,
+      503
+    ],
+    retryCodes: [
+      {
+        status: 409,
+        code: 'idempotency.in_progress'
+      }
+    ],
+    neverRetryCodes: [
+      'rate_limit.auth_failures'
+    ]
+  },
+  auth: {
+    refreshCodes: [
+      'auth.token_expired',
+      'auth.token_revoked',
+      'auth.token_invalid'
+    ],
+    refreshEarlySeconds: 300,
+    refreshEarlyFraction: 0.5,
+    rejectedClientErrors: [
+      'invalid_client'
+    ]
+  },
+  webhook: {
+    toleranceSeconds: 300
+  }
 } as const;
 
 export const errorFamilies = [

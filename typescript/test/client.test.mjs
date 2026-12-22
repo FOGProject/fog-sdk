@@ -8,6 +8,7 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import * as tls from 'node:tls';
 import { inspect } from 'node:util';
 import {
   ClientCredentials, FogClient, FogConnectionError, FogError, FogTimeoutError, StaticToken, VERSION,
@@ -20,10 +21,10 @@ const ok = () => json(200, { id: 5, name: 'lab01' });
 test('CL-1 one client holds the settings for every call', async (t) => {
   const server = await stub(t, ok);
   const clock = fakeClock();
-  const fog = client(server, { timeout: 1234, retry: { maxRetries: 0 }, appId: 'mine/1', clock });
+  const fog = client(server, { timeout: 12, maxRetries: 0, appId: 'mine/1', clock });
   await fog.hosts.get(5);
   await fog.images.get(5);
-  assert.deepEqual(clock.timers.map((timer) => timer.ms), [1234, 1234]);
+  assert.deepEqual(clock.timers.map((timer) => timer.ms), [12_000, 12_000]);
   assert.ok(server.requests.every((r) => r.headers['user-agent'].startsWith('mine/1 ')));
 });
 
@@ -55,26 +56,45 @@ test('CL-4 FOG_SDK_SERVER and FOG_SDK_TOKEN fill a missing server and token', as
   assert.equal(server.requests[0].headers.authorization, 'Bearer fog_from_env');
 });
 
-test('CL-5 the default timeout is 60 s and the connect timeout is left at 10 s', async (t) => {
+test('CL-5 the default timeout is 60 s and the connect timeout 10 s', async (t) => {
   const server = await stub(t, ok);
   const clock = fakeClock();
   await client(server, { clock }).hosts.get(5);
   assert.equal(clock.timers[0].ms, 60_000);
-  // With no option the built-in fetch keeps its own 10 s connect timeout.
-  assert.deepEqual(agentOptions({}), { connect: {} });
-  assert.deepEqual(agentOptions({ connectTimeout: 2500 }), { connect: { timeout: 2500 } });
+  assert.deepEqual(agentOptions({}), { connect: { timeout: 10_000 } });
+  assert.deepEqual(agentOptions({ connectTimeout: 2.5 }), { connect: { timeout: 2500 } });
+});
+
+test('CL-5 the real timer ends an attempt that hangs', { timeout: 10_000 }, async (t) => {
+  const server = await stub(t, hang);
+  const fog = new FogClient({ baseUrl: server.url, allowHttp: true, credential: new StaticToken('fog_a'),
+    timeout: 0.05, maxRetries: 0 });
+  await assert.rejects(fog.hosts.get(5), { name: 'FogTimeoutError' });
+});
+
+test('CL-5 a number that is NaN, negative or infinite is refused', async (t) => {
+  const server = await stub(t, ok);
+  for (const bad of [NaN, -1, Infinity]) {
+    for (const name of ['timeout', 'connectTimeout', 'maxRetries']) {
+      assert.throws(() => client(server, { [name]: bad }), FogError, `${name} ${bad}`);
+    }
+    for (const name of ['timeout', 'maxRetries']) {
+      await assert.rejects(client(server).hosts.get(5, { [name]: bad }), FogError, `call ${name} ${bad}`);
+    }
+  }
+  assert.equal(server.requests.length, 0);
 });
 
 test('CL-5 a connect timeout goes through undici and requests still work', async (t) => {
   const server = await stub(t, ok);
-  const found = await client(server, { connectTimeout: 5000 }).hosts.get(5);
+  const found = await client(server, { connectTimeout: 5 }).hosts.get(5);
   assert.equal(found.data.id, 5);
 });
 
 test('CL-5 an attempt that passes its timeout raises FogTimeoutError', async (t) => {
   const server = await stub(t, hang);
   const clock = fakeClock();
-  const call = client(server, { clock, retry: { maxRetries: 0 } }).hosts.get(5);
+  const call = client(server, { clock, maxRetries: 0 }).hosts.get(5);
   await server.received(1);
   clock.timers[0].fire();
   await assert.rejects(call, (error) => error instanceof FogTimeoutError && error instanceof FogConnectionError);
@@ -83,10 +103,34 @@ test('CL-5 an attempt that passes its timeout raises FogTimeoutError', async (t)
 test('CL-6 a call overrides the timeout, the retries and the headers', async (t) => {
   const server = await stub(t, () => problem(503, 'server.unavailable'));
   const clock = fakeClock();
-  await assert.rejects(client(server, { clock }).hosts.get(5, { timeout: 7, retries: 0, headers: { 'x-a': 'b' } }));
+  await assert.rejects(client(server, { clock }).hosts.get(5, { timeout: 7, maxRetries: 0, headers: { 'x-a': 'b' } }));
   assert.equal(server.requests.length, 1);
-  assert.equal(clock.timers[0].ms, 7);
+  assert.equal(clock.timers[0].ms, 7000);
   assert.equal(server.requests[0].headers['x-a'], 'b');
+});
+
+// The real clock: a wait that ignores the signal would take 100 s.
+test('CL-6 an AbortSignal ends the wait before a retry', { timeout: 10_000 }, async (t) => {
+  const server = await stub(t, () => problem(503, 'server.busy', { 'retry-after': '100' }));
+  const fog = new FogClient({ baseUrl: server.url, allowHttp: true, credential: new StaticToken('fog_a') });
+  const stop = new AbortController();
+  const call = fog.hosts.get(5, { signal: stop.signal });
+  await server.received(1);
+  setTimeout(() => stop.abort(), 100);
+  await assert.rejects(call, { name: 'AbortError' });
+  assert.equal(server.requests.length, 1);
+});
+
+test('CL-6 an AbortSignal ends the wait for a token', { timeout: 10_000 }, async (t) => {
+  const server = await stub(t, ok);
+  let release;
+  const credential = { getToken: () => new Promise((resolve) => { release = resolve; }) };
+  const stop = new AbortController();
+  const call = client(server, { credential }).hosts.get(5, { signal: stop.signal });
+  setTimeout(() => stop.abort(), 20);
+  await assert.rejects(call, { name: 'AbortError' });
+  release('fog_late');
+  assert.equal(server.requests.length, 0);
 });
 
 test('CL-6 an AbortSignal cancels a call, and it is not retried', async (t) => {
@@ -117,9 +161,36 @@ test('CL-8 request() reaches any path with the same credential, retries and erro
   assert.equal(server.requests[0].url, '/fog/api/v2/ext/widgets?filter%5Bname%5D=x');
   assert.equal(server.requests[1].headers.authorization, 'Bearer fog_test');
   await assert.rejects(fog.request('GET', '/nope'), { name: 'FogNotFoundError' });
-  for (const path of ['//evil.example', 'https://evil.example/', '/a/../../x', '/a/%2e%2e/x', '/a?b=1']) {
-    await assert.rejects(fog.request('GET', path), FogError);
+  const before = server.requests.length;
+  for (const path of ['//evil.example', 'https://evil.example/', '/a?b=1', '/a#b']) {
+    await assert.rejects(fog.request('GET', path), FogError, path);
   }
+  assert.equal(server.requests.length, before);
+});
+
+test('CL-8 a path that leaves /api/v2/ once parsed is refused', async (t) => {
+  const server = await stub(t, ok);
+  const fog = client(server);
+  for (const path of [
+    '/../v1/hosts', '/a/../../x', '/%2e%2e/x', '/a/%2E%2E/%2e%2e/x', '/.%2e/x', '/..', '/a/.\t./..\t/x',
+    '/a\n/b', '/a\u0000', '/a\u007f', '/..\\x', '/a\\..\\..\\x',
+  ]) {
+    await assert.rejects(fog.request('GET', path), FogError, JSON.stringify(path));
+    await assert.rejects(fog.resource(path).get(1), FogError, JSON.stringify(path));
+  }
+  assert.equal(server.requests.length, 0);
+  // Dots that stay inside are only odd.
+  await fog.request('GET', '/a/%2e%2e/x');
+  assert.equal(server.requests[0].url, '/fog/api/v2/x');
+});
+
+test('CL-8 a caller\'s Authorization header never replaces the credential', async (t) => {
+  const server = await stub(t, ok);
+  const fog = client(server);
+  await fog.hosts.get(5, { headers: { Authorization: 'Bearer other' } });
+  await fog.hosts.create({ name: 'a' }, { headers: { authorization: 'Basic eDp5' } });
+  await fog.request('GET', '/x', { headers: { AUTHORIZATION: 'Bearer other' } });
+  assert.deepEqual(server.requests.map((r) => r.headers.authorization), Array(3).fill('Bearer fog_test'));
 });
 
 test('CL-8 resource() gives the same methods for a path with no types', async (t) => {
@@ -171,19 +242,22 @@ test('CL-10 a custom CA adds to the trust', async (t) => {
   const options = {
     baseUrl: `https://127.0.0.1:${server.address().port}/fog`,
     credential: new StaticToken('fog_a'),
-    retry: { maxRetries: 0 },
+    maxRetries: 0,
   };
   await assert.rejects(new FogClient(options).hosts.get(5), FogConnectionError);
   // There is no option to skip verification.
   await assert.rejects(new FogClient({ ...options, rejectUnauthorized: false }).hosts.get(5), FogConnectionError);
   assert.equal((await new FogClient({ ...options, ca: read('ca.pem') }).hosts.get(5)).data.id, 5);
-  assert.ok(agentOptions({ ca: read('ca.pem') }).connect.ca.length > 1);
+  const trust = agentOptions({ ca: read('ca.pem') }).connect.ca;
+  const usual = tls.getCACertificates?.('default') ?? tls.rootCertificates;
+  assert.ok(usual.length > 1);
+  assert.deepEqual(trust, [...usual, read('ca.pem')]);
 });
 
 test('CL-11 the client, the credentials and the errors never show a credential', async (t) => {
   const secret = 'fog_VERYSECRET';
   const server = await stub(t, () => problem(401, 'auth.unauthenticated'), drop);
-  const fog = client(server, { credential: new StaticToken(secret), retry: { maxRetries: 0 } });
+  const fog = client(server, { credential: new StaticToken(secret), maxRetries: 0 });
   const shown = (value) => `${inspect(value, { depth: 8, showHidden: true })} ${JSON.stringify(value) ?? ''}`;
   const errors = [];
   for (let i = 0; i < 2; i += 1) await fog.hosts.get(5).catch((error) => errors.push(error));
