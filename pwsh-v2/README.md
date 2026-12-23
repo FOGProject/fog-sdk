@@ -59,7 +59,8 @@ Invoke-FgV2HostStartTask -Id 5 -TaskTypeId 1
 `Set-` replaces an object, `Update-` changes the fields you give, and `Remove-`
 deletes. They take `-IfMatch`. `Get-` with `-Id` takes `-IfNoneMatch`. Every
 function that changes something on the server takes `-WhatIf` and `-Confirm`, and
-`Remove-` asks first. A field that you do not give is not sent, and `$null` is
+`Remove-` asks first. `$WhatIfPreference` and `$ConfirmPreference` of your script or
+function count too. A field that you do not give is not sent, and `$null` is
 sent as null. A secret field, such as `-AdPass`, also takes a SecureString. Dates
 are text, as the API writes them.
 

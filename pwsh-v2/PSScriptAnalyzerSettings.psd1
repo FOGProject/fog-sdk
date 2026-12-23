@@ -9,6 +9,9 @@
         'PSUseSingularNouns'
         # A secret field takes a SecureString, and also text or $null: the API has both.
         'PSAvoidUsingPlainTextForPassword'
+        # Confirm-FgWrite calls ShouldProcess for every function, and the rule does not
+        # see it. A test checks that each function that changes something calls it.
+        'PSShouldProcess'
     )
     Rules        = @{
         PSUseCompatibleSyntax   = @{

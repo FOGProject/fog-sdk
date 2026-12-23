@@ -220,7 +220,7 @@ function Set-FgV2Task {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
-        if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/tasks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/tasks/{id}' -Field @(
             'name:string checkInTime:string hostId:integer stateId:integer isForced scheduledStartTime:string',
             'typeId:integer storageGroupId:integer storageNodeId:integer nfsLastMemberId:integer shutdown',
@@ -329,7 +329,7 @@ function Update-FgV2Task {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
-        if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/tasks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/tasks/{id}' -Field @(
             'name:string checkInTime:string hostId:integer stateId:integer isForced scheduledStartTime:string',
             'typeId:integer storageGroupId:integer storageNodeId:integer nfsLastMemberId:integer shutdown',
@@ -381,7 +381,7 @@ function Edit-FgV2Task {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
-        if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/tasks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/tasks/{id}' -Writable @(
             'name checkInTime hostId stateId isForced scheduledStartTime typeId storageGroupId storageNodeId',
             'nfsLastMemberId shutdown passReset isDebug imageId wol bypassBitlocker diskSelect stateChangedTime',
@@ -429,7 +429,7 @@ function Remove-FgV2Task {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
-        if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/tasks/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/tasks/{id}'
         }
     }
@@ -479,7 +479,7 @@ function Invoke-FgV2TaskCancel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
-        if ($PSCmdlet.ShouldProcess("/tasks/$Id/actions/cancel", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/tasks/$Id/actions/cancel" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/tasks/{id}/actions/cancel'
         }
     }
@@ -655,7 +655,7 @@ function New-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/task-states", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-states" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/task-states' -Field @(
             'name:string description:string order:integer icon:string'
         )
@@ -712,7 +712,7 @@ function Set-FgV2TaskState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
-        if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-states/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/task-states/{id}' -Field @(
             'name:string description:string order:integer icon:string'
         )
@@ -770,7 +770,7 @@ function Update-FgV2TaskState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
-        if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-states/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/task-states/{id}' -Field @(
             'name:string description:string order:integer icon:string'
         )
@@ -819,7 +819,7 @@ function Edit-FgV2TaskState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
-        if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-states/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/task-states/{id}' -Writable @(
             'name description order icon'
         )
@@ -865,7 +865,7 @@ function Remove-FgV2TaskState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
-        if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-states/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/task-states/{id}'
         }
     }
@@ -993,7 +993,7 @@ function New-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/task-types", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-types" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/task-types' -Field @(
             'name:string description:string icon:string kernel:string kernelArgs:string type:string isAdvanced',
             'access:string initrd:string'
@@ -1066,7 +1066,7 @@ function Set-FgV2TaskType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
-        if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-types/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/task-types/{id}' -Field @(
             'name:string description:string icon:string kernel:string kernelArgs:string type:string isAdvanced',
             'access:string initrd:string'
@@ -1140,7 +1140,7 @@ function Update-FgV2TaskType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
-        if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-types/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/task-types/{id}' -Field @(
             'name:string description:string icon:string kernel:string kernelArgs:string type:string isAdvanced',
             'access:string initrd:string'
@@ -1190,7 +1190,7 @@ function Edit-FgV2TaskType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
-        if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-types/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/task-types/{id}' -Writable @(
             'name description icon kernel kernelArgs type isAdvanced access initrd'
         )
@@ -1236,7 +1236,7 @@ function Remove-FgV2TaskType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
-        if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/task-types/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/task-types/{id}'
         }
     }
@@ -1400,7 +1400,7 @@ function New-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/scheduled-tasks", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/scheduled-tasks" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/scheduled-tasks' -Field @(
             'name:string description:string type:string taskTypeId:integer minute:string hour:string',
             'dayOfMonth:string month:string dayOfWeek:string isGroupTask hostId:integer shutdown other1:string',
@@ -1511,7 +1511,7 @@ function Set-FgV2ScheduledTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
-        if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/scheduled-tasks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/scheduled-tasks/{id}' -Field @(
             'name:string description:string type:string taskTypeId:integer minute:string hour:string',
             'dayOfMonth:string month:string dayOfWeek:string isGroupTask hostId:integer shutdown other1:string',
@@ -1623,7 +1623,7 @@ function Update-FgV2ScheduledTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
-        if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/scheduled-tasks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/scheduled-tasks/{id}' -Field @(
             'name:string description:string type:string taskTypeId:integer minute:string hour:string',
             'dayOfMonth:string month:string dayOfWeek:string isGroupTask hostId:integer shutdown other1:string',
@@ -1675,7 +1675,7 @@ function Edit-FgV2ScheduledTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
-        if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/scheduled-tasks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/scheduled-tasks/{id}' -Writable @(
             'name description type taskTypeId minute hour dayOfMonth month dayOfWeek isGroupTask hostId shutdown',
             'other1 other2 other3 other4 other5 scheduleTime isActive imageId cancelSnapins'
@@ -1722,7 +1722,7 @@ function Remove-FgV2ScheduledTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
-        if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/scheduled-tasks/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/scheduled-tasks/{id}'
         }
     }
@@ -1889,7 +1889,7 @@ function New-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/multicast-sessions", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/multicast-sessions' -Field @(
             'name:string port:integer logPath:string image:string clients:integer sessClients:integer',
             'interface:string startTime:string percent:integer stateId:integer completeTime:string isDd:integer',
@@ -2003,7 +2003,7 @@ function Set-FgV2MulticastSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
-        if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/multicast-sessions/{id}' -Field @(
             'name:string port:integer logPath:string image:string clients:integer sessClients:integer',
             'interface:string startTime:string percent:integer stateId:integer completeTime:string isDd:integer',
@@ -2118,7 +2118,7 @@ function Update-FgV2MulticastSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
-        if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/multicast-sessions/{id}' -Field @(
             'name:string port:integer logPath:string image:string clients:integer sessClients:integer',
             'interface:string startTime:string percent:integer stateId:integer completeTime:string isDd:integer',
@@ -2170,7 +2170,7 @@ function Edit-FgV2MulticastSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
-        if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/multicast-sessions/{id}' -Writable @(
             'name port logPath image clients sessClients interface startTime percent stateId completeTime isDd',
             'storageGroupId shutdown maxWait senderPid senderNode senderStart anon5 transferStart family',
@@ -2218,7 +2218,7 @@ function Remove-FgV2MulticastSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
-        if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/multicast-sessions/{id}'
         }
     }
@@ -2266,7 +2266,7 @@ function Invoke-FgV2MulticastSessionCancel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
-        if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id/actions/cancel", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/multicast-sessions/$Id/actions/cancel" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/multicast-sessions/{id}/actions/cancel'
         }
     }
@@ -2382,7 +2382,7 @@ function New-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/file-deletions", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/file-deletions' -Field @(
             'path:string storageGroupId:integer completedTime:string stateId:integer pathType:string'
         )
@@ -2442,7 +2442,7 @@ function Set-FgV2FileDeletion {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
-        if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/file-deletions/{id}' -Field @(
             'path:string storageGroupId:integer completedTime:string stateId:integer pathType:string'
         )
@@ -2503,7 +2503,7 @@ function Update-FgV2FileDeletion {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
-        if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/file-deletions/{id}' -Field @(
             'path:string storageGroupId:integer completedTime:string stateId:integer pathType:string'
         )
@@ -2552,7 +2552,7 @@ function Edit-FgV2FileDeletion {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
-        if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/file-deletions/{id}' -Writable @(
             'path storageGroupId completedTime stateId pathType'
         )
@@ -2598,7 +2598,7 @@ function Remove-FgV2FileDeletion {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
-        if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/file-deletions/{id}'
         }
     }
@@ -2646,7 +2646,7 @@ function Invoke-FgV2FileDeletionCancel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
-        if ($PSCmdlet.ShouldProcess("/file-deletions/$Id/actions/cancel", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/file-deletions/$Id/actions/cancel" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/file-deletions/{id}/actions/cancel'
         }
     }
@@ -2762,7 +2762,7 @@ function New-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/node-failures", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/node-failures" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/node-failures' -Field @(
             'storageNodeId:integer taskId:integer hostId:integer storageGroupId:integer failureTime:string'
         )
@@ -2822,7 +2822,7 @@ function Set-FgV2NodeFailure {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
-        if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/node-failures/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/node-failures/{id}' -Field @(
             'storageNodeId:integer taskId:integer hostId:integer storageGroupId:integer failureTime:string'
         )
@@ -2883,7 +2883,7 @@ function Update-FgV2NodeFailure {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
-        if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/node-failures/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/node-failures/{id}' -Field @(
             'storageNodeId:integer taskId:integer hostId:integer storageGroupId:integer failureTime:string'
         )
@@ -2932,7 +2932,7 @@ function Edit-FgV2NodeFailure {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
-        if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/node-failures/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/node-failures/{id}' -Writable @(
             'storageNodeId taskId hostId storageGroupId failureTime'
         )
@@ -2978,7 +2978,7 @@ function Remove-FgV2NodeFailure {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
-        if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/node-failures/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/node-failures/{id}'
         }
     }
@@ -3121,7 +3121,7 @@ function New-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/groups", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/groups' -Field @(
             'name:string description:string order:integer expectedHosts:integer building:integer kernel:string',
             'kernelArgs:string kernelDevice:string init:string autoSpeedSplit hostIds:integer snapinIds:integer',
@@ -3210,7 +3210,7 @@ function Set-FgV2Group {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/groups/{id}' -Field @(
             'name:string description:string order:integer expectedHosts:integer building:integer kernel:string',
             'kernelArgs:string kernelDevice:string init:string autoSpeedSplit hostIds:integer snapinIds:integer',
@@ -3300,7 +3300,7 @@ function Update-FgV2Group {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/groups/{id}' -Field @(
             'name:string description:string order:integer expectedHosts:integer building:integer kernel:string',
             'kernelArgs:string kernelDevice:string init:string autoSpeedSplit hostIds:integer snapinIds:integer',
@@ -3351,7 +3351,7 @@ function Edit-FgV2Group {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/groups/{id}' -Writable @(
             'name description order expectedHosts building kernel kernelArgs kernelDevice init autoSpeedSplit',
             'hostIds snapinIds printerIds moduleIds'
@@ -3398,7 +3398,7 @@ function Remove-FgV2Group {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/groups/{id}'
         }
     }
@@ -3487,7 +3487,7 @@ function Invoke-FgV2GroupStartTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id/tasks", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id/tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/groups/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
             'cancelSnapins firmwareFirst passReset:string sessionJoin imageId:integer conflicts:string',
@@ -3540,7 +3540,7 @@ function Invoke-FgV2GroupCancelTasks {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
-        if ($PSCmdlet.ShouldProcess("/groups/$Id/actions/cancel-tasks", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id/actions/cancel-tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/groups/{id}/actions/cancel-tasks'
         }
     }
@@ -3773,7 +3773,7 @@ function New-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hosts", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts' -Field @(
             'name:string description:string ip:string imageId:integer building:integer deployed:string useAd',
             'adDomain:string adOu:string adUser:string adPass:string adPassLegacy:string productKey:string',
@@ -3957,7 +3957,7 @@ function Set-FgV2Host {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hosts/{id}' -Field @(
             'name:string description:string ip:string imageId:integer building:integer deployed:string useAd',
             'adDomain:string adOu:string adUser:string adPass:string adPassLegacy:string productKey:string',
@@ -4142,7 +4142,7 @@ function Update-FgV2Host {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hosts/{id}' -Field @(
             'name:string description:string ip:string imageId:integer building:integer deployed:string useAd',
             'adDomain:string adOu:string adUser:string adPass:string adPassLegacy:string productKey:string',
@@ -4198,7 +4198,7 @@ function Edit-FgV2Host {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hosts/{id}' -Writable @(
             'name description ip imageId building deployed useAd adDomain adOu adUser adPass adPassLegacy',
             'productKey printerLevel kernelArgs kernel kernelDevice init pending pingStatus pingMethod archId',
@@ -4250,7 +4250,7 @@ function Remove-FgV2Host {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hosts/{id}'
         }
     }
@@ -4330,7 +4330,7 @@ function Invoke-FgV2HostStartTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id/tasks", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
             'cancelSnapins firmwareFirst passReset:string sessionJoin'
@@ -4381,7 +4381,7 @@ function Invoke-FgV2HostCancelTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
-        if ($PSCmdlet.ShouldProcess("/hosts/$Id/actions/cancel-task", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/actions/cancel-task" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/actions/cancel-task'
         }
     }
@@ -4584,7 +4584,7 @@ function New-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/inventories", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/inventories" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/inventories' -Field @(
             'hostId:integer primaryUser:string other1:string other2:string deleteDate:string sysMan:string',
             'sysProduct:string sysVersion:string sysSerial:string sysUuid:string sysType:string',
@@ -4737,7 +4737,7 @@ function Set-FgV2Inventory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
-        if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/inventories/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/inventories/{id}' -Field @(
             'hostId:integer primaryUser:string other1:string other2:string deleteDate:string sysMan:string',
             'sysProduct:string sysVersion:string sysSerial:string sysUuid:string sysType:string',
@@ -4891,7 +4891,7 @@ function Update-FgV2Inventory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
-        if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/inventories/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/inventories/{id}' -Field @(
             'hostId:integer primaryUser:string other1:string other2:string deleteDate:string sysMan:string',
             'sysProduct:string sysVersion:string sysSerial:string sysUuid:string sysType:string',
@@ -4946,7 +4946,7 @@ function Edit-FgV2Inventory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
-        if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/inventories/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/inventories/{id}' -Writable @(
             'hostId primaryUser other1 other2 deleteDate sysMan sysProduct sysVersion sysSerial sysUuid sysType',
             'biosVersion biosVendor biosDate mbMan mbProductName mbVersion mbSerial mbAsset cpuMan cpuVersion',
@@ -4995,7 +4995,7 @@ function Remove-FgV2Inventory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
-        if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/inventories/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/inventories/{id}'
         }
     }
@@ -5114,7 +5114,7 @@ function Set-FgV2MacAddressAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
-        if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/mac-address-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/mac-address-associations/{id}' -Field @(
             'description:string pending clientIgnore imageIgnore'
         )
@@ -5172,7 +5172,7 @@ function Update-FgV2MacAddressAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
-        if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/mac-address-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/mac-address-associations/{id}' -Field @(
             'description:string pending clientIgnore imageIgnore'
         )
@@ -5221,7 +5221,7 @@ function Edit-FgV2MacAddressAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
-        if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/mac-address-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/mac-address-associations/{id}' -Writable @(
             'description pending clientIgnore imageIgnore'
         )
@@ -5330,7 +5330,7 @@ function New-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-auto-logouts", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-auto-logouts" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-auto-logouts' -Field @(
             'hostId:integer time:string'
         )
@@ -5381,7 +5381,7 @@ function Set-FgV2HostAutoLogout {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
-        if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-auto-logouts/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-auto-logouts/{id}' -Field @(
             'hostId:integer time:string'
         )
@@ -5433,7 +5433,7 @@ function Update-FgV2HostAutoLogout {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
-        if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-auto-logouts/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-auto-logouts/{id}' -Field @(
             'hostId:integer time:string'
         )
@@ -5482,7 +5482,7 @@ function Edit-FgV2HostAutoLogout {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
-        if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-auto-logouts/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-auto-logouts/{id}' -Writable @(
             'hostId time'
         )
@@ -5528,7 +5528,7 @@ function Remove-FgV2HostAutoLogout {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
-        if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-auto-logouts/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-auto-logouts/{id}'
         }
     }
@@ -5641,7 +5641,7 @@ function New-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-fact-states", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-fact-states" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-fact-states' -Field @(
             'hostId:integer kind:string hash:string updated:string'
         )
@@ -5698,7 +5698,7 @@ function Set-FgV2HostFactState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
-        if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-fact-states/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-fact-states/{id}' -Field @(
             'hostId:integer kind:string hash:string updated:string'
         )
@@ -5756,7 +5756,7 @@ function Update-FgV2HostFactState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
-        if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-fact-states/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-fact-states/{id}' -Field @(
             'hostId:integer kind:string hash:string updated:string'
         )
@@ -5805,7 +5805,7 @@ function Edit-FgV2HostFactState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
-        if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-fact-states/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-fact-states/{id}' -Writable @(
             'hostId kind hash updated'
         )
@@ -5851,7 +5851,7 @@ function Remove-FgV2HostFactState {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
-        if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-fact-states/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-fact-states/{id}'
         }
     }
@@ -5985,7 +5985,7 @@ function New-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-software", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-software" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-software' -Field @(
             'hostId:integer os:string name:string version:string publisher:string source:string arch:string',
             'installDate:string firstSeen:string lastSeen:string removedAt:string'
@@ -6064,7 +6064,7 @@ function Set-FgV2HostSoftware {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
-        if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-software/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-software/{id}' -Field @(
             'hostId:integer os:string name:string version:string publisher:string source:string arch:string',
             'installDate:string firstSeen:string lastSeen:string removedAt:string'
@@ -6144,7 +6144,7 @@ function Update-FgV2HostSoftware {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
-        if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-software/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-software/{id}' -Field @(
             'hostId:integer os:string name:string version:string publisher:string source:string arch:string',
             'installDate:string firstSeen:string lastSeen:string removedAt:string'
@@ -6194,7 +6194,7 @@ function Edit-FgV2HostSoftware {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
-        if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-software/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-software/{id}' -Writable @(
             'hostId os name version publisher source arch installDate firstSeen lastSeen removedAt'
         )
@@ -6240,7 +6240,7 @@ function Remove-FgV2HostSoftware {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
-        if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-software/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-software/{id}'
         }
     }
@@ -6383,7 +6383,7 @@ function Set-FgV2HostDirectory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
-        if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-directories/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-directories/{id}' -Field @(
             'joined kind:string domain:string netbios:string computerDn:string machineAccount:string site:string',
             'observedAt:string placementAt:string placementError:string joinAt:string joinError:string'
@@ -6466,7 +6466,7 @@ function Update-FgV2HostDirectory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
-        if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-directories/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-directories/{id}' -Field @(
             'joined kind:string domain:string netbios:string computerDn:string machineAccount:string site:string',
             'observedAt:string placementAt:string placementError:string joinAt:string joinError:string'
@@ -6516,7 +6516,7 @@ function Edit-FgV2HostDirectory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
-        if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-directories/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-directories/{id}' -Writable @(
             'joined kind domain netbios computerDn machineAccount site observedAt placementAt placementError',
             'joinAt joinError'
@@ -6563,7 +6563,7 @@ function Remove-FgV2HostDirectory {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
-        if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-directories/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-directories/{id}'
         }
     }
@@ -6694,7 +6694,7 @@ function New-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-networks", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-networks" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-networks' -Field @(
             'hostId:integer name:string mac:string ipv4:string prefix:integer network:string broadcast:string up',
             'wireless observedAt:string'
@@ -6770,7 +6770,7 @@ function Set-FgV2HostNetwork {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
-        if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-networks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-networks/{id}' -Field @(
             'hostId:integer name:string mac:string ipv4:string prefix:integer network:string broadcast:string up',
             'wireless observedAt:string'
@@ -6847,7 +6847,7 @@ function Update-FgV2HostNetwork {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
-        if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-networks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-networks/{id}' -Field @(
             'hostId:integer name:string mac:string ipv4:string prefix:integer network:string broadcast:string up',
             'wireless observedAt:string'
@@ -6897,7 +6897,7 @@ function Edit-FgV2HostNetwork {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
-        if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-networks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-networks/{id}' -Writable @(
             'hostId name mac ipv4 prefix network broadcast up wireless observedAt'
         )
@@ -6943,7 +6943,7 @@ function Remove-FgV2HostNetwork {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
-        if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-networks/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-networks/{id}'
         }
     }
@@ -7065,7 +7065,7 @@ function New-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-printers", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-printers" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-printers' -Field @(
             'hostId:integer name:string uri:string driver:string isDefault shared observedAt:string'
         )
@@ -7131,7 +7131,7 @@ function Set-FgV2HostPrinter {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
-        if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-printers/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-printers/{id}' -Field @(
             'hostId:integer name:string uri:string driver:string isDefault shared observedAt:string'
         )
@@ -7198,7 +7198,7 @@ function Update-FgV2HostPrinter {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
-        if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-printers/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-printers/{id}' -Field @(
             'hostId:integer name:string uri:string driver:string isDefault shared observedAt:string'
         )
@@ -7247,7 +7247,7 @@ function Edit-FgV2HostPrinter {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
-        if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-printers/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-printers/{id}' -Writable @(
             'hostId name uri driver isDefault shared observedAt'
         )
@@ -7293,7 +7293,7 @@ function Remove-FgV2HostPrinter {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
-        if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-printers/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-printers/{id}'
         }
     }
@@ -7403,7 +7403,7 @@ function New-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-spoolers", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-spoolers" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-spoolers' -Field @(
             'hostId:integer subsystem:string observedAt:string'
         )
@@ -7457,7 +7457,7 @@ function Set-FgV2HostSpooler {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
-        if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-spoolers/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-spoolers/{id}' -Field @(
             'hostId:integer subsystem:string observedAt:string'
         )
@@ -7512,7 +7512,7 @@ function Update-FgV2HostSpooler {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
-        if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-spoolers/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-spoolers/{id}' -Field @(
             'hostId:integer subsystem:string observedAt:string'
         )
@@ -7561,7 +7561,7 @@ function Edit-FgV2HostSpooler {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
-        if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-spoolers/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-spoolers/{id}' -Writable @(
             'hostId subsystem observedAt'
         )
@@ -7607,7 +7607,7 @@ function Remove-FgV2HostSpooler {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
-        if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-spoolers/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-spoolers/{id}'
         }
     }
@@ -7744,7 +7744,7 @@ function New-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/host-user-sessions", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-user-sessions" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/host-user-sessions' -Field @(
             'hostId:integer sessionKey:string username:string domain:string sid:string type:string state:string',
             'remoteHost:string startedAt:string endedAt:string endReason:string lastSeen:string'
@@ -7826,7 +7826,7 @@ function Set-FgV2HostUserSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
-        if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-user-sessions/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/host-user-sessions/{id}' -Field @(
             'hostId:integer sessionKey:string username:string domain:string sid:string type:string state:string',
             'remoteHost:string startedAt:string endedAt:string endReason:string lastSeen:string'
@@ -7909,7 +7909,7 @@ function Update-FgV2HostUserSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
-        if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-user-sessions/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/host-user-sessions/{id}' -Field @(
             'hostId:integer sessionKey:string username:string domain:string sid:string type:string state:string',
             'remoteHost:string startedAt:string endedAt:string endReason:string lastSeen:string'
@@ -7959,7 +7959,7 @@ function Edit-FgV2HostUserSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
-        if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-user-sessions/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/host-user-sessions/{id}' -Writable @(
             'hostId sessionKey username domain sid type state remoteHost startedAt endedAt endReason lastSeen'
         )
@@ -8005,7 +8005,7 @@ function Remove-FgV2HostUserSession {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
-        if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/host-user-sessions/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/host-user-sessions/{id}'
         }
     }
@@ -8130,7 +8130,7 @@ function New-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/power-management-entries", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/power-management-entries" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/power-management-entries' -Field @(
             'hostId:integer min:string hour:string dom:string month:string dow:string onDemand action:string'
         )
@@ -8199,7 +8199,7 @@ function Set-FgV2PowerManagementEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
-        if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/power-management-entries/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/power-management-entries/{id}' -Field @(
             'hostId:integer min:string hour:string dom:string month:string dow:string onDemand action:string'
         )
@@ -8269,7 +8269,7 @@ function Update-FgV2PowerManagementEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
-        if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/power-management-entries/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/power-management-entries/{id}' -Field @(
             'hostId:integer min:string hour:string dom:string month:string dow:string onDemand action:string'
         )
@@ -8318,7 +8318,7 @@ function Edit-FgV2PowerManagementEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
-        if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/power-management-entries/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/power-management-entries/{id}' -Writable @(
             'hostId min hour dom month dow onDemand action'
         )
@@ -8364,7 +8364,7 @@ function Remove-FgV2PowerManagementEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
-        if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/power-management-entries/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/power-management-entries/{id}'
         }
     }
@@ -8492,7 +8492,7 @@ function New-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/agent-wakes", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-wakes" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-wakes' -Field @(
             'targetId:integer senderId:integer requestedAt:string expiresAt:string status:string packets:integer',
             'detail:string reportedAt:string requestedBy:string'
@@ -8565,7 +8565,7 @@ function Set-FgV2AgentWake {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
-        if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-wakes/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/agent-wakes/{id}' -Field @(
             'targetId:integer senderId:integer requestedAt:string expiresAt:string status:string packets:integer',
             'detail:string reportedAt:string requestedBy:string'
@@ -8639,7 +8639,7 @@ function Update-FgV2AgentWake {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
-        if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-wakes/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/agent-wakes/{id}' -Field @(
             'targetId:integer senderId:integer requestedAt:string expiresAt:string status:string packets:integer',
             'detail:string reportedAt:string requestedBy:string'
@@ -8689,7 +8689,7 @@ function Edit-FgV2AgentWake {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
-        if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-wakes/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/agent-wakes/{id}' -Writable @(
             'targetId senderId requestedAt expiresAt status packets detail reportedAt requestedBy'
         )
@@ -8735,7 +8735,7 @@ function Remove-FgV2AgentWake {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
-        if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-wakes/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/agent-wakes/{id}'
         }
     }
@@ -8906,7 +8906,7 @@ function New-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/images", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
@@ -9024,7 +9024,7 @@ function Set-FgV2Image {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
-        if ($PSCmdlet.ShouldProcess("/images/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/images/{id}' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
@@ -9143,7 +9143,7 @@ function Update-FgV2Image {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
-        if ($PSCmdlet.ShouldProcess("/images/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/images/{id}' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
@@ -9195,7 +9195,7 @@ function Edit-FgV2Image {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
-        if ($PSCmdlet.ShouldProcess("/images/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/images/{id}' -Writable @(
             'name description path building size imageTypeId imagePartitionTypeId osId deployed format magnet',
             'protected compress isEnabled toReplicate srvSize archId sectorSize allowRemotePull archiveKeep',
@@ -9243,7 +9243,7 @@ function Remove-FgV2Image {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
-        if ($PSCmdlet.ShouldProcess("/images/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/images/{id}'
         }
     }
@@ -9292,7 +9292,7 @@ function Invoke-FgV2ImageVerify {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
-        if ($PSCmdlet.ShouldProcess("/images/$Id/actions/verify", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/verify" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/verify'
         }
     }
@@ -9402,7 +9402,7 @@ function Set-FgV2ImageAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
-        if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/image-associations/{id}' -Field @(
             'primary'
         )
@@ -9451,7 +9451,7 @@ function Update-FgV2ImageAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
-        if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/image-associations/{id}' -Field @(
             'primary'
         )
@@ -9500,7 +9500,7 @@ function Edit-FgV2ImageAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
-        if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/image-associations/{id}' -Writable @(
             'primary'
         )
@@ -9609,7 +9609,7 @@ function New-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/image-partition-types", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-partition-types" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/image-partition-types' -Field @(
             'name:string type:string'
         )
@@ -9660,7 +9660,7 @@ function Set-FgV2ImagePartitionType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
-        if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-partition-types/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/image-partition-types/{id}' -Field @(
             'name:string type:string'
         )
@@ -9712,7 +9712,7 @@ function Update-FgV2ImagePartitionType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
-        if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-partition-types/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/image-partition-types/{id}' -Field @(
             'name:string type:string'
         )
@@ -9761,7 +9761,7 @@ function Edit-FgV2ImagePartitionType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
-        if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-partition-types/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/image-partition-types/{id}' -Writable @(
             'name type'
         )
@@ -9807,7 +9807,7 @@ function Remove-FgV2ImagePartitionType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
-        if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-partition-types/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/image-partition-types/{id}'
         }
     }
@@ -9914,7 +9914,7 @@ function New-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/image-types", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-types" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/image-types' -Field @(
             'name:string type:string'
         )
@@ -9965,7 +9965,7 @@ function Set-FgV2ImageType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
-        if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-types/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/image-types/{id}' -Field @(
             'name:string type:string'
         )
@@ -10017,7 +10017,7 @@ function Update-FgV2ImageType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
-        if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-types/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/image-types/{id}' -Field @(
             'name:string type:string'
         )
@@ -10066,7 +10066,7 @@ function Edit-FgV2ImageType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
-        if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-types/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/image-types/{id}' -Writable @(
             'name type'
         )
@@ -10112,7 +10112,7 @@ function Remove-FgV2ImageType {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
-        if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-types/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/image-types/{id}'
         }
     }
@@ -10222,7 +10222,7 @@ function New-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/operating-systems", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/operating-systems" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/operating-systems' -Field @(
             'name:string description:string family:string'
         )
@@ -10276,7 +10276,7 @@ function Set-FgV2OperatingSystem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
-        if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/operating-systems/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/operating-systems/{id}' -Field @(
             'name:string description:string family:string'
         )
@@ -10331,7 +10331,7 @@ function Update-FgV2OperatingSystem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
-        if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/operating-systems/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/operating-systems/{id}' -Field @(
             'name:string description:string family:string'
         )
@@ -10380,7 +10380,7 @@ function Edit-FgV2OperatingSystem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
-        if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/operating-systems/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/operating-systems/{id}' -Writable @(
             'name description family'
         )
@@ -10426,7 +10426,7 @@ function Remove-FgV2OperatingSystem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
-        if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/operating-systems/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/operating-systems/{id}'
         }
     }
@@ -10536,7 +10536,7 @@ function New-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/architectures", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/architectures" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/architectures' -Field @(
             'name:string description:string access:string'
         )
@@ -10590,7 +10590,7 @@ function Set-FgV2Architecture {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
-        if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/architectures/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/architectures/{id}' -Field @(
             'name:string description:string access:string'
         )
@@ -10645,7 +10645,7 @@ function Update-FgV2Architecture {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
-        if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/architectures/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/architectures/{id}' -Field @(
             'name:string description:string access:string'
         )
@@ -10694,7 +10694,7 @@ function Edit-FgV2Architecture {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
-        if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/architectures/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/architectures/{id}' -Writable @(
             'name description access'
         )
@@ -10740,7 +10740,7 @@ function Remove-FgV2Architecture {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
-        if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/architectures/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/architectures/{id}'
         }
     }
@@ -10913,7 +10913,7 @@ function New-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/snapins", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapins' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
@@ -11033,7 +11033,7 @@ function Set-FgV2Snapin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
-        if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapins/{id}' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
@@ -11154,7 +11154,7 @@ function Update-FgV2Snapin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
-        if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapins/{id}' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
@@ -11206,7 +11206,7 @@ function Edit-FgV2Snapin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
-        if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapins/{id}' -Writable @(
             'name description file args reboot shutdown runWith runWithArgs protected isEnabled toReplicate hide',
             'beforeSoftware os timeout returnCodes packType hash size anon3 rerunLimit fileMtime fileSource',
@@ -11254,7 +11254,7 @@ function Remove-FgV2Snapin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
-        if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/snapins/{id}'
         }
     }
@@ -11364,7 +11364,7 @@ function Set-FgV2SnapinAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapin-associations/{id}' -Field @(
             'sequence:integer'
         )
@@ -11413,7 +11413,7 @@ function Update-FgV2SnapinAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapin-associations/{id}' -Field @(
             'sequence:integer'
         )
@@ -11462,7 +11462,7 @@ function Edit-FgV2SnapinAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapin-associations/{id}' -Writable @(
             'sequence'
         )
@@ -11574,7 +11574,7 @@ function Set-FgV2SnapinGroupAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-group-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapin-group-associations/{id}' -Field @(
             'primary'
         )
@@ -11623,7 +11623,7 @@ function Update-FgV2SnapinGroupAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-group-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapin-group-associations/{id}' -Field @(
             'primary'
         )
@@ -11672,7 +11672,7 @@ function Edit-FgV2SnapinGroupAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
-        if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-group-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapin-group-associations/{id}' -Writable @(
             'primary'
         )
@@ -11784,7 +11784,7 @@ function New-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/snapin-jobs", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapin-jobs' -Field @(
             'hostId:integer stateId:integer abortOnFail'
         )
@@ -11838,7 +11838,7 @@ function Set-FgV2SnapinJob {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
-        if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapin-jobs/{id}' -Field @(
             'hostId:integer stateId:integer abortOnFail'
         )
@@ -11893,7 +11893,7 @@ function Update-FgV2SnapinJob {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
-        if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapin-jobs/{id}' -Field @(
             'hostId:integer stateId:integer abortOnFail'
         )
@@ -11942,7 +11942,7 @@ function Edit-FgV2SnapinJob {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
-        if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapin-jobs/{id}' -Writable @(
             'hostId stateId abortOnFail'
         )
@@ -11988,7 +11988,7 @@ function Remove-FgV2SnapinJob {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
-        if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/snapin-jobs/{id}'
         }
     }
@@ -12036,7 +12036,7 @@ function Invoke-FgV2SnapinJobCancel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
-        if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id/actions/cancel", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-jobs/$Id/actions/cancel" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapin-jobs/{id}/actions/cancel'
         }
     }
@@ -12167,7 +12167,7 @@ function New-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/snapin-tasks", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapin-tasks' -Field @(
             'jobId:integer stateId:integer checkin:string complete:string snapinId:integer sequence:integer',
             'return:integer details:string status:string reruns:integer'
@@ -12243,7 +12243,7 @@ function Set-FgV2SnapinTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
-        if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapin-tasks/{id}' -Field @(
             'jobId:integer stateId:integer checkin:string complete:string snapinId:integer sequence:integer',
             'return:integer details:string status:string reruns:integer'
@@ -12320,7 +12320,7 @@ function Update-FgV2SnapinTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
-        if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapin-tasks/{id}' -Field @(
             'jobId:integer stateId:integer checkin:string complete:string snapinId:integer sequence:integer',
             'return:integer details:string status:string reruns:integer'
@@ -12370,7 +12370,7 @@ function Edit-FgV2SnapinTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
-        if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapin-tasks/{id}' -Writable @(
             'jobId stateId checkin complete snapinId sequence return details status reruns'
         )
@@ -12416,7 +12416,7 @@ function Remove-FgV2SnapinTask {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
-        if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/snapin-tasks/{id}'
         }
     }
@@ -12464,7 +12464,7 @@ function Invoke-FgV2SnapinTaskCancel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
-        if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id/actions/cancel", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapin-tasks/$Id/actions/cancel" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapin-tasks/{id}/actions/cancel'
         }
     }
@@ -12592,7 +12592,7 @@ function New-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/printers", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printers" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/printers' -Field @(
             'name:string description:string port:string file:string model:string config:string configFile:string',
             'ip:string uri:string'
@@ -12665,7 +12665,7 @@ function Set-FgV2Printer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
-        if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printers/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/printers/{id}' -Field @(
             'name:string description:string port:string file:string model:string config:string configFile:string',
             'ip:string uri:string'
@@ -12739,7 +12739,7 @@ function Update-FgV2Printer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
-        if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printers/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/printers/{id}' -Field @(
             'name:string description:string port:string file:string model:string config:string configFile:string',
             'ip:string uri:string'
@@ -12789,7 +12789,7 @@ function Edit-FgV2Printer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
-        if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printers/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/printers/{id}' -Writable @(
             'name description port file model config configFile ip uri'
         )
@@ -12835,7 +12835,7 @@ function Remove-FgV2Printer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
-        if ($PSCmdlet.ShouldProcess("/printers/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printers/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/printers/{id}'
         }
     }
@@ -12951,7 +12951,7 @@ function Set-FgV2PrinterAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
-        if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printer-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/printer-associations/{id}' -Field @(
             'isDefault appliedAt:string error:string=ErrorField'
         )
@@ -13006,7 +13006,7 @@ function Update-FgV2PrinterAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
-        if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printer-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/printer-associations/{id}' -Field @(
             'isDefault appliedAt:string error:string=ErrorField'
         )
@@ -13055,7 +13055,7 @@ function Edit-FgV2PrinterAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
-        if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/printer-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/printer-associations/{id}' -Writable @(
             'isDefault appliedAt error'
         )
@@ -13170,7 +13170,7 @@ function New-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/modules", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/modules' -Field @(
             'name:string shortName:string description:string isDefault:integer'
         )
@@ -13227,7 +13227,7 @@ function Set-FgV2Module {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
-        if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/modules/{id}' -Field @(
             'name:string shortName:string description:string isDefault:integer'
         )
@@ -13285,7 +13285,7 @@ function Update-FgV2Module {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
-        if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/modules/{id}' -Field @(
             'name:string shortName:string description:string isDefault:integer'
         )
@@ -13334,7 +13334,7 @@ function Edit-FgV2Module {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
-        if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/modules/{id}' -Writable @(
             'name shortName description isDefault'
         )
@@ -13380,7 +13380,7 @@ function Remove-FgV2Module {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
-        if ($PSCmdlet.ShouldProcess("/modules/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/modules/{id}'
         }
     }
@@ -13490,7 +13490,7 @@ function New-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/module-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/module-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/module-associations' -Field @(
             'hostId:integer moduleId:integer state'
         )
@@ -13544,7 +13544,7 @@ function Set-FgV2ModuleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
-        if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/module-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/module-associations/{id}' -Field @(
             'hostId:integer moduleId:integer state'
         )
@@ -13599,7 +13599,7 @@ function Update-FgV2ModuleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
-        if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/module-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/module-associations/{id}' -Field @(
             'hostId:integer moduleId:integer state'
         )
@@ -13648,7 +13648,7 @@ function Edit-FgV2ModuleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
-        if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/module-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/module-associations/{id}' -Writable @(
             'hostId moduleId state'
         )
@@ -13694,7 +13694,7 @@ function Remove-FgV2ModuleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
-        if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/module-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/module-associations/{id}'
         }
     }
@@ -13804,7 +13804,7 @@ function New-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/storage-groups", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/storage-groups' -Field @(
             'name:string description:string trustedCidrs:string'
         )
@@ -13858,7 +13858,7 @@ function Set-FgV2StorageGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
-        if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/storage-groups/{id}' -Field @(
             'name:string description:string trustedCidrs:string'
         )
@@ -13913,7 +13913,7 @@ function Update-FgV2StorageGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
-        if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/storage-groups/{id}' -Field @(
             'name:string description:string trustedCidrs:string'
         )
@@ -13962,7 +13962,7 @@ function Edit-FgV2StorageGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
-        if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/storage-groups/{id}' -Writable @(
             'name description trustedCidrs'
         )
@@ -14008,7 +14008,7 @@ function Remove-FgV2StorageGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
-        if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/storage-groups/{id}'
         }
     }
@@ -14065,7 +14065,7 @@ function Invoke-FgV2StorageGroupUploadSnapinFiles {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
-        if ($PSCmdlet.ShouldProcess("/storage-groups/$Id/snapin-files", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-groups/$Id/snapin-files" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/storage-groups/{id}/snapin-files' -Multipart -Field @(
             'snapinFiles[]=SnapinFilesList snapinFiles'
         )
@@ -14252,7 +14252,7 @@ function New-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/storage-nodes", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-nodes" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/storage-nodes' -Field @(
             'name:string description:string isMaster storageGroupId:integer isEnabled isGraphEnabled path:string',
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
@@ -14385,7 +14385,7 @@ function Set-FgV2StorageNode {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
-        if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-nodes/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/storage-nodes/{id}' -Field @(
             'name:string description:string isMaster storageGroupId:integer isEnabled isGraphEnabled path:string',
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
@@ -14519,7 +14519,7 @@ function Update-FgV2StorageNode {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
-        if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-nodes/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/storage-nodes/{id}' -Field @(
             'name:string description:string isMaster storageGroupId:integer isEnabled isGraphEnabled path:string',
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
@@ -14572,7 +14572,7 @@ function Edit-FgV2StorageNode {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
-        if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-nodes/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/storage-nodes/{id}' -Writable @(
             'name description isMaster storageGroupId isEnabled isGraphEnabled path ftpPath bitrate helloInterval',
             'snapinPath sslPath ip maxClients user pass key interface bandwidth webroot graphColor sshPort',
@@ -14622,7 +14622,7 @@ function Remove-FgV2StorageNode {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
-        if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/storage-nodes/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/storage-nodes/{id}'
         }
     }
@@ -14903,7 +14903,7 @@ function New-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/software", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/software' -Field @(
             'name:string description:string backend:string package:string version:string state:string',
             'source:string args:string=ArgsField timeout:integer returnCodes:string isEnabled stopSnapins cache',
@@ -15004,7 +15004,7 @@ function Set-FgV2Software {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
-        if ($PSCmdlet.ShouldProcess("/software/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/software/{id}' -Field @(
             'name:string description:string backend:string package:string version:string state:string',
             'source:string args:string=ArgsField timeout:integer returnCodes:string isEnabled stopSnapins cache',
@@ -15106,7 +15106,7 @@ function Update-FgV2Software {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
-        if ($PSCmdlet.ShouldProcess("/software/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/software/{id}' -Field @(
             'name:string description:string backend:string package:string version:string state:string',
             'source:string args:string=ArgsField timeout:integer returnCodes:string isEnabled stopSnapins cache',
@@ -15157,7 +15157,7 @@ function Edit-FgV2Software {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
-        if ($PSCmdlet.ShouldProcess("/software/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/software/{id}' -Writable @(
             'name description backend package version state source args timeout returnCodes isEnabled stopSnapins',
             'cache installSnapin uninstallSnapin detectType detectValue revision'
@@ -15204,7 +15204,7 @@ function Remove-FgV2Software {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
-        if ($PSCmdlet.ShouldProcess("/software/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/software/{id}'
         }
     }
@@ -15317,7 +15317,7 @@ function New-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/software-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/software-associations' -Field @(
             'hostId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15374,7 +15374,7 @@ function Set-FgV2SoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
-        if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/software-associations/{id}' -Field @(
             'hostId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15432,7 +15432,7 @@ function Update-FgV2SoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
-        if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/software-associations/{id}' -Field @(
             'hostId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15481,7 +15481,7 @@ function Edit-FgV2SoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
-        if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/software-associations/{id}' -Writable @(
             'hostId softwareId sequence state'
         )
@@ -15527,7 +15527,7 @@ function Remove-FgV2SoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
-        if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/software-associations/{id}'
         }
     }
@@ -15640,7 +15640,7 @@ function New-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/group-software-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-software-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/group-software-associations' -Field @(
             'groupId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15697,7 +15697,7 @@ function Set-FgV2GroupSoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
-        if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-software-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/group-software-associations/{id}' -Field @(
             'groupId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15755,7 +15755,7 @@ function Update-FgV2GroupSoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
-        if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-software-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/group-software-associations/{id}' -Field @(
             'groupId:integer softwareId:integer sequence:integer state:string'
         )
@@ -15804,7 +15804,7 @@ function Edit-FgV2GroupSoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
-        if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-software-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/group-software-associations/{id}' -Writable @(
             'groupId softwareId sequence state'
         )
@@ -15850,7 +15850,7 @@ function Remove-FgV2GroupSoftwareAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
-        if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-software-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/group-software-associations/{id}'
         }
     }
@@ -15972,7 +15972,7 @@ function New-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/software-statuses", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-statuses" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/software-statuses' -Field @(
             'hostId:integer softwareId:integer installedVersion:string status:string return:integer',
             'details:string checked:string'
@@ -16039,7 +16039,7 @@ function Set-FgV2SoftwareStatus {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
-        if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-statuses/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/software-statuses/{id}' -Field @(
             'hostId:integer softwareId:integer installedVersion:string status:string return:integer',
             'details:string checked:string'
@@ -16107,7 +16107,7 @@ function Update-FgV2SoftwareStatus {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
-        if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-statuses/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/software-statuses/{id}' -Field @(
             'hostId:integer softwareId:integer installedVersion:string status:string return:integer',
             'details:string checked:string'
@@ -16157,7 +16157,7 @@ function Edit-FgV2SoftwareStatus {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
-        if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-statuses/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/software-statuses/{id}' -Writable @(
             'hostId softwareId installedVersion status return details checked'
         )
@@ -16203,7 +16203,7 @@ function Remove-FgV2SoftwareStatus {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
-        if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/software-statuses/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/software-statuses/{id}'
         }
     }
@@ -16310,7 +16310,7 @@ function New-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/bundles", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundles" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/bundles' -Field @(
             'name:string description:string'
         )
@@ -16361,7 +16361,7 @@ function Set-FgV2Bundle {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
-        if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundles/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/bundles/{id}' -Field @(
             'name:string description:string'
         )
@@ -16413,7 +16413,7 @@ function Update-FgV2Bundle {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
-        if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundles/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/bundles/{id}' -Field @(
             'name:string description:string'
         )
@@ -16462,7 +16462,7 @@ function Edit-FgV2Bundle {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
-        if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundles/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/bundles/{id}' -Writable @(
             'name description'
         )
@@ -16508,7 +16508,7 @@ function Remove-FgV2Bundle {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
-        if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundles/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/bundles/{id}'
         }
     }
@@ -16624,7 +16624,7 @@ function New-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/bundle-items", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-items" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/bundle-items' -Field @(
             'bundleId:integer type:string itemId:integer sequence:integer state:string'
         )
@@ -16684,7 +16684,7 @@ function Set-FgV2BundleItem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
-        if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-items/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/bundle-items/{id}' -Field @(
             'bundleId:integer type:string itemId:integer sequence:integer state:string'
         )
@@ -16745,7 +16745,7 @@ function Update-FgV2BundleItem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
-        if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-items/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/bundle-items/{id}' -Field @(
             'bundleId:integer type:string itemId:integer sequence:integer state:string'
         )
@@ -16794,7 +16794,7 @@ function Edit-FgV2BundleItem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
-        if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-items/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/bundle-items/{id}' -Writable @(
             'bundleId type itemId sequence state'
         )
@@ -16840,7 +16840,7 @@ function Remove-FgV2BundleItem {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
-        if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-items/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/bundle-items/{id}'
         }
     }
@@ -16950,7 +16950,7 @@ function New-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/bundle-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/bundle-associations' -Field @(
             'hostId:integer bundleId:integer sequence:integer'
         )
@@ -17004,7 +17004,7 @@ function Set-FgV2BundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/bundle-associations/{id}' -Field @(
             'hostId:integer bundleId:integer sequence:integer'
         )
@@ -17059,7 +17059,7 @@ function Update-FgV2BundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/bundle-associations/{id}' -Field @(
             'hostId:integer bundleId:integer sequence:integer'
         )
@@ -17108,7 +17108,7 @@ function Edit-FgV2BundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/bundle-associations/{id}' -Writable @(
             'hostId bundleId sequence'
         )
@@ -17154,7 +17154,7 @@ function Remove-FgV2BundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/bundle-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/bundle-associations/{id}'
         }
     }
@@ -17264,7 +17264,7 @@ function New-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/group-bundle-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-bundle-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/group-bundle-associations' -Field @(
             'groupId:integer bundleId:integer sequence:integer'
         )
@@ -17318,7 +17318,7 @@ function Set-FgV2GroupBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-bundle-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/group-bundle-associations/{id}' -Field @(
             'groupId:integer bundleId:integer sequence:integer'
         )
@@ -17373,7 +17373,7 @@ function Update-FgV2GroupBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-bundle-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/group-bundle-associations/{id}' -Field @(
             'groupId:integer bundleId:integer sequence:integer'
         )
@@ -17422,7 +17422,7 @@ function Edit-FgV2GroupBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-bundle-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/group-bundle-associations/{id}' -Writable @(
             'groupId bundleId sequence'
         )
@@ -17468,7 +17468,7 @@ function Remove-FgV2GroupBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/group-bundle-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/group-bundle-associations/{id}'
         }
     }
@@ -17578,7 +17578,7 @@ function New-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-bundle-associations" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-model-bundle-associations' -Field @(
             'modelId:integer bundleId:integer osId:integer'
         )
@@ -17632,7 +17632,7 @@ function Set-FgV2HardwareModelBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-bundle-associations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-model-bundle-associations/{id}' -Field @(
             'modelId:integer bundleId:integer osId:integer'
         )
@@ -17687,7 +17687,7 @@ function Update-FgV2HardwareModelBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-bundle-associations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-model-bundle-associations/{id}' -Field @(
             'modelId:integer bundleId:integer osId:integer'
         )
@@ -17736,7 +17736,7 @@ function Edit-FgV2HardwareModelBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-bundle-associations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-bundle-associations/{id}' -Writable @(
             'modelId bundleId osId'
         )
@@ -17782,7 +17782,7 @@ function Remove-FgV2HardwareModelBundleAssociation {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-bundle-associations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-model-bundle-associations/{id}'
         }
     }
@@ -17886,7 +17886,7 @@ function New-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hardware-manufacturers", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturers" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-manufacturers' -Field @(
             'name:string'
         )
@@ -17934,7 +17934,7 @@ function Set-FgV2HardwareManufacturer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturers/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-manufacturers/{id}' -Field @(
             'name:string'
         )
@@ -17983,7 +17983,7 @@ function Update-FgV2HardwareManufacturer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturers/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-manufacturers/{id}' -Field @(
             'name:string'
         )
@@ -18032,7 +18032,7 @@ function Edit-FgV2HardwareManufacturer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturers/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-manufacturers/{id}' -Writable @(
             'name'
         )
@@ -18078,7 +18078,7 @@ function Remove-FgV2HardwareManufacturer {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturers/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-manufacturers/{id}'
         }
     }
@@ -18186,7 +18186,7 @@ function New-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturer-aliases" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-manufacturer-aliases' -Field @(
             'manufacturerId:integer alias:string'
         )
@@ -18238,7 +18238,7 @@ function Set-FgV2HardwareManufacturerAlias {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturer-aliases/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-manufacturer-aliases/{id}' -Field @(
             'manufacturerId:integer alias:string'
         )
@@ -18291,7 +18291,7 @@ function Update-FgV2HardwareManufacturerAlias {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturer-aliases/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-manufacturer-aliases/{id}' -Field @(
             'manufacturerId:integer alias:string'
         )
@@ -18340,7 +18340,7 @@ function Edit-FgV2HardwareManufacturerAlias {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturer-aliases/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-manufacturer-aliases/{id}' -Writable @(
             'manufacturerId alias'
         )
@@ -18386,7 +18386,7 @@ function Remove-FgV2HardwareManufacturerAlias {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
-        if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-manufacturer-aliases/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-manufacturer-aliases/{id}'
         }
     }
@@ -18500,7 +18500,7 @@ function New-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hardware-models", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-models' -Field @(
             'name:string description:string firmwarePolicy:string'
         )
@@ -18558,7 +18558,7 @@ function Set-FgV2HardwareModel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
-        if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-models/{id}' -Field @(
             'name:string description:string firmwarePolicy:string'
         )
@@ -18617,7 +18617,7 @@ function Update-FgV2HardwareModel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
-        if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-models/{id}' -Field @(
             'name:string description:string firmwarePolicy:string'
         )
@@ -18666,7 +18666,7 @@ function Edit-FgV2HardwareModel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
-        if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-models/{id}' -Writable @(
             'name description firmwarePolicy'
         )
@@ -18712,7 +18712,7 @@ function Remove-FgV2HardwareModel {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
-        if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-models/{id}'
         }
     }
@@ -18831,7 +18831,7 @@ function New-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hardware-model-rules", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-model-rules' -Field @(
             'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
         )
@@ -18894,7 +18894,7 @@ function Set-FgV2HardwareModelRule {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-model-rules/{id}' -Field @(
             'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
         )
@@ -18958,7 +18958,7 @@ function Update-FgV2HardwareModelRule {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-model-rules/{id}' -Field @(
             'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
         )
@@ -19007,7 +19007,7 @@ function Edit-FgV2HardwareModelRule {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-rules/{id}' -Writable @(
             'modelId manufacturerId source mode pattern'
         )
@@ -19053,7 +19053,7 @@ function Remove-FgV2HardwareModelRule {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
-        if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-model-rules/{id}'
         }
     }
@@ -19178,7 +19178,7 @@ function New-FgV2User {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/users", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/users" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/users' -Field @(
             'name:string password:string type:integer display:string api authSource:string apiOnly disabled'
         )
@@ -19247,7 +19247,7 @@ function Set-FgV2User {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
-        if ($PSCmdlet.ShouldProcess("/users/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/users/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/users/{id}' -Field @(
             'name:string password:string type:integer display:string api authSource:string apiOnly disabled'
         )
@@ -19317,7 +19317,7 @@ function Update-FgV2User {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
-        if ($PSCmdlet.ShouldProcess("/users/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/users/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/users/{id}' -Field @(
             'name:string password:string type:integer display:string api authSource:string apiOnly disabled'
         )
@@ -19366,7 +19366,7 @@ function Edit-FgV2User {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
-        if ($PSCmdlet.ShouldProcess("/users/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/users/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/users/{id}' -Writable @(
             'name password type display api authSource apiOnly disabled'
         ) -Masked @(
@@ -19414,7 +19414,7 @@ function Remove-FgV2User {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
-        if ($PSCmdlet.ShouldProcess("/users/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/users/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/users/{id}'
         }
     }
@@ -19527,7 +19527,7 @@ function New-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/user-groups", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/user-groups" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/user-groups' -Field @(
             'name:string description:string userIds:integer roleIds:integer'
         )
@@ -19584,7 +19584,7 @@ function Set-FgV2UserGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
-        if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/user-groups/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/user-groups/{id}' -Field @(
             'name:string description:string userIds:integer roleIds:integer'
         )
@@ -19642,7 +19642,7 @@ function Update-FgV2UserGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
-        if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/user-groups/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/user-groups/{id}' -Field @(
             'name:string description:string userIds:integer roleIds:integer'
         )
@@ -19691,7 +19691,7 @@ function Edit-FgV2UserGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
-        if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/user-groups/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/user-groups/{id}' -Writable @(
             'name description userIds roleIds'
         )
@@ -19737,7 +19737,7 @@ function Remove-FgV2UserGroup {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
-        if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/user-groups/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/user-groups/{id}'
         }
     }
@@ -19850,7 +19850,7 @@ function New-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/roles", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/roles" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/roles' -Field @(
             'name:string description:string allowedNetworks:string userIds:integer'
         )
@@ -19907,7 +19907,7 @@ function Set-FgV2Role {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
-        if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/roles/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/roles/{id}' -Field @(
             'name:string description:string allowedNetworks:string userIds:integer'
         )
@@ -19965,7 +19965,7 @@ function Update-FgV2Role {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
-        if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/roles/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/roles/{id}' -Field @(
             'name:string description:string allowedNetworks:string userIds:integer'
         )
@@ -20014,7 +20014,7 @@ function Edit-FgV2Role {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
-        if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/roles/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/roles/{id}' -Writable @(
             'name description allowedNetworks userIds'
         )
@@ -20060,7 +20060,7 @@ function Remove-FgV2Role {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
-        if ($PSCmdlet.ShouldProcess("/roles/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/roles/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/roles/{id}'
         }
     }
@@ -20167,7 +20167,7 @@ function New-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/role-permissions", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/role-permissions" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/role-permissions' -Field @(
             'roleId:integer name:string'
         )
@@ -20218,7 +20218,7 @@ function Set-FgV2RolePermission {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
-        if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/role-permissions/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/role-permissions/{id}' -Field @(
             'roleId:integer name:string'
         )
@@ -20270,7 +20270,7 @@ function Update-FgV2RolePermission {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
-        if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/role-permissions/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/role-permissions/{id}' -Field @(
             'roleId:integer name:string'
         )
@@ -20319,7 +20319,7 @@ function Edit-FgV2RolePermission {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
-        if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/role-permissions/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/role-permissions/{id}' -Writable @(
             'roleId name'
         )
@@ -20365,7 +20365,7 @@ function Remove-FgV2RolePermission {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
-        if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/role-permissions/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/role-permissions/{id}'
         }
     }
@@ -20472,7 +20472,7 @@ function New-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/sites", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/sites" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/sites' -Field @(
             'name:string description:string'
         )
@@ -20523,7 +20523,7 @@ function Set-FgV2Site {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
-        if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/sites/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/sites/{id}' -Field @(
             'name:string description:string'
         )
@@ -20575,7 +20575,7 @@ function Update-FgV2Site {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
-        if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/sites/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/sites/{id}' -Field @(
             'name:string description:string'
         )
@@ -20624,7 +20624,7 @@ function Edit-FgV2Site {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
-        if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/sites/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/sites/{id}' -Writable @(
             'name description'
         )
@@ -20670,7 +20670,7 @@ function Remove-FgV2Site {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
-        if ($PSCmdlet.ShouldProcess("/sites/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/sites/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/sites/{id}'
         }
     }
@@ -20855,7 +20855,7 @@ function New-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/ipxe-entries", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/ipxe-entries' -Field @(
             'product:string manufacturer:string mac:string success:string failure:string file:string',
             'version:string'
@@ -20922,7 +20922,7 @@ function Set-FgV2IpxeEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
-        if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/ipxe-entries/{id}' -Field @(
             'product:string manufacturer:string mac:string success:string failure:string file:string',
             'version:string'
@@ -20990,7 +20990,7 @@ function Update-FgV2IpxeEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
-        if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/ipxe-entries/{id}' -Field @(
             'product:string manufacturer:string mac:string success:string failure:string file:string',
             'version:string'
@@ -21040,7 +21040,7 @@ function Edit-FgV2IpxeEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
-        if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/ipxe-entries/{id}' -Writable @(
             'product manufacturer mac success failure file version'
         )
@@ -21086,7 +21086,7 @@ function Remove-FgV2IpxeEntry {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
-        if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/ipxe-entries/{id}'
         }
     }
@@ -21193,7 +21193,7 @@ function New-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/key-sequences", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/key-sequences" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/key-sequences' -Field @(
             'name:string ascii:string'
         )
@@ -21244,7 +21244,7 @@ function Set-FgV2KeySequence {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
-        if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/key-sequences/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/key-sequences/{id}' -Field @(
             'name:string ascii:string'
         )
@@ -21296,7 +21296,7 @@ function Update-FgV2KeySequence {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
-        if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/key-sequences/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/key-sequences/{id}' -Field @(
             'name:string ascii:string'
         )
@@ -21345,7 +21345,7 @@ function Edit-FgV2KeySequence {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
-        if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/key-sequences/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/key-sequences/{id}' -Writable @(
             'name ascii'
         )
@@ -21391,7 +21391,7 @@ function Remove-FgV2KeySequence {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
-        if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/key-sequences/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/key-sequences/{id}'
         }
     }
@@ -21528,7 +21528,7 @@ function New-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/pxe-menu-options", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/pxe-menu-options' -Field @(
             'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
             'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
@@ -21610,7 +21610,7 @@ function Set-FgV2PxeMenuOption {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
-        if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/pxe-menu-options/{id}' -Field @(
             'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
             'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
@@ -21693,7 +21693,7 @@ function Update-FgV2PxeMenuOption {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
-        if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/pxe-menu-options/{id}' -Field @(
             'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
             'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
@@ -21743,7 +21743,7 @@ function Edit-FgV2PxeMenuOption {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
-        if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/pxe-menu-options/{id}' -Writable @(
             'name description params default regMenu args hotkey keySequence order parent submenu winpeId'
         )
@@ -21789,7 +21789,7 @@ function Remove-FgV2PxeMenuOption {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
-        if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/pxe-menu-options/{id}'
         }
     }
@@ -21922,7 +21922,7 @@ function New-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/registration-profiles", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/registration-profiles' -Field @(
             'name:string slug:string description:string mask:string nextNumber:integer imageId:integer productKey',
             'deploy enabled manageMenu'
@@ -21996,7 +21996,7 @@ function Set-FgV2RegistrationProfile {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
-        if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/registration-profiles/{id}' -Field @(
             'name:string slug:string description:string mask:string imageId:integer productKey deploy enabled',
             'manageMenu'
@@ -22071,7 +22071,7 @@ function Update-FgV2RegistrationProfile {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
-        if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/registration-profiles/{id}' -Field @(
             'name:string slug:string description:string mask:string imageId:integer productKey deploy enabled',
             'manageMenu'
@@ -22121,7 +22121,7 @@ function Edit-FgV2RegistrationProfile {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
-        if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/registration-profiles/{id}' -Writable @(
             'name slug description mask imageId productKey deploy enabled manageMenu'
         )
@@ -22167,7 +22167,7 @@ function Remove-FgV2RegistrationProfile {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
-        if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/registration-profiles/{id}'
         }
     }
@@ -22280,7 +22280,7 @@ function New-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/settings", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/settings" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/settings' -Field @(
             'name:string description:string value:string category:string'
         )
@@ -22334,7 +22334,7 @@ function Set-FgV2Setting {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
-        if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/settings/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/settings/{id}' -Field @(
             'description:string value:string category:string'
         )
@@ -22389,7 +22389,7 @@ function Update-FgV2Setting {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
-        if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/settings/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/settings/{id}' -Field @(
             'description:string value:string category:string'
         )
@@ -22438,7 +22438,7 @@ function Edit-FgV2Setting {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
-        if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/settings/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/settings/{id}' -Writable @(
             'description value category'
         ) -Masked @(
@@ -22486,7 +22486,7 @@ function Remove-FgV2Setting {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
-        if ($PSCmdlet.ShouldProcess("/settings/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/settings/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/settings/{id}'
         }
     }
@@ -22608,7 +22608,7 @@ function New-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/plugins", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/plugins' -Field @(
             'name:string state version:string icon:string runFile:string location:string description:string'
         )
@@ -22674,7 +22674,7 @@ function Set-FgV2Plugin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
-        if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/plugins/{id}' -Field @(
             'name:string state version:string icon:string runFile:string location:string description:string'
         )
@@ -22741,7 +22741,7 @@ function Update-FgV2Plugin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
-        if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/plugins/{id}' -Field @(
             'name:string state version:string icon:string runFile:string location:string description:string'
         )
@@ -22790,7 +22790,7 @@ function Edit-FgV2Plugin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
-        if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/plugins/{id}' -Writable @(
             'name state version icon runFile location description'
         )
@@ -22836,7 +22836,7 @@ function Remove-FgV2Plugin {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
-        if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/plugins/{id}'
         }
     }
@@ -22884,7 +22884,7 @@ function Invoke-FgV2PluginInstall {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
-        if ($PSCmdlet.ShouldProcess("/plugins/$Id/actions/install", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id/actions/install" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/plugins/{id}/actions/install'
         }
     }
@@ -22988,7 +22988,7 @@ function New-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/hook-events", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hook-events" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hook-events' -Field @(
             'name:string'
         )
@@ -23036,7 +23036,7 @@ function Set-FgV2HookEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
-        if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hook-events/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hook-events/{id}' -Field @(
             'name:string'
         )
@@ -23085,7 +23085,7 @@ function Update-FgV2HookEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
-        if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hook-events/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hook-events/{id}' -Field @(
             'name:string'
         )
@@ -23134,7 +23134,7 @@ function Edit-FgV2HookEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
-        if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hook-events/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hook-events/{id}' -Writable @(
             'name'
         )
@@ -23180,7 +23180,7 @@ function Remove-FgV2HookEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
-        if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hook-events/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hook-events/{id}'
         }
     }
@@ -23284,7 +23284,7 @@ function New-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/notify-events", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/notify-events" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/notify-events' -Field @(
             'name:string'
         )
@@ -23332,7 +23332,7 @@ function Set-FgV2NotifyEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
-        if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/notify-events/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/notify-events/{id}' -Field @(
             'name:string'
         )
@@ -23381,7 +23381,7 @@ function Update-FgV2NotifyEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
-        if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/notify-events/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/notify-events/{id}' -Field @(
             'name:string'
         )
@@ -23430,7 +23430,7 @@ function Edit-FgV2NotifyEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
-        if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/notify-events/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/notify-events/{id}' -Writable @(
             'name'
         )
@@ -23476,7 +23476,7 @@ function Remove-FgV2NotifyEvent {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
-        if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/notify-events/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/notify-events/{id}'
         }
     }
@@ -23646,7 +23646,7 @@ function New-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/ouis", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ouis" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/ouis' -Field @(
             'prefix:string name:string'
         )
@@ -23697,7 +23697,7 @@ function Set-FgV2Oui {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
-        if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ouis/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/ouis/{id}' -Field @(
             'prefix:string name:string'
         )
@@ -23749,7 +23749,7 @@ function Update-FgV2Oui {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
-        if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ouis/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/ouis/{id}' -Field @(
             'prefix:string name:string'
         )
@@ -23798,7 +23798,7 @@ function Edit-FgV2Oui {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
-        if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ouis/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/ouis/{id}' -Writable @(
             'prefix name'
         )
@@ -23844,7 +23844,7 @@ function Remove-FgV2Oui {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
-        if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ouis/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/ouis/{id}'
         }
     }
@@ -23966,7 +23966,7 @@ function Set-FgV2Webhook {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
-        if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/webhooks/{id}' -Field @(
             'name:string url:string events:string enabled paused'
         )
@@ -24027,7 +24027,7 @@ function Update-FgV2Webhook {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
-        if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/webhooks/{id}' -Field @(
             'name:string url:string events:string enabled paused'
         )
@@ -24076,7 +24076,7 @@ function Edit-FgV2Webhook {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
-        if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/webhooks/{id}' -Writable @(
             'name url events enabled paused'
         )
@@ -24122,7 +24122,7 @@ function Remove-FgV2Webhook {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
-        if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/webhooks/{id}'
         }
     }
@@ -24171,7 +24171,7 @@ function Invoke-FgV2WebhookTest {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
-        if ($PSCmdlet.ShouldProcess("/webhooks/$Id/actions/test", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id/actions/test" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/webhooks/{id}/actions/test'
         }
     }
@@ -24283,7 +24283,7 @@ function Invoke-FgV2WebhookDeliveryRedeliver {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhook-deliveries'
-        if ($PSCmdlet.ShouldProcess("/webhook-deliveries/$Id/actions/redeliver", 'POST')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhook-deliveries/$Id/actions/redeliver" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/webhook-deliveries/{id}/actions/redeliver'
         }
     }
@@ -24522,7 +24522,7 @@ function Set-FgV2ImageGeneration {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
-        if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-generations/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/image-generations/{id}' -Field @(
             'protected label:string'
         )
@@ -24574,7 +24574,7 @@ function Update-FgV2ImageGeneration {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
-        if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-generations/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/image-generations/{id}' -Field @(
             'protected label:string'
         )
@@ -24623,7 +24623,7 @@ function Edit-FgV2ImageGeneration {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
-        if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-generations/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/image-generations/{id}' -Writable @(
             'protected label'
         )
@@ -24669,7 +24669,7 @@ function Remove-FgV2ImageGeneration {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
-        if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-generations/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/image-generations/{id}'
         }
     }
@@ -24776,7 +24776,7 @@ function New-FgV2ImageRestore {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("/image-restores", 'POST')) {
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/image-restores" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/image-restores' -Field @(
             'sourceImageId:integer generation:integer'
         )

@@ -261,6 +261,77 @@ Describe 'the pipeline' {
     }
 }
 
+Describe 'the preferences of the caller' {
+    BeforeEach {
+        Start-Case
+        Add-Step $stub (Get-Page @(@{ id = 3 }, @{ id = 4 }))
+        $script:Rows = @(Get-FgV2Host)
+        # Runs a text as a script file in a session of its own, or in a function
+        # there, and gives its errors.
+        function Invoke-Caller {
+            param([string] $Before, [string] $Call, [string] $Scope)
+            $text = "param(`$Rows)`n$Before`n$Call"
+            if ($Scope -eq 'function') { $text = "param(`$Rows)`nfunction Invoke-Own { $Before; $Call }`nInvoke-Own" }
+            Set-Content "$TestDrive/caller.ps1" $text
+            $shell = [powershell]::Create()
+            try {
+                [void]$shell.AddScript('param($Path, $File, $Rows, $Fog)
+                    Import-Module $Path
+                    $PSDefaultParameterValues["*-FgV2*:Connection"] = $Fog
+                    & $File $Rows')
+                [void]$shell.AddArgument($ModulePath).AddArgument("$TestDrive/caller.ps1").AddArgument($Rows).AddArgument($fog)
+                try { $null = $shell.Invoke() } catch { "$_" }
+                foreach ($one in $shell.Streams.Error) { "$one" }
+            } finally { $shell.Dispose() }
+        }
+    }
+    AfterEach { Stop-Case }
+
+    It '$WhatIfPreference of a <Scope> counts for <Name>, and -WhatIf:$false wins' -ForEach @(
+        foreach ($scope in 'script', 'function') {
+            foreach ($one in @(
+                    @{ Name = 'a create'; Call = 'New-FgV2Host -Name x' }
+                    @{ Name = 'a change'; Call = 'Update-FgV2Host -Id 1 -Name x' }
+                    @{ Name = 'a replace'; Call = 'Set-FgV2Resource /ext/widgets 1 -Body @{ a = 1 }' }
+                    @{ Name = 'an edit'; Call = 'Edit-FgV2Host -Id 1 -Change { @{} }' }
+                    @{ Name = 'a delete'; Call = 'Remove-FgV2Host -Id 1 -Confirm:$false' }
+                    @{ Name = 'an action'; Call = 'Invoke-FgV2HostStartTask -Id 1 -TaskTypeId 1' }
+                    @{ Name = 'a request'; Call = 'Invoke-FgV2Request DELETE /hosts/1' }
+                    @{ Name = 'a piped change'; Call = '$Rows | Update-FgV2Host -Name x'; Count = 2 }
+                    @{ Name = 'a piped delete'; Call = '$Rows | Remove-FgV2Host -Confirm:$false'; Count = 2 }
+                    @{ Name = 'a piped action'; Call = '$Rows | Invoke-FgV2HostStartTask -TaskTypeId 1'; Count = 2 }
+                )) { @{ Scope = $scope; Count = 1 } + @{ Name = $one.Name; Call = $one.Call; Piped = [bool]$one['Count'] } }
+        }
+    ) {
+        $number = if ($Piped) { 2 } else { $Count }
+        for ($i = 0; $i -lt $number; $i += 1) { Add-Step $stub @{ Body = @{ id = 1 }; Headers = @{ ETag = '"1"' } } }
+        Invoke-Caller '$WhatIfPreference = $true' $Call $Scope | Should -BeNullOrEmpty
+        $stub.Requests.Count | Should -Be 1
+        Invoke-Caller '$WhatIfPreference = $true' "$Call -WhatIf:`$false" $Scope | Should -BeNullOrEmpty
+        $stub.Requests.Count | Should -Be (1 + $number)
+    }
+
+    It 'the -WhatIf of a function of the user counts' {
+        Invoke-Caller 'function Invoke-Mine { [CmdletBinding(SupportsShouldProcess)] param() Remove-FgV2Host -Id 1 -Confirm:$false }' (
+            'Invoke-Mine -WhatIf') script | Should -BeNullOrEmpty
+        $stub.Requests.Count | Should -Be 1
+    }
+
+    It '$ConfirmPreference of a <_> counts, and -Confirm wins' -ForEach 'script', 'function' {
+        $answer = @{ Body = @{ id = 1 } }
+        Add-Step $stub $answer $answer
+        # A session with no user interface cannot ask: the question is an error.
+        Invoke-Caller '$ConfirmPreference = "Low"' 'New-FgV2Host -Name x' $_ | Should -Match '/hosts'
+        $stub.Requests.Count | Should -Be 1
+        Invoke-Caller '$ConfirmPreference = "Low"' 'New-FgV2Host -Name x -Confirm:$false' $_ | Should -BeNullOrEmpty
+        $stub.Requests.Count | Should -Be 2
+        Invoke-Caller '$ConfirmPreference = "None"' 'Remove-FgV2Host -Id 1' $_ | Should -BeNullOrEmpty
+        $stub.Requests.Count | Should -Be 3
+        Invoke-Caller '$ConfirmPreference = "None"' 'Remove-FgV2Host -Id 1 -Confirm' $_ | Should -Match '/hosts/1'
+        $stub.Requests.Count | Should -Be 3
+    }
+}
+
 Describe 'two servers' {
     BeforeEach {
         Start-Case

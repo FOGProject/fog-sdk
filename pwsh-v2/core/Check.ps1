@@ -53,6 +53,17 @@ function Write-FgFailure {
     $Cmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new($Failure, $id, $category, $null))
 }
 
+# ShouldProcess of the function of the user, with the preferences of its caller. A
+# function of a module sees only the global ones. ShouldProcess reads them from
+# the scope that calls it, which is this one. A switch that was given wins.
+function Confirm-FgWrite {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '')]
+    param($Cmdlet, [System.Collections.IDictionary] $Bound, [string] $Target, [string] $Action)
+    if (-not $Bound.ContainsKey('WhatIf')) { $WhatIfPreference = $Cmdlet.GetVariableValue('WhatIfPreference') }
+    if (-not $Bound.ContainsKey('Confirm')) { $ConfirmPreference = $Cmdlet.GetVariableValue('ConfirmPreference') }
+    $Cmdlet.ShouldProcess($Target, $Action)
+}
+
 function Test-FgWhole {
     # Whether it is a whole number of an integer type. 5.0 and '5' are not.
     param($Value)

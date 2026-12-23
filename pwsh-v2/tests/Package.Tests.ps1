@@ -114,7 +114,12 @@ Describe 'the package' {
     It 'every function that changes something on the server has -WhatIf, and Remove asks' {
         foreach ($function in $Functions) {
             $changes = $function.Verb -notin 'Get', 'Test', 'Connect', 'Disconnect'
-            if ($changes) { $function.Parameters.ContainsKey('WhatIf') | Should -BeTrue -Because $function.Name }
+            if ($changes) {
+                $function.Parameters.ContainsKey('WhatIf') | Should -BeTrue -Because $function.Name
+                # Not ShouldProcess itself, which does not see the preferences of the caller.
+                $function.Definition | Should -Match 'Confirm-FgWrite \$PSCmdlet \$PSBoundParameters ' -Because $function.Name
+                $function.Definition | Should -Not -Match '\.ShouldProcess\(' -Because $function.Name
+            }
             if ($function.Verb -eq 'Remove') { $function.Definition | Should -Match "ConfirmImpact = 'High'" -Because $function.Name }
         }
     }
