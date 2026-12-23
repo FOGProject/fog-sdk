@@ -22,6 +22,9 @@ ci/scratch-fog/down text eol=lf
 # The generator compares the committed v2 code with its output byte by byte.
 *.ts    text eol=lf
 *.mjs   text eol=lf
+*.ps1   text eol=lf
+*.psm1  text eol=lf
+*.psd1  text eol=lf
 
 # Generator output and binaries are not text.
 *.dll   binary

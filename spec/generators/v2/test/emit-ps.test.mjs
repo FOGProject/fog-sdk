@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as ps from '../emit-ps.mjs';
 import { generate } from '../generate.mjs';
 import { read } from '../reader.mjs';
@@ -131,7 +132,7 @@ test('rules come from the configuration', () => {
 
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
   const document = await json('../../../openapi/fog-v2.json');
-  const directory = new URL('../../../../pwsh-v2/generated/', import.meta.url).pathname;
+  const directory = fileURLToPath(new URL('../../../../pwsh-v2/generated/', import.meta.url));
   assert.deepEqual(await generate({ document, config, directory, emitter: ps, check: true }), []);
   assert.deepEqual([...ps.emit(read(document, config))], [...ps.emit(read(document, config))]);
 });
