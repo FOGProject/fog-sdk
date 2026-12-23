@@ -130,6 +130,64 @@ jobs:
           path: python-v2/dist/*
           if-no-files-found: error
 
+  powershell:
+    name: powershell (${{ matrix.os }}, ${{ matrix.shell }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            shell: pwsh
+          - os: windows-2025
+            shell: pwsh
+          # Windows PowerShell 5.1, on .NET Framework.
+          - os: windows-2025
+            shell: powershell
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: pwsh-v2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the test tools
+        run: |
+          $PSVersionTable
+          Install-Module Pester -RequiredVersion 6.1.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
+      - name: Test
+        run: |
+          Import-Module Pester -RequiredVersion 6.1.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = 'tests'
+          $config.Run.PassThru = $true
+          $config.Filter.ExcludeTag = 'Prism'
+          # Each test by name, so a hang shows where it is.
+          $config.Output.Verbosity = 'Detailed'
+          $result = Invoke-Pester -Configuration $config
+          # Not Run.Exit: that waits for a script a stuck test left behind.
+          [System.Environment]::Exit([int]($result.Result -ne 'Passed'))
+      - name: Lint
+        if: matrix.os == 'ubuntu-24.04'
+        run: Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.os == 'ubuntu-24.04'
+        with:
+          node-version: '24'
+      - name: Every operation against the Prism mock
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          Push-Location ../spec/tools/prism
+          npm ci
+          Pop-Location
+          Import-Module Pester -RequiredVersion 6.1.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = 'tests'
+          $config.Run.Exit = $true
+          $config.Filter.Tag = 'Prism'
+          Invoke-Pester -Configuration $config
+
   live:
     name: live test on a scratch FOG
     runs-on: ubuntu-24.04
@@ -176,6 +234,14 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Generate, compile and compare the public surface
         run: ./make.sh --client pwsh --check-surface
+      - name: Test the built module against a stub server
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          FOG_SDK_TESTS_NEED_MODULE: '1'
+        run: |
+          Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
+          ./ci/pester.ps1 -File BuiltModule.Tests.ps1
 
   v1-python:
     name: v1 Python client
@@ -266,7 +332,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [spec, typescript, python, live, v1-powershell, v1-python, v1-credentials]
+    needs: [spec, typescript, python, powershell, live, v1-powershell, v1-python, v1-credentials]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

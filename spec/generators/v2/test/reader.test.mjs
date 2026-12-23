@@ -2,13 +2,14 @@
 // Copyright (c) 2026 FOG Project
 
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as ts from '../emit-ts.mjs';
-import { generate } from '../generate.mjs';
+import { emitters, generate } from '../generate.mjs';
 import { read } from '../reader.mjs';
 
 const config = JSON.parse(await readFile(new URL('../../v2.config.json', import.meta.url), 'utf8'));
@@ -276,8 +277,53 @@ test('--check names the files that differ and writes nothing', async (t) => {
   await writeFile(join(directory, 'old.ts'), `${ts.header}// stale\n`);
   assert.deepEqual(await run(true), ['old.ts', 'types.ts']);
   assert.equal(await readFile(join(directory, 'types.ts'), 'utf8'), 'edited');
-  await run(false);
-  assert.deepEqual(await run(true), []);
+  // Writing removes nothing: a file the generator does not write stays, and is named.
+  assert.deepEqual(await run(false), ['old.ts', 'types.ts']);
+  assert.deepEqual(await run(true), ['old.ts']);
+});
+
+test('a file the generator does not write is drift in each language, and writing names it too', async (t) => {
+  const copy = await mkdtemp(join(tmpdir(), 'fog-gen-'));
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  for (const path of ['spec/generators', 'spec/openapi/fog-v2.json']) {
+    await cp(join(root, path), join(copy, path), { recursive: true });
+  }
+  const run = (...args) => {
+    const { status, stdout } = spawnSync(process.execPath, [join(copy, 'spec/generators/v2/generate.mjs'), ...args],
+      { encoding: 'utf8' });
+    return { status, stdout };
+  };
+  assert.equal(run().status, 0);
+  for (const [lang, { outputDirectory }] of Object.entries(emitters)) {
+    await mkdir(join(copy, outputDirectory, '__pycache__'));
+    await writeFile(join(copy, outputDirectory, '__pycache__/a.pyc'), '');
+    assert.deepEqual(run('--lang', lang, '--check'), { status: 0, stdout: '' });
+    for (const extra of ['extra.txt', 'more/extra.txt']) {
+      const file = join(outputDirectory, extra);
+      await mkdir(dirname(join(copy, file)), { recursive: true });
+      await writeFile(join(copy, file), 'by hand');
+      for (const args of [['--check'], []]) {
+        const { status, stdout } = run('--lang', lang, ...args);
+        assert.equal(status, 1, `${lang} ${args}`);
+        assert.ok(stdout.includes(file), stdout);
+        assert.equal(await readFile(join(copy, file), 'utf8'), 'by hand');
+      }
+      await rm(join(copy, file));
+    }
+  }
+});
+
+test('git gives every generated file with LF on every system, as the check compares bytes', async () => {
+  const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  for (const emitter of Object.values(emitters)) {
+    for (const name of emitter.emit(read(document, config)).keys()) {
+      const { stdout } = spawnSync('git', ['check-attr', 'eol', '--', join(emitter.outputDirectory, name)],
+        { cwd: root, encoding: 'utf8' });
+      assert.match(stdout, /: eol: lf\s*$/);
+    }
+  }
 });
 
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {

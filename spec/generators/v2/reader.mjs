@@ -90,6 +90,8 @@ export const words = (name) =>
     .filter(Boolean)
     .map((word) => word.toLowerCase());
 
+export const pascal = (name) => words(name).map((word) => word[0].toUpperCase() + word.slice(1)).join('');
+
 // Two names that differ only in case or separators clash in some language.
 const caseKey = (name) => words(name).join('');
 

@@ -237,6 +237,8 @@ function Invoke-FogApiCompile {
         throw "Compilation failed: $errors errors. Log: $log"
     }
 
+    Add-FogApiCallerPreference -Path (Join-Path $Scaffold 'exports')
+
     $dll = Join-Path $Scaffold 'bin/FogSdk.private.dll'
     [pscustomobject]@{
         Manifest = $manifest
@@ -247,6 +249,56 @@ function Invoke-FogApiCompile {
         Proxies  = @(Get-ChildItem (Join-Path $Scaffold 'exports') -Filter *.ps1 -EA SilentlyContinue).Count
         Log      = $log
     }
+}
+
+function Add-FogApiCallerPreference {
+    <#
+    .SYNOPSIS
+        Makes the exported commands follow the caller's $WhatIfPreference and
+        $ConfirmPreference.
+    .DESCRIPTION
+        A function in a module sees only the global preferences, not the ones
+        that a script or a function of the caller sets. So a generated DELETE
+        was sent although the script said $WhatIfPreference = $true.
+
+        AutoRest has no option for it, and the exports are written again by
+        every compile. So this adds the lines to each proxy that supports
+        ShouldProcess, as a part of the compile. An explicit -WhatIf or
+        -Confirm is bound, goes to the command inside, and wins.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $lines = @(
+        '# Added by the build: the preferences of the caller.'
+        'if (-not $PSBoundParameters.ContainsKey(''WhatIf'')) { $WhatIfPreference = $PSCmdlet.GetVariableValue(''WhatIfPreference'') }'
+        'if (-not $PSBoundParameters.ContainsKey(''Confirm'')) { $ConfirmPreference = $PSCmdlet.GetVariableValue(''ConfirmPreference'') }'
+        ''
+    ) -join "`n        "
+    $count = 0
+    foreach ($file in Get-ChildItem -LiteralPath $Path -Recurse -Filter *.ps1 -File) {
+        $text = [System.IO.File]::ReadAllText($file.FullName)
+        $tree = [System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$null)
+        $functions = $tree.FindAll({
+            $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $args[0].Body.ParamBlock.Attributes.NamedArguments.ArgumentName -contains 'SupportsShouldProcess'
+        }, $false)
+        # From the end, so that the places before stay right.
+        foreach ($function in $functions | Sort-Object { $_.Extent.StartOffset } -Descending) {
+            if ($function.Extent.Text.Contains("GetVariableValue('WhatIfPreference')")) { continue }
+            $call = @($function.FindAll({
+                $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+                $args[0].Left.Extent.Text -eq '$scriptCmd'
+            }, $true))
+            if ($call.Count -ne 1) {
+                throw "$($function.Name) in $($file.Name) does not have the shape of a proxy, so the caller's preferences cannot be added."
+            }
+            $text = $text.Insert($call[0].Extent.StartOffset, $lines)
+            $count++
+        }
+        [System.IO.File]::WriteAllText($file.FullName, $text)
+    }
+    Write-Host "  the caller's preferences added to $count proxies" -ForegroundColor DarkGray
 }
 
 function Update-FogApiSurface {

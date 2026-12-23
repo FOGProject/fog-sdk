@@ -159,7 +159,7 @@ saved by another account is not readable here and cannot be copied across.
             throw 'No token supplied.'
         }
 
-        if ($PSCmdlet.ShouldProcess($uri.Host, 'Connect')) {
+        if (Confirm-FogSdkChange $PSCmdlet $PSBoundParameters $uri.Host 'Connect') {
             [FogSdk.FogConnection]::Set($uri, $Token, $User)
             [FogSdk.FogConnection]::Tier = $tierRec.Tier
 
