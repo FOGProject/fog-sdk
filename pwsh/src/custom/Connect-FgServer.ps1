@@ -36,8 +36,9 @@ function Connect-FgServer {
     is set, or when a credential is already stored for this server.
 
     .PARAMETER User
-    The FOG username the token belongs to. Recorded alongside the credential so
-    several tokens for one server can be told apart; it is not sent anywhere.
+    The FOG username the token belongs to. It is saved with the token and is not
+    sent anywhere. The store holds one token for each server. When you name a
+    user, a stored token is used only if it was saved for that user.
 
     .PARAMETER NoSave
     Hold the token in memory for this session only and write nothing to disk.
@@ -118,7 +119,6 @@ function Connect-FgServer {
 
         $target  = Get-FogSdkStoreTarget -Server $uri.AbsoluteUri
         $tierRec = Get-FogSdkStoreTier
-        $account = if ($User) { $User } else { 'fog-sdk' }
 
         $supplied = $PSBoundParameters.ContainsKey('Token')
 
@@ -131,9 +131,10 @@ function Connect-FgServer {
         }
         elseif (-not $supplied) {
             # Reconnect from the store before considering a prompt.
-            $stored = Get-FogSdkSecret -Target $target -Account $account -Tier $tierRec.Tier
-            if ($stored) {
-                $payload = ConvertFrom-FogSdkPayload -Payload $stored
+            $stored = Get-FogSdkSecret -Target $target -Tier $tierRec.Tier
+            $payload = if ($stored) { ConvertFrom-FogSdkPayload -Payload $stored }
+            # The store holds one token for each server. It may be another user's.
+            if ($payload -and (-not $User -or $payload.user -ceq $User)) {
                 $Token = ConvertTo-SecureString $payload.token -AsPlainText -Force
                 if (-not $User -and $payload.user) { $User = $payload.user }
             }
@@ -166,7 +167,7 @@ saved by another account is not readable here and cannot be copied across.
                 $plain = [System.Net.NetworkCredential]::new('', $Token).Password
                 try {
                     $payload = New-FogSdkPayload -Server $uri.AbsoluteUri -Token $plain -User $User
-                    Save-FogSdkSecret -Target $target -Account $account -Payload $payload -Tier $tierRec.Tier
+                    Save-FogSdkSecret -Target $target -Payload $payload -Tier $tierRec.Tier
                 }
                 finally {
                     # Not a strong guarantee, but it keeps the plaintext out of

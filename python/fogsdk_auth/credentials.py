@@ -5,7 +5,7 @@ share no code; they share a pinned format, and the interop test is what keeps
 them honest rather than this docstring.
 
     target  : fog-sdk:<host>, lower-cased
-    account : the FOG username, or 'fog-sdk' when unknown
+    account : always 'fog-sdk', so one token for each server
     payload : {"v":1,"server":...,"authKind":"bearer","token":...,"user":...}
 
 Connect once with either SDK and the other picks the credential up, because
@@ -26,9 +26,12 @@ otherwise would be worse than saying so.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import re
 import stat
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +54,7 @@ __all__ = [
 
 PAYLOAD_VERSION = 1
 _DEFAULT_ACCOUNT = "fog-sdk"
+_HEX = re.compile("(?:[0-9a-f]{2})+")
 
 try:  # optional: absent on a headless server, which is a common case here
     import keyring as _keyring
@@ -88,6 +92,17 @@ def store_target(server: str) -> str:
         host = parsed.hostname or ""
     if not host:
         raise CredentialError(f"Could not read a hostname from {server!r}.")
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError as error:
+            raise CredentialError(f"Could not read a hostname from {server!r}.") from error
+    elif ":" in host:
+        # The short form of an IPv6 address.
+        try:
+            host = str(ipaddress.ip_address(host))
+        except ValueError:
+            pass
     return f"fog-sdk:{host.lower()}"
 
 
@@ -115,6 +130,8 @@ def parse_payload(payload: str) -> dict:
 
 
 def select_tier() -> StoreTier:
+    if sys.platform == "darwin":
+        return StoreTier("Keychain", "current user login keychain")
     if _keyring is None:
         return StoreTier("File", "current user on this machine", "keyring is not installed")
 
@@ -129,8 +146,6 @@ def select_tier() -> StoreTier:
 
     if sys.platform == "win32":
         return StoreTier("CredentialManager", "current user on this machine")
-    if sys.platform == "darwin":
-        return StoreTier("Keychain", "current user login keychain")
     # SecretService needs a running D-Bus session and an unlocked collection.
     # Over SSH to a FOG server -- the common case for this client -- there is
     # usually neither, so this check matters more than the tier order suggests.
@@ -180,7 +195,38 @@ def _write_file(target: str, payload: str) -> None:
             raise CredentialError(f"Expected mode 600 on {path}, got {oct(mode)}")
 
 
+class _Security:
+    """The login keychain of macOS, through security(1).
+
+    A keychain item trusts the program that made it, and macOS asks the user
+    about any other. PowerShell uses security(1), so Python does too.
+    """
+
+    @staticmethod
+    def _run(*args: str, stdin: Optional[str] = None) -> subprocess.CompletedProcess:
+        return subprocess.run(["/usr/bin/security", *args], input=stdin, capture_output=True, text=True, check=False)
+
+    def set_password(self, target: str, account: str, payload: str) -> None:
+        # On stdin, because every local user can read process arguments.
+        self._run("-i", stdin=f'add-generic-password -U -a "{account}" -s "{target}" -X {payload.encode().hex()}\n')
+        if self.get_password(target, account) != payload:
+            raise CredentialError("security(1) did not save the token in the login keychain.")
+
+    def get_password(self, target: str, account: str) -> Optional[str]:
+        found = self._run("find-generic-password", "-a", account, "-s", target, "-w")
+        if found.returncode != 0:
+            return None
+        text = found.stdout.rstrip("\n")
+        # security(1) prints hexadecimal when the text is not all ASCII.
+        return text if text.startswith("{") or not _HEX.fullmatch(text) else bytes.fromhex(text).decode()
+
+    def delete_password(self, target: str, account: str) -> bool:
+        return self._run("delete-generic-password", "-a", account, "-s", target).returncode == 0
+
+
 def _backend():
+    if sys.platform == "darwin":
+        return _Security()
     if _keyring is None:
         raise CredentialError("keyring is not installed; pass tier='File'.")
     if sys.platform != "win32":
@@ -200,11 +246,14 @@ def save_secret(target: str, payload: str, account: str = _DEFAULT_ACCOUNT,
     if tier == "File":
         _write_file(target, payload)
         return
-    if sys.platform == "win32":
-        # keyring would keep the old token under a second name, where a
-        # sign-out from PowerShell does not find it.
-        clear_secret(target, account, tier)
-    _backend().set_password(target, account, payload)
+    backend = _backend()
+    try:
+        backend.set_password(target, account, payload)
+    finally:
+        if sys.platform == "win32":
+            # keyring copies the old token to "<account>@<target>", where a
+            # sign-out from PowerShell does not find it.
+            clear_secret(f"{account}@{target}", account, tier)
 
 
 def load_secret(target: str, account: str = _DEFAULT_ACCOUNT,
@@ -231,8 +280,7 @@ def clear_secret(target: str, account: str = _DEFAULT_ACCOUNT,
         return True
     backend = _backend()
     try:
-        backend.delete_password(target, account)
-        return True
+        return backend.delete_password(target, account) is not False
     except Exception as exc:  # keyring raises PasswordDeleteError when absent
         if _keyring_errors and isinstance(exc, _keyring_errors.PasswordDeleteError):
             return False

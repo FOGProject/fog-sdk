@@ -64,6 +64,15 @@ Describe 'PowerShell and Python agree on the contract' -Skip:(-not $script:HaveP
         $py | Should -BeExactly $ps
     }
 
+    It 'derives the same target name for <Server>' -ForEach @(
+        @{ Server = 'https://[2001:DB8:0:0::1]:8443/fog/'; Target = 'fog-sdk:2001:db8::1' }
+        @{ Server = "https://M$([char]0xDC)nchen.example/fog/"; Target = 'fog-sdk:xn--mnchen-3ya.example' }
+        @{ Server = "m$([char]0xFC)nchen.example"; Target = 'fog-sdk:xn--mnchen-3ya.example' }
+    ) {
+        Get-FogSdkStoreTarget -Server $Server | Should -BeExactly $Target
+        (Py "from fogsdk_auth import store_target; print(store_target('$Server'), end='')").Trim() | Should -BeExactly $Target
+    }
+
     It 'builds a byte-identical payload for the same input' {
         # The strongest assertion here. If these ever differ, one SDK writes a
         # credential the other cannot parse, and nothing else would catch it.
@@ -140,8 +149,8 @@ save_secret('$($script:Target)', build_payload('$($script:Server)', '$($script:T
 print(store_file('$($script:Target)'), end='')
 "@
         $f = (Get-FogSdkStoreFile -Target $script:Target)
-        (& stat -c '%a' $f.Path)      | Should -BeExactly '600'
-        (& stat -c '%a' $f.Directory) | Should -BeExactly '700'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Path), 8)      | Should -BeExactly '600'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Directory), 8) | Should -BeExactly '700'
         Clear-FogSdkSecret -Target $script:Target -Tier File | Out-Null
     }
 }

@@ -30,13 +30,11 @@ Stages: `Generate → Restore → Verify`.
 
 ### Prerequisites
 
-Node, and **Java** — openapi-generator is a JAR and the npm package only wraps
-it. That is the one hard prerequisite the PowerShell client does not share.
+**Java** — openapi-generator is a JAR. That is the one hard prerequisite the
+PowerShell client does not share.
 
-Two version knobs, and they are not the same number: `-GeneratorVersion` is
-openapi-generator (7.25.0), `-CliVersion` is the npm wrapper (2.41.0), which is
-versioned separately. Pinning the npm package to a generator version fails with
-`ETARGET`.
+The generator is pinned by its version (7.28.0) and its SHA-256. The build
+downloads it once, to `~/.cache/fog-sdk`.
 
 ## What it produces
 
