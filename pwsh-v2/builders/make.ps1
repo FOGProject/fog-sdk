@@ -16,6 +16,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $client = Split-Path $PSScriptRoot -Parent
+Write-Verbose "Target $Target writes the package."
 Import-Module (Join-Path $client '../ci/Package.psm1') -Force
 
 $stage = New-Stage

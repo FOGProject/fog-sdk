@@ -320,6 +320,9 @@ jobs:
   # Nothing here can publish: no registry token and no id-token permission.
   packages:
     name: packages
+    # v1-python puts the generator in the cache, so Maven Central sees one
+    # download for each run.
+    needs: v1-python
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
