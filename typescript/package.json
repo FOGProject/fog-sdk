@@ -8,6 +8,8 @@
     "url": "git+https://github.com/FOGProject/fog-sdk.git",
     "directory": "typescript"
   },
+  "homepage": "https://github.com/FOGProject/fog-sdk/tree/main/typescript#readme",
+  "bugs": "https://github.com/FOGProject/fog-sdk/issues",
   "type": "module",
   "engines": {
     "node": ">=20.18.1"
@@ -20,14 +22,15 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public",
     "tag": "preview"
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && node scripts/version.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "npm run build && npm run typecheck && node --test test/*.test.mjs ../spec/generators/v2/test/*.test.mjs",
     "test:prism": "npm run build && node --test test/mock/prism.test.mjs",

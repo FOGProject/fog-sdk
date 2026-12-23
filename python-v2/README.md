@@ -6,7 +6,13 @@ warning at import.
 
 Python 3.10 or later. The one dependency is `httpx`. Every time is in seconds.
 
-The package is not published yet. Install it from a checkout of this repository:
+To install it, after the first publish:
+
+```sh
+pip install --pre fogsdk-v2
+```
+
+To install it from a checkout of this repository:
 
 ```sh
 git clone https://github.com/FOGProject/fog-sdk

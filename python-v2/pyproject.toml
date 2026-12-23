@@ -23,6 +23,7 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/FOGProject/fog-sdk"
+Changelog = "https://github.com/FOGProject/fog-sdk/blob/main/python-v2/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["mypy==2.5.0", "pyright==1.1.414", "pytest==9.2.0", "ruff==0.17.8"]
@@ -34,7 +35,7 @@ path = "src/fogsdk_v2/_version.py"
 packages = ["src/fogsdk_v2"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "README.md", "LICENSE"]
+include = ["src", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

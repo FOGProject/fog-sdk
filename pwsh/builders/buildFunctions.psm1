@@ -18,6 +18,7 @@ $script:ClientRoot = Split-Path $PSScriptRoot -Parent
 $script:RepoRoot = Split-Path $script:ClientRoot -Parent
 $script:ScaffoldPath = Join-Path $script:ClientRoot 'src'
 $script:SpecPath = Join-Path $script:RepoRoot 'spec'
+$script:ModuleGuid = '56e67d8d-47d5-406e-ba59-8ca9071ec033'
 
 function Get-FogApiBuildPath {
     <#
@@ -197,12 +198,15 @@ function Invoke-FogApiCompile {
         **build-module.ps1 exits 0 when compilation fails** -- it calls
         Write-Error and returns success. The first attempt ever made to build
         this module failed with 333 compile errors and reported success. So
-        the gate here is the manifest existing and the log being free of
+        the gate here is a whole manifest and the log being free of
         `error CS`, never the exit code.
     #>
     [CmdletBinding()]
     param(
-        [string]$Scaffold
+        [string]$Scaffold,
+        # For a package: a release build with no debug data, so that the
+        # assembly does not hold the path of the build machine.
+        [switch]$Package
     )
     Test-FogApiPrerequisite -Stage Compile
     $p = Get-FogApiBuildPath
@@ -216,9 +220,25 @@ function Invoke-FogApiCompile {
     Set-FogApiSafeRetry -Path (Join-Path $Scaffold 'generated/runtime/ISendAsync.cs')
     Set-FogApiErrorRecord -Path (Join-Path $Scaffold 'generated/runtime/AsyncCommandRuntime.cs')
 
+    # The build keeps the GUID of a manifest that is there and makes a new one
+    # when there is none. A module keeps one GUID in all its versions, so this
+    # line is there first. The build then writes the whole manifest.
+    $manifest = Join-Path $Scaffold 'FogSdk.psd1'
+    Set-Content -LiteralPath $manifest -Value "  GUID = '$script:ModuleGuid'"
+
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-compile-$PID.log"
-    & pwsh -NoProfile -NonInteractive -File $buildScript *>&1 |
-        Tee-Object -FilePath $log | Out-Null
+    $buildArgs = @('-NoProfile', '-NonInteractive', '-File', $buildScript)
+    $debugType = $env:DebugType
+    if ($Package) {
+        $buildArgs += '-Release'
+        # MSBuild reads an environment variable as a property.
+        $env:DebugType = 'none'
+    }
+    try {
+        & pwsh @buildArgs *>&1 | Tee-Object -FilePath $log | Out-Null
+    } finally {
+        $env:DebugType = $debugType
+    }
 
     # Strip ANSI before matching. Whether colour escapes reach the log depends
     # on how pwsh was invoked, and a pattern that spans a coloured boundary
@@ -228,9 +248,9 @@ function Invoke-FogApiCompile {
     $plain = (Get-Content -LiteralPath $log -Raw) -replace '\x1b\[[0-9;]*m', ''
     $errorLines = [regex]::Matches($plain, '(?m)^.*error CS\d+.*$')
     $errors = $errorLines.Count
-    $manifest = Join-Path $Scaffold 'FogSdk.psd1'
+    $text = Get-Content -LiteralPath $manifest -Raw -ErrorAction Ignore
 
-    if ($errors -gt 0 -or -not (Test-Path -LiteralPath $manifest)) {
+    if ($errors -gt 0 -or $text -notmatch 'RootModule' -or $text -notmatch $script:ModuleGuid) {
         $errorLines | Select-Object -First 3 |
             ForEach-Object { Write-Host "    $($_.Value.Trim())" -ForegroundColor DarkRed }
         Write-Host ''
@@ -543,7 +563,52 @@ Write-Host '  every command is Verb-Fg*' -ForegroundColor Green
     if ($LASTEXITCODE -ne 0) { throw 'Imported module failed its surface check.' }
 }
 
+function New-FogSdkModulePackage {
+    <#
+    .SYNOPSIS
+        Writes the built module into dist/ as a .nupkg. It does not publish.
+    .DESCRIPTION
+        Takes only the files the module loads, by name, from the build folder.
+        THIRD-PARTY-NOTICES.txt holds the licenses of the generator's runtime
+        code. The list of files it covers comes from the header of each file.
+        The license.txt of the generator is not shipped: its terms are not
+        the license of that code.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $p = Get-FogApiBuildPath
+    Import-Module (Join-Path $p.RepoRoot 'ci/Package.psm1') -Force
+    $stage = New-Stage
+    try {
+        $module = Join-Path $stage 'FogSdk'
+        Copy-Into $p.Scaffold $module FogSdk.psd1, FogSdk.psm1, FogSdk.format.ps1xml,
+            bin/FogSdk.private.dll, exports, internal/FogSdk.internal.psm1, custom
+        $notices = Join-Path $module 'THIRD-PARTY-NOTICES.txt'
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'THIRD-PARTY-NOTICES.txt') -Destination $notices
+        $source = Get-ChildItem -LiteralPath (Join-Path $p.Scaffold 'generated') -Recurse -File -Filter *.cs
+        foreach ($license in 'MIT', 'Apache') {
+            $files = @($source |
+                Where-Object { (Get-Content -LiteralPath $_.FullName -TotalCount 15) -match "Licensed under the $license" } |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($p.Scaffold, $_.FullName).Replace('\', '/') } |
+                Sort-Object)
+            if (-not $files) { throw "No generated source file says it is under the $license license." }
+            Add-Content -LiteralPath $notices -Value (@('', "Files under the $license license ($($files.Count)):") + $files)
+        }
+        # The C# source is compiled into the assembly.
+        Get-ChildItem -LiteralPath (Join-Path $module 'custom') -Recurse -File |
+            Where-Object { $_.Extension -eq '.cs' -or $_.Name -eq 'README.md' } | Remove-Item -Force
+        Get-ChildItem -LiteralPath (Join-Path $module 'exports') -Recurse -File -Filter README.md | Remove-Item -Force
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'PACKAGE.md') -Destination (Join-Path $module 'README.md')
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'CHANGELOG.md') -Destination $module
+        New-Nupkg $module
+    } finally {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}
+
 Export-ModuleMember -Function @(
+    'New-FogSdkModulePackage'
     'Get-FogApiBuildPath'
     'Test-FogApiPrerequisite'
     'Get-FogApiDocument'

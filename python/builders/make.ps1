@@ -15,12 +15,15 @@
 .PARAMETER Target
     One stage, or all of them in order. Stages: Generate, Verify.
 
+    Package generates the client and writes its wheel and sdist, with
+    fogsdk_auth, into dist/. It is not part of All. It does not publish.
+
 .PARAMETER Help
     List the stages and exit.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('All', 'Generate', 'Restore', 'Verify')]
+    [ValidateSet('All', 'Generate', 'Restore', 'Verify', 'Package')]
     [string]$Target = 'All',
     [switch]$Help
 )
@@ -48,7 +51,14 @@ $venvPython = if ($IsWindows -or $null -eq $IsWindows) {
     Join-Path $venv 'bin/python'
 }
 
-$run = if ($Target -eq 'All') { @($stages.Keys) } else { @($Target) }
+$run = if ($Target -eq 'All') {
+    @($stages.Keys)
+} elseif ($Target -eq 'Package') {
+    # Always generated again, so that no stale client goes out.
+    @('Generate', 'Package')
+} else {
+    @($Target)
+}
 $i = 0
 
 foreach ($stage in $run) {
@@ -61,6 +71,32 @@ foreach ($stage in $run) {
             Import-Module (Join-Path $repoRoot 'pwsh/builders/buildFunctions.psm1') -Force
             & (Join-Path $PSScriptRoot 'Invoke-FogSdkPythonGeneration.ps1') `
                 -Document (Get-FogApiDocument)
+        }
+        'Package' {
+            Import-Module (Join-Path $repoRoot 'ci/Package.psm1') -Force
+            $client = Join-Path $repoRoot 'python'
+            $stage = New-Stage
+            try {
+                Copy-Into $outFolder $stage fogsdk
+                Copy-Into $client $stage fogsdk_auth/__init__.py, fogsdk_auth/client.py, fogsdk_auth/credentials.py, CHANGELOG.md
+                Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+                Copy-Item -LiteralPath (Join-Path $client 'PACKAGE.md') -Destination (Join-Path $stage 'README.md')
+                Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination $stage
+
+                # What the generated client and fogsdk_auth say they need.
+                $needs = @(Get-Content (Join-Path $outFolder 'requirements.txt'), (Join-Path $client 'fogsdk_auth/requirements.txt') |
+                    ForEach-Object Trim | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -Unique)
+                $minimum = [regex]::Match((Get-Content -Raw (Join-Path $outFolder 'pyproject.toml')),
+                    '(?m)^requires-python\s*=\s*"([^"]+)"').Groups[1].Value
+                if (-not $needs -or -not $minimum) { throw 'The generated client does not say what it needs.' }
+                $list = '[' + (($needs | ForEach-Object { '"' + $_ + '"' }) -join ', ') + ']'
+                (Get-Content -Raw (Join-Path $client 'pyproject.toml')).Replace('@DEPENDENCIES@', $list).Replace('@REQUIRES_PYTHON@', $minimum) |
+                    Set-Content -LiteralPath (Join-Path $stage 'pyproject.toml') -NoNewline
+
+                New-PythonPackage -Project $stage -Pattern '^fogsdk-'
+            } finally {
+                Remove-Item -LiteralPath $stage -Recurse -Force
+            }
         }
         'Restore' {
             # A repo-local venv, never the user's global site-packages. The

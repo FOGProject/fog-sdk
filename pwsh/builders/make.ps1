@@ -18,6 +18,10 @@
       Test       import the module and check its surface
       All        every stage above, in order
 
+      Package    Document, Generate, Compile (release, no debug path), then
+                 write the .nupkg into dist/. Not part of All. It does not
+                 publish.
+
     What this does NOT build is the hand-written module. That is a different
     module with a different toolchain (PlatyPS, psm1 concatenation) and it
     stays callable on its own via ../invoke-modulebuild.ps1 until its helpers
@@ -54,7 +58,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All')]
+    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All', 'Package')]
     [string]$Target = 'All',
     [string]$Web,
     [string]$Live,
@@ -74,22 +78,24 @@ function Write-Stage($name) {
 
 $all = $Target -eq 'All'
 $document = $null
+# A package is always built again, so that no stale build goes out.
+$package = $Target -eq 'Package'
 
-if ($all -or $Target -eq 'Document') {
+if ($all -or $package -or $Target -eq 'Document') {
     Write-Stage 'Document'
     $document = Get-FogApiDocument -Web $Web -Live $Live
     Write-Host "  $document" -ForegroundColor DarkGray
 }
 
-if ($all -or $Target -eq 'Generate') {
+if ($all -or $package -or $Target -eq 'Generate') {
     Write-Stage 'Generate'
     if (-not $document) { $document = Get-FogApiDocument -Web $Web -Live $Live }
     Invoke-FogApiGeneration -Document $document
 }
 
-if ($all -or $Target -eq 'Compile') {
+if ($all -or $package -or $Target -eq 'Compile') {
     Write-Stage 'Compile'
-    $built = Invoke-FogApiCompile
+    $built = Invoke-FogApiCompile -Package:$package
     Write-Host "  0 compile errors, assembly $($built.SizeMB) MB, $($built.Proxies) proxies" -ForegroundColor Green
 }
 
@@ -111,6 +117,11 @@ if ($all -or $Target -eq 'Help') {
 if ($all -or $Target -eq 'Test') {
     Write-Stage 'Test'
     Test-FogApiModule
+}
+
+if ($package) {
+    Write-Stage 'Package'
+    New-FogSdkModulePackage
 }
 
 Write-Host ''

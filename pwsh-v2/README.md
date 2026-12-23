@@ -8,7 +8,13 @@ Windows PowerShell 5.1 (with .NET Framework 4.7.1 or later) or PowerShell 7. It
 is all PowerShell: nothing is compiled, and it needs no other module. Every time
 is in seconds.
 
-The module is not published yet. Import it from a checkout of this repository:
+To install it, after the first publish:
+
+```powershell
+Install-PSResource FogSdk.V2 -Prerelease
+```
+
+To import it from a checkout of this repository:
 
 ```powershell
 git clone https://github.com/FOGProject/fog-sdk
