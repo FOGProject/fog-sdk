@@ -121,17 +121,22 @@ namespace FogSdk
                 yield break;
             }
             // An object that came from an answer has a member for each empty field,
-            // and one for the fields that the document does not have.
-            foreach (var one in PSObject.AsPSObject(source).Properties)
+            // and one for the fields that the document does not have. Each of those
+            // fields can be a member too, and the script can have changed it there.
+            var members = PSObject.AsPSObject(source).Properties;
+            var others = members["AdditionalProperties"]?.Value as IDictionary<string, object>;
+            foreach (var one in members)
             {
-                if (one.Name == "AdditionalProperties" && one.Value is IDictionary<string, object> others)
-                {
-                    foreach (var other in others) { yield return other; }
-                }
-                else if (one.Value != null)
+                if (others != null && one.Name == "AdditionalProperties") { continue; }
+                if (one.Value != null || others?.ContainsKey(one.Name) == true)
                 {
                     yield return new KeyValuePair<string, object>(one.Name, one.Value);
                 }
+            }
+            if (others == null) { yield break; }
+            foreach (var other in others)
+            {
+                if (members[other.Key]?.Name != other.Key) { yield return other; }
             }
         }
 
@@ -167,7 +172,8 @@ namespace FogSdk
             {
                 // The generated code reads a date in the XML format only, and FOG
                 // writes a date with a space.
-                result = !(plain is string text && typeof(T) == typeof(DateTime?)) ? converter(value)
+                result = plain is DateTimeOffset moment && typeof(T) == typeof(DateTime?) ? moment.LocalDateTime
+                    : !(plain is string text && typeof(T) == typeof(DateTime?)) ? converter(value)
                     : text.Length == 0 ? NoDate
                     : (object)DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
             }
@@ -194,7 +200,7 @@ namespace FogSdk
         {
             if (value != NoDate)
             {
-                return value?.ToString(format, CultureInfo.InvariantCulture);
+                return value == null ? null : WithZone(value.Value).ToString(format, CultureInfo.InvariantCulture);
             }
             if (format.Contains("HH"))
             {
@@ -202,6 +208,13 @@ namespace FogSdk
             }
             return "";
         }
+
+        /// <summary>
+        /// FOG refuses a date and time with no zone. In PowerShell that is a local time,
+        /// so the text gets the offset that the computer has on that date.
+        /// </summary>
+        internal static DateTime WithZone(DateTime value) =>
+            value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Local) : value;
 
         // The converters of .NET round 1.5 to 2 for a whole number, make every number
         // but 0 a true, and give the text "True" for a boolean and the name of its

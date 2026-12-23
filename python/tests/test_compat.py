@@ -18,6 +18,15 @@ sys.path[:0] = [str(PYTHON), str(PYTHON / "src")]
 import fogsdk  # noqa: E402
 
 
+class SearchTest(unittest.TestCase):
+    def test_the_matches_of_a_search_arrive(self):
+        """The document has no name for them: each class is a further key."""
+        text = '{"_query": "x", "_results": {"host": 1}, "host": [{"id": 7, "name": "pc7"}]}'
+        found = fogsdk.UnisearchResult.from_json(text)
+        self.assertEqual(7, found.additional_properties["host"][0]["id"])
+        self.assertEqual(json.loads(text), json.loads(found.to_json()))
+
+
 class HostTaskTest(unittest.TestCase):
     def setUp(self):
         self.seen = seen = []

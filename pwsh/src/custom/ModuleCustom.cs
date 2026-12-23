@@ -81,6 +81,9 @@ namespace FogSdk
                         b.Path = webroot + b.Path.Substring("/fog".Length);
                     }
                     var isToken = b.Path.EndsWith("/api/v1/oauth/token", StringComparison.Ordinal);
+                    // For FogMask, when the answer is an error.
+                    string sentToken = null;
+                    var sentBody = await FogMask.BodyOf(request.Content);
                     if (request.Content != null
                         && (isToken || b.Path.EndsWith("/api/v1/unisearch", StringComparison.Ordinal)))
                     {
@@ -103,7 +106,10 @@ namespace FogSdk
                     if (!isToken)
                     {
                         FogConnection.UseToken(token =>
-                            request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token));
+                        {
+                            sentToken = token;
+                            request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+                        });
                     }
 
                     var response = await next.SendAsync(request, callback);
@@ -124,7 +130,7 @@ namespace FogSdk
                     {
                         using (response)
                         {
-                            throw await FogApiException.From(response);
+                            throw await FogApiException.From(response, sentToken, sentBody);
                         }
                     }
                     return response;

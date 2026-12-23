@@ -1,7 +1,7 @@
 # FogSdk
 
 PowerShell client for the FOG Project API v1. It has one cmdlet for each
-operation of the server. All cmdlets use the `Fg` prefix, such as `Get-FgHost`.
+operation of the server, except for a few that send or give a file. All cmdlets use the `Fg` prefix, such as `Get-FgHost`.
 
 It needs Windows PowerShell 5.1 (with .NET Framework 4.7.2 or later) or
 PowerShell 7.
@@ -51,6 +51,38 @@ try {
   https, connect to the https address. A command that needs the token fails with
   401 on the http address.
 
+## Search
+
+The matches are in one list for each kind of object. A kind with no match has no list:
+
+```powershell
+$found = Find-FgSystem -Q pc7
+$found.host[0].Id
+$found.image | Select-Object Id, Name
+```
+
+## Fields that the API document does not name
+
+A plugin can add a field to an answer. It is a member of the object, such as
+`$h.myField`. When the object has a member with that name already, or is an error,
+the field is in `AdditionalProperties`, as in `$h.AdditionalProperties['myField']`.
+The same is true for a name that PowerShell keeps for itself, such as `psobject`.
+In an error, a secret in these fields is `[redacted]`.
+
+Objects of one list can have different fields of this kind, so name the columns
+before `Export-Csv -Append`, or use `-Force` with it:
+
+```powershell
+Get-FgHost -Id 5 | Select-Object Id, Name, myField | Export-Csv hosts.csv -Append
+```
+
+## Dates
+
+A date and time with no zone, such as `-Deployed '2026-01-02 03:04:05'`, is the
+local time of your computer, as in PowerShell. The module sends it with the offset
+that your computer has on that date. A value with `Z` or an offset keeps its
+moment. A field that is only a date, such as `-InstallDate 2026-01-02`, has no zone.
+
 ## Clear a value
 
 | Field | Value | Example |
@@ -62,6 +94,23 @@ try {
 
 The API v1 cannot clear a date with a time, such as `deployed` of a host. It
 refuses the empty text, and a null changes nothing.
+
+## Routes with no command
+
+These routes send or give a file, and the module has no command for them:
+
+- `POST /snapin/createwithfile` and `POST /storagegroup/{id}/uploadsnapinfiles`
+- `GET /imagetransfer/firmware?file=<name>`. The names of the files are in
+  `(Get-FgImagetransferFirmwareCache).Files.Keys`.
+- `GET /agent/v1/payload/{capability}/{id}`, which only the FOG agent calls
+
+Call one with `Invoke-WebRequest` and your token. In PowerShell 7:
+
+```powershell
+$token = Read-Host -AsSecureString
+Invoke-WebRequest -Uri 'https://fog.example.com/fog/api/v1/imagetransfer/firmware?file=x.cab' `
+    -Authentication Bearer -Token $token -OutFile x.cab
+```
 
 ## Other modules
 

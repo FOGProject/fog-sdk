@@ -82,8 +82,38 @@ script or a setup that used an earlier build from source.
 - A null in a field that the API document does not have stays a null. Before, it
   was read as the text "null", and `Update-Fg*` with that object wrote the text
   back.
+- A date and time with no zone, such as `-Deployed '2026-01-02 03:04:05'`, goes
+  out as local time with its offset. Before, it had none, and FOG answered 422.
 - `''` in a `-Body` clears a date with no time, such as `installDate`.
   `PACKAGE.md` shows how to clear each kind of field.
 - `Invoke-FgTokenOauth`, `Find-FgSystemPost`, `Export-FgSystem` and
   `Get-FgSystemMetric` work. Before, each one ended with a null reference, and
   the first two sent nothing.
+- A computed field, such as `Hostcount` of a group, has the value that the
+  server sent: a number, a text, a boolean, a list or an object. Before, 298 of
+  these fields were an empty object.
+- `-Generation`, an archived image of a deploy, is on `New-FgHostTask` only. FOG
+  refuses a start of any other task that has it.
+- `Get-FgImagetransferFirmwareCache` lists the firmware files that a paired
+  server shares. The readme says how a script gets one of the files.
+- An object with names of its own is a dictionary, so `.Keys`, `ConvertTo-Json`
+  and `Format-List` show its values: the firmware files, the preferences of a
+  user, the image of an image transfer, the target of an agent poll, the counts of
+  a search, and the rows of an export. Before, it looked empty.
+- A search gives its matches: `(Find-FgSystem -Q pc7).host[0].Id`. Before,
+  `Find-FgSystem`, `Find-FgSystemPost`, `Find-FgSystemPath` and
+  `Find-FgSystemPathPost` gave the counts only.
+- An error shows `[redacted]` where the server repeats the token, a password or
+  another secret of the request in its text.
+- A field of an answer that the API document does not name, such as one of a
+  plugin, is a member of the object. `Format-List` and `ConvertTo-Json` show it.
+  Before, it was only in `AdditionalProperties`. In an error, it is in
+  `$_.Exception.AdditionalProperties`, with no secret in it. Before, it was lost.
+  Objects of one list can have different fields of this kind, so `Export-Csv
+  -Append` needs `-Force`, or the columns first: `Select-Object Id, Name`.
+- A number in such a field is read the same in every culture. Before, 1.5 was 15
+  in German, and an update with that object wrote 15 back.
+- A `[datetimeoffset]`, a `[dateonly]` or a `[timeonly]` in such a field goes out
+  in the ISO form. Before, it was a text in the format of the culture.
+- `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
+  they succeed. Before, there were entries on a machine without `secret-tool`.

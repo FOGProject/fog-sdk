@@ -222,6 +222,8 @@ function Invoke-FogApiCompile {
     Set-FogApiUntypedValue -Path (Join-Path $Scaffold 'generated')
     Set-FogApiStrictBody -Path (Join-Path $Scaffold 'generated')
     Set-FogApiEmptyValue -Path (Join-Path $Scaffold 'generated')
+    Set-FogApiDictionary -Path (Join-Path $Scaffold 'generated')
+    Set-FogApiOtherField -Path (Join-Path $Scaffold 'generated')
 
     # The build keeps the GUID of a manifest that is there and makes a new one
     # when there is none. A module keeps one GUID in all its versions, so this
@@ -509,6 +511,76 @@ function Set-FogApiEmptyValue {
     }
     foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
     Write-Host "  a null stays a null in $others models, and $dates date fields take the empty text" -ForegroundColor DarkGray
+}
+
+function Set-FogApiDictionary {
+    <#
+    .SYNOPSIS
+        Makes each object with names that the document does not state a
+        dictionary for PowerShell.
+    .DESCRIPTION
+        The generated class shows no name of its values, so ConvertTo-Json gave
+        an empty object. AutoRest has no option for it. So this gives each of
+        these classes the base in src/custom/FogDictionary.cs, before the compile.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    # A class that has values of its own, and no field of the document. The names of
+    # the classes do not tell: UnisearchResultLang is one.
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Path 'api/Models') -Filter *.dictionary.cs -File | Where-Object {
+        [System.IO.File]::ReadAllText($_.FullName).Contains(' __additionalProperties = ') -and
+        -not [System.IO.File]::ReadAllText(($_.FullName -replace '\.dictionary\.cs$', '.cs')).Contains('FogSdk.Runtime.Info(')
+    })
+    if ($files.Count -eq 0) { throw "$Path has no dictionary, so its names could be lost." }
+    $changed = @{}
+    foreach ($file in $files) {
+        # A second compile of the same generation finds the change in place.
+        if ([System.IO.File]::ReadAllText($file.FullName).Contains('FogSdk.FogDictionary')) { continue }
+        $changed[$file.FullName] = Edit-Place $file.FullName @{
+            Old = '(public partial class \w+ :\s*)(FogSdk\.Runtime\.IAssociativeArray<[^\r\n]+>)(\s*\{)'; Count = 1
+            New = "`$1FogSdk.FogDictionary, `$2`$3`n        protected override global::System.Collections.IDictionary Pairs => __additionalProperties;`n"
+        }
+    }
+    foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
+    Write-Host "  $($files.Count) dictionaries show their names" -ForegroundColor DarkGray
+}
+
+function Set-FogApiOtherField {
+    <#
+    .SYNOPSIS
+        Keeps each field of an answer that the document does not name, and shows
+        it as a member of the object.
+    .DESCRIPTION
+        The generated runtime lost a list of objects there, such as the matches
+        of a search, and showed no such field in Format-List or ConvertTo-Json.
+        AutoRest has no option for it. So this makes the runtime and the classes
+        call src/custom/FogValue.cs, before the compile.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $json = Join-Path $Path 'runtime/Customizations/IJsonSerializable.cs'
+    # A second compile of the same generation finds the change in place.
+    if ([System.IO.File]::ReadAllText($json).Contains('FogSdk.FogValue.ReadOther')) { return }
+
+    $changed = @{}
+    $changed[$json] = Edit-Place $json @{ Old = '\(V\)value\.ToValue\(\)'; Count = 1; New = 'FogSdk.FogValue.ReadOther<V>(value)' }
+    # The generated code reads 1.5 with the culture of the user, so as 15 in German.
+    $number = Join-Path $Path 'runtime/Customizations/JsonNumber.cs'
+    $changed[$number] = Edit-Place $number @{ Old = 'internal override object ToValue\(\)(?=\s*\{)'; Count = 1
+        New = "internal override object ToValue() => FogSdk.FogValue.ReadNumber(this.value);`n        private object ValueOfCulture()" }
+    $count = 0
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Path 'api/Models') -Filter *.dictionary.cs -File) {
+        # Set-FogApiDictionary did the classes that have no field of the document.
+        if ([System.IO.File]::ReadAllText($file.FullName).Contains('FogSdk.FogDictionary')) { continue }
+        $count++
+        $model = $file.FullName -replace '\.dictionary\.cs$', '.json.cs'
+        $changed[$model] = Edit-Place $model @{ Old = '(?m)^( *)AfterFromJson\(json\);'; Count = 1; New = '$1FogSdk.FogValue.Show(this);' + "`n" + '$0' }
+    }
+    if ($count -eq 0) { throw "$Path has no object that takes other fields, so they could be lost." }
+    foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
+    Write-Host "  $count objects show the fields that the document does not name" -ForegroundColor DarkGray
 }
 
 function Add-FogApiBodyTransform {

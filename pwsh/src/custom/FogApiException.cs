@@ -41,6 +41,9 @@ namespace FogSdk
         /// <summary>The fields that a validation error names.</summary>
         public FogFieldError[] Errors { get; private set; } = new FogFieldError[0];
 
+        /// <summary>The fields of the answer that the document does not name, with no secret in them.</summary>
+        public IDictionary<string, object> AdditionalProperties { get; private set; } = new Dictionary<string, object>();
+
         /// <summary>The Retry-After header, or null.</summary>
         public string RetryAfter { get; private set; }
 
@@ -72,7 +75,10 @@ namespace FogSdk
             return error;
         }
 
-        internal static async Task<FogApiException> From(HttpResponseMessage response)
+        /// <param name="response">The answer.</param>
+        /// <param name="token">The token of the request, or null.</param>
+        /// <param name="sent">The JSON or the form that the request sent, or null.</param>
+        internal static async Task<FogApiException> From(HttpResponseMessage response, string token, string sent)
         {
             var error = Bare(response, response.RequestMessage);
             error.RetryAfter = response.Headers.RetryAfter?.ToString();
@@ -93,11 +99,23 @@ namespace FogSdk
             if (body != null)
             {
                 error.Code = body.StringProperty("code") ?? error.Code;
-                // `error` is the key from before the problem document. The agent
-                // routes answer with `reason`, and OAuth with error_description.
-                error.Detail = body.StringProperty("detail") ?? body.StringProperty("error_description")
-                    ?? body.StringProperty("error") ?? body.StringProperty("reason") ?? body.StringProperty("title");
-                error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"));
+                try
+                {
+                    var mask = new FogMask(token, sent);
+                    // `error` is the key from before the problem document. The agent
+                    // routes answer with `reason`, and OAuth with error_description.
+                    error.Detail = mask.Text(body.StringProperty("detail") ?? body.StringProperty("error_description")
+                        ?? body.StringProperty("error") ?? body.StringProperty("reason") ?? body.StringProperty("title"));
+                    error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"), mask.Text);
+                    error.AdditionalProperties = mask.Fields(
+                        ((FogSdk.Runtime.IAssociativeArray<object>)FogSdk.Models.Problem.FromJson(body)).AdditionalProperties);
+                }
+                catch (Exception)
+                {
+                    // The status and the code only, because the text could hold a secret.
+                    error.Detail = null;
+                    error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"), _ => null);
+                }
             }
 
             var text = new StringBuilder($"The FOG server answered {error.Status} ({error.Code})");
@@ -110,7 +128,7 @@ namespace FogSdk
             return error;
         }
 
-        private static FogFieldError[] ReadFields(JsonArray fields)
+        private static FogFieldError[] ReadFields(JsonArray fields, Func<string, string> mask)
         {
             var found = new List<FogFieldError>();
             if (fields == null)
@@ -125,7 +143,7 @@ namespace FogSdk
                     {
                         Field = field.StringProperty("field"),
                         Code = field.StringProperty("code"),
-                        Message = field.StringProperty("message"),
+                        Message = mask(field.StringProperty("message")),
                     });
                 }
             }

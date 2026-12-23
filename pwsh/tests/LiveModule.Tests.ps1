@@ -78,7 +78,8 @@ Describe 'The built module on a scratch FOG' -Skip:(-not $script:Live) {
 
     It 'the search with a form finds the host' {
         $found = Find-FgSystemPost -Q $script:Name -ErrorAction Stop
-        $found | ConvertTo-Json -Depth 5 | Should -Match $script:Name
+        # Not the name: the query in the answer has it too.
+        $found.host.Id | Should -Be $script:HostId
     }
 
     It 'an update with a body changes the host' {

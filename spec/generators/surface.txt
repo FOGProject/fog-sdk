@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 724
+# cmdlets: 725
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -693,6 +693,7 @@ Get-FgImagepartitiontypeId -> FogSdk.Models.IValueList
 Get-FgImagepartitiontypeName -> FogSdk.Models.INamedIdList
     -Filter
 Get-FgImagetransfer -> FogSdk.Models.IPaths628I6KImagetransferGetResponses200ContentApplicationJsonSchema
+Get-FgImagetransferFirmwareCache -> FogSdk.Models.IPathsOan38UImagetransferFirmwareGetResponses200ContentApplicationJsonSchema
 Get-FgImagetransferSharedSetting -> FogSdk.Models.IPathsSjbj2SImagetransferSettingsGetResponses200ContentApplicationJsonSchema
 Get-FgImagetransferVersion -> FogSdk.Models.IPaths1Pqyj87ImagetransferVersionsGetResponses200ContentApplicationJsonSchema
 Get-FgImagetype -> FogSdk.Models.IImagetype, FogSdk.Models.IImagetypePage
@@ -2661,7 +2662,6 @@ New-FgFiledeletequeueTask -> FogSdk.Models.IPathsNmsk8VFiledeletequeueIdTaskPost
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -2716,7 +2716,6 @@ New-FgGroupTask -> FogSdk.Models.IPaths1UlumioGroupIdTaskPostResponses200Content
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3073,7 +3072,6 @@ New-FgMulticastsessionTask -> FogSdk.Models.IPaths1Tjd3K7MulticastsessionIdTaskP
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3249,7 +3247,6 @@ New-FgScheduledtaskTask -> FogSdk.Models.IPathsV96DfnScheduledtaskIdTaskPostResp
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3331,7 +3328,6 @@ New-FgSnapinjobTask -> FogSdk.Models.IPaths1GfqbidSnapinjobIdTaskPostResponses20
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3365,7 +3361,6 @@ New-FgSnapintaskTask -> FogSdk.Models.IPaths5BavkgSnapintaskIdTaskPostResponses2
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3465,7 +3460,6 @@ New-FgTaskQueue -> FogSdk.Models.IPaths19Yv0ErTaskIdTaskPostResponses200ContentA
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
-    -Generation
     -Id*
     -IdempotencyKey
     -ImageId

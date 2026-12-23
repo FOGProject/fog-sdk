@@ -246,8 +246,10 @@ namespace is `FogSdk`. Worth knowing before renaming either.
 | `Join-FogGroupByName` split out | `PUT` and `POST /group/join` merged into one cmdlet whose `-Body` had two types, which `Export-ProxyCmdlet` refuses. |
 | `New-FogTaskQueue` split out | Same, for `POST /task` vs `POST /task/{id}/task`. |
 
-Anything the generated surface cannot describe is reachable through
-`Invoke-FogApi`, which exists for exactly that.
+The list of the routes with no command, with the reason for each, is `$without` in
+the sweep of `pwsh/tests/BuiltModule.Tests.ps1`. The sweep fails when another
+route gets no command, and when `pwsh/PACKAGE.md` does not name one that a script
+can call. `PACKAGE.md` says how.
 
 ---
 
