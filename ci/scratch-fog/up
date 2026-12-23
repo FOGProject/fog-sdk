@@ -116,12 +116,16 @@ chmod 644 "$work/web/commons/config.class.php" "$work/web/commons/fogpaths.php"
     openssl rand -hex 32 >/etc/fog/pki/secrets/webhook.key &&
     chgrp -R www-data /etc/fog/pki && chmod 750 /etc/fog/pki /etc/fog/pki/secrets && chmod 755 /etc/fog'
 
+# Over TCP, as the account that FOG uses: the temporary server of the first start
+# listens on the socket only. The password comes from db.env, in the container.
 ready=
 for _ in $(seq 1 90); do
-    "$CT" exec "$name-db" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && ready=1 && break
+    # shellcheck disable=SC2016
+    "$CT" exec "$name-db" sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD exec mariadb \
+        --protocol=tcp -h 127.0.0.1 -u root -e "SELECT 1" fog' >"$work/db-wait.log" 2>&1 && ready=1 && break
     sleep 1
 done
-[[ $ready ]] || { "$CT" logs "$name-db" 2>&1 | tail -30 >&2; die "the database did not start"; }
+[[ $ready ]] || { "$CT" logs "$name-db" 2>&1 | tail -30 >&2; cat "$work/db-wait.log" >&2; die "the database did not start"; }
 port=$("$CT" port "$name-db" 443/tcp | head -n1)
 port=${port##*:}
 url=https://127.0.0.1:$port/fog

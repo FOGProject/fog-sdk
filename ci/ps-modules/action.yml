@@ -1,0 +1,45 @@
+# Puts modules of the PowerShell Gallery where the shell finds them, from the
+# cache when this version was there before. PowerShell 7 gets them for Windows
+# PowerShell 5.1 too: its own Install-Module needs minutes.
+name: PowerShell modules
+description: Install modules from the PowerShell Gallery, with a cache
+inputs:
+  modules:
+    description: Name=version, with a space between two of them
+    required: true
+  shell:
+    description: pwsh, or powershell for Windows PowerShell 5.1
+    default: pwsh
+runs:
+  using: composite
+  steps:
+    - id: where
+      shell: pwsh
+      env:
+        MODULES: ${{ inputs.modules }}
+        FOR_SHELL: ${{ inputs.shell }}
+      run: |
+        $root = if (-not $IsWindows) { "$HOME/.local/share/powershell/Modules" }
+        else {
+            $folder = if ($env:FOR_SHELL -eq 'powershell') { 'WindowsPowerShell' } else { 'PowerShell' }
+            Join-Path ([Environment]::GetFolderPath('MyDocuments')) $folder 'Modules'
+        }
+        $key = "ps-modules-$env:RUNNER_OS-$env:FOR_SHELL-$($env:MODULES -replace '\s+', '-')"
+        $paths = foreach ($one in -split $env:MODULES) { Join-Path $root ($one -split '=') }
+        @("root=$root"; "key=$key"; 'paths<<END'; $paths; 'END') | Add-Content $env:GITHUB_OUTPUT
+    - id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.where.outputs.paths }}
+        key: ${{ steps.where.outputs.key }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      env:
+        MODULES: ${{ inputs.modules }}
+        ROOT: ${{ steps.where.outputs.root }}
+      run: |
+        $null = New-Item -ItemType Directory -Force -Path $env:ROOT
+        foreach ($one in -split $env:MODULES) {
+            $name, $version = $one -split '='
+            Save-Module $name -RequiredVersion $version -Repository PSGallery -Path $env:ROOT -Force
+        }
