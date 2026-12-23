@@ -1,0 +1,40 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+#
+# The package of the v1 client: the generated fogsdk and the hand-written
+# fogsdk_auth. It is not built from this folder. builders/make.ps1 -Target
+# Package puts the two side by side in an empty folder and fills the
+# placeholders from the generator's files, which say what the code needs.
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fogsdk"
+dynamic = ["version"]
+description = "Python client for the FOG Project API v1, with a credential store."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = "@REQUIRES_PYTHON@"
+dependencies = @DEPENDENCIES@
+classifiers = [
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Repository = "https://github.com/FOGProject/fog-sdk"
+Changelog = "https://github.com/FOGProject/fog-sdk/blob/main/python/CHANGELOG.md"
+
+# The generator writes the version from packageVersion in
+# spec/generators/openapi-generator-config.json.
+[tool.hatch.version]
+path = "fogsdk/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fogsdk", "fogsdk_auth"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/fogsdk", "/fogsdk_auth", "/README.md", "/CHANGELOG.md", "/LICENSE"]

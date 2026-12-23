@@ -7,6 +7,19 @@ the warning at import.
 Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
 seconds.
 
+To install it, after the first publish:
+
+```sh
+npm install @fogproject/sdk@preview
+```
+
+To build it from a checkout of this repository:
+
+```sh
+git clone https://github.com/FOGProject/fog-sdk
+cd fog-sdk/typescript && npm ci && npm run build
+```
+
 ```ts
 import { FogClient, StaticToken } from '@fogproject/sdk';
 
@@ -37,7 +50,7 @@ the type of that event.
 FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
 
 The rules every FOG v2 client follows are in
-[`docs/v2-client-contract.md`](../docs/v2-client-contract.md).
+[`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
 
 ## A custom CA or a connect timeout
 

@@ -20,6 +20,27 @@ input-file: ../build/fog-v1-oas30.json
 module-name: FogSdk
 namespace: FogSdk
 
+# The version of the module is its own, not the one of FOG. This is the one
+# place that holds it.
+module-version: 0.2.0
+
+# The online help link of a cmdlet is this text, then fogsdk/<cmdlet>. No
+# online page for one cmdlet exists, so the `#` makes each link open the
+# package page. The default points to a page of Microsoft that does not exist.
+help-link-prefix: https://github.com/FOGProject/fog-sdk/blob/main/pwsh/PACKAGE.md#
+
+# What the manifest and the gallery show. No single quotes: the generator puts
+# each value between single quotes.
+metadata:
+  authors: FOG Project
+  owners: FOG Project
+  companyName: FOG Project
+  copyright: (c) 2026 FOG Project. MIT License.
+  description: PowerShell client for the FOG Project API v1, one cmdlet for each operation, with a credential store.
+  licenseUri: https://github.com/FOGProject/fog-sdk/blob/main/LICENSE
+  projectUri: https://github.com/FOGProject/fog-sdk
+  tags: FOG FOGProject imaging
+
 # The `Fg` in Get-FgHost. class.js composes the noun as
 # prefix + subjectPrefix + subject -- the same knob that puts the `Az` in
 # Get-AzVirtualMachine and the `Mg` in Get-MgUser. Without it this module
