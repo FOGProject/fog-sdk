@@ -24,3 +24,4 @@ Fixed before the first publish:
 - A POST with `-NoIdempotencyKey` sets `LastIdempotencyKey` to `$null`.
 - During an early token refresh, other calls use the token that is still valid and do not wait.
 - If the redaction of an error fails, the whole text is `[redacted]`.
+- An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.

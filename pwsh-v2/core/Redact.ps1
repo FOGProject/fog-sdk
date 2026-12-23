@@ -29,6 +29,7 @@ function Get-FgSpelling {
     if ($short) { $forms.Add([regex]::Escape($short)) }
     $forms.Add(-join $(foreach ($unit in $char.ToCharArray()) { '\u{0:x4}' -f [int]$unit }))
     if ($Char -ceq ' ') { $forms.Add('\+') }
+    if ($Char -ceq "'") { $forms.Add("\\'") }
     "(?:$($forms -join '|'))"
 }
 
@@ -69,6 +70,35 @@ function Protect-FgText {
     if ($Shield['Failed']) { return '[redacted]' }
     if ($null -eq $Shield.Pattern) { return $Source.Text }
     try { $Shield.Pattern.Replace($Source.Text, '[redacted]') } catch { '[redacted]' }
+}
+
+# A cut body can end inside a secret, and then no spelling of it is whole. So an
+# end that is the start of one goes too. $Vault.Secrets holds the secrets.
+function Protect-FgCutEnd {
+    [System.Diagnostics.DebuggerHidden()]
+    param([hashtable] $Vault, [hashtable] $Source)
+    try {
+        $text = [string]$Source.Text
+        # Shorter than this, the start of a secret says nothing.
+        $shortest = 4
+        $start = $text.Length
+        foreach ($secret in $Vault.Secrets) {
+            if (-not $secret -or $secret.Length -lt $shortest) { continue }
+            $json = ConvertTo-FgJson @{ Value = [string]$secret }
+            $json = $json.Substring(1, $json.Length - 2)
+            $percent = -join $(foreach ($byte in [System.Text.Encoding]::UTF8.GetBytes([string]$secret)) { '%{0:x2}' -f $byte })
+            foreach ($form in [string]$secret, $json, $json.Replace('/', '\/'), [uri]::EscapeDataString($secret), $percent) {
+                $from = [Math]::Max(0, $text.Length - $form.Length)
+                $head = $form.Substring(0, $shortest)
+                $at = $text.IndexOf($head, $from, [StringComparison]::OrdinalIgnoreCase)
+                while ($at -ge 0 -and -not $form.StartsWith($text.Substring($at), [StringComparison]::OrdinalIgnoreCase)) {
+                    $at = $text.IndexOf($head, $at + 1, [StringComparison]::OrdinalIgnoreCase)
+                }
+                if ($at -ge 0) { $start = [Math]::Min($start, $at) }
+            }
+        }
+        if ($start -lt $text.Length) { $text.Substring(0, $start) + '[redacted]' } else { $text }
+    } catch { '[redacted]' }
 }
 
 # The same for every string of a parsed value, names included. Sets

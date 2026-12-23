@@ -69,6 +69,10 @@ agent token), and `get` takes
 `fog.request(method, path)` reaches any v2 path. The types of the objects are in
 `fogsdk_v2.types`.
 
+An `if_match` that is `None` is not given: no `If-Match` is sent, and nothing
+guards the write. A blank one raises. A list entry has no etag, so get the object
+first.
+
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.
 

@@ -21,9 +21,13 @@ const spellings = (character: string): Spellings => {
       JSON.stringify(character).slice(1, -1),
       ...(character === '/' ? ['\\/'] : []),
       ...(character === ' ' ? ['+'] : []),
+      // util.inspect escapes a quote when the text holds both kinds.
+      ...(character === "'" ? ["\\'"] : []),
     ])],
     folded: [
       units.map((unit) => `\\u${unit.toString(16).padStart(4, '0')}`).join(''),
+      // util.inspect writes a control character so.
+      ...(units.length === 1 && units[0]! < 256 ? [`\\x${units[0]!.toString(16).padStart(2, '0')}`] : []),
       [...Buffer.from(character)].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join(''),
     ],
   };
@@ -85,6 +89,35 @@ const replaced = (text: string, secrets: readonly string[]): string => {
 export const redact = (text: string, secrets: readonly string[]): string => {
   try {
     return replaced(text, secrets);
+  } catch {
+    return '[redacted]';
+  }
+};
+
+// Shorter than this, the start of a secret says nothing.
+const SHORTEST_CUT = 4;
+
+/**
+ * A cut body can end inside a secret, and then no spelling of it is whole. So an
+ * end that is the start of one goes too.
+ */
+export const redactCutEnd = (text: string, secrets: readonly string[]): string => {
+  try {
+    let from = text.length;
+    for (const secret of secrets.filter(Boolean)) {
+      const json = JSON.stringify(secret).slice(1, -1);
+      const percent = [...Buffer.from(secret)].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join('');
+      for (const form of [secret, json, json.replaceAll('/', '\\/'), encodeURIComponent(secret), percent]) {
+        const tail = text.slice(-form.length).toLowerCase();
+        const [wanted, start] = [form.toLowerCase(), form.slice(0, SHORTEST_CUT).toLowerCase()];
+        for (let at = tail.indexOf(start); at >= 0; at = tail.indexOf(start, at + 1)) {
+          if (!wanted.startsWith(tail.slice(at))) continue;
+          from = Math.min(from, text.length - tail.length + at);
+          break;
+        }
+      }
+    }
+    return from < text.length ? `${text.slice(0, from)}[redacted]` : text;
   } catch {
     return '[redacted]';
   }

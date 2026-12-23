@@ -137,6 +137,8 @@ class _Received(NamedTuple):
     text: str
     # The body did not match its Content-Encoding.
     undecodable: bool = False
+    # The body of an error answer did not arrive in full.
+    cut: bool = False
 
     def __repr__(self) -> str:
         # The text of a token answer is a secret.
@@ -172,10 +174,19 @@ def _reason(failure: BaseException, secrets: list[str], unknown: bool) -> Transp
     return TransportFailure(f"{name}: {message}", name=name, code=code)
 
 
+def _is_redirect(status: int) -> bool:
+    """A redirect is never followed: the token would go with it."""
+    return 300 <= status < 400 and status != 304
+
+
+def _text(parts: list[bytes]) -> str:
+    return b"".join(parts).decode("utf-8-sig", "replace")
+
+
 def _drop_location(response: httpx.Response) -> None:
     # httpx reads the Location of a redirect even when it does not follow it, and fails
     # on one it cannot parse. The client refuses every redirect, so it needs none.
-    if 300 <= response.status_code < 400 and "Location" in response.headers:
+    if _is_redirect(response.status_code) and "Location" in response.headers:
         del response.headers["Location"]
 
 
@@ -440,7 +451,9 @@ class Transport:
                 secrets = [token, rejected or "", *self._posted, *self._held()]
                 if received.status < 300 or received.status == 304:
                     return self._result(received, secrets, paged=paged, secret_fields=secret_fields)
-                failure = answered = api_error(*received[:3], now=self.clock.now(), secrets=secrets)
+                failure = answered = api_error(
+                    *received[:3], now=self.clock.now(), secrets=secrets, cut=received.cut
+                )
                 answered._answer_lost = lost
                 if (
                     method == "DELETE"
@@ -526,7 +539,7 @@ class Transport:
         return wait * (1 - rules.RETRY_JITTER * self.random())
 
     def _refuse_redirect(self, status: int) -> None:
-        if 300 <= status < 400 and status != 304:
+        if _is_redirect(status):
             raise FogConnectionError(
                 f"The server answered {status}, a redirect. It is not followed: "
                 "the token would go with it."
@@ -592,6 +605,7 @@ class Transport:
                     now=self.clock.now(),
                     secrets=[*posted, *self._held()],
                     token_endpoint=True,
+                    cut=received.cut,
                 )
                 rejected = answered.code in rules.AUTH_REJECTED_CLIENT_ERRORS
                 if rejected or not self._sleep_before_retry(answered, attempt, retries):
@@ -614,6 +628,8 @@ class Transport:
         nothing limits a name lookup, so only the caller's own wait keeps `timeout`.
         """
         answer: futures.Future[_Received] = futures.Future()
+        # The status, the headers and the body so far, for a caller that stops waiting.
+        arrived: list[tuple[int, httpx.Headers, list[bytes]]] = []
         stopped = threading.Event()
         sent = httpx.Headers(headers)
         if content is not None:
@@ -642,9 +658,10 @@ class Transport:
                     extensions={"trace": trace},
                 ) as response:
                     parts: list[bytes] = []
-                    status, undecodable = response.status_code, False
+                    status, undecodable, cut = response.status_code, False, False
+                    arrived.append((status, response.headers, parts))
                     # A redirect is refused, so its body is not waited for.
-                    if not 300 <= status < 400 or status == 304:
+                    if not _is_redirect(status):
                         try:
                             for part in response.iter_bytes():
                                 if stopped.is_set():
@@ -653,8 +670,13 @@ class Transport:
                         except httpx.DecodingError:
                             # The status arrived, and this does not undo it.
                             parts, undecodable = [], True
-                text = b"".join(parts).decode("utf-8-sig", "replace")
-                answer.set_result(_Received(status, response.headers, text, undecodable))
+                        except httpx.TransportError:
+                            # Nor does a body that is cut off undo the status of an error.
+                            if status < 400:
+                                raise
+                            cut = True
+                received = _Received(status, response.headers, _text(parts), undecodable, cut)
+                answer.set_result(received)
             except BaseException as error:
                 answer.set_exception(error)
 
@@ -664,6 +686,10 @@ class Transport:
         try:
             if not self.clock.wait(answer, self._closing, timeout):
                 self._check_open()
+                if arrived and arrived[0][0] >= 400:
+                    # A body that is too slow does not undo the status of an error.
+                    status, shown, parts = arrived[0]
+                    return _Received(status, shown, _text(list(parts)), cut=True)
                 raise FogTimeoutError(f"No answer in {timeout} s.")
         finally:
             stopped.set()

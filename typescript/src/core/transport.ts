@@ -98,7 +98,12 @@ export interface Answer {
 interface Received extends Omit<Answer, 'fail' | 'secrets'> {
   /** The body did not match its Content-Encoding. */
   undecodable?: boolean;
+  /** The body of an error answer did not arrive in full. */
+  cut?: boolean;
 }
+
+// A redirect is never followed: the token would go with it.
+const isRedirect = (status: number): boolean => status >= 300 && status < 400 && status !== 304;
 
 // The codes of zlib, brotli and zstd. A connection that ends early has none.
 const undecodable = (error: unknown): boolean =>
@@ -284,7 +289,11 @@ export class Transport {
     // After the caller's headers, so the option wins.
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
-    const base = headerSet(entries);
+    // Headers would send null as the text "null". Undefined is not given (DT-3).
+    const conditional = ([name]: [string, unknown]) => /^if-(none-)?match$/i.test(name);
+    const refused = entries.find((entry) => conditional(entry) && (entry[1] as unknown) === null);
+    if (refused) throw new FogError(`${refused[0]} is null. Give an ETag, or leave it out.`);
+    const base = headerSet(entries.filter((entry) => !conditional(entry) || (entry[1] as unknown) !== undefined));
     // The server reads a blank one as none, so the write would have no guard (DT-3).
     for (const name of ['If-Match', 'If-None-Match']) {
       if (base.get(name)?.trim() === '') throw new FogError(`${name} is empty. Give an ETag, or leave it out.`);
@@ -371,7 +380,7 @@ export class Transport {
       const { status } = received;
       const failure = (title?: string, body = received.text): FogApiError => {
         const secrets = [token, ...this.#secrets()];
-        const error = apiError(status, received.headers, body, this.#clock.now(), secrets);
+        const error = apiError(status, received.headers, body, this.#clock.now(), secrets, received.cut);
         if (title !== undefined) error.message = `${status}: ${title}`;
         if (key !== undefined) error.idempotencyKey = key;
         if (lost) error.answerLost = true;
@@ -432,7 +441,7 @@ export class Transport {
   }
 
   #refuseRedirect(status: number): void {
-    if (status >= 300 && status < 400 && status !== 304) {
+    if (isRedirect(status)) {
       throw new FogConnectionError(
         `The server answered ${status}, a redirect. It is not followed: the token would go with it.`);
     }
@@ -496,7 +505,7 @@ export class Transport {
       this.#refuseRedirect(received.status);
       if (received.status === 200) return received;
       const error = tokenError(
-        received.status, received.headers, received.text, this.#clock.now(), secrets);
+        received.status, received.headers, received.text, this.#clock.now(), secrets, received.cut);
       const refused = (rules.auth.rejectedClientErrors as readonly string[]).includes(error.code);
       const wait = refused || attempt >= retries ? undefined : this.#wait(error, attempt);
       if (wait === undefined) return { status: received.status, headers: error.headers, text: error.body, error };
@@ -521,16 +530,22 @@ export class Transport {
       }, timeout);
       const { status, headers } = response;
       // A redirect is refused, so its body is not waited for (ER-7).
-      if (status >= 300 && status < 400 && status !== 304) {
+      if (isRedirect(status)) {
         response.body?.cancel().catch(() => {});
         return { status, headers, text: '' };
       }
+      // Read in parts, so what arrived of a cut body is kept.
+      const parts: Uint8Array[] = [];
+      const text = () => new TextDecoder().decode(Buffer.concat(parts));
       try {
-        return { status, headers, text: await response.text() };
+        for await (const part of response.body ?? []) parts.push(part);
+        return { status, headers, text: text() };
       } catch (error) {
         // The status arrived. A body that cannot be decoded does not undo it.
-        if (limit.signal.aborted || !undecodable(error)) throw error;
-        return { status, headers, text: '', undecodable: true };
+        if (!limit.signal.aborted && undecodable(error)) return { status, headers, text: '', undecodable: true };
+        // Nor does one that is cut off, or too slow, undo the status of an error (ER-7).
+        if (status >= 400 && !signal?.aborted) return { status, headers, text: text(), cut: true };
+        throw error;
       }
     } catch (error) {
       if (error instanceof FogError) throw error;

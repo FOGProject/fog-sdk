@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeVar
 import httpx
 
 from ._generated import rules
-from ._redact import REDACTED, redact, redact_value
+from ._redact import REDACTED, redact, redact_cut_end, redact_value
 
 if TYPE_CHECKING:
     from ._generated.types import ProblemCode, ProblemField
@@ -206,11 +206,12 @@ def api_error(
     secrets: Sequence[str],
     token_endpoint: bool = False,
     unusable: str = "",
+    cut: bool = False,
 ) -> FogApiError:
     """The error for an answer. Never fails on a body it cannot read.
 
     `token_endpoint` also reads an RFC 6749 body. `unusable` says why a success
-    answer cannot be used.
+    answer cannot be used. A body that was `cut` off is not parsed: it stays raw text.
     """
     # In the encoding of the answer: a header can hold other bytes than ASCII.
     shown = httpx.Headers(
@@ -218,9 +219,11 @@ def api_error(
         encoding=headers.encoding,
     )
     body = redact(raw, secrets)
+    if cut:
+        body = redact_cut_end(body, secrets)
     problem: dict[str, Any] = {}
     try:
-        parsed = read_json(body)
+        parsed = None if cut else read_json(body)
         # A body can spell a secret so that only parsing shows it.
         cleaned = redact_value(parsed, secrets)
         if cleaned != parsed:

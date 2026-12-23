@@ -58,9 +58,100 @@ Describe 'broken answers' {
     }
 }
 
+Describe 'answers that are cut off' {
+    BeforeDiscovery {
+        $script:Cuts = @(
+            @{ How = 'a short Content-Length'; Format = "HTTP/1.1 {0} X`r`nContent-Length: 500`r`nConnection: close`r`n`r`n{1}" }
+            @{ How = 'a bad chunk'; Format = "HTTP/1.1 {0} X`r`nTransfer-Encoding: chunked`r`nConnection: close`r`n`r`n{2:x}`r`n{1}`r`nzz`r`n" }
+        )
+    }
+
+    Context '<How>' -ForEach $Cuts {
+        BeforeAll {
+            function Get-Cut { param($Status, $Part) $Format -f $Status, $Part, $Part.Length }
+        }
+
+        It 'ER-7 an error body that is cut off keeps the status: <Status>' -ForEach @(
+            @{ Status = 500; Class = 'FogServerError'; Sent = 1 }
+            @{ Status = 403; Class = 'FogPermissionError'; Sent = 1 }
+            @{ Status = 503; Class = 'FogServerError'; Sent = 3 }
+        ) {
+            $raw = New-RawServer -Answer (Get-Cut $Status '{"code":"server.broken"')
+            try {
+                $null = Connect-Raw $raw @{ MaxRetries = 2 }
+                $failure = (Get-Raised { New-FgV2Host -Name a }).Exception
+                $failure.GetType().Name | Should -Be $Class
+                $failure.Status | Should -Be $Status
+                $failure.Code | Should -Be ''
+                # After a bad chunk, .NET can drop what it had read with it.
+                '{"code":"server.broken"'.StartsWith([string]$failure.Body) | Should -BeTrue
+                if ($How -ne 'a bad chunk') { $failure.Body | Should -Be '{"code":"server.broken"' }
+                $failure.IdempotencyKey | Should -Not -BeNullOrEmpty
+                $raw.Served | Should -Be $Sent
+            } finally { Remove-RawServer $raw }
+        }
+
+        It 'ER-7 a delete with a cut 500 does not report success' {
+            $raw = New-RawServer -Answer (Get-Cut 500 'x')
+            try {
+                $null = Connect-Raw $raw @{ MaxRetries = 2 }
+                (Get-Raised { Remove-FgV2Host -Id 1 -Confirm:$false }).Exception.GetType().Name | Should -Be 'FogServerError'
+                $raw.Served | Should -Be 1
+            } finally { Remove-RawServer $raw }
+        }
+
+        It 'ER-7 a token answer that is cut off keeps the status' {
+            $raw = New-RawServer -Answer (Get-Cut 401 '{"error":"invalid_client"')
+            try {
+                $null = Connect-Raw $raw @{ MaxRetries = 2; ClientId = 'a'; ClientSecret = ConvertTo-Secret 'b' }
+                $failure = (Get-Raised { Get-FgV2Host -Id 1 }).Exception
+                $failure.Status | Should -Be 401
+                $failure.Code | Should -Be ''
+                $raw.Served | Should -Be 1
+            } finally { Remove-RawServer $raw }
+        }
+
+        It 'ER-7 a 200 that is cut off is a lost connection, and is retried' {
+            $raw = New-RawServer -Answer (Get-Cut 200 '{"id"')
+            try {
+                $null = Connect-Raw $raw @{ MaxRetries = 1 }
+                (Get-Raised { Get-FgV2Host -Id 1 }).Exception.GetType().Name | Should -Be 'FogConnectionError'
+                $raw.Served | Should -Be 2
+            } finally { Remove-RawServer $raw }
+        }
+
+        It 'CL-11 the start of a secret at the end of a cut body is redacted' {
+            $raw = New-RawServer -Answer (Get-Cut 500 'saw Bearer fog_PROBE')
+            try {
+                $null = Connect-Raw $raw @{ Token = ConvertTo-Secret 'fog_PROBEtoken' }
+                $body = [string](Get-Raised { Get-FgV2Host -Id 1 }).Exception.Body
+                $body | Should -Not -Match 'fog_'
+                if ($How -ne 'a bad chunk') { $body | Should -Be 'saw Bearer [redacted]' }
+            } finally { Remove-RawServer $raw }
+        }
+    }
+}
+
 Describe 'faults' {
     BeforeEach { Start-Case }
     AfterEach { Stop-Case }
+
+    It 'ER-7 a <Status> body that arrives too slowly ends at the timeout' -ForEach @(
+        @{ Status = 500; Class = 'FogServerError' }
+        @{ Status = 200; Class = 'FogTimeoutError' }
+    ) {
+        Add-Step $stub @{ Status = $Status; Body = 'a' * 500; Drip = 50 }
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $failure = (Get-Raised { Get-FgV2Host -Id 1 -TimeoutSeconds 2 -MaxRetries 0 }).Exception
+        $failure.GetType().Name | Should -Be $Class
+        $watch.Elapsed.TotalSeconds | Should -BeLessThan 10
+    }
+
+    It 'CL-11 a quote that is escaped with a backslash is redacted' {
+        $null = Connect-Stub @{ Token = ConvertTo-Secret "fog_a'b" }
+        Add-Step $stub @{ Status = 500; Body = "saw fog_a\'b" }
+        (Get-Raised { Get-FgV2Host -Id 1 }).Exception.Body | Should -Be 'saw [redacted]'
+    }
 
     It 'ER-7 a <Status> with a body that cannot be decoded keeps the status' -ForEach @(
         @{ Status = 500; Class = 'FogServerError' }

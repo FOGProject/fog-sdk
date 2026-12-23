@@ -97,8 +97,9 @@ Describe 'a scratch FOG' -Tag Live {
     It 'makes and deletes an agent token' {
         $made = New-FgV2AgentToken -Name (Get-Name 'pa') -ExpiresTime ([datetime]::UtcNow.AddHours(1).ToString('o')) `
             -Connection $ByToken
-        $made.token | Should -Not -BeNullOrEmpty
-        Remove-FgV2AgentToken -Id $made.id -Connection $ByToken -Confirm:$false
+        try {
+            $made.token | Should -Not -BeNullOrEmpty
+        } finally { Remove-FgV2AgentToken -Id $made.id -Connection $ByToken -Confirm:$false }
         @(Get-FgV2AgentToken -Connection $ByToken).id | Should -Not -Contain $made.id
     }
 }

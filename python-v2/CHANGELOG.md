@@ -24,3 +24,5 @@ Fixed before the first publish:
 - A blank or empty `if_match` or `if_none_match`, or such a header, is an error. Nothing is sent.
 - During an early token refresh, other calls use the token that is still valid and do not wait.
 - `dataclasses.asdict()` and `astuple()` work on a result with a one-time secret.
+- An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
+- A secret with a quote or a backslash is redacted in the quoted text of a failure too.

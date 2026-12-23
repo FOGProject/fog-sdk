@@ -9,6 +9,7 @@ import copy
 import dataclasses
 import socket
 import threading
+import time
 import traceback
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -26,6 +27,7 @@ from fogsdk_v2 import (
     FogNotFoundError,
     FogPreconditionFailedError,
     FogServerError,
+    FogTimeoutError,
     StaticToken,
 )
 
@@ -205,3 +207,121 @@ def test_cr_4_during_an_early_refresh_a_valid_token_does_not_wait(
     gate.set()
     starter[0].join(5)
     assert stub.bearers == ["", "t1", "", "t1", "t1", "t2"]
+
+
+def short(status: int, part: str) -> str:
+    """A Content-Length that the body does not reach."""
+    return f"HTTP/1.1 {status} X\r\nContent-Length: 500\r\nConnection: close\r\n\r\n{part}"
+
+
+def bad_chunk(status: int, part: str) -> str:
+    return (
+        f"HTTP/1.1 {status} X\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+        f"{len(part):x}\r\n{part}\r\nzz\r\n"
+    )
+
+
+@pytest.fixture(params=[short, bad_chunk], ids=["short", "chunk"])
+def cut(request: pytest.FixtureRequest) -> Iterator[Callable[..., tuple[Raw, list[str]]]]:
+    """A server whose answers stop early. Each call takes the next one; the last repeats."""
+    made: list[Raw] = []
+
+    def serve(*answers: tuple[int, str]) -> tuple[Raw, list[str]]:
+        seen: list[str] = []
+
+        def answer(sent: str) -> str:
+            seen.append(sent)
+            return request.param(*answers[min(len(seen), len(answers)) - 1])
+
+        made.append(Raw(answer))
+        return made[-1], seen
+
+    yield serve
+    for server in made:
+        server.close()
+
+
+def over(server: Raw, credential: Any = None, **options: Any) -> FogClient:
+    fog = FogClient(
+        server.url, credential or StaticToken("fog_PROBEtoken"), allow_http=True, **options
+    )
+    fog._transport.clock = FakeClock()
+    return fog
+
+
+@pytest.mark.parametrize(
+    "status, expected, sent",
+    [(500, FogServerError, 1), (403, FogApiError, 1), (503, FogServerError, 3)],
+)
+def test_er_7_an_error_body_that_is_cut_off_keeps_the_status(
+    cut: Any, status: int, expected: type[FogApiError], sent: int
+) -> None:
+    server, seen = cut((status, '{"code":"server.broken"'))
+    with pytest.raises(expected) as caught:
+        over(server).hosts.create({"name": "a"})
+    error = caught.value
+    assert (error.status, error.code, error.body) == (status, "", '{"code":"server.broken"')
+    assert error.idempotency_key and len(seen) == sent
+
+
+def test_er_7_a_delete_with_a_cut_500_does_not_report_success(cut: Any) -> None:
+    server, seen = cut((500, "x"), (404, ""))
+    with pytest.raises(FogServerError):
+        over(server).hosts.delete(1)
+    assert len(seen) == 1
+
+
+def test_er_7_a_token_answer_that_is_cut_off_keeps_the_status(cut: Any) -> None:
+    server, seen = cut((401, '{"error":"invalid_client"'))
+    with pytest.raises(FogApiError) as caught:
+        over(server, ClientCredentials("a", "b")).hosts.get(1)
+    assert (caught.value.status, caught.value.code) == (401, "")
+    assert len(seen) == 1
+
+
+def test_er_7_a_200_that_is_cut_off_is_a_lost_connection(cut: Any) -> None:
+    server, seen = cut((200, '{"id"'))
+    with pytest.raises(FogConnectionError):
+        over(server).hosts.get(1)
+    assert len(seen) == 3
+
+
+def test_cl_11_the_start_of_a_secret_at_the_end_of_a_cut_body_is_redacted(cut: Any) -> None:
+    server, _ = cut((500, "saw Bearer fog_PROBE"))
+    with pytest.raises(FogServerError) as caught:
+        over(server).hosts.get(1)
+    assert caught.value.body == "saw Bearer [redacted]"
+
+
+def test_er_7_a_redirect_with_a_cut_body_is_one_refused_redirect(cut: Any) -> None:
+    server, seen = cut((302, "x"))
+    with pytest.raises(FogConnectionError, match="302, a redirect"):
+        over(server).hosts.get(1)
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize("status, expected", [(500, FogServerError), (200, FogTimeoutError)])
+def test_er_7_a_body_that_arrives_too_slowly_ends_at_the_timeout(
+    stub: Stub, status: int, expected: type[FogError]
+) -> None:
+    stub.script(Answer(status, "a" * 500, drip=0.02))
+    fog = FogClient(stub.url, StaticToken("fog_t"), allow_http=True, max_retries=0, timeout=0.5)
+    started = time.monotonic()
+    with pytest.raises(expected) as caught:
+        fog.hosts.get(1)
+    assert time.monotonic() - started < 3
+    if isinstance(caught.value, FogApiError):
+        assert set(caught.value.body) == {"a"}
+    fog.close()
+
+
+@pytest.mark.parametrize("secret", ["fog_a'b\\c", "fog_a'b\"c"])
+def test_cl_11_a_token_with_a_quote_is_redacted_in_the_text_of_a_broken_answer(
+    broken: Raw, secret: str
+) -> None:
+    fog = FogClient(broken.url, StaticToken(secret), allow_http=True, max_retries=0)
+    with pytest.raises(FogError) as caught:
+        fog.hosts.get(1)
+    seen = "".join(traceback.format_exception(caught.value)) + str(caught.value)
+    for piece in ("a'b", "a\\'b", "b\\\\c", 'b"c'):
+        assert piece not in seen

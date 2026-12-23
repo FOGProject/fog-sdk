@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
-from urllib.parse import parse_qsl, unquote_plus
+from urllib.parse import parse_qsl, quote, unquote_plus
 
 REDACTED = "[redacted]"
 
@@ -22,7 +22,11 @@ def _spelled(char: str) -> str:
     percent = "".join(f"%{byte:02x}" for byte in char.encode("utf-8", "surrogatepass"))
     short = json.dumps(char, ensure_ascii=False)[1:-1]
     # The escaped forms come first, so "\\" is read as one character, not two.
-    forms = [f"(?i:{escaped}|{percent})", re.escape(short), re.escape(char)]
+    # An error text can hold the repr() of a str or of bytes, such as `\\'` or `\\xc3\\xb6`.
+    quoted = ["\\'"] if char == "'" else []
+    quoted += [repr(char)[1:-1], repr(char.encode("utf-8", "surrogatepass"))[2:-1]]
+    escapes = [re.escape(form) for form in quoted if form != char]
+    forms = [f"(?i:{escaped}|{percent})", *escapes, re.escape(short), re.escape(char)]
     if char == "/":
         forms.insert(0, r"\\/")
     if char == " ":
@@ -38,6 +42,32 @@ def redact(text: str, secrets: Iterable[str]) -> str:
         longest_first = sorted(set(filter(None, secrets)), key=len, reverse=True)
         pattern = "|".join("".join(map(_spelled, secret)) for secret in longest_first)
         return re.sub(pattern, REDACTED, text) if pattern else text
+    except Exception:
+        return REDACTED
+
+
+# Shorter than this, the start of a secret says nothing.
+_SHORTEST_CUT = 4
+
+
+def redact_cut_end(text: str, secrets: Iterable[str]) -> str:
+    """A cut body can end inside a secret, and then no spelling of it is whole.
+
+    So an end that is the start of one goes too.
+    """
+    try:
+        start = len(text)
+        for secret in filter(None, secrets):
+            escaped = json.dumps(secret)[1:-1]
+            percent = "".join(f"%{byte:02x}" for byte in secret.encode("utf-8", "surrogatepass"))
+            for form in (secret, escaped, escaped.replace("/", r"\/"), quote(secret, ""), percent):
+                tail, wanted = text[-len(form) :].lower(), form.lower()
+                at = tail.find(wanted[:_SHORTEST_CUT])
+                while at >= 0 and not wanted.startswith(tail[at:]):
+                    at = tail.find(wanted[:_SHORTEST_CUT], at + 1)
+                if at >= 0:
+                    start = min(start, len(text) - len(tail) + at)
+        return text[:start] + REDACTED if start < len(text) else text
     except Exception:
         return REDACTED
 

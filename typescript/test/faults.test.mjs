@@ -52,8 +52,12 @@ for (const [kind, answer] of Object.entries(broken)) {
         for (const secret of ['fog_PROBEtok', 'probe-secret-XYZ', basic, 'whsec_ONETIME']) {
           assert.ok(!shown(error).includes(secret), `${secret} is shown:\n${shown(error)}`);
         }
-        // The transport's own object is not handed on: it holds the bytes.
-        assert.deepEqual(Object.keys(error.cause ?? {}).filter((key) => key === 'data'), []);
+        // The transport's own object is not handed on: it holds the bytes, as
+        // `data`, on a cause of its own cause.
+        for (let cause = error.cause; cause; cause = cause.cause) {
+          assert.ok(!('data' in cause), 'a cause holds the bytes of the answer');
+          assert.equal(cause.cause, undefined);
+        }
       }
     }
   });
@@ -172,3 +176,117 @@ for (const code of ['UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT']) {
     assert.ok(error instanceof FogTimeoutError, String(error));
   });
 }
+
+// A server whose answers stop early: a short Content-Length, or a bad chunk.
+// `answers` are [status line, partial body]; the last one repeats.
+const short = (status, part) => `HTTP/1.1 ${status} X\r\nContent-Length: 500\r\nConnection: close\r\n\r\n${part}`;
+const badChunk = (status, part) =>
+  `HTTP/1.1 ${status} X\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n` +
+  `${part.length.toString(16)}\r\n${part}\r\nzz\r\n`;
+
+async function cutting(t, ...answers) {
+  const requests = [];
+  const server = createServer((socket) => {
+    socket.on('error', () => {});
+    socket.once('data', (chunk) => {
+      requests.push(chunk.toString('latin1'));
+      socket.end(answers[Math.min(requests.length, answers.length) - 1]);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  return { url: `http://127.0.0.1:${server.address().port}/fog`, requests };
+}
+
+for (const [name, cut] of [['a short Content-Length', short], ['a bad chunk', badChunk]]) {
+  test(`ER-7 an error body cut off by ${name} keeps the status`, async (t) => {
+    for (const [status, Class, sent] of [[500, FogServerError, 1], [403, FogApiError, 1], [503, FogServerError, 3]]) {
+      const server = await cutting(t, cut(status, '{"code":"server.broken"'));
+      const error = await caught(client(server).hosts.create({ name: 'a' }));
+      assert.ok(error instanceof Class, String(error));
+      assert.deepEqual([error.status, error.code, error.body], [status, '', '{"code":"server.broken"']);
+      assert.equal(server.requests.length, sent);
+      assert.ok(error.idempotencyKey);
+    }
+  });
+
+  test(`ER-7 a delete with ${name} on its 500 does not report success`, async (t) => {
+    const server = await cutting(t, cut(500, 'x'), short(404, ''));
+    const error = await caught(client(server).hosts.delete(1));
+    assert.ok(error instanceof FogServerError, String(error));
+    assert.equal(server.requests.length, 1);
+  });
+
+  test(`ER-7 a token answer cut off by ${name} keeps the status`, async (t) => {
+    const server = await cutting(t, cut(401, '{"error":"invalid_client"'));
+    const fog = client(server, { credential: new ClientCredentials('a', 'b') });
+    const error = await caught(fog.hosts.get(1));
+    assert.ok(error instanceof FogApiError, String(error));
+    assert.deepEqual([error.status, error.code], [401, '']);
+    assert.equal(server.requests.length, 1);
+  });
+
+  test(`ER-7 a 200 cut off by ${name} is a lost connection, and is retried`, async (t) => {
+    const server = await cutting(t, cut(200, '{"id"'));
+    const error = await caught(client(server).hosts.get(1));
+    assert.ok(error instanceof FogConnectionError, String(error));
+    assert.equal(server.requests.length, 3);
+  });
+
+  test(`CL-11 the start of a secret at the end of a body cut by ${name} is redacted`, async (t) => {
+    const server = await cutting(t, cut(500, 'saw Bearer fog_PROBE'));
+    const error = await caught(client(server, { credential: new StaticToken('fog_PROBEtoken') }).hosts.get(1));
+    assert.equal(error.body, 'saw Bearer [redacted]');
+  });
+}
+
+test('ER-7 a redirect with a body that is cut off is one refused redirect', async (t) => {
+  const server = await cutting(t, short(302, 'x'));
+  const error = await caught(client(server).hosts.get(1));
+  assert.match(error.message, /302, a redirect/);
+  assert.equal(server.requests.length, 1);
+});
+
+for (const [status, Class] of [[500, FogServerError], [200, FogTimeoutError]]) {
+  test(`ER-7 a ${status} body that arrives too slowly ends at the timeout`, async (t) => {
+    const server = createServer((socket) => {
+      socket.on('error', () => {});
+      socket.once('data', () => {
+        socket.write(`HTTP/1.1 ${status} X\r\nContent-Length: 500\r\n\r\n`);
+        const drip = setInterval(() => socket.write('a'), 20);
+        socket.on('close', () => clearInterval(drip));
+      });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    const url = `http://127.0.0.1:${server.address().port}/fog`;
+    const started = Date.now();
+    const error = await caught(client({ url }, { clock: undefined, maxRetries: 0, timeout: 0.3 }).hosts.get(1));
+    assert.ok(error instanceof Class, String(error));
+    assert.ok(Date.now() - started < 3000);
+    if (status === 500) assert.match(error.body, /^a+$/);
+  });
+}
+
+test('CL-11 a quote that is escaped with a backslash is redacted', async (t) => {
+  const server = await stub(t, { status: 500, headers: {}, body: "saw fog_a\\'b\\\\c" });
+  const error = await caught(client(server, { credential: new StaticToken("fog_a'b\\c") }).hosts.get(1));
+  assert.equal(error.body, 'saw [redacted]');
+});
+
+test('DT-3 an ifMatch that is null raises, and nothing is sent', async (t) => {
+  const server = await stub(t, json(200, {}));
+  const fog = client(server);
+  for (const call of [
+    () => fog.hosts.patch(5, {}, { ifMatch: null }),
+    () => fog.hosts.delete(5, { ifMatch: null }),
+    () => fog.hosts.get(5, { ifNoneMatch: null }),
+    () => fog.request('DELETE', '/hosts/5', { headers: { 'If-Match': null } }),
+  ]) {
+    const error = await caught(call());
+    assert.match(error.message, /is null/);
+  }
+  assert.equal(server.requests.length, 0);
+  await fog.hosts.delete(5, { ifMatch: undefined });
+  assert.equal(server.requests[0].headers['if-match'], undefined);
+});

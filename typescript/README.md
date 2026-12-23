@@ -39,6 +39,10 @@ await fog.hosts.startTask(5, { taskTypeId: 1 });
 await fog.webhooks.test(3);
 ```
 
+An `ifMatch` that is `undefined` is not given: no `If-Match` is sent, and nothing
+guards the write. A `null` or a blank one raises. A list entry has no etag, so
+get the object first.
+
 `ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
 `fog.resource('/ext/widgets')` reaches a plugin resource, and
 `fog.request(method, path, options)` reaches any v2 path.

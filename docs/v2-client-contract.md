@@ -292,6 +292,17 @@ sent" means that no request leaves the client.
   decoded raises by its status, and may have an empty body. A success whose body
   cannot be decoded raises `FogApiError` with that status. A client does not
   read the `Location` of a redirect.
+  - A client reads the headers first. When the status is 400 or more and the
+    body does not arrive in full (cut off, a bad chunk, or too slow for the
+    time of the attempt), the client raises the error of that status. Its body
+    is the raw text that arrived, as far as the HTTP library gives it, redacted,
+    and it has no code. The client
+    retries it only by the rule for that status. This holds on the token
+    endpoint too. When such a text ends with the start of a secret, that end is
+    redacted.
+  - A redirect is refused whatever happens to its body.
+  - A 2xx whose body does not arrive in full is a lost connection, or a
+    timeout, with the usual retry rules.
 
 ## Data
 
@@ -303,7 +314,9 @@ sent" means that no request leaves the client.
   over a header of the caller. An `If-Match` or
   `If-None-Match` that is empty or blank, as the option or as a header, raises
   and nothing is sent: the server reads a blank one as none, so a write would
-  have no guard.
+  have no guard. `null` in TypeScript and PowerShell raises too. A value that
+  says "not given" (`undefined` in TypeScript, `None` in Python) sends no
+  header.
 - **DT-4** `modify(id, change, {preconditionRetries})` changes an object safely.
   1. A caller's `If-Match` or `If-None-Match` header, in any letter case,
      raises and nothing is sent: `modify` owns them. Read the object. Call
