@@ -26,9 +26,22 @@ _FILTER_KEY = re.compile(r"filter\[[^\[\]]+\](\[[^\[\]]+\])?")
 
 def json_body(body: object) -> bytes:
     try:
-        return json.dumps(body, allow_nan=False).encode()
+        text = json.dumps(body, allow_nan=False)
+        _check_keys(body)
     except (TypeError, ValueError, RecursionError) as error:
         raise FogError(f"The body cannot be sent as JSON: {error}") from error
+    return text.encode()
+
+
+def _check_keys(value: object) -> None:
+    """json.dumps() would write None as "null" and 5 as "5"."""
+    if isinstance(value, dict):
+        if not all(isinstance(key, str) for key in value):
+            raise TypeError("the name of a field must be text")
+        value = list(value.values())
+    if isinstance(value, (list, tuple)):
+        for entry in value:
+            _check_keys(entry)
 
 
 def _text(name: str, value: object) -> str:

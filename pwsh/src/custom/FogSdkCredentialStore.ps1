@@ -248,7 +248,8 @@ function Save-FogSdkSecret {
                 return
             }
             'SecretService' {
-                $Payload | & secret-tool store --label="fog-sdk" service $Target account $Account
+                # These names are the ones Python's keyring writes and looks for.
+                $Payload | & secret-tool store --label="fog-sdk" service $Target username $Account application 'Python keyring library'
                 if ($LASTEXITCODE -ne 0) { throw "secret-tool store failed (exit $LASTEXITCODE)" }
                 return
             }
@@ -285,7 +286,7 @@ function Get-FogSdkSecret {
                 return $v
             }
             'SecretService' {
-                $v = & secret-tool lookup service $Target account $Account 2>$null
+                $v = & secret-tool lookup service $Target username $Account 2>$null
                 if ($LASTEXITCODE -ne 0 -or -not $v) { return $null }
                 return $v
             }
@@ -316,7 +317,7 @@ function Clear-FogSdkSecret {
                 return ($LASTEXITCODE -eq 0)
             }
             'SecretService' {
-                & secret-tool clear service $Target account $Account 2>$null | Out-Null
+                & secret-tool clear service $Target username $Account 2>$null | Out-Null
                 return ($LASTEXITCODE -eq 0)
             }
             'File' {

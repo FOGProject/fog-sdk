@@ -18,7 +18,7 @@ import fogsdk_v2._webhooks as webhooks
 from fogsdk_v2 import FogError, FogWebhookSignatureError, is_known_event, verify_webhook
 
 ROOT = Path(__file__).parents[2]
-VECTORS = json.loads((ROOT / "spec/fixtures/webhook-vectors.json").read_text())
+VECTORS = json.loads((ROOT / "spec/fixtures/webhook-vectors.json").read_bytes())
 AT = 1_800_000_000
 # The same number in digits that Python reads and the server never writes.
 ARABIC = "".join(chr(0x660 + int(digit)) for digit in str(AT))
@@ -200,7 +200,7 @@ def test_wh_5_a_type_the_client_does_not_know_is_returned() -> None:
 
 
 def test_wh_6_the_known_types_are_the_ones_of_the_document() -> None:
-    document = json.loads((ROOT / "spec/openapi/fog-v2.json").read_text())
+    document = json.loads((ROOT / "spec/openapi/fog-v2.json").read_bytes())
     types = list(document["webhooks"])
     assert len(types) > 5
     event: Any

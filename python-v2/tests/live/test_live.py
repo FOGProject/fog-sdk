@@ -70,7 +70,8 @@ def hosts(fog: FogClient) -> Iterator[list[int]]:
     made: list[int] = []
     yield made
     for host in made:
-        with contextlib.suppress(FogNotFoundError):
+        # One that fails must not leave the others. The test deleted some itself.
+        with contextlib.suppress(FogError):
             fog.hosts.delete(host)
 
 

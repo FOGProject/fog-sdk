@@ -24,7 +24,7 @@ from fogsdk_v2 import (
     FogWebhookSignatureError,
 )
 
-CONTRACT = (Path(__file__).parents[2] / "docs/v2-client-contract.md").read_text()
+CONTRACT = (Path(__file__).parents[2] / "docs/v2-client-contract.md").read_text(encoding="utf-8")
 
 
 def test_er_1_the_classes() -> None:

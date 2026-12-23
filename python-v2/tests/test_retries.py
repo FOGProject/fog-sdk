@@ -74,7 +74,7 @@ def test_rt_1_a_timeout_is_a_lost_answer(fog: FogClient, stub: Stub, clock: Fake
         arrived.set()
         return Hang
 
-    def wait(answer: Any, seconds: float) -> bool:
+    def wait(*_: Any) -> bool:
         clock.wait = real  # type: ignore[method-assign]
         assert arrived.wait(10)
         return False

@@ -143,6 +143,13 @@ def test_dt_4_modify_owns_the_conditional_headers(fog: FogClient, stub: Stub, na
     assert stub.requests == []
 
 
+@pytest.mark.parametrize("name", [5, None, b"X-A", "X A"])
+def test_dt_4_modify_checks_the_names_of_headers(fog: FogClient, stub: Stub, name: Any) -> None:
+    with pytest.raises(FogError, match="header"):
+        fog.hosts.modify(5, lambda _: {"name": "a"}, headers={name: "a"})
+    assert stub.requests == []
+
+
 @pytest.mark.parametrize("tries", [-1, 1.5, math.nan, "1", True, None])
 def test_dt_4_precondition_retries_is_a_whole_number(
     fog: FogClient, stub: Stub, tries: Any
@@ -295,7 +302,7 @@ def test_dt_4_a_masked_field_cannot_be_confirmed(fog: FogClient, stub: Stub, fie
 
 def test_dt_5_writable_fields_come_from_the_document() -> None:
     root = Path(__file__).parents[2]
-    schemas = json.loads((root / "spec/openapi/fog-v2.json").read_text())["components"]["schemas"]
+    schemas = json.loads((root / "spec/openapi/fog-v2.json").read_bytes())["components"]["schemas"]
     from fogsdk_v2 import types
     from fogsdk_v2._generated.resources import HostsResource
 

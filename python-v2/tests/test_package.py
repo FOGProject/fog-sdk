@@ -46,9 +46,9 @@ def test_pk_2_the_import_says_preview_once() -> None:
 
 
 def test_pk_2_the_package_text_says_preview() -> None:
-    project = (ROOT / "pyproject.toml").read_text()
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r'^description = ".*[Pp]review', project, re.MULTILINE)
-    assert "preview" in (ROOT / "README.md").read_text()[:200]
+    assert "preview" in (ROOT / "README.md").read_text(encoding="utf-8")[:200]
     assert "Preview" in (fogsdk_v2.__doc__ or "")
 
 
@@ -109,5 +109,5 @@ def test_every_source_file_has_the_license_header(folder: str) -> None:
     files = list((ROOT / folder).rglob("*.py"))
     assert len(files) > 5
     for file in files:
-        head = file.read_text()[:200]
+        head = file.read_text(encoding="utf-8")[:200]
         assert "# MIT License\n# Copyright (c) 2026 FOG Project\n" in head, file

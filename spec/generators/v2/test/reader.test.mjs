@@ -316,7 +316,7 @@ test('a file the generator does not write is drift in each language, and writing
 
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
   const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
-  const directory = new URL('../../../../typescript/src/generated/', import.meta.url).pathname;
+  const directory = fileURLToPath(new URL('../../../../typescript/src/generated/', import.meta.url));
   assert.deepEqual(await generate({ document, config, directory, emitter: ts, check: true }), []);
   assert.deepEqual([...ts.emit(read(document, config))], [...ts.emit(read(document, config))]);
 });

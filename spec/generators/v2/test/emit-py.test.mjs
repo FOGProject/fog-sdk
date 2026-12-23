@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as py from '../emit-py.mjs';
 import { generate } from '../generate.mjs';
 import { read } from '../reader.mjs';
@@ -128,7 +129,7 @@ test('rules come from the configuration', () => {
 
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
   const document = await json('../../../openapi/fog-v2.json');
-  const directory = new URL('../../../../python-v2/src/fogsdk_v2/_generated/', import.meta.url).pathname;
+  const directory = fileURLToPath(new URL('../../../../python-v2/src/fogsdk_v2/_generated/', import.meta.url));
   assert.deepEqual(await generate({ document, config, directory, emitter: py, check: true }), []);
   assert.deepEqual([...py.emit(read(document, config))], [...py.emit(read(document, config))]);
 });

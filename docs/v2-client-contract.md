@@ -8,7 +8,7 @@ the names for the other languages.
 
 **Every time is in seconds**, and may have a fraction. **Every number in these
 rules** (waits, limits, tolerances, the codes that act), except
-the id limit in DT-6, is in
+the id limit in DT-6 and the 8 tokens in CL-11, is in
 `spec/generators/v2.config.json` under `rules`. The generator writes them into
 each client, so a client never repeats one by hand. The error class tables are
 in the same file, as `errorFamilies` and `errorStatuses`.
@@ -68,7 +68,8 @@ sent" means that no request leaves the client.
   not the token, not the client secret, and not the Basic value made from them.
   In an error, each is replaced with `[redacted]` in the message, the body, the
   headers, the fields and `errors[]`. This holds for the token endpoint and for
-  every other request. Each character of a secret matches as it is, as a JSON
+  every other request. A credential that keeps a list of the tokens it gave keeps
+  the last 8, expired or not, and the current one. Each character of a secret matches as it is, as a JSON
   escape (`\/` and `\u002f` included), percent encoded in any letter case, and a
   space also as `+`. The raw text is redacted, and then every string of the
   parsed JSON again, names included.
@@ -120,7 +121,7 @@ sent" means that no request leaves the client.
     in that time that has a valid held token uses it. A call that has none
     raises the same error again.
   - Only a 200 is a success (RFC 6749 section 5.1). Any other answer, another
-    2xx included, is an error.
+    2xx included, is an error. The body of another 2xx is not kept.
   - A 200 answer with no `access_token` raises `FogApiError` with status 200.
     Its body is not kept.
 - **CR-5** Calls at the same time share one token request. One caller's cancel

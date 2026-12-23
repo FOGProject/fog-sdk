@@ -19,6 +19,8 @@
 # the first time this file ran: 9 skipped, 0 failed, and no interop coverage at
 # all despite Python being present.
 $script:HavePython = $null -ne (Get-Command python -CommandType Application -ErrorAction SilentlyContinue)
+# CI sets this, so that a missing Python fails there instead of skipping.
+if ($env:FOG_SDK_TESTS_NEED_PYTHON -and -not $script:HavePython) { throw 'The tests need Python.' }
 
 BeforeAll {
     $script:Custom = Join-Path $PSScriptRoot '..' 'src' 'custom' | Resolve-Path | Select-Object -ExpandProperty Path
