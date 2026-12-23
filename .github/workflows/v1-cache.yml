@@ -1,0 +1,28 @@
+# Keeps the build of the v1 PowerShell module in the cache of dev. A pull request
+# can read the cache of its base and of main, but not that of another pull
+# request. ci.yml does not run on a push to dev, so this fills that cache.
+name: v1 build cache
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v1-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  POWERSHELL_TELEMETRY_OPTOUT: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  v1-build:
+    name: v1 PowerShell build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./ci/v1-build

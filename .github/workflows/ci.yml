@@ -2,10 +2,11 @@
 # It publishes nothing and has no secret.
 name: ci
 
+# Not on a push to dev: the pull request from dev to main tests the same commit.
 on:
   pull_request:
   push:
-    branches: [main, dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -238,27 +239,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '8.0.x'
       - name: What changes the cache key
         run: ci/v1-module test-key
-      - id: key
-        run: |
-          key="$(ci/v1-module key)"
-          echo "key=$key" | tee -a "$GITHUB_OUTPUT"
-      # No restore-keys: the build of other sources is never the right one.
-      - id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: v1-module.tar.gz
-          key: ${{ steps.key.outputs.key }}
-      - name: Generate and compile
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: ci/v1-module build v1-module.tar.gz
+      - uses: ./ci/v1-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: v1-module
