@@ -24,6 +24,7 @@ spec/
     ├── dump-openapi.php          Produces the snapshot from a fogproject checkout.
     ├── check-pins                Dumps the pinned commit again and compares.
     ├── Build-FogApiSpec.ps1      snapshot + overlay -> fog-api-spec.json
+    ├── check-spec                Builds fog-api-spec.json again and compares.
     ├── New-FogApiFunctionFile.ps1   The PowerShell emitter.
     └── Get-FogApiCoverage.ps1    Writes docs/ApiCoverage.md.
 ```
@@ -86,7 +87,10 @@ php spec/tools/dump-openapi.php --web <fogproject>/packages/web --api v1 --versi
 # spec/tools/check-pins.
 
 # 2. After changing either input.
-./spec/tools/Build-FogApiSpec.ps1
+spec/tools/check-spec --write
+
+# Steps 3 and 4 run in the FogApi repo. There, step 2 is
+# ./spec/tools/Build-FogApiSpec.ps1.
 
 # 3. Emit cmdlets. Omit -Class for everything the spec specifies.
 ./spec/tools/New-FogApiFunctionFile.ps1 -Class printer
@@ -96,9 +100,14 @@ php spec/tools/dump-openapi.php --web <fogproject>/packages/web --api v1 --versi
 ./spec/tools/Get-FogApiCoverage.ps1
 ```
 
-`Tests/FogApiSpec.Tests.ps1` fails if you skip a step: it rebuilds the spec into
-a temp directory and compares, re-emits the pilot cmdlets and compares, and
-checks the manifest against the files on disk.
+In this repo, CI runs `spec/tools/check-spec`. It fails when `fog-api-spec.json`
+is not what the builder writes. The builder also checks the function names of
+FogApi. It reads them from the commit in the overlay's `fogApi` block. No client
+of this repo reads `fog-api-spec.json`.
+
+In the FogApi repo, `Tests/FogApiSpec.Tests.ps1` fails if you skip a step: it
+rebuilds the spec, emits the generated cmdlets again and compares, and checks the
+manifest against the files on disk.
 
 ## Terms
 
@@ -128,16 +137,18 @@ no id; it matches on something else that is unique, like a group's name. Worth
 keeping distinct from the id, because the two behave differently on a retry: an
 id is stable forever, a natural key changes if somebody renames the thing.
 
-**Route class** — one of the 52 names in `Route::$validClasses` (`host`,
-`printer`, `snapinassociation`, …). It is the `{class}` in every generic path,
-and the unit the coverage matrix counts in.
+**Route class** — a name in `Route::$validClasses` (`host`, `printer`,
+`snapinassociation`, …), or `webhook`, which has routes of its own. It is the
+`{class}` in every generic path, and the unit the coverage matrix counts in. The
+other tags of the document only group fixed routes. The overlay lists them in
+`fixedRouteTags`.
 
 **Route shape** / **route name** — the operation kind within a class, as the
 router names it: `list`, `indiv`, `create`, `update`, `delete`, `search`,
 `count`, `names`, `ids`, `join`, plus `task`, `cancel` and `active` on the
 classes that have them. FOG's `operationId` is `Group_Action`, where the group
-is the PHP short class name (for example `MACAddressAssociation`) and the
-action is this name mapped through FOG's `_operationAction()` (`indiv` is `Get`, `ids` is `ListId`, `task` is
+is the route class with a capital first letter (for example
+`Macaddressassociation`) and the action is this name mapped through FOG's `_operationAction()` (`indiv` is `Get`, `ids` is `ListId`, `task` is
 `CreateTask`, ...). The builder inverts that map to recover the route name.
 
 **Folded** — an operation that becomes a *parameter* on another cmdlet rather
@@ -151,8 +162,9 @@ operation can never be counted as covered.
 
 **L1** — the generic CRUD layer (`Get-FogObject`, `New-FogObject`,
 `Update-FogObject`, `Remove-FogObject`, `Find-FogObject`). Every typed cmdlet
-routes through it; only the tier-5 fixed routes may call `Invoke-FogApi`
-directly, because those endpoints have no L1 representation.
+routes through it; only the tier-5 fixed routes and the delete of a class in the
+overlay's `canonicalPathsOnly` may call `Invoke-FogApi` directly, because those
+endpoints have no L1 representation.
 
 **Emitter** — the thing that turns the resolved spec into code for one language.
 `New-FogApiFunctionFile.ps1` is the PowerShell emitter; Python and bash are

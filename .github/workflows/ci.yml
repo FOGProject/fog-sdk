@@ -34,6 +34,8 @@ jobs:
           node-version: '24'
       - name: The pinned documents are what the pinned FOG commit serves
         run: spec/tools/check-pins
+      - name: The FogApi function spec is what the builder writes
+        run: spec/tools/check-spec
       - name: The generated v2 code is what the generator writes
         run: node spec/generators/v2/generate.mjs --check
 
