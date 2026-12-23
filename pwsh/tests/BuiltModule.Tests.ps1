@@ -84,6 +84,8 @@ Describe 'The built module' -Skip:(-not $script:Built) {
 param($Manifest, $Url, $Scope, $File)
 Import-Module $Manifest -ErrorAction Stop
 Connect-FgServer -Server $Url -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force) -NoSave
+# Without secret-tool, the search for it leaves an entry here.
+$Error.Clear()
 if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) } else { & $File }
 '@)
             [void]$shell.AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($Scope).AddArgument($file)
