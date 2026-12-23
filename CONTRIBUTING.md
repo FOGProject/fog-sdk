@@ -14,8 +14,8 @@ What follows is only what is different about this repo.
 1. **`spec/`** — the pinned snapshot of FOG's OpenAPI document, its provenance
    record, the overlay, and the generator configuration.
 2. **The generated clients** — for v1, PowerShell (AutoRest) and Python
-   (openapi-generator); for v2, TypeScript (`typescript/`) from
-   `spec/generators/v2/`, with its output committed.
+   (openapi-generator); for v2, TypeScript (`typescript/`) and
+   Python (`python-v2/`) from `spec/generators/v2/`, with its output committed.
 3. **The hand-written credential and authentication layer** the generated
    clients cannot produce for themselves.
 
@@ -33,7 +33,7 @@ defects found while building this SDK were document defects that would have
 broken any generator.
 
 **The v2 output is the exception: it is committed**, under
-`typescript/src/generated/`. The v2 generator is ours, small and has no
+`typescript/src/generated/` and `python-v2/src/fogsdk_v2/_generated/`. The v2 generator is ours, small and has no
 dependency, so a review can see what a new document changes in the public types.
 Regenerate with `node spec/generators/v2/generate.mjs` and commit the result.
 Never hand-edit it. See [ADR 0001](docs/adr/0001-v2-clients-follow-commercial-sdk-conventions.md).
@@ -85,6 +85,7 @@ passes only when all the others do, so a branch rule needs that one name.
 |---|---|
 | Pins and generated v2 code | A pinned document that differs from what the pinned FOG commit writes, or v2 code that differs from what the generator writes |
 | TypeScript | A test on Linux or Windows, or an operation that the Prism mock refuses |
+| Python | The same, on the oldest and the newest Python; also a lint or type error, or a wheel that does not import |
 | Live test | A client that does not work against the scratch FOG in `ci/scratch-fog` |
 | v1 PowerShell, v1 Python | A generation or compile error, or a public name that differs from `spec/generators/surface.txt` or `python/surface.txt` |
 | v1 credential layer | A test on Linux, Windows or macOS, with the keyring of that system. PowerShell and Python must read each other's token |

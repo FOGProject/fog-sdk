@@ -2,20 +2,22 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 //
-// node spec/generators/v2/generate.mjs [--lang ts] [--check]
+// node spec/generators/v2/generate.mjs [--lang ts|py] [--check]
 
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as py from './emit-py.mjs';
 import * as ts from './emit-ts.mjs';
 import { read } from './reader.mjs';
 
-export const emitters = { ts };
+export const emitters = { ts, py };
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const existing = async (directory) => {
   try {
-    return await readdir(directory);
+    // Files only: Python leaves its __pycache__ here.
+    return (await readdir(directory, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name);
   } catch (error) {
     if (error.code === 'ENOENT') return [];
     throw error;

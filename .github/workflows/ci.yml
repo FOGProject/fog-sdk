@@ -75,6 +75,61 @@ jobs:
           path: typescript/*.tgz
           if-no-files-found: error
 
+  python:
+    name: python (${{ matrix.os }}, python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        # The oldest the package allows, and the newest.
+        python: ['3.10', '3.14']
+        include:
+          - os: windows-2025
+            python: '3.14'
+    defaults:
+      run:
+        working-directory: python-v2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --disable-pip-version-check ".[dev]"
+      - run: python -m pytest
+      - name: Lint and types
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy
+          pyright
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        with:
+          node-version: '24'
+      - name: Every operation against the Prism mock
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: |
+          (cd ../spec/tools/prism && npm ci)
+          python -m pytest -m prism
+      - name: Build the package, and import it from the wheel
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: |
+          python -m pip install --disable-pip-version-check build==1.6.1
+          python -m build
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/pip" install --disable-pip-version-check dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel/bin/python -c 'import fogsdk_v2; print(fogsdk_v2.__version__, fogsdk_v2.__file__)'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        with:
+          name: python-package
+          path: python-v2/dist/*
+          if-no-files-found: error
+
   live:
     name: live test on a scratch FOG
     runs-on: ubuntu-24.04
@@ -93,6 +148,14 @@ jobs:
         run: |
           npm ci
           npm run test:live
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: The Python client
+        working-directory: python-v2
+        run: |
+          python -m pip install --disable-pip-version-check ".[dev]"
+          python -m pytest -m live tests/live
       - name: Web server log
         if: failure()
         run: docker logs "$(cat ci/scratch-fog/.work/name)-web" 2>&1 | tail -n 100
@@ -203,7 +266,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [spec, typescript, live, v1-powershell, v1-python, v1-credentials]
+    needs: [spec, typescript, python, live, v1-powershell, v1-python, v1-credentials]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

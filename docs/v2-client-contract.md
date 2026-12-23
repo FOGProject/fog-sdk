@@ -8,7 +8,7 @@ the names for the other languages.
 
 **Every time is in seconds**, and may have a fraction. **Every number in these
 rules** (waits, limits, tolerances, the codes that act), except
-the id limit in DT-6, is in
+the id limit in DT-6 and the 8 tokens in CL-11, is in
 `spec/generators/v2.config.json` under `rules`. The generator writes them into
 each client, so a client never repeats one by hand. The error class tables are
 in the same file, as `errorFamilies` and `errorStatuses`.
@@ -24,7 +24,9 @@ sent" means that no request leaves the client.
 
 - **CL-1** One client object holds: `baseUrl`, `credential`, `timeout`,
   `connectTimeout`, `maxRetries`, `ca`, `appId`, `allowHttp`. It is set up
-  once.
+  once. In a language that can fork, a client and a `ClientCredentials` belong
+  to the process that made them. Using one in a child process raises, before any
+  lock or connection is touched.
 - **CL-2** `baseUrl` is the FOG web root (`https://fog.example.com/fog`).
   Trailing slashes are dropped. The client adds `/api/v2`. There is no default
   server.
@@ -66,7 +68,8 @@ sent" means that no request leaves the client.
   not the token, not the client secret, and not the Basic value made from them.
   In an error, each is replaced with `[redacted]` in the message, the body, the
   headers, the fields and `errors[]`. This holds for the token endpoint and for
-  every other request. Each character of a secret matches as it is, as a JSON
+  every other request. A credential that keeps a list of the tokens it gave keeps
+  the last 8, expired or not, and the current one. Each character of a secret matches as it is, as a JSON
   escape (`\/` and `\u002f` included), percent encoded in any letter case, and a
   space also as `+`. The raw text is redacted, and then every string of the
   parsed JSON again, names included.
@@ -117,6 +120,8 @@ sent" means that no request leaves the client.
   - After `invalid_client`, the client sends no token request for 30 s. A call
     in that time that has a valid held token uses it. A call that has none
     raises the same error again.
+  - Only a 200 is a success (RFC 6749 section 5.1). Any other answer, another
+    2xx included, is an error. The body of another 2xx is not kept.
   - A 200 answer with no `access_token` raises `FogApiError` with status 200.
     Its body is not kept.
 - **CR-5** Calls at the same time share one token request. One caller's cancel
@@ -178,7 +183,8 @@ sent" means that no request leaves the client.
 - **PG-1** `list()` gives an iterator over items. It reads the next page when
   the caller needs it.
 - **PG-2** It follows `page.nextCursor` until that is null. A short or empty
-  page is not the end. When a `nextCursor` is a cursor that this iteration has
+  page is not the end. An answer with no `nextCursor` (missing, not null) is not
+  a page, and raises by ER-6. When a `nextCursor` is a cursor that this iteration has
   already sent (the caller's own `cursor` included), the client gives that page
   and then raises instead of asking for it: the list would never end.
 - **PG-3** `byPage()` gives the pages: the items, `total`, `nextCursor`,

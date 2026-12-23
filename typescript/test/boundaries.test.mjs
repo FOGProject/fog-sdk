@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { inspect } from 'node:util';
 import { ClientCredentials, FogConnectionError, FogError, FogPreconditionFailedError, StaticToken } from '../dist/index.js';
 import { client, drop, fakeClock, hang, json, problem, stub } from './stub.mjs';
 
@@ -152,6 +153,16 @@ test('CR-4 a 200 with no access_token raises with status 200 and no body', async
     const error = await caught(client(server, { credential: new ClientCredentials('id', 's') }).hosts.get(5));
     assert.deepEqual([error.name, error.status, error.body], ['FogApiError', 200, '']);
     assert.equal(server.requests.length, 1);
+  }
+});
+
+test('CR-4 a 2xx that is not 200 raises with no body: it may hold a token', async (t) => {
+  // The second shape is one that CR-7 reads.
+  for (const body of [{ access_token: 'hidden' }, { access_token: 'hidden', error: 'hidden' }]) {
+    const server = await stub(t, json(201, body));
+    const error = await caught(client(server, { credential: new ClientCredentials('id', 's') }).hosts.get(5));
+    assert.deepEqual([error.name, error.status, error.body], ['FogApiError', 201, '']);
+    assert.ok(!inspect(error).includes('hidden'));
   }
 });
 

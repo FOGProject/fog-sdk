@@ -79,9 +79,12 @@ test('DT-5 modify() sends what change returns', async (t) => {
 });
 
 test('ER-6 a success answer that is not JSON, or a list that is not a page, raises FogApiError', async (t) => {
-  for (const [body, act] of [['<html>', (fog) => fog.hosts.get(5)], ['{"data":1}', async (fog) => {
+  const list = async (fog) => {
     for await (const row of fog.hosts.list()) void row;
-  }]]) {
+  };
+  // A page that does not say whether there is another one would end the list early.
+  for (const [body, act] of [['<html>', (fog) => fog.hosts.get(5)], ['{"data":1}', list],
+    ['{"data":[],"page":{}}', list]]) {
     const server = await stub(t, { status: 200, headers: { 'content-type': 'application/json' }, body });
     await assert.rejects(act(client(server)), { name: 'FogApiError', status: 200 });
   }
