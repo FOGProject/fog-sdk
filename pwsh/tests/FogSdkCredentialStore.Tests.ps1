@@ -136,8 +136,8 @@ Describe 'File fallback tier' {
         $payload = New-FogSdkPayload -Server $script:Server -Token $script:Token
         Save-FogSdkSecret -Target $script:Target -Account 'pester' -Payload $payload -Tier File
         $f = Get-FogSdkStoreFile -Target $script:Target
-        (& stat -c '%a' $f.Path)      | Should -BeExactly '600'
-        (& stat -c '%a' $f.Directory) | Should -BeExactly '700'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Path), 8)      | Should -BeExactly '600'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Directory), 8) | Should -BeExactly '700'
     }
 
     It 'grants only the current user on Windows, with inheritance broken' -Skip:(-not $IsWindows) {
