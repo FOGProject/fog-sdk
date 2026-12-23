@@ -11,6 +11,7 @@ import type {
   ListMethods,
   ModifyMethods,
   PatchMethods,
+  PlainDeleteMethods,
   PostOptions,
   ReplaceMethods,
   ResourceTable,
@@ -1773,7 +1774,7 @@ export interface BootPinsResource {
   /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
   create: CreateMethods<BootPinCreate, BootPinIssued>['create'];
   /** Delete an object. */
-  delete: DeleteMethods['delete'];
+  delete: PlainDeleteMethods['delete'];
 }
 
 export interface AgentTokensResource {
@@ -1782,7 +1783,7 @@ export interface AgentTokensResource {
   /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost, find the token in GET /agent-tokens by its name, delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
   create: CreateMethods<AgentTokenCreate, AgentTokenIssued>['create'];
   /** Delete an object. */
-  delete: DeleteMethods['delete'];
+  delete: PlainDeleteMethods['delete'];
 }
 
 export interface AgentEnrollmentsResource {

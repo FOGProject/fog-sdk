@@ -102,6 +102,11 @@ export interface DeleteMethods {
   delete(id: number, options?: MatchOptions): Promise<Result<void>>;
 }
 
+/** A delete of a kind that has no version to compare. */
+export interface PlainDeleteMethods {
+  delete(id: number, options?: CallOptions): Promise<Result<void>>;
+}
+
 export type Item = Record<string, unknown>;
 
 /** A resource the package has no types for, such as a plugin's. */

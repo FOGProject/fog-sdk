@@ -63,7 +63,8 @@ Invoke-FgV2HostStartTask -Id 5 -TaskTypeId 1
 ```
 
 `Set-` replaces an object, `Update-` changes the fields you give, and `Remove-`
-deletes. They take `-IfMatch`. `Get-` with `-Id` takes `-IfNoneMatch`. Every
+deletes. They take `-IfMatch`, except the `Remove-` of a boot PIN and an agent
+token. `Get-` with `-Id` takes `-IfNoneMatch`. Every
 function that changes something on the server takes `-WhatIf` and `-Confirm`, and
 `Remove-` asks first. `$WhatIfPreference` and `$ConfirmPreference` of your script or
 function count too. A field that you do not give is not sent, and `$null` is

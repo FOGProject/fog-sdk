@@ -454,7 +454,7 @@ test('a parameter the clients do not handle, lack or cannot leave out stops the 
   }
   stops((d) => { op(d, 'patch', '/hosts/{id}').parameters.push(
     op(d, 'get', '/hosts').parameters.find((p) => p.name === 'fields')); }, /do not handle/);
-  for (const method of ['put', 'patch', 'delete']) {
+  for (const method of ['put', 'patch']) {
     stops((d) => without(op(d, method, '/hosts/{id}'), named(d.components.parameters, 'If-Match')), /If-Match/);
   }
   stops((d) => without(op(d, 'get', '/hosts'), named(d.components.parameters, 'cursor')), /cursor/);
@@ -472,19 +472,20 @@ test('a POST that lists no Idempotency-Key is one the clients send none on', () 
   assert.ok(read(document, config).posts.keyless.includes('/hosts'));
 });
 
-test('an answer with a secret and no field named for it stops the generator', () => {
+test('the mark format: password says which fields of an answer are secret', () => {
   const stored = (d, path) => d.paths[path].post.responses['201'];
-  stops((d) => { stored(d, '/hosts').headers['Cache-Control'] = {}; }, /secretFields/);
-  stops((d) => { d.paths['/hosts/{id}'].get.responses['200'].headers['Cache-Control'] = {}; }, /secretFields/);
-  stops((d, s) => { delete s.WebhookIssued.properties.secret;
-    s.WebhookIssued.required = s.WebhookIssued.required.filter((r) => r !== 'secret'); }, /not a property/);
+  assert.deepEqual(read(JSON.parse(pinned), config).posts.secrets['/webhooks'], ['secret']);
+  // Cache-Control with no marked field, and a marked field where none is hidden.
+  stops((d) => { stored(d, '/hosts').headers['Cache-Control'] = {}; }, /format: password/);
+  stops((d) => { d.paths['/hosts/{id}'].get.responses['200'].headers['Cache-Control'] = {}; }, /format: password/);
+  stops((d, s) => { delete s.WebhookIssued.properties.secret.format; }, /format: password/);
+  stops((d, s) => { s.Host.properties.name.format = 'password'; }, /format: password/);
 });
 
-test('a property with format password is a secret, with or without the config', () => {
-  const document = JSON.parse(pinned);
-  document.components.schemas.WebhookIssued.properties.url.format = 'password';
-  const model = read(document, config);
-  assert.deepEqual(model.posts.secrets['/webhooks'], ['url', 'secret']);
+test('a delete with no If-Match offers none', () => {
+  const deletes = read(JSON.parse(pinned), config).resources.flatMap((r) => r.operations)
+    .filter((op) => op.kind === 'delete' && !op.ifMatch).map((op) => op.path).sort();
+  assert.deepEqual(deletes, ['/agent-tokens/{id}', '/boot-pins/{id}']);
 });
 
 test('a free-form object may say that it takes any member, and nothing else', () => {

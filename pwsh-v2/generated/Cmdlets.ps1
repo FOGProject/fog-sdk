@@ -25088,9 +25088,6 @@ function Remove-FgV2BootPin {
     DELETE /boot-pins/{id}. Delete an object.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER IfMatch
-    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
-    changes nothing. A piped object that has an ETag gives its own.
     .PARAMETER Header
     A hashtable of more headers to send.
     .PARAMETER TimeoutSeconds
@@ -25106,7 +25103,6 @@ function Remove-FgV2BootPin {
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
         $MaxRetries,
@@ -25231,9 +25227,6 @@ function Remove-FgV2AgentToken {
     DELETE /agent-tokens/{id}. Delete an object.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER IfMatch
-    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
-    changes nothing. A piped object that has an ETag gives its own.
     .PARAMETER Header
     A hashtable of more headers to send.
     .PARAMETER TimeoutSeconds
@@ -25249,7 +25242,6 @@ function Remove-FgV2AgentToken {
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
         $MaxRetries,

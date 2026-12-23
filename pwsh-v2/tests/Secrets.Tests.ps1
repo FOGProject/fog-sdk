@@ -48,6 +48,11 @@ Describe 'an answer with a secret' {
         (Get-Command $_).Parameters.Keys | Should -Not -Contain 'IdempotencyKey'
     }
 
+    It '<_> has no -IfMatch: it has no version to compare' -ForEach 'Remove-FgV2BootPin', 'Remove-FgV2AgentToken' {
+        (Get-Command $_).Parameters.Keys | Should -Not -Contain 'IfMatch'
+        (Get-Command Remove-FgV2Host).Parameters.Keys | Should -Contain 'IfMatch'
+    }
+
     It 'RT-9 a path with escapes is read as the server reads it' {
         $call = { Invoke-FgV2Request POST /%77ebhooks -Body @{ } -IdempotencyKey mine }
         (Get-Raised $call).Exception.Message | Should -BeLike '*takes no Idempotency-Key*'
@@ -101,14 +106,13 @@ Describe 'an answer with a secret' {
         $null = Invoke-FgV2AgentEnrollmentDeny -Id 2
         (Get-FgV2AgentToken).id | Should -Be 4
         Remove-FgV2AgentToken -Id 4 -Confirm:$false
-        Remove-FgV2BootPin -Id 6 -IfMatch '"e"' -Confirm:$false
+        Remove-FgV2BootPin -Id 6 -Confirm:$false
         Invoke-FgV2HostRemoveAgentSeat -Id 5 -Os linux
         @(Get-Call $stub) | Should -Be @(
             'GET /api/v2/agent-enrollments', 'POST /api/v2/agent-enrollments/2/actions/approve',
             'POST /api/v2/agent-enrollments/2/actions/deny', 'GET /api/v2/agent-tokens',
             'DELETE /api/v2/agent-tokens/4', 'DELETE /api/v2/boot-pins/6',
             'POST /api/v2/hosts/5/actions/remove-agent-seat')
-        $stub.Requests[5].Headers['If-Match'] | Should -Be '"e"'
         $stub.Requests[6].Text | Should -Be '{"os":"linux"}'
     }
 

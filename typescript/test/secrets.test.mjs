@@ -113,7 +113,7 @@ test('the agent operations reach their paths', async (t) => {
   await fog.agentEnrollments.deny(2);
   for await (const row of fog.agentTokens.list()) assert.equal(row.id, 4);
   await fog.agentTokens.delete(4);
-  await fog.bootPins.delete(6, { ifMatch: '"e"' });
+  await fog.bootPins.delete(6);
   await fog.hosts.removeAgentSeat(5, { os: 'linux' });
   assert.deepEqual(server.requests.map((r) => `${r.method} ${r.url.slice('/fog/api/v2'.length)}`), [
     'GET /agent-enrollments',
@@ -125,6 +125,5 @@ test('the agent operations reach their paths', async (t) => {
     'POST /hosts/5/actions/remove-agent-seat',
   ]);
   for (const sent of server.requests.filter((r) => r.method === 'POST')) assert.ok(sent.headers['idempotency-key']);
-  assert.equal(server.requests[5].headers['if-match'], '"e"');
   assert.equal(server.requests[6].text, '{"os":"linux"}');
 });

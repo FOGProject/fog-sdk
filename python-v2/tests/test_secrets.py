@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable
 from typing import Any
 
@@ -121,7 +122,7 @@ def test_the_agent_operations_reach_their_paths(fog: FogClient, stub: Stub) -> N
     fog.agent_enrollments.deny(2)
     assert [row["id"] for row in fog.agent_tokens.list()] == [4]
     fog.agent_tokens.delete(4)
-    fog.boot_pins.delete(6, if_match='"e"')
+    fog.boot_pins.delete(6)
     fog.hosts.remove_agent_seat(5, {"os": "linux"})
     assert [f"{r.method} {r.target.removeprefix('/fog/api/v2')}" for r in stub.requests] == [
         "GET /agent-enrollments",
@@ -133,5 +134,10 @@ def test_the_agent_operations_reach_their_paths(fog: FogClient, stub: Stub) -> N
         "POST /hosts/5/actions/remove-agent-seat",
     ]
     assert all("idempotency-key" in r.headers for r in stub.requests if r.method == "POST")
-    assert stub.requests[5].headers["if-match"] == '"e"'
     assert stub.requests[6].json == {"os": "linux"}
+
+
+def test_a_delete_with_no_version_to_compare_offers_no_if_match(fog: FogClient) -> None:
+    for resource in (fog.boot_pins, fog.agent_tokens):
+        assert "if_match" not in inspect.signature(resource.delete).parameters
+    assert "if_match" in inspect.signature(fog.hosts.delete).parameters

@@ -66,3 +66,10 @@ export const severalFiles: SnapinFilesUpload = { 'snapinFiles[]': [new Blob([])]
 export const bothNames: SnapinFilesUpload = { snapinFiles: new Blob([]), 'snapinFiles[]': [new Blob([])] };
 // @ts-expect-error a list goes under snapinFiles[]
 export const listUnderOne: SnapinFilesUpload = { snapinFiles: [new Blob([])] };
+
+// A boot PIN and an agent token have no version to compare.
+export const noMatch = async (fog: FogClient): Promise<void> => {
+  await fog.bootPins.delete(1);
+  // @ts-expect-error no If-Match on this delete
+  await fog.agentTokens.delete(1, { ifMatch: '"a"' });
+};

@@ -69,6 +69,7 @@ The other operations for agents are `fog.agentTokens.list()` and `delete(id)`,
 
 `timeout` is in seconds, for one attempt. A PATCH that timed out can still reach
 FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
+The delete of a boot PIN and an agent token takes no `ifMatch`.
 
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).

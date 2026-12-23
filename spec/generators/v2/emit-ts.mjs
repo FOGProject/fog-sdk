@@ -153,7 +153,7 @@ export function emit(model) {
             `ModifyMethods<${use(find('get').responseSchema)}, ${op.requestSchema}, ${op.responseSchema}>`);
         }
       } else if (op.kind === 'delete') {
-        member(op, 'delete', 'DeleteMethods');
+        member(op, 'delete', op.ifMatch ? 'DeleteMethods' : 'PlainDeleteMethods');
       } else {
         const args = [];
         if (op.hasId) args.push('id: number');

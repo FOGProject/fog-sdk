@@ -324,7 +324,7 @@ sent" means that no request leaves the client.
   say so, and the client does not check it at run time.
 
 - **DT-8** A field of an answer that holds a secret (`format: password` in the
-  document, or `secretFields` in the config) stays a field of the data, and the text form of the data does not show
+  document) stays a field of the data, and the text form of the data does not show
   it. The client never writes it to a log. An answer that is not JSON on such a
   path keeps no body in its error. A serializer such as `JSON.stringify`,
   `json.dumps` or `ConvertTo-Json` holds the secret. So does a copy in Python

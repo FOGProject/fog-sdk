@@ -440,6 +440,25 @@ class DeleteMethods(Resource):
         )
 
 
+class PlainDeleteMethods(Resource):
+    def delete(
+        self,
+        id: int,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[None]:
+        """Deletes an object of a kind that has no version to compare."""
+        return self._transport.send(
+            "DELETE",
+            self._at(id),
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+
 _Item = dict[str, Any]
 
 

@@ -271,7 +271,7 @@ export function emit(model) {
           generic('ModifyMethods', named(op.requestSchema), named(op.responseSchema));
         }
       } else if (op.kind === 'delete') {
-        bases.push(fromCore('DeleteMethods'));
+        bases.push(fromCore(op.ifMatch ? 'DeleteMethods' : 'PlainDeleteMethods'));
       } else {
         const method = snake(op.name);
         if (KEYWORDS.has(method)) throw new ReadError(where, `${method} is not usable as a Python method name`);

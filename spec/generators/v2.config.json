@@ -39,11 +39,6 @@
     "maxTimeoutSeconds": 2147483,
     "maxIdempotencyKeyLength": 255
   },
-  "secretFields": {
-    "AgentTokenIssued": ["token"],
-    "BootPinIssued": ["pin"],
-    "WebhookIssued": ["secret"]
-  },
   "events": {
     "envelope": "Event"
   },

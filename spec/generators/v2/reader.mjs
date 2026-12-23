@@ -66,7 +66,6 @@ const SENT = {
   list: 'query cursor',
   replace: 'header If-Match',
   patch: 'header If-Match',
-  delete: 'header If-Match',
 };
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
 const ROOT_KEYS = new Set([
@@ -345,19 +344,15 @@ export function read(document, config) {
     return { responseSchema: success, secret };
   };
 
-  // A secret field is one that the document marks `format: password`, or one that
-  // the config names, for a document without the mark.
-  const secretFields = (name, method, where) => {
-    const marked = Object.entries(document.components.schemas[name]?.properties ?? {})
+  // A secret field is one that the document marks `format: password`. The clients
+  // hide it only in the answer of a POST that says Cache-Control, so a mark on
+  // any other answer stops here, not in somebody's console.
+  const secretFields = (name, secret, method, where) => {
+    const fields = Object.entries(document.components.schemas[name]?.properties ?? {})
       .filter(([, property]) => property.format === 'password').map(([field]) => field);
-    const fields = [...new Set([...marked, ...(config.secretFields?.[name] ?? [])])];
-    if (method !== 'post' || !fields.length) {
-      fail(where, `an answer with Cache-Control holds a secret: only a post with fields in secretFields is understood (${name})`);
-    }
-    for (const field of fields) {
-      if (!schemas.get(name).properties?.some((property) => property.name === field)) {
-        fail(`#/components/schemas/${name}`, `secretFields names ${field}, which is not a property`);
-      }
+    if (!secret && !fields.length) return fields;
+    if (method !== 'post' || !secret || !fields.length) {
+      fail(where, `only a post with Cache-Control and a format: password field is understood as a secret (${name})`);
     }
     return fields;
   };
@@ -459,7 +454,8 @@ export function read(document, config) {
       }
       parameterRules(kind, operation.parameters ?? [], where);
       if (method === 'post' && !has('idempotencyKey')) posts.keyless.push(path);
-      if (secret) posts.secrets[path] = secretFields(responseSchema, method, where);
+      const hidden = secretFields(responseSchema, secret, method, where);
+      if (hidden.length) posts.secrets[path] = hidden;
       if (CRUD[kind] && action !== CRUD[kind]) fail(`${where}/operationId`, `expected ${group}_${CRUD[kind]}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
@@ -509,6 +505,7 @@ export function read(document, config) {
         path,
         subPath,
         hasId,
+        ifMatch: has('ifMatch'),
         itemSchema,
         requestSchema,
         responseSchema,

@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "preview",
-        "x-fog-version": "1.9.0-beta.1201",
+        "x-fog-version": "1.9.0-beta.1213",
         "description": "Version 2 of the FOG API. It is a preview: it can change without a deprecation period. Version 1 stays supported.",
         "license": {
             "name": "GPL-3.0",
@@ -1074,7 +1074,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1369,7 +1369,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1644,7 +1644,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1925,7 +1925,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2970,7 +2970,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3474,7 +3474,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3769,7 +3769,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -4044,7 +4044,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -4593,7 +4593,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5097,7 +5097,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5392,7 +5392,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5667,7 +5667,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6252,7 +6252,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6756,7 +6756,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7051,7 +7051,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7326,7 +7326,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7920,7 +7920,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -8424,7 +8424,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -8719,7 +8719,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -8994,7 +8994,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -9275,7 +9275,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -9809,7 +9809,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -10313,7 +10313,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -10608,7 +10608,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -10883,7 +10883,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -11164,7 +11164,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -11692,7 +11692,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -12196,7 +12196,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -12491,7 +12491,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -12766,7 +12766,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -13324,7 +13324,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -13828,7 +13828,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -14123,7 +14123,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -14398,7 +14398,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -14725,7 +14725,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -15000,7 +15000,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -15657,7 +15657,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -16161,7 +16161,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -16456,7 +16456,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -16731,7 +16731,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -17058,7 +17058,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -17333,7 +17333,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -17616,7 +17616,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -18234,7 +18234,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -18738,7 +18738,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -19033,7 +19033,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -19308,7 +19308,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -20096,7 +20096,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -20391,7 +20391,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -20919,7 +20919,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -21423,7 +21423,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -21718,7 +21718,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -21993,7 +21993,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -22527,7 +22527,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -23031,7 +23031,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -23326,7 +23326,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -23601,7 +23601,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -24156,7 +24156,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -24660,7 +24660,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -24955,7 +24955,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -25230,7 +25230,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -26042,7 +26042,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -26337,7 +26337,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -26612,7 +26612,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -27164,7 +27164,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -27668,7 +27668,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -27963,7 +27963,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -28238,7 +28238,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -28781,7 +28781,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -29285,7 +29285,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -29580,7 +29580,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -29855,7 +29855,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -30386,7 +30386,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -30890,7 +30890,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -31185,7 +31185,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -31460,7 +31460,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -32018,7 +32018,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -32522,7 +32522,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -32817,7 +32817,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -33092,7 +33092,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -33638,7 +33638,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -34142,7 +34142,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -34437,7 +34437,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -34712,7 +34712,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -35261,7 +35261,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -35765,7 +35765,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -36060,7 +36060,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -36335,7 +36335,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -36932,7 +36932,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -37436,7 +37436,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -37731,7 +37731,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -38006,7 +38006,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -38287,7 +38287,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -39060,7 +39060,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -39355,7 +39355,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -39883,7 +39883,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -40387,7 +40387,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -40682,7 +40682,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -40957,7 +40957,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -41485,7 +41485,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -41989,7 +41989,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -42284,7 +42284,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -42559,7 +42559,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -43090,7 +43090,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -43594,7 +43594,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -43889,7 +43889,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -44164,7 +44164,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -44695,7 +44695,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -45199,7 +45199,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -45494,7 +45494,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -45769,7 +45769,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -46366,7 +46366,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -46870,7 +46870,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -47165,7 +47165,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -47440,7 +47440,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -48216,7 +48216,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -48511,7 +48511,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -49287,7 +49287,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -49582,7 +49582,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -50116,7 +50116,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -50620,7 +50620,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -50915,7 +50915,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -51190,7 +51190,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -51471,7 +51471,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -52014,7 +52014,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -52518,7 +52518,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -52813,7 +52813,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -53088,7 +53088,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -53369,7 +53369,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -53909,7 +53909,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -54413,7 +54413,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -54708,7 +54708,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -54983,7 +54983,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -55765,7 +55765,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -56060,7 +56060,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -56594,7 +56594,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -57098,7 +57098,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -57393,7 +57393,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -57668,7 +57668,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -58199,7 +58199,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -58703,7 +58703,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -58998,7 +58998,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -59273,7 +59273,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -59804,7 +59804,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -60308,7 +60308,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -60603,7 +60603,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -60878,7 +60878,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -61169,7 +61169,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -61763,7 +61763,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -62267,7 +62267,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -62562,7 +62562,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -62837,7 +62837,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -64393,7 +64393,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -64897,7 +64897,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -65192,7 +65192,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -65467,7 +65467,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -66001,7 +66001,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -66505,7 +66505,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -66800,7 +66800,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -67075,7 +67075,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -67609,7 +67609,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -68113,7 +68113,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -68408,7 +68408,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -68683,7 +68683,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -69226,7 +69226,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -69730,7 +69730,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -70025,7 +70025,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -70300,7 +70300,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -70834,7 +70834,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -71338,7 +71338,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -71633,7 +71633,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -71908,7 +71908,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -72445,7 +72445,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -72949,7 +72949,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -73244,7 +73244,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -73519,7 +73519,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -74050,7 +74050,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -74554,7 +74554,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -74849,7 +74849,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -75124,7 +75124,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -75655,7 +75655,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -76159,7 +76159,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -76454,7 +76454,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -76729,7 +76729,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -77260,7 +77260,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -77764,7 +77764,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -78059,7 +78059,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -78334,7 +78334,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -78865,7 +78865,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -79369,7 +79369,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -79664,7 +79664,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -79939,7 +79939,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -80467,7 +80467,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -80971,7 +80971,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -81266,7 +81266,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -81541,7 +81541,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -82078,7 +82078,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -82582,7 +82582,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -82877,7 +82877,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -83152,7 +83152,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -83689,7 +83689,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -84193,7 +84193,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -84488,7 +84488,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -84763,7 +84763,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -85312,7 +85312,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -85816,7 +85816,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -86111,7 +86111,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -86386,7 +86386,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -86920,7 +86920,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -87424,7 +87424,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -87719,7 +87719,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -87994,7 +87994,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -88531,7 +88531,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -89035,7 +89035,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -89330,7 +89330,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -89605,7 +89605,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -90133,7 +90133,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -90637,7 +90637,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -90932,7 +90932,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -91207,7 +91207,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -91735,7 +91735,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -92239,7 +92239,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -92534,7 +92534,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -92809,7 +92809,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -93854,7 +93854,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -94358,7 +94358,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -94653,7 +94653,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -94928,7 +94928,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -95456,7 +95456,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -95960,7 +95960,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -96255,7 +96255,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -96530,7 +96530,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -97088,7 +97088,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -97592,7 +97592,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -97887,7 +97887,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -98162,7 +98162,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -98723,7 +98723,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -99227,7 +99227,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -99522,7 +99522,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -99797,7 +99797,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -100331,7 +100331,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -100835,7 +100835,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -101130,7 +101130,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -101405,7 +101405,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -101951,7 +101951,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -102455,7 +102455,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -102750,7 +102750,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -103025,7 +103025,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -103313,7 +103313,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -103829,7 +103829,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -104333,7 +104333,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -104628,7 +104628,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -104903,7 +104903,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -105428,7 +105428,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -105932,7 +105932,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -106227,7 +106227,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -106502,7 +106502,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -107526,7 +107526,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -108030,7 +108030,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -108325,7 +108325,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -108600,7 +108600,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -109634,7 +109634,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -109929,7 +109929,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -110204,7 +110204,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -110492,7 +110492,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -110768,7 +110768,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -111498,7 +111498,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -113245,7 +113245,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -113540,7 +113540,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -113822,7 +113822,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -114365,7 +114365,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -115574,9 +115574,6 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
-                    },
-                    {
-                        "$ref": "#/components/parameters/IfMatch"
                     }
                 ],
                 "responses": {
@@ -115598,7 +115595,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -115687,32 +115684,8 @@
                             }
                         }
                     },
-                    "412": {
-                        "description": "The object changed since the If-Match tag was read.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
                     "422": {
-                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "description": "A field or a query parameter is not valid, and `errors` names each one. Or the request has an If-Match (`request.if_match_refused`): no operation gives the tag of this object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -116305,9 +116278,6 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
-                    },
-                    {
-                        "$ref": "#/components/parameters/IfMatch"
                     }
                 ],
                 "responses": {
@@ -116329,7 +116299,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -116418,32 +116388,8 @@
                             }
                         }
                     },
-                    "412": {
-                        "description": "The object changed since the If-Match tag was read.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
                     "422": {
-                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "description": "A field or a query parameter is not valid, and `errors` names each one. Or the request has an If-Match (`request.if_match_refused`): no operation gives the tag of this object.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -116851,7 +116797,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -117131,7 +117077,7 @@
                         }
                     },
                     "400": {
-                        "description": "The body is not a JSON object, or the Idempotency-Key is not valid.",
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -118779,6 +118725,7 @@
                     },
                     "token": {
                         "type": "string",
+                        "format": "password",
                         "description": "The token. It is shown once, in this answer only."
                     }
                 },
@@ -119353,6 +119300,7 @@
                     },
                     "pin": {
                         "type": "string",
+                        "format": "password",
                         "description": "The PIN. It is shown once, in this answer only."
                     }
                 },
@@ -123426,19 +123374,22 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "adPassLegacy": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "productKey": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "printerLevel": {
                         "$ref": "#/components/schemas/HostPrinterLevel",
@@ -124624,19 +124575,22 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "adPassLegacy": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "productKey": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "printerLevel": {
                         "$ref": "#/components/schemas/HostPrinterLevel",
@@ -125242,19 +125196,22 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "adPassLegacy": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "productKey": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "printerLevel": {
                         "$ref": "#/components/schemas/HostPrinterLevel",
@@ -132212,6 +132169,7 @@
                     "registration_profile.not_found",
                     "request.body_not_object",
                     "request.conflict",
+                    "request.if_match_refused",
                     "request.invalid",
                     "request.method_not_allowed",
                     "request.precondition_failed",
@@ -136833,13 +136791,15 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "key": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "interface": {
                         "type": "string",
@@ -137023,13 +136983,15 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "key": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "interface": {
                         "type": "string",
@@ -137154,13 +137116,15 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "key": {
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "interface": {
                         "type": "string",
@@ -138862,7 +138826,8 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "type": {
                         "type": "integer",
@@ -139182,7 +139147,8 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "createdTime": {
                         "readOnly": true,
@@ -139244,7 +139210,8 @@
                         "type": "string",
                         "writeOnly": true,
                         "x-fog-sensitive": "always",
-                        "description": "Never returned by the API."
+                        "description": "Never returned by the API.",
+                        "format": "password"
                     },
                     "createdTime": {
                         "readOnly": true,
@@ -139985,6 +139952,7 @@
                     },
                     "secret": {
                         "type": "string",
+                        "format": "password",
                         "description": "The signing secret of the webhook. It is shown once, in this answer only."
                     }
                 },

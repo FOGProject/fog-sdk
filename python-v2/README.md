@@ -63,7 +63,8 @@ fog.hosts.modify(5, lambda h: {"description": h["description"] + "!"})
 fog.hosts.start_task(5, {"taskTypeId": 1})
 ```
 
-`replace`, `patch` and `delete` take `if_match`, and `get` takes
+`replace`, `patch` and `delete` take `if_match` (not the delete of a boot PIN or an
+agent token), and `get` takes
 `if_none_match`. `fog.resource("/ext/widgets")` reaches a plugin resource, and
 `fog.request(method, path)` reaches any v2 path. The types of the objects are in
 `fogsdk_v2.types`.

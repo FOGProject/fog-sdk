@@ -15,6 +15,7 @@ from .._resource import (
     ListMethods,
     ModifyMethods,
     PatchMethods,
+    PlainDeleteMethods,
     ReplaceMethods,
     Resource,
 )
@@ -2838,7 +2839,7 @@ class ImageVerificationsResource(
 
 class BootPinsResource(
     CreateMethods[t.BootPinCreate, t.BootPinIssued],
-    DeleteMethods,
+    PlainDeleteMethods,
 ):
     """/boot-pins
 
@@ -2862,7 +2863,7 @@ class AgentTokensResource(
         t.AgentTokenSortField,
     ],
     CreateMethods[t.AgentTokenCreate, t.AgentTokenIssued],
-    DeleteMethods,
+    PlainDeleteMethods,
 ):
     """/agent-tokens
 

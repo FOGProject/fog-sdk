@@ -319,7 +319,7 @@ export function emit(model) {
           spec: `${property.name}${conversionOf}${renamed}`,
         };
       });
-      const conditional = ['replace', 'patch', 'delete'].includes(op.kind);
+      const conditional = ['replace', 'patch', 'delete'].includes(op.kind) && op.ifMatch;
       const parameters = [
         ...(op.hasId ? [oneId] : []),
         ...fields.filter((f) => f.required),

@@ -2392,6 +2392,7 @@ ProblemCode: TypeAlias = (
         "registration_profile.not_found",
         "request.body_not_object",
         "request.conflict",
+        "request.if_match_refused",
         "request.invalid",
         "request.method_not_allowed",
         "request.precondition_failed",
