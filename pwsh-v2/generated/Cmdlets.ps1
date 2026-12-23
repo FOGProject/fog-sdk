@@ -3429,11 +3429,14 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER CancelSnapins
     Capture only: cancel the queued snapins of the host first.
     .PARAMETER FirmwareFirst
-    Deploy only: install the approved firmware before the image.
+    Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a
+    Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit.
+    true waits.
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the queued session that `taskName` names, instead of starting one.
+    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
+    the image of the host.
     .PARAMETER ImageId
     The image every host receives.
     .PARAMETER Conflicts
@@ -4281,11 +4284,14 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER CancelSnapins
     Capture only: cancel the queued snapins of the host first.
     .PARAMETER FirmwareFirst
-    Deploy only: install the approved firmware before the image.
+    Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a
+    Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit.
+    true waits.
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the queued session that `taskName` names, instead of starting one.
+    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
+    the image of the host.
     .PARAMETER Generation
     Host unicast only. Select an archived generation of the assigned image. Omit for Current.
     .PARAMETER IdempotencyKey

@@ -4653,11 +4653,16 @@ class GroupTaskStart(_GroupTaskStartRequired, total=False):
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
     firmwareFirst: bool
-    """Deploy only: install the approved firmware before the image."""
+    """Deploy only: install the approved firmware before the image. With the setting
+    FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without
+    asking, but it does not wait for the firmware window or limit. true waits.
+    """
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only: join the unfinished session that `taskName` names, instead of starting
+    one. The session must have the image of the host.
+    """
     imageId: int
     """The image every host receives."""
     conflicts: GroupConflicts
@@ -5789,11 +5794,16 @@ class HostTaskStart(_HostTaskStartRequired, total=False):
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
     firmwareFirst: bool
-    """Deploy only: install the approved firmware before the image."""
+    """Deploy only: install the approved firmware before the image. With the setting
+    FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without
+    asking, but it does not wait for the firmware window or limit. true waits.
+    """
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only: join the unfinished session that `taskName` names, instead of starting
+    one. The session must have the image of the host.
+    """
     generation: int
     """Host unicast only. Select an archived generation of the assigned image. Omit for Current."""
 

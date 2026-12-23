@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.1213",
+    "fogVersion": "1.9.0-beta.1372",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
@@ -21683,6 +21683,20 @@
           "type": "integer",
           "column": "taskArchiveGeneration",
           "nullable": true,
+          "readOnly": true,
+          "updateOnly": false,
+          "sensitive": true,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "firmwareBySetting",
+          "type": "boolean",
+          "column": "taskFirmwareBySetting",
+          "nullable": false,
           "readOnly": true,
           "updateOnly": false,
           "sensitive": true,
