@@ -1932,6 +1932,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -Size
     -Srvsize
     -ToReplicate
+    -WimCompress
 Join-FgImageassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
@@ -2655,6 +2656,7 @@ New-FgFiledeletequeueTask -> FogSdk.Models.IPathsNmsk8VFiledeletequeueIdTaskPost
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -2709,6 +2711,7 @@ New-FgGroupTask -> FogSdk.Models.IPaths1UlumioGroupIdTaskPostResponses200Content
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -2871,6 +2874,7 @@ New-FgHostTask -> FogSdk.Models.IPaths12KumcaHostIdTaskPostResponses200ContentAp
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -2924,6 +2928,7 @@ New-FgImage -> FogSdk.Models.IImage
     -Size
     -Srvsize
     -ToReplicate
+    -WimCompress
 New-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
@@ -3063,6 +3068,7 @@ New-FgMulticastsessionTask -> FogSdk.Models.IPaths1Tjd3K7MulticastsessionIdTaskP
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3238,6 +3244,7 @@ New-FgScheduledtaskTask -> FogSdk.Models.IPathsV96DfnScheduledtaskIdTaskPostResp
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3319,6 +3326,7 @@ New-FgSnapinjobTask -> FogSdk.Models.IPaths1GfqbidSnapinjobIdTaskPostResponses20
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3352,6 +3360,7 @@ New-FgSnapintaskTask -> FogSdk.Models.IPaths5BavkgSnapintaskIdTaskPostResponses2
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -3451,6 +3460,7 @@ New-FgTaskQueue -> FogSdk.Models.IPaths19Yv0ErTaskIdTaskPostResponses200ContentA
     -DebugMode
     -DeploySnapins
     -FirmwareFirst
+    -Generation
     -Id*
     -IdempotencyKey
     -ImageId
@@ -4274,6 +4284,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -Size
     -Srvsize
     -ToReplicate
+    -WimCompress
 Update-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
