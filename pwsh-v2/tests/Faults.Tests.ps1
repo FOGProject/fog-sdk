@@ -83,9 +83,10 @@ Describe 'answers that are cut off' {
                 $failure.GetType().Name | Should -Be $Class
                 $failure.Status | Should -Be $Status
                 $failure.Code | Should -Be ''
-                # After a bad chunk, .NET can drop what it had read with it.
+                # .NET can drop what it had read with the fault: after a bad chunk, and
+                # in Windows PowerShell after a short body too.
                 '{"code":"server.broken"'.StartsWith([string]$failure.Body) | Should -BeTrue
-                if ($How -ne 'a bad chunk') { $failure.Body | Should -Be '{"code":"server.broken"' }
+                if ($How -ne 'a bad chunk' -and $PSVersionTable.PSEdition -eq 'Core') { $failure.Body | Should -Be '{"code":"server.broken"' }
                 $failure.IdempotencyKey | Should -Not -BeNullOrEmpty
                 $raw.Served | Should -Be $Sent
             } finally { Remove-RawServer $raw }
@@ -126,7 +127,7 @@ Describe 'answers that are cut off' {
                 $null = Connect-Raw $raw @{ Token = ConvertTo-Secret 'fog_PROBEtoken' }
                 $body = [string](Get-Raised { Get-FgV2Host -Id 1 }).Exception.Body
                 $body | Should -Not -Match 'fog_'
-                if ($How -ne 'a bad chunk') { $body | Should -Be 'saw Bearer [redacted]' }
+                if ($How -ne 'a bad chunk' -and $PSVersionTable.PSEdition -eq 'Core') { $body | Should -Be 'saw Bearer [redacted]' }
             } finally { Remove-RawServer $raw }
         }
     }
