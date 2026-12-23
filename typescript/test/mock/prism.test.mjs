@@ -48,7 +48,37 @@ const bodyOf = (path, method) => {
   return content ? sample(Object.values(content)[0].schema) : undefined;
 };
 
-async function mock(t) {
+// What HTTP and the runtime send by themselves. Every other header of a request
+// must be one the operation declares.
+// fetch adds Cache-Control and Pragma to a conditional request.
+const TRANSPORT = new Set(['accept', 'accept-encoding', 'accept-language', 'authorization', 'cache-control', 'connection',
+  'content-length', 'content-type', 'host', 'pragma', 'sec-fetch-mode', 'transfer-encoding', 'user-agent']);
+
+const resolved = (one) => (one.$ref ? document.components.parameters[one.$ref.split('/').pop()] : one);
+
+const operations = Object.entries(document.paths).flatMap(([path, item]) =>
+  Object.entries(item).map(([method, operation]) => ({
+    method: method.toUpperCase(),
+    pattern: new RegExp(`^${path.replaceAll('{id}', '[0-9]+')}$`),
+    parameters: (operation.parameters ?? []).map(resolved),
+  })));
+
+// The query names and headers of a request that its operation does not declare.
+// The mock ignores them, so a misspelled sort or If-Match would pass it.
+const undeclared = (method, url, headers) => {
+  const operation = operations.find((one) => one.method === method && one.pattern.test(url.pathname));
+  if (!operation) return [`no operation for ${method} ${url.pathname}`];
+  const declared = (place, name) => operation.parameters.some((one) => one.in === place &&
+    (place === 'header' ? one.name.toLowerCase() === name
+      : one.style === 'deepObject' ? name.startsWith(`${one.name}[`) : one.name === name));
+  return [
+    ...[...url.searchParams.keys()].filter((name) => !declared('query', name)).map((name) => `query ${name}`),
+    ...Object.keys(headers).filter((name) => !TRANSPORT.has(name) && !declared('header', name))
+      .map((name) => `header ${name}`),
+  ];
+};
+
+async function mock(t, wrong) {
   assert.ok(existsSync(prism), 'Prism is not installed: run "npm ci" in spec/tools/prism');
   const child = spawn(process.execPath, [prism, 'mock', '-p', '0', '-h', '127.0.0.1', spec], {
     env: { ...process.env, SCARF_ANALYTICS: 'false', NO_COLOR: '1' },
@@ -73,6 +103,7 @@ async function mock(t) {
   // Prism serves the paths at its root, so this drops the web root and /api/v2.
   const proxy = createServer((incoming, outgoing) => {
     const target = new URL(incoming.url.replace('/fog/api/v2', ''), upstream);
+    wrong.push(...undeclared(incoming.method, target, incoming.headers));
     const onward = forward(target, { method: incoming.method, headers: incoming.headers }, (answer) => {
       outgoing.writeHead(answer.statusCode, answer.headers);
       answer.pipe(outgoing);
@@ -89,8 +120,9 @@ async function mock(t) {
 }
 
 test('every generated operation is accepted by the mock and its answer parses', { timeout: 600_000 }, async (t) => {
+  const wrong = [];
   const fog = new FogClient({
-    baseUrl: await mock(t),
+    baseUrl: await mock(t, wrong),
     allowHttp: true,
     credential: new StaticToken('fog_mock'),
     maxRetries: 0,
@@ -102,6 +134,7 @@ test('every generated operation is accepted by the mock and its answer parses', 
     const violations = JSON.parse(headers.get('sl-violations') ?? '[]');
     const request = violations.filter((violation) => violation.location?.[0] !== 'response');
     assert.deepEqual(request, [], 'the request does not match the document');
+    assert.deepEqual(wrong.splice(0), [], 'sent, and not declared by the operation');
     if (violations.length) responseOnly.add(operationId);
   };
   for (const [accessor, entry] of Object.entries(resourceTable)) {
@@ -110,6 +143,7 @@ test('every generated operation is accepted by the mock and its answer parses', 
       const { operationId } = document.paths[path][op.method.toLowerCase()];
       const resource = fog[accessor];
       called += 1;
+      wrong.length = 0;
       try {
         if (op.kind === 'list') {
           const query = { limit: 2, sort: ['id'], fields: ['id'], filter: { id: 1 } };
@@ -120,6 +154,11 @@ test('every generated operation is accepted by the mock and its answer parses', 
           const args = [];
           if (op.id) args.push(1);
           if (op.body) args.push(bodyOf(path, op.method));
+          // Where the operation takes one, so a misspelled header shows.
+          const takes = (name) => document.paths[path][op.method.toLowerCase()].parameters?.some(
+            (one) => resolved(one).name === name);
+          if (takes('If-Match')) args.push({ ifMatch: '"1"' });
+          if (takes('If-None-Match')) args.push({ ifNoneMatch: '"1"' });
           const answer = await resource[name](...args);
           check(operationId, answer.headers);
           assert.ok(answer.status >= 200 && answer.status < 300);

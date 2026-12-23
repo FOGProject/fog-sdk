@@ -142,14 +142,21 @@ const clean = (answered: Headers, raw: string, secrets: readonly string[]) => {
   answered.forEach((value, name) => headers.append(name, redact(value, secrets)));
   let body = redact(raw, secrets);
   let problem: Record<string, unknown> = {};
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(body);
-    if (parsed !== null && typeof parsed === 'object') {
-      problem = redactValue(parsed, secrets) as Record<string, unknown>;
-      if (JSON.stringify(problem) !== JSON.stringify(parsed)) body = JSON.stringify(problem);
-    }
+    parsed = JSON.parse(body);
   } catch {
     // A proxy's HTML page, or nothing: the status decides.
+  }
+  if (parsed !== null && typeof parsed === 'object') {
+    try {
+      problem = redactValue(parsed, secrets) as Record<string, unknown>;
+      if (JSON.stringify(problem) !== JSON.stringify(parsed)) body = JSON.stringify(problem);
+    } catch {
+      // Too deep to walk: what cannot be checked is not kept.
+      problem = {};
+      body = '[redacted]';
+    }
   }
   const text = (name: string): string => (typeof problem[name] === 'string' ? (problem[name] as string) : '');
   return { headers, body, problem, text };

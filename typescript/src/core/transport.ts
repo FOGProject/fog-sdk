@@ -11,7 +11,7 @@ import { createFetch, type Fetch, type TrustOptions } from './dispatcher.js';
 import {
   apiError, FogApiError, FogConnectionError, FogError, FogTimeoutError, tokenError,
 } from './errors.js';
-import { SECRETS, sentSecrets } from './redact.js';
+import { redact, SECRETS, sentSecrets } from './redact.js';
 import { userAgent } from './version.js';
 
 /** @internal Test hook. Its times are in milliseconds, as timers are. */
@@ -49,40 +49,40 @@ export interface TransportOptions extends TrustOptions {
   baseUrl: string;
   credential: Credential;
   /** Seconds for one attempt. The default is 60. */
-  timeout?: number;
+  timeout?: number | undefined;
   /** Attempts after the first one. The default is 2. */
-  maxRetries?: number;
-  appId?: string;
-  allowHttp?: boolean;
+  maxRetries?: number | undefined;
+  appId?: string | undefined;
+  allowHttp?: boolean | undefined;
   /** @internal */
-  clock?: Clock;
+  clock?: Clock | undefined;
   /** @internal */
-  random?: () => number;
+  random?: (() => number) | undefined;
 }
 
 /** Options every call takes. */
 export interface CallOptions {
   /** Seconds for one attempt. */
-  timeout?: number;
+  timeout?: number | undefined;
   /** Attempts after the first one. */
-  maxRetries?: number;
-  headers?: Record<string, string>;
-  signal?: AbortSignal;
+  maxRetries?: number | undefined;
+  headers?: Record<string, string> | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 export interface PostOptions {
   /** A key of your own, or false to send none. A POST without one is never retried. */
-  idempotencyKey?: string | false;
+  idempotencyKey?: string | false | undefined;
 }
 
 export interface SendOptions extends CallOptions, PostOptions {
-  query?: URLSearchParams;
+  query?: URLSearchParams | undefined;
   /** Sent as JSON. */
-  body?: unknown;
+  body?: unknown | undefined;
   /** Sent as multipart/form-data. */
-  form?: Record<string, unknown>;
-  ifMatch?: string;
-  ifNoneMatch?: string;
+  form?: Record<string, unknown> | undefined;
+  ifMatch?: string | undefined;
+  ifNoneMatch?: string | undefined;
 }
 
 export interface Answer {
@@ -95,7 +95,26 @@ export interface Answer {
   fail(title?: string, body?: string): FogApiError;
 }
 
-type Received = Omit<Answer, 'fail'>;
+interface Received extends Omit<Answer, 'fail' | 'secrets'> {
+  /** The body did not match its Content-Encoding. */
+  undecodable?: boolean;
+}
+
+// The codes of zlib, brotli and zstd. A connection that ends early has none.
+const undecodable = (error: unknown): boolean =>
+  /^(Z_|ERR__|ERR_BROTLI|ZSTD_)/.test(String((error as { cause?: { code?: unknown } }).cause?.code));
+
+// A new cause for an error. The transport's own object can keep the bytes of the
+// request or of the answer, and so a credential (CL-11). `unknown` says that the
+// answer can hold a secret the client does not know.
+const safeCause = (error: unknown, secrets: readonly string[], unknown: boolean): Error => {
+  const inner = ((error as { cause?: unknown }).cause ?? error) as { name?: unknown; code?: unknown; message?: unknown };
+  const name = typeof inner.name === 'string' ? inner.name : 'Error';
+  const parser = name === 'HTTPParserError';
+  const made = new Error(unknown && parser ? '[redacted]' : redact(String(inner.message ?? ''), secrets));
+  made.name = name;
+  return typeof inner.code === 'string' ? Object.assign(made, { code: redact(inner.code, secrets) }) : made;
+};
 
 // A path of the document, `{id}` and all, as a pattern.
 const template = (path: string): RegExp => new RegExp(`^${path.replaceAll('{id}', '[0-9]+')}/?$`);
@@ -266,6 +285,10 @@ export class Transport {
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
     const base = headerSet(entries);
+    // The server reads a blank one as none, so the write would have no guard (DT-3).
+    for (const name of ['If-Match', 'If-None-Match']) {
+      if (base.get(name)?.trim() === '') throw new FogError(`${name} is empty. Give an ETag, or leave it out.`);
+    }
     // The path under /api/v2 that is sent, with its dots resolved and its escapes
     // decoded, as the server reads it.
     const sent = target.slice(`${this.root}/api/v2`.length)
@@ -284,7 +307,8 @@ export class Transport {
     }
 
     try {
-      const answer = await this.#attempts(verb, url, base, body, key, keyless, options);
+      // The answer to such a POST can hold a secret that is new.
+      const answer = await this.#attempts(verb, url, base, body, key, keyless, secrets !== undefined, options);
       return secrets ? { ...answer, secrets } : answer;
     } catch (error) {
       throw key === undefined ? error : keyed(error, key, options.signal);
@@ -298,6 +322,7 @@ export class Transport {
     body: string | Uint8Array<ArrayBuffer> | undefined,
     key: string | undefined,
     keyless: boolean,
+    unknown: boolean,
     options: SendOptions,
   ): Promise<Answer> {
     const repeatable = verb !== 'POST' || key !== undefined;
@@ -332,7 +357,9 @@ export class Transport {
 
       let received: Received;
       try {
-        received = await this.#once(url, { method: verb, headers, body }, options.timeout ?? this.timeout, signal);
+        const known = [token, `Bearer ${token}`, ...this.#secrets()];
+        received = await this.#once(
+          url, { method: verb, headers, ...(body === undefined ? {} : { body }) }, options.timeout ?? this.timeout, { known, unknown }, signal);
       } catch (error) {
         signal?.throwIfAborted();
         if (!(error instanceof FogConnectionError) || !repeatable || attempt >= retries) throw error;
@@ -350,7 +377,10 @@ export class Transport {
         if (lost) error.answerLost = true;
         return error;
       };
-      if ((status >= 200 && status < 300) || status === 304) return { ...received, fail: failure };
+      if ((status >= 200 && status < 300) || status === 304) {
+        if (received.undecodable && status !== 304) throw failure('The body of the answer cannot be decoded.', '');
+        return { ...received, fail: failure };
+      }
       const error = failure();
       // An earlier attempt deleted it, and its answer was lost. A 404 that is
       // not about the object, such as a proxy's, still raises.
@@ -455,7 +485,9 @@ export class Transport {
     for (let attempt = 0; ; attempt += 1) {
       let received: Received;
       try {
-        received = await this.#once(url, { method: 'POST', headers: sent, body }, this.timeout);
+        // A token answer can hold a token that is new, however it breaks.
+        received = await this.#once(
+          url, { method: 'POST', headers: sent, body }, this.timeout, { known: secrets, unknown: true });
       } catch (error) {
         if (!(error instanceof FogConnectionError) || attempt >= retries) throw error;
         await this.#clock.sleep(this.#backoff(attempt));
@@ -472,7 +504,13 @@ export class Transport {
     }
   }
 
-  async #once(url: string, init: RequestInit, timeout: number, signal?: AbortSignal): Promise<Received> {
+  async #once(
+    url: string,
+    init: RequestInit,
+    timeout: number,
+    secrets: { known: readonly string[]; unknown: boolean },
+    signal?: AbortSignal,
+  ): Promise<Received> {
     const limit = new AbortController();
     const cancel = this.#clock.timer(timeout * 1000, () => limit.abort());
     try {
@@ -480,13 +518,29 @@ export class Transport {
         ...init,
         redirect: 'manual',
         signal: signal ? AbortSignal.any([signal, limit.signal]) : limit.signal,
-      });
-      return { status: response.status, headers: response.headers, text: await response.text() };
-    } catch (cause) {
-      if (cause instanceof FogError) throw cause;
+      }, timeout);
+      const { status, headers } = response;
+      // A redirect is refused, so its body is not waited for (ER-7).
+      if (status >= 300 && status < 400 && status !== 304) {
+        response.body?.cancel().catch(() => {});
+        return { status, headers, text: '' };
+      }
+      try {
+        return { status, headers, text: await response.text() };
+      } catch (error) {
+        // The status arrived. A body that cannot be decoded does not undo it.
+        if (limit.signal.aborted || !undecodable(error)) throw error;
+        return { status, headers, text: '', undecodable: true };
+      }
+    } catch (error) {
+      if (error instanceof FogError) throw error;
+      const cause = safeCause(error, secrets.known, secrets.unknown);
       if (limit.signal.aborted) throw new FogTimeoutError(`No answer in ${timeout} s.`, { cause });
-      const code = (cause as { cause?: { code?: string } }).cause?.code;
+      const code = (cause as { code?: string }).code;
       if (code === 'UND_ERR_CONNECT_TIMEOUT') throw new FogTimeoutError('The connection timed out.', { cause });
+      if (code === 'UND_ERR_HEADERS_TIMEOUT' || code === 'UND_ERR_BODY_TIMEOUT') {
+        throw new FogTimeoutError(`The server took too long to answer (${code}).`, { cause });
+      }
       throw new FogConnectionError(`The request did not get an answer${code ? ` (${code})` : ''}.`, { cause });
     } finally {
       cancel();

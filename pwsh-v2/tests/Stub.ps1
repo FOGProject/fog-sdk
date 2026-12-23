@@ -214,7 +214,8 @@ $script:RawLoop = {
                 if ($Raw.Answer) {
                     $text = $Raw.Answer.Replace('{sent}', [regex]::Match($Raw.Head, '(?im)^authorization: (.*?)\r?$').Groups[1].Value)
                 }
-                $answer = [System.Text.Encoding]::ASCII.GetBytes($text)
+                # Latin-1: a test can send other bytes than ASCII.
+                $answer = [System.Text.Encoding]::GetEncoding(28591).GetBytes($text)
                 $stream.Write($answer, 0, $answer.Length)
                 $stream.Flush()
                 $Raw.Served += 1

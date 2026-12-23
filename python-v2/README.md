@@ -31,7 +31,7 @@ fog = FogClient("https://fog.example.com/fog", StaticToken(token))
 fog = FogClient("https://fog.example.com/fog", ClientCredentials(client_id, client_secret))
 
 # Or from FOG_SDK_SERVER and FOG_SDK_TOKEN:
-with FogClient() as fog:
+with FogClient() as from_environment:
     ...
 ```
 

@@ -74,10 +74,11 @@ The delete of a boot PIN and an agent token takes no `ifMatch`.
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
 
-## A custom CA or a connect timeout
+## A custom CA, a connect timeout or a long timeout
 
-Node's built-in `fetch` takes neither. Install the optional peer `undici` 7 (the
-tested line); it is loaded only when `ca` or `connectTimeout` is set. There is no option to turn
+Node's built-in `fetch` takes none of these. Install the optional peer `undici` 7 (the
+tested line); it is loaded only when `ca` or `connectTimeout` is set, or a timeout is above
+300 seconds, which is the limit of the built-in `fetch`. There is no option to turn
 certificate verification off.
 
 ## Develop

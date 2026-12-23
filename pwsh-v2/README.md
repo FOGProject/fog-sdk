@@ -187,8 +187,9 @@ hand.
 ```powershell
 node ../spec/generators/v2/generate.mjs --lang ps
 # Pester 5.5 or later. No mock server, no Node:
-Invoke-Pester ./tests -ExcludeTagFilter Prism
+Invoke-Pester ./tests -ExcludeTagFilter Prism, Live
 Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
 # After "npm ci" in ../spec/tools/prism (Node 24.18 or later):
 Invoke-Pester ./tests -TagFilter Prism
+Invoke-Pester ./tests -TagFilter Live   # needs ci/scratch-fog/up
 ```

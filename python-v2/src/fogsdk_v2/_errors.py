@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeVar
 import httpx
 
 from ._generated import rules
-from ._redact import redact, redact_value
+from ._redact import REDACTED, redact, redact_value
 
 if TYPE_CHECKING:
     from ._generated.types import ProblemCode, ProblemField
@@ -212,7 +212,11 @@ def api_error(
     `token_endpoint` also reads an RFC 6749 body. `unusable` says why a success
     answer cannot be used.
     """
-    shown = httpx.Headers([(name, redact(value, secrets)) for name, value in headers.multi_items()])
+    # In the encoding of the answer: a header can hold other bytes than ASCII.
+    shown = httpx.Headers(
+        [(name, redact(value, secrets)) for name, value in headers.multi_items()],
+        encoding=headers.encoding,
+    )
     body = redact(raw, secrets)
     problem: dict[str, Any] = {}
     try:
@@ -223,8 +227,10 @@ def api_error(
             body = json.dumps(cleaned, ensure_ascii=False)
         if isinstance(cleaned, dict):
             problem = cleaned
-    except (ValueError, RecursionError):
+    except ValueError:
         pass  # A proxy's HTML page, or nothing: the status decides.
+    except RecursionError:
+        body = REDACTED  # Too deep to walk: what cannot be checked is not kept.
 
     def text(name: str) -> str:
         value = problem.get(name)

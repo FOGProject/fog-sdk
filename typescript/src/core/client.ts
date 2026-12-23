@@ -12,16 +12,16 @@ import { Transport, type CallOptions, type PostOptions, type TransportOptions } 
 
 export interface FogClientOptions extends Omit<TransportOptions, 'baseUrl' | 'credential'> {
   /** The FOG web root. Falls back to FOG_SDK_SERVER. */
-  baseUrl?: string;
+  baseUrl?: string | undefined;
   /** Falls back to a StaticToken of FOG_SDK_TOKEN. */
-  credential?: Credential;
+  credential?: Credential | undefined;
 }
 
 export interface RequestOptions extends CallOptions, PostOptions {
-  query?: Record<string, unknown>;
-  body?: unknown;
-  ifMatch?: string;
-  ifNoneMatch?: string;
+  query?: Record<string, unknown> | undefined;
+  body?: unknown | undefined;
+  ifMatch?: string | undefined;
+  ifNoneMatch?: string | undefined;
 }
 
 // The resources are added to every client from the generated table.

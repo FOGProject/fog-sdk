@@ -474,6 +474,12 @@ function Send-FgCall {
     # A $null that was given raises here: the write would lose its guard.
     if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' @{ Value = $option['IfMatch'] } }
     if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' @{ Value = $option['IfNoneMatch'] } }
+    # The server reads a blank one as none, so the write would have no guard.
+    foreach ($name in 'If-Match', 'If-None-Match') {
+        if ($headers.ContainsKey($name) -and $headers[$name] -ceq '') {
+            throw (Get-FgError "$name is empty. Give an ETag, or leave it out.")
+        }
+    }
 
     $keyed = $false
     $Call.Keyless = $false
@@ -496,6 +502,8 @@ function Send-FgCall {
             if ($option.ContainsKey('IdempotencyKey')) {
                 throw (Get-FgError 'Give an idempotency key or -NoIdempotencyKey, not both.')
             }
+            # The key of an earlier call is not one to resume this call with.
+            $State.Owner.LastIdempotencyKey = $null
         } else {
             if (-not $option.ContainsKey('IdempotencyKey')) { $key = [guid]::NewGuid().ToString() }
             Assert-FgKey $key

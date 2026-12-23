@@ -16,3 +16,11 @@ First version. It follows
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
   answers with a secret takes no `Idempotency-Key`.
+
+Fixed before the first publish:
+
+- A header with other bytes than ASCII, a `Location` that cannot be parsed, or a body that cannot be decoded keeps the status of the answer, and is not a connection error.
+- The cause of a connection error is the name, the code and the redacted text of the failure, not the error of httpx.
+- A blank or empty `if_match` or `if_none_match`, or such a header, is an error. Nothing is sent.
+- During an early token refresh, other calls use the token that is still valid and do not wait.
+- `dataclasses.asdict()` and `astuple()` work on a result with a one-time secret.

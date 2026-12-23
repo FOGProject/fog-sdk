@@ -124,6 +124,8 @@ function Get-FgClientToken {
                 $attempt = $request.Attempt
             } finally { [System.Threading.Monitor]::Exit($request) }
         } finally { [System.Threading.Monitor]::Exit($own) }
+        # Another caller is refreshing early, and only that one waits.
+        if ($held -and -not $mine -and -not $ended) { return @{ Token = $held.Token } }
         Wait-FgTokenRequest $State $request
         Complete-FgClientToken $State $request
         if ($request.Token) {

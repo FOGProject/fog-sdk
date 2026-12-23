@@ -6,30 +6,88 @@
 /** A credential gives the secrets a server could echo, by this key. */
 export const SECRETS = Symbol('fog.secrets');
 
-const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-// Hex digits match in any letter case.
-const hex = (text: string): string => escaped(text).replace(/[a-f]/g, (c) => `[${c}${c.toUpperCase()}]`);
-
 // Every way a server can write one character: as it is, escaped in JSON, or
-// encoded in a URL or a form.
-const spellings = (character: string): string => {
+// encoded in a URL or a form. The folded forms hold hex digits, in any case.
+interface Spellings {
+  exact: string[];
+  folded: string[];
+}
+
+const spellings = (character: string): Spellings => {
   const units = Array.from({ length: character.length }, (_, i) => character.charCodeAt(i));
-  return `(?:${[
-    escaped(character),
-    escaped(JSON.stringify(character).slice(1, -1)),
-    ...(character === '/' ? ['\\\\/'] : []),
-    ...(character === ' ' ? ['\\+'] : []),
-    `\\\\u${units.map((unit) => hex(unit.toString(16).padStart(4, '0'))).join('\\\\u')}`,
-    [...Buffer.from(character)].map((byte) => `%${hex(byte.toString(16).padStart(2, '0'))}`).join(''),
-  ].join('|')})`;
+  return {
+    exact: [...new Set([
+      character,
+      JSON.stringify(character).slice(1, -1),
+      ...(character === '/' ? ['\\/'] : []),
+      ...(character === ' ' ? ['+'] : []),
+    ])],
+    folded: [
+      units.map((unit) => `\\u${unit.toString(16).padStart(4, '0')}`).join(''),
+      [...Buffer.from(character)].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join(''),
+    ],
+  };
 };
 
-// One pass, so nothing is replaced inside a replacement.
-export const redact = (text: string, secrets: readonly string[]): string => {
+// Where a secret that starts at `start` ends, or -1. It follows every spelling
+// at once, so it never goes back.
+const endOf = (text: string, start: number, secret: readonly Spellings[]): number => {
+  let places = [start];
+  for (const { exact, folded } of secret) {
+    const next = new Set<number>();
+    for (const at of places) {
+      for (const form of exact) if (text.startsWith(form, at)) next.add(at + form.length);
+      // Each starts with \ or %, so the slice is taken only there.
+      if (text[at] !== '\\' && text[at] !== '%') continue;
+      for (const form of folded) {
+        if (text.slice(at, at + form.length).toLowerCase() === form) next.add(at + form.length);
+      }
+    }
+    if (!next.size) return -1;
+    places = [...next];
+  }
+  return places.reduce((longest, at) => Math.max(longest, at));
+};
+
+// Not one regular expression of the secrets: the engine refuses one for a long
+// token, and its error holds the pattern.
+const replaced = (text: string, secrets: readonly string[]): string => {
+  const known = new Map<string, Spellings>();
+  const spelled = (character: string): Spellings => {
+    let found = known.get(character);
+    if (!found) known.set(character, (found = spellings(character)));
+    return found;
+  };
   // The longest first, so a short one cannot cut a long one in two.
-  const all = [...new Set(secrets)].filter(Boolean).sort((a, b) => b.length - a.length);
-  return all.length ? text.replace(new RegExp(all.map((secret) => [...secret].map(spellings).join('')).join('|'), 'g'), '[redacted]') : text;
+  const all = [...new Set(secrets)].filter(Boolean).sort((a, b) => b.length - a.length)
+    .map((secret) => [...secret].map(spelled));
+  if (!all.length) return text;
+  // What a secret can start with in the text.
+  const starts = new Set(['\\', '%']);
+  for (const [first] of all) for (const form of first!.exact) starts.add(form[0]!);
+  let out = '';
+  let kept = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    if (!starts.has(text[at]!)) continue;
+    for (const secret of all) {
+      const end = endOf(text, at, secret);
+      if (end < 0) continue;
+      out += `${text.slice(kept, at)}[redacted]`;
+      kept = end;
+      at = end - 1;
+      break;
+    }
+  }
+  return out + text.slice(kept);
+};
+
+/** In one pass, so nothing is replaced inside a replacement. It never throws. */
+export const redact = (text: string, secrets: readonly string[]): string => {
+  try {
+    return replaced(text, secrets);
+  } catch {
+    return '[redacted]';
+  }
 };
 
 const FORM_SECRETS = ['client_secret', 'refresh_token', 'assertion'];

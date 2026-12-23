@@ -39,7 +39,10 @@ sent" means that no request leaves the client.
 - **CL-5** Defaults: 60 s for one attempt, its answer included; 10 s to
   connect. `timeout` and `connectTimeout` must be above 0 and at most
   2147483 s. `maxRetries` must be a whole number, 0 or more. Any other value
-  raises, on the client and on a call.
+  raises, on the client and on a call. A timeout up to the limit is honored in
+  full: where a library or a runtime has a shorter limit of its own, the client
+  passes it by, or raises an error that says so. A time limit of a library that
+  ends an attempt is a `FogTimeoutError`.
 - **CL-6** Each call can override `timeout`, `maxRetries` and add headers, and
   can be canceled the way the language does it. A token request uses the
   client's `timeout` and `maxRetries`, not the call's. A cancel also ends a wait
@@ -73,6 +76,14 @@ sent" means that no request leaves the client.
   escape (`\/` and `\u002f` included), percent encoded in any letter case, and a
   space also as `+`. The raw text is redacted, and then every string of the
   parsed JSON again, names included.
+  - An error never holds the transport's own error object, which can keep the
+    bytes of the request or of the answer. Its cause, when it has one, is a new
+    error with that error's name, code and redacted message.
+  - On the token endpoint, and on a path whose answer holds a secret (RT-9),
+    the message of an HTTP protocol error is not kept: it can repeat a secret
+    that the client does not know yet.
+  - Redaction never fails the call. When it cannot run, the whole text is
+    replaced with `[redacted]`. A secret of any length is redacted.
 - **CL-12** `resource(path)` gives `list`, `get`, `create`, `replace`, `patch`,
   `modify` and `delete` for a path the package has no types for, such as
   `/ext/widgets`. `path` starts at `/api/v2` and follows CL-8 on each call. The
@@ -124,6 +135,8 @@ sent" means that no request leaves the client.
     2xx included, is an error. The body of another 2xx is not kept.
   - A 200 answer with no `access_token` raises `FogApiError` with status 200.
     Its body is not kept.
+  - While an early refresh runs, another caller that has a valid held token
+    uses it and does not wait. Only the caller that started the refresh waits.
 - **CR-5** Calls at the same time share one token request. One caller's cancel
   does not stop it for the others, and a late 401 on an old token does not
   throw the new one away.
@@ -272,6 +285,13 @@ sent" means that no request leaves the client.
   HTML page), gives a class by ER-4, and never a parse error.
 - **ER-6** A success answer whose body is not empty and not JSON raises
   `FogApiError` with that status. So does a list answer that is not a page.
+- **ER-7** The status of an answer comes first. A header with bytes other than
+  ASCII, a `Location` that cannot be parsed, or a body that cannot be decoded (a
+  wrong `Content-Encoding`) does not turn an answer with a status into a
+  connection error, and causes no retry. An error answer whose body cannot be
+  decoded raises by its status, and may have an empty body. A success whose body
+  cannot be decoded raises `FogApiError` with that status. A client does not
+  read the `Location` of a redirect.
 
 ## Data
 
@@ -280,7 +300,10 @@ sent" means that no request leaves the client.
 - **DT-2** A result gives its `etag`, `requestId`, status and headers.
 - **DT-3** `replace`, `patch` and `delete` take `ifMatch`. `get` takes
   `ifNoneMatch`, and a 304 gives "not changed", not an error. The option wins
-  over a header of the caller.
+  over a header of the caller. An `If-Match` or
+  `If-None-Match` that is empty or blank, as the option or as a header, raises
+  and nothing is sent: the server reads a blank one as none, so a write would
+  have no guard.
 - **DT-4** `modify(id, change, {preconditionRetries})` changes an object safely.
   1. A caller's `If-Match` or `If-None-Match` header, in any letter case,
      raises and nothing is sent: `modify` owns them. Read the object. Call
@@ -434,3 +457,5 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
 - Other options: `-IfMatch`, `-IfNoneMatch`, `-IdempotencyKey`,
   `-NoIdempotencyKey`, `-TimeoutSeconds`, `-MaxRetries`, `-Header`.
 - An error is a terminating error whose exception has the class name in ER-4.
+- The connection has `LastIdempotencyKey`, the key of the last `POST`, to resume
+  with after Ctrl+C. A `POST` that sends no key sets it to `$null`.

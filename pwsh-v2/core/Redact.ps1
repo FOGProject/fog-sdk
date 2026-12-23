@@ -37,32 +37,38 @@ function Get-FgShield {
     [System.Diagnostics.DebuggerHidden()]
     param([hashtable] $Source)
     # The longest first, as one secret can hold another. In one pass, so nothing
-    # is replaced inside a replacement.
-    $found = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($secret in $Source.Secrets) { if ($secret) { [void]$found.Add($secret) } }
-    if (-not $found.Count) { return @{ Pattern = $null; Found = $false } }
-    $secrets = [string[]]@($found)
-    [array]::Sort([int[]]@(foreach ($secret in $secrets) { - $secret.Length }), $secrets)
-    $known = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
-    $spelled = foreach ($secret in $secrets) {
-        -join $(for ($i = 0; $i -lt $secret.Length; $i += 1) {
-                $char = [string]$secret[$i]
-                if ([char]::IsHighSurrogate($secret, $i) -and $i + 1 -lt $secret.Length) {
-                    $i += 1
-                    $char += $secret[$i]
-                }
-                if (-not $known.ContainsKey($char)) { $known[$char] = Get-FgSpelling @{ Char = $char } }
-                $known[$char]
-            })
+    # is replaced inside a replacement. It never throws: with no pattern to check
+    # with, no text is kept.
+    try {
+        $found = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($secret in $Source.Secrets) { if ($secret) { [void]$found.Add($secret) } }
+        if (-not $found.Count) { return @{ Pattern = $null; Found = $false } }
+        $secrets = [string[]]@($found)
+        [array]::Sort([int[]]@(foreach ($secret in $secrets) { - $secret.Length }), $secrets)
+        $known = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+        $spelled = foreach ($secret in $secrets) {
+            -join $(for ($i = 0; $i -lt $secret.Length; $i += 1) {
+                    $char = [string]$secret[$i]
+                    if ([char]::IsHighSurrogate($secret, $i) -and $i + 1 -lt $secret.Length) {
+                        $i += 1
+                        $char += $secret[$i]
+                    }
+                    if (-not $known.ContainsKey($char)) { $known[$char] = Get-FgSpelling @{ Char = $char } }
+                    $known[$char]
+                })
+        }
+        @{ Pattern = [regex]::new($spelled -join '|', 'CultureInvariant'); Found = $false }
+    } catch {
+        @{ Pattern = $null; Found = $false; Failed = $true }
     }
-    @{ Pattern = [regex]::new($spelled -join '|', 'CultureInvariant'); Found = $false }
 }
 
 function Protect-FgText {
     [System.Diagnostics.DebuggerHidden()]
     param([hashtable] $Shield, [hashtable] $Source)
+    if ($Shield['Failed']) { return '[redacted]' }
     if ($null -eq $Shield.Pattern) { return $Source.Text }
-    $Shield.Pattern.Replace($Source.Text, '[redacted]')
+    try { $Shield.Pattern.Replace($Source.Text, '[redacted]') } catch { '[redacted]' }
 }
 
 # The same for every string of a parsed value, names included. Sets

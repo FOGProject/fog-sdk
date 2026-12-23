@@ -74,10 +74,21 @@ def test_dt_3_conditional_calls(fog: FogClient, stub: Stub) -> None:
     assert (same.etag, same.request_id, same.status) == ('"1"', "r1", 304)
 
 
-def test_dt_3_an_empty_etag_is_not_dropped(fog: FogClient, stub: Stub) -> None:
-    stub.script(Answer(200, {}))
-    fog.hosts.delete(5, if_match="")
-    assert stub.last.headers["If-Match"] == ""
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda fog: fog.hosts.delete(5, if_match=""),
+        lambda fog: fog.hosts.patch(5, {}, if_match="  "),
+        lambda fog: fog.hosts.get(5, if_none_match=""),
+        lambda fog: fog.request("DELETE", "/hosts/5", headers={"If-Match": " \t"}),
+    ],
+)
+def test_dt_3_a_blank_etag_raises_and_nothing_is_sent(
+    fog: FogClient, stub: Stub, call: Any
+) -> None:
+    with pytest.raises(FogError, match="is empty"):
+        call(fog)
+    assert not stub.requests
 
 
 def test_dt_3_a_get_that_changed(fog: FogClient, stub: Stub) -> None:

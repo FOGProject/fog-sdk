@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from fogsdk_v2 import FogApiError, FogClient, StaticToken
@@ -89,6 +90,35 @@ def mock() -> Iterator[str]:
         child.communicate()
 
 
+# What HTTP and the library send by themselves. Every other header of a request must be one
+# the operation declares.
+TRANSPORT = {
+    "accept", "accept-encoding", "authorization", "connection", "content-length", "content-type",
+    "host", "user-agent",
+}  # fmt: skip
+
+
+def resolved(parameter: dict[str, Any]) -> dict[str, Any]:
+    ref = parameter.get("$ref", "")
+    return DOCUMENT["components"]["parameters"][ref.rpartition("/")[2]] if ref else parameter
+
+
+def undeclared(operation: dict[str, Any], request: httpx.Request) -> list[str]:
+    """The query names and headers that the operation does not declare.
+
+    The mock ignores them, so a misspelled sort or If-Match would pass it.
+    """
+    declared = [resolved(one) for one in operation.get("parameters", [])]
+    headers = {one["name"].lower() for one in declared if one["in"] == "header"}
+    query = {one["name"] for one in declared if one["in"] == "query"}
+    deep = tuple(f"{one['name']}[" for one in declared if one.get("style") == "deepObject")
+    return [
+        f"query {name}"
+        for name in request.url.params.keys()
+        if name not in query and not (deep and name.startswith(deep))
+    ] + [f"header {name}" for name in request.headers if name not in TRANSPORT | headers]
+
+
 def snake(name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name.replace("-", "_")).lower()
 
@@ -96,11 +126,14 @@ def snake(name: str) -> str:
 def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
     fog = FogClient(mock, StaticToken("fog_mock"), allow_http=True, max_retries=0, timeout=120)
     transport = fog._transport
-    original = transport._target
-    # Prism serves the paths at its root.
-    transport._target = (  # type: ignore[method-assign]
-        lambda path: original(path).replace("/api/v2/", "/", 1)
-    )
+    sent: list[httpx.Request] = []
+
+    def see(request: httpx.Request) -> None:
+        # Prism serves the paths at its root. The client itself still sees /api/v2.
+        request.url = request.url.copy_with(path=request.url.path.replace("/api/v2/", "/", 1))
+        sent.append(request)
+
+    transport._http.event_hooks = {**transport._http.event_hooks, "request": [see]}
     by_path = {
         resource._path: resource for resource in vars(fog).values() if hasattr(resource, "_path")
     }
@@ -127,6 +160,14 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             if not hasattr(resource, name):
                 name = snake(op["operationId"].partition("_")[2])
             methods_used.add((type(resource).__name__, name))
+            # Where the operation takes one, so a misspelled header shows.
+            names = {resolved(one)["name"] for one in op.get("parameters", [])}
+            match: dict[str, Any] = {}
+            if "If-Match" in names:
+                match["if_match"] = '"1"'
+            if "If-None-Match" in names:
+                match["if_none_match"] = '"1"'
+            sent.clear()
             try:
                 if listed:
                     options: Any = {
@@ -135,13 +176,15 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
                     answer: Any = next(resource.list(**options).by_page())
                     assert isinstance(answer.data, list)
                 else:
-                    answer = getattr(resource, name)(*args)
+                    answer = getattr(resource, name)(*args, **match)
                     assert 200 <= answer.status < 300
                     if answer.status not in (202, 204):
                         assert isinstance(answer.data, (dict, list))
                 found = json.loads(answer.headers.get("sl-violations", "[]"))
                 asked = [v for v in found if (v.get("location") or [""])[0] != "response"]
                 assert asked == [], "the request does not match the document"
+                wrong = [found for request in sent for found in undeclared(op, request)]
+                assert sent and wrong == [], f"sent, and not declared: {wrong}"
                 if found:
                     response_only.append(op["operationId"])
             except (FogApiError, AssertionError) as error:

@@ -31,11 +31,15 @@ def _spelled(char: str) -> str:
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
-    # The longest first, as one secret can hold another. In one pass, so nothing is
-    # replaced inside a replacement.
-    longest_first = sorted(set(filter(None, secrets)), key=len, reverse=True)
-    pattern = "|".join("".join(map(_spelled, secret)) for secret in longest_first)
-    return re.sub(pattern, REDACTED, text) if pattern else text
+    """The text without the secrets. It never raises: what it cannot check is not kept."""
+    try:
+        # The longest first, as one secret can hold another. In one pass, so nothing is
+        # replaced inside a replacement.
+        longest_first = sorted(set(filter(None, secrets)), key=len, reverse=True)
+        pattern = "|".join("".join(map(_spelled, secret)) for secret in longest_first)
+        return re.sub(pattern, REDACTED, text) if pattern else text
+    except Exception:
+        return REDACTED
 
 
 def sent_secrets(headers: Mapping[str, str], body: str) -> list[str]:

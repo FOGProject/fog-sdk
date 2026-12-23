@@ -44,7 +44,7 @@ from ._errors import (
     read_json,
 )
 from ._generated import rules
-from ._redact import sent_secrets
+from ._redact import REDACTED, redact, sent_secrets
 from ._version import user_agent
 
 T = TypeVar("T")
@@ -86,10 +86,15 @@ def _did_no_work(failure: FogError) -> bool:
     )
 
 
+# Every field that holds a secret on some path.
+_ALL_SECRET_FIELDS = tuple({field for fields in rules.SECRET_ANSWERS.values() for field in fields})
+
+
 class _Hidden(dict[str, Any]):
     """The data of an answer with a secret. Its text form does not show the secret."""
 
-    def __init__(self, data: Mapping[str, Any], fields: tuple[str, ...]) -> None:
+    # dataclasses.asdict() and astuple() make a new one from the pairs alone.
+    def __init__(self, data: Any, fields: tuple[str, ...] = _ALL_SECRET_FIELDS) -> None:
         super().__init__(data)
         self._fields = fields
 
@@ -130,6 +135,8 @@ class _Received(NamedTuple):
     status: int
     headers: httpx.Headers
     text: str
+    # The body did not match its Content-Encoding.
+    undecodable: bool = False
 
     def __repr__(self) -> str:
         # The text of a token answer is a secret.
@@ -138,6 +145,38 @@ class _Received(NamedTuple):
 
 class _Stopped(Exception):
     """The caller of an attempt no longer waits for it."""
+
+
+class TransportFailure(Exception):
+    """Why a request got no answer: the name, the code and the redacted text of the failure.
+
+    The error of httpx itself holds the request, and so the token, and can quote the answer.
+    """
+
+    def __init__(self, message: str = "", *, name: str = "", code: int | None = None) -> None:
+        super().__init__(message)
+        self.name = name
+        self.code = code
+
+
+def _reason(failure: BaseException, secrets: list[str], unknown: bool) -> TransportFailure:
+    """`unknown` says that the answer can hold a secret the client does not know."""
+    code: int | None = None
+    seen: BaseException | None = failure
+    while seen and code is None:
+        code = seen.errno if isinstance(seen, OSError) else None
+        seen = seen.__cause__ or seen.__context__
+    quotes = unknown and isinstance(failure, httpx.ProtocolError)
+    message = REDACTED if quotes else redact(str(failure), secrets)
+    name = type(failure).__name__
+    return TransportFailure(f"{name}: {message}", name=name, code=code)
+
+
+def _drop_location(response: httpx.Response) -> None:
+    # httpx reads the Location of a redirect even when it does not follow it, and fails
+    # on one it cannot parse. The client refuses every redirect, so it needs none.
+    if 300 <= response.status_code < 400 and "Location" in response.headers:
+        del response.headers["Location"]
 
 
 def _trust(ca: str | list[str] | None) -> ssl.SSLContext:
@@ -218,6 +257,7 @@ class Transport:
             http = httpx.Client(
                 verify=trust,
                 follow_redirects=False,
+                event_hooks={"response": [_drop_location]},
                 # A proxy tunnels https and never sees the token. It would read a plain
                 # http request, so the proxy variables are not used for one.
                 trust_env=url.scheme == "https",
@@ -312,6 +352,10 @@ class Transport:
             sent["If-Match"] = header_value("If-Match", if_match)
         if if_none_match is not None:
             sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
+        # The server reads a blank one as none, so the write would have no guard.
+        for name in ("If-Match", "If-None-Match"):
+            if sent.get(name) == "":
+                raise FogError(f"{name} is empty. Give an ETag, or leave it out.")
 
         # The path under /api/v2 that is sent, with its dots resolved and its
         # escapes decoded, as the server reads it.
@@ -383,8 +427,12 @@ class Transport:
             refusal = None
             headers["Authorization"] = f"Bearer {token}"
             failure: FogError
+            known = [token, headers["Authorization"], *self._posted, *self._held()]
             try:
-                received = self._once(method, url, headers, content, timeout)
+                # The answer to a POST with a secret can hold one that is new.
+                received = self._once(
+                    method, url, headers, content, timeout, known, bool(secret_fields)
+                )
             except FogConnectionError as error:
                 lost, failure = True, error
             else:
@@ -392,7 +440,7 @@ class Transport:
                 secrets = [token, rejected or "", *self._posted, *self._held()]
                 if received.status < 300 or received.status == 304:
                     return self._result(received, secrets, paged=paged, secret_fields=secret_fields)
-                failure = answered = api_error(*received, now=self.clock.now(), secrets=secrets)
+                failure = answered = api_error(*received[:3], now=self.clock.now(), secrets=secrets)
                 answered._answer_lost = lost
                 if (
                     method == "DELETE"
@@ -425,7 +473,9 @@ class Transport:
     ) -> Result[Any]:
         data: Any = None
         unusable = ""
-        if received.text:
+        if received.undecodable and received.status != 304:
+            unusable = "The body of the answer cannot be decoded."
+        elif received.text:
             try:
                 data = read_json(received.text)
             except ValueError:
@@ -437,7 +487,7 @@ class Transport:
                 # The broken text may hold the secret.
                 received = received._replace(text="")
             raise api_error(
-                *received, now=self.clock.now(), secrets=secrets, unusable=unusable
+                *received[:3], now=self.clock.now(), secrets=secrets, unusable=unusable
             ) from None
         if secret_fields and isinstance(data, dict):
             data = _Hidden(data, secret_fields)
@@ -520,7 +570,10 @@ class Transport:
         attempt = 0
         while True:
             try:
-                received = self._once("POST", url, sent, body.encode(), self.timeout)
+                # A token answer can hold a token that is new, however it breaks.
+                received = self._once(
+                    "POST", url, sent, body.encode(), self.timeout, [*posted, *self._held()], True
+                )
             except FogConnectionError as error:
                 if not self._sleep_before_retry(error, attempt, retries):
                     raise
@@ -528,12 +581,14 @@ class Transport:
                 self._refuse_redirect(received.status)
                 # RFC 6749 section 5.1: a success is a 200.
                 if received.status == 200:
-                    return TokenAnswer(*received)
+                    return TokenAnswer(received.status, received.headers, received.text)
                 if received.status < 300:
                     # The body is not kept: it may hold a token.
                     received = received._replace(text="")
                 answered = api_error(
-                    *received,
+                    received.status,
+                    received.headers,
+                    received.text,
                     now=self.clock.now(),
                     secrets=[*posted, *self._held()],
                     token_endpoint=True,
@@ -550,6 +605,8 @@ class Transport:
         headers: httpx.Headers,
         content: bytes | None,
         timeout: float,
+        secrets: list[str] | None = None,
+        unknown: bool = True,
     ) -> _Received:
         """One attempt, its answer included.
 
@@ -585,12 +642,19 @@ class Transport:
                     extensions={"trace": trace},
                 ) as response:
                     parts: list[bytes] = []
-                    for part in response.iter_bytes():
-                        if stopped.is_set():
-                            raise _Stopped
-                        parts.append(part)
+                    status, undecodable = response.status_code, False
+                    # A redirect is refused, so its body is not waited for.
+                    if not 300 <= status < 400 or status == 304:
+                        try:
+                            for part in response.iter_bytes():
+                                if stopped.is_set():
+                                    raise _Stopped
+                                parts.append(part)
+                        except httpx.DecodingError:
+                            # The status arrived, and this does not undo it.
+                            parts, undecodable = [], True
                 text = b"".join(parts).decode("utf-8-sig", "replace")
-                answer.set_result(_Received(response.status_code, response.headers, text))
+                answer.set_result(_Received(status, response.headers, text, undecodable))
             except BaseException as error:
                 answer.set_exception(error)
 
@@ -606,10 +670,10 @@ class Transport:
         failure = answer.exception()
         if failure:
             self._check_open()
-        if isinstance(failure, httpx.RequestError):
+        # Whatever the library raises, the caller gets a FogError.
+        if isinstance(failure, Exception) and not isinstance(failure, FogError):
             timed_out = isinstance(failure, httpx.TimeoutException)
             cls = FogTimeoutError if timed_out else FogConnectionError
-            why = f"{type(failure).__name__}: {failure}"
-            # The httpx error holds the request, and so the token. Its cause does not.
-            raise cls(f"The request did not get an answer ({why}).") from failure.__cause__
+            why = _reason(failure, secrets or [], unknown)
+            raise cls(f"The request did not get an answer ({why}).") from why
         return answer.result()
