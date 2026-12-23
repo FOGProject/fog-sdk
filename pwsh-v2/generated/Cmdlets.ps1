@@ -16,7 +16,8 @@ function Get-FgV2OpenApiDocument {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2OpenApiDocument
     #>
@@ -43,7 +44,8 @@ function Get-FgV2ServerInformation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ServerInformation
     #>
@@ -89,7 +91,8 @@ function Get-FgV2Task {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Task -First 10
     #>
@@ -109,7 +112,10 @@ function Get-FgV2Task {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         Read-FgResource $PSCmdlet $PSBoundParameters '/tasks'
@@ -174,7 +180,8 @@ function Set-FgV2Task {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Task -Id 1 -Name 'text' -CheckInTime 'text' -HostId 1 -StateId 1 -IsForced $true -ScheduledStartTime 'text' -TypeId 1 -StorageGroupId 1 -StorageNodeId 1 -NfsLastMemberId 1 -Shutdown $true -PassReset 'text' -IsDebug 1 -ImageId 1 -Wol $true -BypassBitlocker $true -DiskSelect $true -StateChangedTime 'text' -MulticastSessionId 1 -FirmwareFirst $true
     #>
@@ -207,7 +214,10 @@ function Set-FgV2Task {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PUT')) {
@@ -279,7 +289,8 @@ function Update-FgV2Task {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Task -Id 1 -Name 'text'
     #>
@@ -312,7 +323,10 @@ function Update-FgV2Task {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PATCH')) {
@@ -346,7 +360,8 @@ function Edit-FgV2Task {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Task -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -360,7 +375,10 @@ function Edit-FgV2Task {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'PATCH')) {
@@ -391,7 +409,8 @@ function Remove-FgV2Task {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Task -Id 1
     #>
@@ -404,7 +423,10 @@ function Remove-FgV2Task {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         if ($PSCmdlet.ShouldProcess("/tasks/$Id", 'DELETE')) {
@@ -436,7 +458,8 @@ function Invoke-FgV2TaskCancel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2TaskCancel -Id 1
     #>
@@ -450,7 +473,10 @@ function Invoke-FgV2TaskCancel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
         if ($PSCmdlet.ShouldProcess("/tasks/$Id/actions/cancel", 'POST')) {
@@ -491,7 +517,8 @@ function Get-FgV2TaskLog {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2TaskLog -First 10
     #>
@@ -511,7 +538,10 @@ function Get-FgV2TaskLog {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-logs'
         Read-FgResource $PSCmdlet $PSBoundParameters '/task-logs'
@@ -550,7 +580,8 @@ function Get-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2TaskState -First 10
     #>
@@ -570,7 +601,10 @@ function Get-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
         Read-FgResource $PSCmdlet $PSBoundParameters '/task-states'
@@ -603,7 +637,8 @@ function New-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2TaskState -Name 'text'
     #>
@@ -653,7 +688,8 @@ function Set-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2TaskState -Id 1 -Name 'text' -Description 'text' -Order 1 -Icon 'text'
     #>
@@ -670,7 +706,10 @@ function Set-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
         if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PUT')) {
@@ -707,7 +746,8 @@ function Update-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2TaskState -Id 1 -Name 'text'
     #>
@@ -724,7 +764,10 @@ function Update-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
         if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PATCH')) {
@@ -755,7 +798,8 @@ function Edit-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2TaskState -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -769,7 +813,10 @@ function Edit-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
         if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'PATCH')) {
@@ -798,7 +845,8 @@ function Remove-FgV2TaskState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2TaskState -Id 1
     #>
@@ -811,7 +859,10 @@ function Remove-FgV2TaskState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-states'
         if ($PSCmdlet.ShouldProcess("/task-states/$Id", 'DELETE')) {
@@ -852,7 +903,8 @@ function Get-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2TaskType -First 10
     #>
@@ -872,7 +924,10 @@ function Get-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
         Read-FgResource $PSCmdlet $PSBoundParameters '/task-types'
@@ -915,7 +970,8 @@ function New-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2TaskType -Name 'text' -Icon 'text'
     #>
@@ -981,7 +1037,8 @@ function Set-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2TaskType -Id 1 -Name 'text' -Description 'text' -Icon 'text' -Kernel 'text' -KernelArgs 'text' -Type 'fog' -IsAdvanced $true -Access 'both' -Initrd 'text'
     #>
@@ -1003,7 +1060,10 @@ function Set-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
         if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PUT')) {
@@ -1051,7 +1111,8 @@ function Update-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2TaskType -Id 1 -Name 'text'
     #>
@@ -1073,7 +1134,10 @@ function Update-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
         if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PATCH')) {
@@ -1105,7 +1169,8 @@ function Edit-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2TaskType -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -1119,7 +1184,10 @@ function Edit-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
         if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'PATCH')) {
@@ -1148,7 +1216,8 @@ function Remove-FgV2TaskType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2TaskType -Id 1
     #>
@@ -1161,7 +1230,10 @@ function Remove-FgV2TaskType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/task-types'
         if ($PSCmdlet.ShouldProcess("/task-types/$Id", 'DELETE')) {
@@ -1202,7 +1274,8 @@ function Get-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ScheduledTask -First 10
     #>
@@ -1222,7 +1295,10 @@ function Get-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
         Read-FgResource $PSCmdlet $PSBoundParameters '/scheduled-tasks'
@@ -1289,7 +1365,8 @@ function New-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2ScheduledTask -Type 'S' -TaskTypeId 1 -HostId 1
     #>
@@ -1393,7 +1470,8 @@ function Set-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ScheduledTask -Id 1 -Name 'text' -Description 'text' -Type 'S' -TaskTypeId 1 -Minute 'text' -Hour 'text' -DayOfMonth 'text' -Month 'text' -DayOfWeek 'text' -IsGroupTask $true -HostId 1 -Shutdown $true -Other1 'text' -Other2 'text' -Other3 'text' -Other4 'text' -Other5 'text' -ScheduleTime 1 -IsActive $true -ImageId 1 -CancelSnapins $true
     #>
@@ -1427,7 +1505,10 @@ function Set-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
         if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PUT')) {
@@ -1501,7 +1582,8 @@ function Update-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ScheduledTask -Id 1 -Name 'text'
     #>
@@ -1535,7 +1617,10 @@ function Update-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
         if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PATCH')) {
@@ -1569,7 +1654,8 @@ function Edit-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ScheduledTask -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -1583,7 +1669,10 @@ function Edit-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
         if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'PATCH')) {
@@ -1613,7 +1702,8 @@ function Remove-FgV2ScheduledTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2ScheduledTask -Id 1
     #>
@@ -1626,7 +1716,10 @@ function Remove-FgV2ScheduledTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/scheduled-tasks'
         if ($PSCmdlet.ShouldProcess("/scheduled-tasks/$Id", 'DELETE')) {
@@ -1667,7 +1760,8 @@ function Get-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2MulticastSession -First 10
     #>
@@ -1687,7 +1781,10 @@ function Get-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         Read-FgResource $PSCmdlet $PSBoundParameters '/multicast-sessions'
@@ -1756,7 +1853,8 @@ function New-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2MulticastSession -StorageGroupId 1
     #>
@@ -1863,7 +1961,8 @@ function Set-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2MulticastSession -Id 1 -Name 'text' -Port 1 -LogPath 'text' -Image 'text' -Clients 1 -SessClients 1 -Interface 'text' -StartTime 'text' -Percent 1 -StateId 1 -CompleteTime 'text' -IsDd 1 -StorageGroupId 1 -Shutdown $true -MaxWait 1 -SenderPid 1 -SenderNode 1 -SenderStart 'text' -Anon5 'text' -TransferStart 'text' -Family 1 -PredictedSecs 1
     #>
@@ -1898,7 +1997,10 @@ function Set-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PUT')) {
@@ -1974,7 +2076,8 @@ function Update-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2MulticastSession -Id 1 -Name 'text'
     #>
@@ -2009,7 +2112,10 @@ function Update-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PATCH')) {
@@ -2043,7 +2149,8 @@ function Edit-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2MulticastSession -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -2057,7 +2164,10 @@ function Edit-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'PATCH')) {
@@ -2088,7 +2198,8 @@ function Remove-FgV2MulticastSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2MulticastSession -Id 1
     #>
@@ -2101,7 +2212,10 @@ function Remove-FgV2MulticastSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id", 'DELETE')) {
@@ -2131,7 +2245,8 @@ function Invoke-FgV2MulticastSessionCancel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2MulticastSessionCancel -Id 1
     #>
@@ -2145,7 +2260,10 @@ function Invoke-FgV2MulticastSessionCancel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/multicast-sessions'
         if ($PSCmdlet.ShouldProcess("/multicast-sessions/$Id/actions/cancel", 'POST')) {
@@ -2186,7 +2304,8 @@ function Get-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2FileDeletion -First 10
     #>
@@ -2206,7 +2325,10 @@ function Get-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         Read-FgResource $PSCmdlet $PSBoundParameters '/file-deletions'
@@ -2241,7 +2363,8 @@ function New-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2FileDeletion -Path 'text' -StorageGroupId 1 -StateId 1 -PathType 'Image'
     #>
@@ -2294,7 +2417,8 @@ function Set-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2FileDeletion -Id 1 -Path 'text' -StorageGroupId 1 -CompletedTime 'text' -StateId 1 -PathType 'Image'
     #>
@@ -2312,7 +2436,10 @@ function Set-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PUT')) {
@@ -2351,7 +2478,8 @@ function Update-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2FileDeletion -Id 1 -Path 'text'
     #>
@@ -2369,7 +2497,10 @@ function Update-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PATCH')) {
@@ -2400,7 +2531,8 @@ function Edit-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2FileDeletion -Id 1 -Change { param($current) @{ path = 'text' } }
     #>
@@ -2414,7 +2546,10 @@ function Edit-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'PATCH')) {
@@ -2443,7 +2578,8 @@ function Remove-FgV2FileDeletion {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2FileDeletion -Id 1
     #>
@@ -2456,7 +2592,10 @@ function Remove-FgV2FileDeletion {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         if ($PSCmdlet.ShouldProcess("/file-deletions/$Id", 'DELETE')) {
@@ -2486,7 +2625,8 @@ function Invoke-FgV2FileDeletionCancel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2FileDeletionCancel -Id 1
     #>
@@ -2500,7 +2640,10 @@ function Invoke-FgV2FileDeletionCancel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/file-deletions'
         if ($PSCmdlet.ShouldProcess("/file-deletions/$Id/actions/cancel", 'POST')) {
@@ -2541,7 +2684,8 @@ function Get-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2NodeFailure -First 10
     #>
@@ -2561,7 +2705,10 @@ function Get-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
         Read-FgResource $PSCmdlet $PSBoundParameters '/node-failures'
@@ -2596,7 +2743,8 @@ function New-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2NodeFailure -StorageNodeId 1 -TaskId 1 -HostId 1 -StorageGroupId 1 -FailureTime 'text'
     #>
@@ -2649,7 +2797,8 @@ function Set-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2NodeFailure -Id 1 -StorageNodeId 1 -TaskId 1 -HostId 1 -StorageGroupId 1 -FailureTime 'text'
     #>
@@ -2667,7 +2816,10 @@ function Set-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
         if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PUT')) {
@@ -2706,7 +2858,8 @@ function Update-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2NodeFailure -Id 1 -StorageNodeId 1
     #>
@@ -2724,7 +2877,10 @@ function Update-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
         if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PATCH')) {
@@ -2755,7 +2911,8 @@ function Edit-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2NodeFailure -Id 1 -Change { param($current) @{ storageNodeId = 1 } }
     #>
@@ -2769,7 +2926,10 @@ function Edit-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
         if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'PATCH')) {
@@ -2798,7 +2958,8 @@ function Remove-FgV2NodeFailure {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2NodeFailure -Id 1
     #>
@@ -2811,7 +2972,10 @@ function Remove-FgV2NodeFailure {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/node-failures'
         if ($PSCmdlet.ShouldProcess("/node-failures/$Id", 'DELETE')) {
@@ -2852,7 +3016,8 @@ function Get-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Group -First 10
     #>
@@ -2872,7 +3037,10 @@ function Get-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         Read-FgResource $PSCmdlet $PSBoundParameters '/groups'
@@ -2925,7 +3093,8 @@ function New-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Group -Name 'text'
     #>
@@ -3007,7 +3176,8 @@ function Set-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Group -Id 1 -Name 'text' -Description 'text' -Order 1 -ExpectedHosts 1 -Building 1 -Kernel 'text' -KernelArgs 'text' -KernelDevice 'text' -Init 'text' -AutoSpeedSplit $true -HostIds 1 -SnapinIds 1 -PrinterIds 1 -ModuleIds 1
     #>
@@ -3034,7 +3204,10 @@ function Set-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PUT')) {
@@ -3093,7 +3266,8 @@ function Update-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Group -Id 1 -Name 'text'
     #>
@@ -3120,7 +3294,10 @@ function Update-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PATCH')) {
@@ -3153,7 +3330,8 @@ function Edit-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Group -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -3167,7 +3345,10 @@ function Edit-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id", 'PATCH')) {
@@ -3197,7 +3378,8 @@ function Remove-FgV2Group {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Group -Id 1
     #>
@@ -3210,7 +3392,10 @@ function Remove-FgV2Group {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id", 'DELETE')) {
@@ -3267,7 +3452,8 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2GroupStartTask -Id 1 -TaskTypeId 1
     #>
@@ -3295,7 +3481,10 @@ function Invoke-FgV2GroupStartTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id/tasks", 'POST')) {
@@ -3330,7 +3519,8 @@ function Invoke-FgV2GroupCancelTasks {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2GroupCancelTasks -Id 1
     #>
@@ -3344,7 +3534,10 @@ function Invoke-FgV2GroupCancelTasks {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/groups'
         if ($PSCmdlet.ShouldProcess("/groups/$Id/actions/cancel-tasks", 'POST')) {
@@ -3385,7 +3578,8 @@ function Get-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Host -First 10
     #>
@@ -3405,7 +3599,10 @@ function Get-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hosts'
@@ -3520,7 +3717,8 @@ function New-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Host -Name 'text'
     #>
@@ -3697,7 +3895,8 @@ function Set-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Host -Id 1 -Name 'text' -Description 'text' -Ip 'text' -ImageId 1 -Building 1 -Deployed 'text' -UseAd $true -AdDomain 'text' -AdOu 'text' -AdUser 'text' -PrinterLevel '0' -KernelArgs 'text' -Kernel 'text' -KernelDevice 'text' -Init 'text' -Pending $true -PingStatus 'text' -PingMethod 'icmp' -ArchId 1 -SbEnrolled 'text' -SbEnrollCert 'text' -SbEnrollVia 'db' -BiosExit 'sanboot' -EfiExit 'sanboot' -Enforce $true -TokenLock $true -TokenLockTime 1 -AgentFingerprint 'text' -AgentNotAfter 'text' -AgentVersion 'text' -AgentDesiredVersion 'text' -AgentUpdateRing 'text' -SoftwareLevel 'exclusive' -HardwareModelId 1 -HardwareModelManual $true -SiteScopeId 1 -Macs 'text' -SnapinIds 1 -PrinterIds 1
     #>
@@ -3752,7 +3951,10 @@ function Set-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PUT')) {
@@ -3878,7 +4080,8 @@ function Update-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Host -Id 1 -Name 'text'
     #>
@@ -3933,7 +4136,10 @@ function Update-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PATCH')) {
@@ -3971,7 +4177,8 @@ function Edit-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Host -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -3985,7 +4192,10 @@ function Edit-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'PATCH')) {
@@ -4020,7 +4230,8 @@ function Remove-FgV2Host {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Host -Id 1
     #>
@@ -4033,7 +4244,10 @@ function Remove-FgV2Host {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id", 'DELETE')) {
@@ -4084,7 +4298,8 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2HostStartTask -Id 1 -TaskTypeId 1
     #>
@@ -4109,7 +4324,10 @@ function Invoke-FgV2HostStartTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id/tasks", 'POST')) {
@@ -4142,7 +4360,8 @@ function Invoke-FgV2HostCancelTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2HostCancelTask -Id 1
     #>
@@ -4156,7 +4375,10 @@ function Invoke-FgV2HostCancelTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if ($PSCmdlet.ShouldProcess("/hosts/$Id/actions/cancel-task", 'POST')) {
@@ -4197,7 +4419,8 @@ function Get-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Inventory -First 10
     #>
@@ -4217,7 +4440,10 @@ function Get-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
         Read-FgResource $PSCmdlet $PSBoundParameters '/inventories'
@@ -4310,7 +4536,8 @@ function New-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Inventory -HostId 1
     #>
@@ -4456,7 +4683,8 @@ function Set-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Inventory -Id 1 -HostId 1 -PrimaryUser 'text' -Other1 'text' -Other2 'text' -DeleteDate 'text' -SysMan 'text' -SysProduct 'text' -SysVersion 'text' -SysSerial 'text' -SysUuid 'text' -SysType 'text' -BiosVersion 'text' -BiosVendor 'text' -BiosDate 'text' -MbMan 'text' -MbProductName 'text' -MbVersion 'text' -MbSerial 'text' -MbAsset 'text' -CpuMan 'text' -CpuVersion 'text' -CpuCurrent 'text' -CpuMax 'text' -Mem 'text' -HdModel 'text' -HdSerial 'text' -HdFirmware 'text' -CaseMan 'text' -CaseVer 'text' -CaseSerial 'text' -CaseAsset 'text' -MemSerials 'text' -GpuVendors 'text' -GpuProducts 'text'
     #>
@@ -4503,7 +4731,10 @@ function Set-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
         if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PUT')) {
@@ -4606,7 +4837,8 @@ function Update-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Inventory -Id 1 -HostId 1
     #>
@@ -4653,7 +4885,10 @@ function Update-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
         if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PATCH')) {
@@ -4690,7 +4925,8 @@ function Edit-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Inventory -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -4704,7 +4940,10 @@ function Edit-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
         if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'PATCH')) {
@@ -4736,7 +4975,8 @@ function Remove-FgV2Inventory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Inventory -Id 1
     #>
@@ -4749,7 +4989,10 @@ function Remove-FgV2Inventory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/inventories'
         if ($PSCmdlet.ShouldProcess("/inventories/$Id", 'DELETE')) {
@@ -4790,7 +5033,8 @@ function Get-FgV2MacAddressAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2MacAddressAssociation -First 10
     #>
@@ -4810,7 +5054,10 @@ function Get-FgV2MacAddressAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/mac-address-associations'
@@ -4843,7 +5090,8 @@ function Set-FgV2MacAddressAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2MacAddressAssociation -Id 1 -Description 'text' -Pending $true -ClientIgnore $true -ImageIgnore $true
     #>
@@ -4860,7 +5108,10 @@ function Set-FgV2MacAddressAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
         if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PUT')) {
@@ -4897,7 +5148,8 @@ function Update-FgV2MacAddressAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2MacAddressAssociation -Id 1 -Description 'text'
     #>
@@ -4914,7 +5166,10 @@ function Update-FgV2MacAddressAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
         if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PATCH')) {
@@ -4945,7 +5200,8 @@ function Edit-FgV2MacAddressAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2MacAddressAssociation -Id 1 -Change { param($current) @{ description = 'text' } }
     #>
@@ -4959,7 +5215,10 @@ function Edit-FgV2MacAddressAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/mac-address-associations'
         if ($PSCmdlet.ShouldProcess("/mac-address-associations/$Id", 'PATCH')) {
@@ -5002,7 +5261,8 @@ function Get-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostAutoLogout -First 10
     #>
@@ -5022,7 +5282,10 @@ function Get-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-auto-logouts'
@@ -5051,7 +5314,8 @@ function New-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostAutoLogout -HostId 1 -Time 'text'
     #>
@@ -5095,7 +5359,8 @@ function Set-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostAutoLogout -Id 1 -HostId 1 -Time 'text'
     #>
@@ -5110,7 +5375,10 @@ function Set-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
         if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PUT')) {
@@ -5143,7 +5411,8 @@ function Update-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostAutoLogout -Id 1 -HostId 1
     #>
@@ -5158,7 +5427,10 @@ function Update-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
         if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PATCH')) {
@@ -5189,7 +5461,8 @@ function Edit-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostAutoLogout -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -5203,7 +5476,10 @@ function Edit-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
         if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'PATCH')) {
@@ -5232,7 +5508,8 @@ function Remove-FgV2HostAutoLogout {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostAutoLogout -Id 1
     #>
@@ -5245,7 +5522,10 @@ function Remove-FgV2HostAutoLogout {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-auto-logouts'
         if ($PSCmdlet.ShouldProcess("/host-auto-logouts/$Id", 'DELETE')) {
@@ -5286,7 +5566,8 @@ function Get-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostFactState -First 10
     #>
@@ -5306,7 +5587,10 @@ function Get-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-fact-states'
@@ -5339,7 +5623,8 @@ function New-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostFactState -HostId 1 -Kind 'text'
     #>
@@ -5389,7 +5674,8 @@ function Set-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostFactState -Id 1 -HostId 1 -Kind 'text' -Hash 'text' -Updated 'text'
     #>
@@ -5406,7 +5692,10 @@ function Set-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
         if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PUT')) {
@@ -5443,7 +5732,8 @@ function Update-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostFactState -Id 1 -HostId 1
     #>
@@ -5460,7 +5750,10 @@ function Update-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
         if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PATCH')) {
@@ -5491,7 +5784,8 @@ function Edit-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostFactState -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -5505,7 +5799,10 @@ function Edit-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
         if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'PATCH')) {
@@ -5534,7 +5831,8 @@ function Remove-FgV2HostFactState {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostFactState -Id 1
     #>
@@ -5547,7 +5845,10 @@ function Remove-FgV2HostFactState {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-fact-states'
         if ($PSCmdlet.ShouldProcess("/host-fact-states/$Id", 'DELETE')) {
@@ -5588,7 +5889,8 @@ function Get-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostSoftware -First 10
     #>
@@ -5608,7 +5910,10 @@ function Get-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-software'
@@ -5655,7 +5960,8 @@ function New-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostSoftware -HostId 1 -Name 'text' -Source 'text'
     #>
@@ -5727,7 +6033,8 @@ function Set-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostSoftware -Id 1 -HostId 1 -Os 'text' -Name 'text' -Version 'text' -Publisher 'text' -Source 'text' -Arch 'text' -InstallDate 'text' -FirstSeen 'text' -LastSeen 'text' -RemovedAt 'text'
     #>
@@ -5751,7 +6058,10 @@ function Set-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
         if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PUT')) {
@@ -5803,7 +6113,8 @@ function Update-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostSoftware -Id 1 -HostId 1
     #>
@@ -5827,7 +6138,10 @@ function Update-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
         if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PATCH')) {
@@ -5859,7 +6173,8 @@ function Edit-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostSoftware -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -5873,7 +6188,10 @@ function Edit-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
         if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'PATCH')) {
@@ -5902,7 +6220,8 @@ function Remove-FgV2HostSoftware {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostSoftware -Id 1
     #>
@@ -5915,7 +6234,10 @@ function Remove-FgV2HostSoftware {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-software'
         if ($PSCmdlet.ShouldProcess("/host-software/$Id", 'DELETE')) {
@@ -5956,7 +6278,8 @@ function Get-FgV2HostDirectory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostDirectory -First 10
     #>
@@ -5976,7 +6299,10 @@ function Get-FgV2HostDirectory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-directories'
@@ -6025,7 +6351,8 @@ function Set-FgV2HostDirectory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostDirectory -Id 1 -Joined $true -Kind 'ad' -Domain 'text' -Netbios 'text' -ComputerDn 'text' -MachineAccount 'text' -Site 'text' -ObservedAt 'text' -PlacementAt 'text' -PlacementError 'text' -JoinAt 'text' -JoinError 'text'
     #>
@@ -6050,7 +6377,10 @@ function Set-FgV2HostDirectory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
         if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PUT')) {
@@ -6104,7 +6434,8 @@ function Update-FgV2HostDirectory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostDirectory -Id 1 -Joined $true
     #>
@@ -6129,7 +6460,10 @@ function Update-FgV2HostDirectory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
         if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PATCH')) {
@@ -6161,7 +6495,8 @@ function Edit-FgV2HostDirectory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostDirectory -Id 1 -Change { param($current) @{ joined = $true } }
     #>
@@ -6175,7 +6510,10 @@ function Edit-FgV2HostDirectory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
         if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'PATCH')) {
@@ -6205,7 +6543,8 @@ function Remove-FgV2HostDirectory {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostDirectory -Id 1
     #>
@@ -6218,7 +6557,10 @@ function Remove-FgV2HostDirectory {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-directories'
         if ($PSCmdlet.ShouldProcess("/host-directories/$Id", 'DELETE')) {
@@ -6259,7 +6601,8 @@ function Get-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostNetwork -First 10
     #>
@@ -6279,7 +6622,10 @@ function Get-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-networks'
@@ -6324,7 +6670,8 @@ function New-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostNetwork -HostId 1
     #>
@@ -6393,7 +6740,8 @@ function Set-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostNetwork -Id 1 -HostId 1 -Name 'text' -Mac 'text' -Ipv4 'text' -Prefix 1 -Network 'text' -Broadcast 'text' -Up $true -Wireless $true -ObservedAt 'text'
     #>
@@ -6416,7 +6764,10 @@ function Set-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
         if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PUT')) {
@@ -6466,7 +6817,8 @@ function Update-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostNetwork -Id 1 -HostId 1
     #>
@@ -6489,7 +6841,10 @@ function Update-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
         if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PATCH')) {
@@ -6521,7 +6876,8 @@ function Edit-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostNetwork -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -6535,7 +6891,10 @@ function Edit-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
         if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'PATCH')) {
@@ -6564,7 +6923,8 @@ function Remove-FgV2HostNetwork {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostNetwork -Id 1
     #>
@@ -6577,7 +6937,10 @@ function Remove-FgV2HostNetwork {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-networks'
         if ($PSCmdlet.ShouldProcess("/host-networks/$Id", 'DELETE')) {
@@ -6618,7 +6981,8 @@ function Get-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostPrinter -First 10
     #>
@@ -6638,7 +7002,10 @@ function Get-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-printers'
@@ -6677,7 +7044,8 @@ function New-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostPrinter -HostId 1 -Name 'text'
     #>
@@ -6736,7 +7104,8 @@ function Set-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostPrinter -Id 1 -HostId 1 -Name 'text' -Uri 'text' -Driver 'text' -IsDefault $true -Shared $true -ObservedAt 'text'
     #>
@@ -6756,7 +7125,10 @@ function Set-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
         if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PUT')) {
@@ -6799,7 +7171,8 @@ function Update-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostPrinter -Id 1 -HostId 1
     #>
@@ -6819,7 +7192,10 @@ function Update-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
         if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PATCH')) {
@@ -6850,7 +7226,8 @@ function Edit-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostPrinter -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -6864,7 +7241,10 @@ function Edit-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
         if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'PATCH')) {
@@ -6893,7 +7273,8 @@ function Remove-FgV2HostPrinter {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostPrinter -Id 1
     #>
@@ -6906,7 +7287,10 @@ function Remove-FgV2HostPrinter {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-printers'
         if ($PSCmdlet.ShouldProcess("/host-printers/$Id", 'DELETE')) {
@@ -6947,7 +7331,8 @@ function Get-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostSpooler -First 10
     #>
@@ -6967,7 +7352,10 @@ function Get-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-spoolers'
@@ -6998,7 +7386,8 @@ function New-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostSpooler -HostId 1
     #>
@@ -7045,7 +7434,8 @@ function Set-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostSpooler -Id 1 -HostId 1 -Subsystem 'cups' -ObservedAt 'text'
     #>
@@ -7061,7 +7451,10 @@ function Set-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
         if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PUT')) {
@@ -7096,7 +7489,8 @@ function Update-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostSpooler -Id 1 -HostId 1
     #>
@@ -7112,7 +7506,10 @@ function Update-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
         if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PATCH')) {
@@ -7143,7 +7540,8 @@ function Edit-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostSpooler -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -7157,7 +7555,10 @@ function Edit-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
         if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'PATCH')) {
@@ -7186,7 +7587,8 @@ function Remove-FgV2HostSpooler {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostSpooler -Id 1
     #>
@@ -7199,7 +7601,10 @@ function Remove-FgV2HostSpooler {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-spoolers'
         if ($PSCmdlet.ShouldProcess("/host-spoolers/$Id", 'DELETE')) {
@@ -7240,7 +7645,8 @@ function Get-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HostUserSession -First 10
     #>
@@ -7260,7 +7666,10 @@ function Get-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
         Read-FgResource $PSCmdlet $PSBoundParameters '/host-user-sessions'
@@ -7309,7 +7718,8 @@ function New-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HostUserSession -HostId 1 -SessionKey 'text' -Username 'text' -StartedAt 'text'
     #>
@@ -7384,7 +7794,8 @@ function Set-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HostUserSession -Id 1 -HostId 1 -SessionKey 'text' -Username 'text' -Domain 'text' -Sid 'text' -Type 'text' -State 'text' -RemoteHost 'text' -StartedAt 'text' -EndedAt 'text' -EndReason 'logout' -LastSeen 'text'
     #>
@@ -7409,7 +7820,10 @@ function Set-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
         if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PUT')) {
@@ -7463,7 +7877,8 @@ function Update-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HostUserSession -Id 1 -HostId 1
     #>
@@ -7488,7 +7903,10 @@ function Update-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
         if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PATCH')) {
@@ -7520,7 +7938,8 @@ function Edit-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HostUserSession -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -7534,7 +7953,10 @@ function Edit-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
         if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'PATCH')) {
@@ -7563,7 +7985,8 @@ function Remove-FgV2HostUserSession {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HostUserSession -Id 1
     #>
@@ -7576,7 +7999,10 @@ function Remove-FgV2HostUserSession {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/host-user-sessions'
         if ($PSCmdlet.ShouldProcess("/host-user-sessions/$Id", 'DELETE')) {
@@ -7617,7 +8043,8 @@ function Get-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2PowerManagementEntry -First 10
     #>
@@ -7637,7 +8064,10 @@ function Get-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
         Read-FgResource $PSCmdlet $PSBoundParameters '/power-management-entries'
@@ -7678,7 +8108,8 @@ function New-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2PowerManagementEntry -HostId 1 -Action 'shutdown'
     #>
@@ -7740,7 +8171,8 @@ function Set-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2PowerManagementEntry -Id 1 -HostId 1 -Min 'text' -Hour 'text' -Dom 'text' -Month 'text' -Dow 'text' -OnDemand $true -Action 'shutdown'
     #>
@@ -7761,7 +8193,10 @@ function Set-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
         if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PUT')) {
@@ -7806,7 +8241,8 @@ function Update-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2PowerManagementEntry -Id 1 -HostId 1
     #>
@@ -7827,7 +8263,10 @@ function Update-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
         if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PATCH')) {
@@ -7858,7 +8297,8 @@ function Edit-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2PowerManagementEntry -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -7872,7 +8312,10 @@ function Edit-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
         if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'PATCH')) {
@@ -7901,7 +8344,8 @@ function Remove-FgV2PowerManagementEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2PowerManagementEntry -Id 1
     #>
@@ -7914,7 +8358,10 @@ function Remove-FgV2PowerManagementEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/power-management-entries'
         if ($PSCmdlet.ShouldProcess("/power-management-entries/$Id", 'DELETE')) {
@@ -7955,7 +8402,8 @@ function Get-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2AgentWake -First 10
     #>
@@ -7975,7 +8423,10 @@ function Get-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
         Read-FgResource $PSCmdlet $PSBoundParameters '/agent-wakes'
@@ -8018,7 +8469,8 @@ function New-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2AgentWake -TargetId 1 -SenderId 1
     #>
@@ -8084,7 +8536,8 @@ function Set-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2AgentWake -Id 1 -TargetId 1 -SenderId 1 -RequestedAt 'text' -ExpiresAt 'text' -Status 'pending' -Packets 1 -Detail 'text' -ReportedAt 'text' -RequestedBy 'text'
     #>
@@ -8106,7 +8559,10 @@ function Set-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
         if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PUT')) {
@@ -8154,7 +8610,8 @@ function Update-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2AgentWake -Id 1 -TargetId 1
     #>
@@ -8176,7 +8633,10 @@ function Update-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
         if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PATCH')) {
@@ -8208,7 +8668,8 @@ function Edit-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2AgentWake -Id 1 -Change { param($current) @{ targetId = 1 } }
     #>
@@ -8222,7 +8683,10 @@ function Edit-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
         if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'PATCH')) {
@@ -8251,7 +8715,8 @@ function Remove-FgV2AgentWake {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2AgentWake -Id 1
     #>
@@ -8264,7 +8729,10 @@ function Remove-FgV2AgentWake {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-wakes'
         if ($PSCmdlet.ShouldProcess("/agent-wakes/$Id", 'DELETE')) {
@@ -8305,7 +8773,8 @@ function Get-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Image -First 10
     #>
@@ -8325,7 +8794,10 @@ function Get-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         Read-FgResource $PSCmdlet $PSBoundParameters '/images'
@@ -8398,7 +8870,8 @@ function New-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Image -Name 'text' -Path 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1
     #>
@@ -8509,7 +8982,8 @@ function Set-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -StorageGroupIds 1
     #>
@@ -8544,7 +9018,10 @@ function Set-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if ($PSCmdlet.ShouldProcess("/images/$Id", 'PUT')) {
@@ -8624,7 +9101,8 @@ function Update-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Image -Id 1 -Name 'text'
     #>
@@ -8659,7 +9137,10 @@ function Update-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if ($PSCmdlet.ShouldProcess("/images/$Id", 'PATCH')) {
@@ -8693,7 +9174,8 @@ function Edit-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Image -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -8707,7 +9189,10 @@ function Edit-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if ($PSCmdlet.ShouldProcess("/images/$Id", 'PATCH')) {
@@ -8738,7 +9223,8 @@ function Remove-FgV2Image {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Image -Id 1
     #>
@@ -8751,7 +9237,10 @@ function Remove-FgV2Image {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if ($PSCmdlet.ShouldProcess("/images/$Id", 'DELETE')) {
@@ -8782,7 +9271,8 @@ function Invoke-FgV2ImageVerify {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2ImageVerify -Id 1
     #>
@@ -8796,7 +9286,10 @@ function Invoke-FgV2ImageVerify {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if ($PSCmdlet.ShouldProcess("/images/$Id/actions/verify", 'POST')) {
@@ -8837,7 +9330,8 @@ function Get-FgV2ImageAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImageAssociation -First 10
     #>
@@ -8857,7 +9351,10 @@ function Get-FgV2ImageAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-associations'
@@ -8884,7 +9381,8 @@ function Set-FgV2ImageAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ImageAssociation -Id 1 -Primary $true
     #>
@@ -8898,7 +9396,10 @@ function Set-FgV2ImageAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
         if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PUT')) {
@@ -8929,7 +9430,8 @@ function Update-FgV2ImageAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ImageAssociation -Id 1 -Primary $true
     #>
@@ -8943,7 +9445,10 @@ function Update-FgV2ImageAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
         if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PATCH')) {
@@ -8974,7 +9479,8 @@ function Edit-FgV2ImageAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ImageAssociation -Id 1 -Change { param($current) @{ primary = $true } }
     #>
@@ -8988,7 +9494,10 @@ function Edit-FgV2ImageAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-associations'
         if ($PSCmdlet.ShouldProcess("/image-associations/$Id", 'PATCH')) {
@@ -9031,7 +9540,8 @@ function Get-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImagePartitionType -First 10
     #>
@@ -9051,7 +9561,10 @@ function Get-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-partition-types'
@@ -9080,7 +9593,8 @@ function New-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2ImagePartitionType -Name 'text' -Type 'text'
     #>
@@ -9124,7 +9638,8 @@ function Set-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ImagePartitionType -Id 1 -Name 'text' -Type 'text'
     #>
@@ -9139,7 +9654,10 @@ function Set-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
         if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PUT')) {
@@ -9172,7 +9690,8 @@ function Update-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ImagePartitionType -Id 1 -Name 'text'
     #>
@@ -9187,7 +9706,10 @@ function Update-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
         if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PATCH')) {
@@ -9218,7 +9740,8 @@ function Edit-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ImagePartitionType -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -9232,7 +9755,10 @@ function Edit-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
         if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'PATCH')) {
@@ -9261,7 +9787,8 @@ function Remove-FgV2ImagePartitionType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2ImagePartitionType -Id 1
     #>
@@ -9274,7 +9801,10 @@ function Remove-FgV2ImagePartitionType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-partition-types'
         if ($PSCmdlet.ShouldProcess("/image-partition-types/$Id", 'DELETE')) {
@@ -9315,7 +9845,8 @@ function Get-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImageType -First 10
     #>
@@ -9335,7 +9866,10 @@ function Get-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-types'
@@ -9364,7 +9898,8 @@ function New-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2ImageType -Name 'text' -Type 'text'
     #>
@@ -9408,7 +9943,8 @@ function Set-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ImageType -Id 1 -Name 'text' -Type 'text'
     #>
@@ -9423,7 +9959,10 @@ function Set-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
         if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PUT')) {
@@ -9456,7 +9995,8 @@ function Update-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ImageType -Id 1 -Name 'text'
     #>
@@ -9471,7 +10011,10 @@ function Update-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
         if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PATCH')) {
@@ -9502,7 +10045,8 @@ function Edit-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ImageType -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -9516,7 +10060,10 @@ function Edit-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
         if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'PATCH')) {
@@ -9545,7 +10092,8 @@ function Remove-FgV2ImageType {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2ImageType -Id 1
     #>
@@ -9558,7 +10106,10 @@ function Remove-FgV2ImageType {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-types'
         if ($PSCmdlet.ShouldProcess("/image-types/$Id", 'DELETE')) {
@@ -9599,7 +10150,8 @@ function Get-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2OperatingSystem -First 10
     #>
@@ -9619,7 +10171,10 @@ function Get-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
         Read-FgResource $PSCmdlet $PSBoundParameters '/operating-systems'
@@ -9650,7 +10205,8 @@ function New-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2OperatingSystem -Name 'text'
     #>
@@ -9697,7 +10253,8 @@ function Set-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2OperatingSystem -Id 1 -Name 'text' -Description 'text' -Family 'windows'
     #>
@@ -9713,7 +10270,10 @@ function Set-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
         if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PUT')) {
@@ -9748,7 +10308,8 @@ function Update-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2OperatingSystem -Id 1 -Name 'text'
     #>
@@ -9764,7 +10325,10 @@ function Update-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
         if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PATCH')) {
@@ -9795,7 +10359,8 @@ function Edit-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2OperatingSystem -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -9809,7 +10374,10 @@ function Edit-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
         if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'PATCH')) {
@@ -9838,7 +10406,8 @@ function Remove-FgV2OperatingSystem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2OperatingSystem -Id 1
     #>
@@ -9851,7 +10420,10 @@ function Remove-FgV2OperatingSystem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/operating-systems'
         if ($PSCmdlet.ShouldProcess("/operating-systems/$Id", 'DELETE')) {
@@ -9892,7 +10464,8 @@ function Get-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Architecture -First 10
     #>
@@ -9912,7 +10485,10 @@ function Get-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
         Read-FgResource $PSCmdlet $PSBoundParameters '/architectures'
@@ -9943,7 +10519,8 @@ function New-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Architecture -Name 'text'
     #>
@@ -9990,7 +10567,8 @@ function Set-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Architecture -Id 1 -Name 'text' -Description 'text' -Access 'both'
     #>
@@ -10006,7 +10584,10 @@ function Set-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
         if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PUT')) {
@@ -10041,7 +10622,8 @@ function Update-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Architecture -Id 1 -Name 'text'
     #>
@@ -10057,7 +10639,10 @@ function Update-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
         if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PATCH')) {
@@ -10088,7 +10673,8 @@ function Edit-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Architecture -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -10102,7 +10688,10 @@ function Edit-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
         if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'PATCH')) {
@@ -10131,7 +10720,8 @@ function Remove-FgV2Architecture {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Architecture -Id 1
     #>
@@ -10144,7 +10734,10 @@ function Remove-FgV2Architecture {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/architectures'
         if ($PSCmdlet.ShouldProcess("/architectures/$Id", 'DELETE')) {
@@ -10185,7 +10778,8 @@ function Get-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Snapin -First 10
     #>
@@ -10205,7 +10799,10 @@ function Get-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
         Read-FgResource $PSCmdlet $PSBoundParameters '/snapins'
@@ -10278,7 +10875,8 @@ function New-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Snapin -Name 'text' -File 'text'
     #>
@@ -10391,7 +10989,8 @@ function Set-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Snapin -Id 1 -Name 'text' -Description 'text' -File 'text' -ArgsField 'text' -Reboot $true -Shutdown $true -RunWith 'text' -RunWithArgs 'text' -Protected 1 -IsEnabled $true -ToReplicate $true -Hide $true -BeforeSoftware $true -Os 'windows' -Timeout 1 -ReturnCodes 'text' -PackType $true -Hash 'text' -Size 1 -Anon3 'text' -RerunLimit 1 -FileMtime 1 -FileSource 'text' -StorageGroupIds 1
     #>
@@ -10428,7 +11027,10 @@ function Set-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
         if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PUT')) {
@@ -10508,7 +11110,8 @@ function Update-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Snapin -Id 1 -Name 'text'
     #>
@@ -10545,7 +11148,10 @@ function Update-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
         if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PATCH')) {
@@ -10579,7 +11185,8 @@ function Edit-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Snapin -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -10593,7 +11200,10 @@ function Edit-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
         if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'PATCH')) {
@@ -10624,7 +11234,8 @@ function Remove-FgV2Snapin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Snapin -Id 1
     #>
@@ -10637,7 +11248,10 @@ function Remove-FgV2Snapin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapins'
         if ($PSCmdlet.ShouldProcess("/snapins/$Id", 'DELETE')) {
@@ -10678,7 +11292,8 @@ function Get-FgV2SnapinAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SnapinAssociation -First 10
     #>
@@ -10698,7 +11313,10 @@ function Get-FgV2SnapinAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/snapin-associations'
@@ -10725,7 +11343,8 @@ function Set-FgV2SnapinAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SnapinAssociation -Id 1 -Sequence 1
     #>
@@ -10739,7 +11358,10 @@ function Set-FgV2SnapinAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PUT')) {
@@ -10770,7 +11392,8 @@ function Update-FgV2SnapinAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SnapinAssociation -Id 1 -Sequence 1
     #>
@@ -10784,7 +11407,10 @@ function Update-FgV2SnapinAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PATCH')) {
@@ -10815,7 +11441,8 @@ function Edit-FgV2SnapinAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SnapinAssociation -Id 1 -Change { param($current) @{ sequence = 1 } }
     #>
@@ -10829,7 +11456,10 @@ function Edit-FgV2SnapinAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-associations/$Id", 'PATCH')) {
@@ -10872,7 +11502,8 @@ function Get-FgV2SnapinGroupAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SnapinGroupAssociation -First 10
     #>
@@ -10892,7 +11523,10 @@ function Get-FgV2SnapinGroupAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/snapin-group-associations'
@@ -10919,7 +11553,8 @@ function Set-FgV2SnapinGroupAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SnapinGroupAssociation -Id 1 -Primary $true
     #>
@@ -10933,7 +11568,10 @@ function Set-FgV2SnapinGroupAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PUT')) {
@@ -10964,7 +11602,8 @@ function Update-FgV2SnapinGroupAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SnapinGroupAssociation -Id 1 -Primary $true
     #>
@@ -10978,7 +11617,10 @@ function Update-FgV2SnapinGroupAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PATCH')) {
@@ -11009,7 +11651,8 @@ function Edit-FgV2SnapinGroupAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SnapinGroupAssociation -Id 1 -Change { param($current) @{ primary = $true } }
     #>
@@ -11023,7 +11666,10 @@ function Edit-FgV2SnapinGroupAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-group-associations'
         if ($PSCmdlet.ShouldProcess("/snapin-group-associations/$Id", 'PATCH')) {
@@ -11066,7 +11712,8 @@ function Get-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SnapinJob -First 10
     #>
@@ -11086,7 +11733,10 @@ function Get-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         Read-FgResource $PSCmdlet $PSBoundParameters '/snapin-jobs'
@@ -11117,7 +11767,8 @@ function New-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2SnapinJob -HostId 1 -StateId 1
     #>
@@ -11164,7 +11815,8 @@ function Set-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SnapinJob -Id 1 -HostId 1 -StateId 1 -AbortOnFail $true
     #>
@@ -11180,7 +11832,10 @@ function Set-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PUT')) {
@@ -11215,7 +11870,8 @@ function Update-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SnapinJob -Id 1 -HostId 1
     #>
@@ -11231,7 +11887,10 @@ function Update-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PATCH')) {
@@ -11262,7 +11921,8 @@ function Edit-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SnapinJob -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -11276,7 +11936,10 @@ function Edit-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'PATCH')) {
@@ -11305,7 +11968,8 @@ function Remove-FgV2SnapinJob {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2SnapinJob -Id 1
     #>
@@ -11318,7 +11982,10 @@ function Remove-FgV2SnapinJob {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id", 'DELETE')) {
@@ -11348,7 +12015,8 @@ function Invoke-FgV2SnapinJobCancel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2SnapinJobCancel -Id 1
     #>
@@ -11362,7 +12030,10 @@ function Invoke-FgV2SnapinJobCancel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-jobs'
         if ($PSCmdlet.ShouldProcess("/snapin-jobs/$Id/actions/cancel", 'POST')) {
@@ -11403,7 +12074,8 @@ function Get-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SnapinTask -First 10
     #>
@@ -11423,7 +12095,10 @@ function Get-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         Read-FgResource $PSCmdlet $PSBoundParameters '/snapin-tasks'
@@ -11468,7 +12143,8 @@ function New-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2SnapinTask -JobId 1 -StateId 1 -SnapinId 1
     #>
@@ -11537,7 +12213,8 @@ function Set-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SnapinTask -Id 1 -JobId 1 -StateId 1 -Checkin 'text' -Complete 'text' -SnapinId 1 -Sequence 1 -Return 1 -Details 'text' -Status 'success' -Reruns 1
     #>
@@ -11560,7 +12237,10 @@ function Set-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PUT')) {
@@ -11610,7 +12290,8 @@ function Update-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SnapinTask -Id 1 -JobId 1
     #>
@@ -11633,7 +12314,10 @@ function Update-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PATCH')) {
@@ -11665,7 +12349,8 @@ function Edit-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SnapinTask -Id 1 -Change { param($current) @{ jobId = 1 } }
     #>
@@ -11679,7 +12364,10 @@ function Edit-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'PATCH')) {
@@ -11708,7 +12396,8 @@ function Remove-FgV2SnapinTask {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2SnapinTask -Id 1
     #>
@@ -11721,7 +12410,10 @@ function Remove-FgV2SnapinTask {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id", 'DELETE')) {
@@ -11751,7 +12443,8 @@ function Invoke-FgV2SnapinTaskCancel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2SnapinTaskCancel -Id 1
     #>
@@ -11765,7 +12458,10 @@ function Invoke-FgV2SnapinTaskCancel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/snapin-tasks'
         if ($PSCmdlet.ShouldProcess("/snapin-tasks/$Id/actions/cancel", 'POST')) {
@@ -11806,7 +12502,8 @@ function Get-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Printer -First 10
     #>
@@ -11826,7 +12523,10 @@ function Get-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
         Read-FgResource $PSCmdlet $PSBoundParameters '/printers'
@@ -11869,7 +12569,8 @@ function New-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Printer -Name 'text'
     #>
@@ -11935,7 +12636,8 @@ function Set-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Printer -Id 1 -Name 'text' -Description 'text' -Port 'text' -File 'text' -Model 'text' -Config 'Local' -ConfigFile 'text' -Ip 'text' -Uri 'text'
     #>
@@ -11957,7 +12659,10 @@ function Set-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
         if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PUT')) {
@@ -12005,7 +12710,8 @@ function Update-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Printer -Id 1 -Name 'text'
     #>
@@ -12027,7 +12733,10 @@ function Update-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
         if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PATCH')) {
@@ -12059,7 +12768,8 @@ function Edit-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Printer -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -12073,7 +12783,10 @@ function Edit-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
         if ($PSCmdlet.ShouldProcess("/printers/$Id", 'PATCH')) {
@@ -12102,7 +12815,8 @@ function Remove-FgV2Printer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Printer -Id 1
     #>
@@ -12115,7 +12829,10 @@ function Remove-FgV2Printer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printers'
         if ($PSCmdlet.ShouldProcess("/printers/$Id", 'DELETE')) {
@@ -12156,7 +12873,8 @@ function Get-FgV2PrinterAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2PrinterAssociation -First 10
     #>
@@ -12176,7 +12894,10 @@ function Get-FgV2PrinterAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/printer-associations'
@@ -12207,7 +12928,8 @@ function Set-FgV2PrinterAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2PrinterAssociation -Id 1 -IsDefault $true -AppliedAt 'text' -ErrorField 'text'
     #>
@@ -12223,7 +12945,10 @@ function Set-FgV2PrinterAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
         if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PUT')) {
@@ -12258,7 +12983,8 @@ function Update-FgV2PrinterAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2PrinterAssociation -Id 1 -IsDefault $true
     #>
@@ -12274,7 +13000,10 @@ function Update-FgV2PrinterAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
         if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PATCH')) {
@@ -12305,7 +13034,8 @@ function Edit-FgV2PrinterAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2PrinterAssociation -Id 1 -Change { param($current) @{ isDefault = $true } }
     #>
@@ -12319,7 +13049,10 @@ function Edit-FgV2PrinterAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/printer-associations'
         if ($PSCmdlet.ShouldProcess("/printer-associations/$Id", 'PATCH')) {
@@ -12362,7 +13095,8 @@ function Get-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Module -First 10
     #>
@@ -12382,7 +13116,10 @@ function Get-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         Read-FgResource $PSCmdlet $PSBoundParameters '/modules'
@@ -12415,7 +13152,8 @@ function New-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Module -Name 'text' -ShortName 'text'
     #>
@@ -12465,7 +13203,8 @@ function Set-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Module -Id 1 -Name 'text' -ShortName 'text' -Description 'text' -IsDefault 1
     #>
@@ -12482,7 +13221,10 @@ function Set-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PUT')) {
@@ -12519,7 +13261,8 @@ function Update-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Module -Id 1 -Name 'text'
     #>
@@ -12536,7 +13279,10 @@ function Update-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PATCH')) {
@@ -12567,7 +13313,8 @@ function Edit-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Module -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -12581,7 +13328,10 @@ function Edit-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if ($PSCmdlet.ShouldProcess("/modules/$Id", 'PATCH')) {
@@ -12610,7 +13360,8 @@ function Remove-FgV2Module {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Module -Id 1
     #>
@@ -12623,7 +13374,10 @@ function Remove-FgV2Module {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if ($PSCmdlet.ShouldProcess("/modules/$Id", 'DELETE')) {
@@ -12664,7 +13418,8 @@ function Get-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ModuleAssociation -First 10
     #>
@@ -12684,7 +13439,10 @@ function Get-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/module-associations'
@@ -12715,7 +13473,8 @@ function New-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2ModuleAssociation -HostId 1 -ModuleId 1
     #>
@@ -12762,7 +13521,8 @@ function Set-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ModuleAssociation -Id 1 -HostId 1 -ModuleId 1 -State $true
     #>
@@ -12778,7 +13538,10 @@ function Set-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
         if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PUT')) {
@@ -12813,7 +13576,8 @@ function Update-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ModuleAssociation -Id 1 -HostId 1
     #>
@@ -12829,7 +13593,10 @@ function Update-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
         if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PATCH')) {
@@ -12860,7 +13627,8 @@ function Edit-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ModuleAssociation -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -12874,7 +13642,10 @@ function Edit-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
         if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'PATCH')) {
@@ -12903,7 +13674,8 @@ function Remove-FgV2ModuleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2ModuleAssociation -Id 1
     #>
@@ -12916,7 +13688,10 @@ function Remove-FgV2ModuleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/module-associations'
         if ($PSCmdlet.ShouldProcess("/module-associations/$Id", 'DELETE')) {
@@ -12957,7 +13732,8 @@ function Get-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2StorageGroup -First 10
     #>
@@ -12977,7 +13753,10 @@ function Get-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         Read-FgResource $PSCmdlet $PSBoundParameters '/storage-groups'
@@ -13008,7 +13787,8 @@ function New-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2StorageGroup -Name 'text'
     #>
@@ -13055,7 +13835,8 @@ function Set-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2StorageGroup -Id 1 -Name 'text' -Description 'text' -TrustedCidrs 'text'
     #>
@@ -13071,7 +13852,10 @@ function Set-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PUT')) {
@@ -13106,7 +13890,8 @@ function Update-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2StorageGroup -Id 1 -Name 'text'
     #>
@@ -13122,7 +13907,10 @@ function Update-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PATCH')) {
@@ -13153,7 +13941,8 @@ function Edit-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2StorageGroup -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -13167,7 +13956,10 @@ function Edit-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'PATCH')) {
@@ -13196,7 +13988,8 @@ function Remove-FgV2StorageGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2StorageGroup -Id 1
     #>
@@ -13209,7 +14002,10 @@ function Remove-FgV2StorageGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         if ($PSCmdlet.ShouldProcess("/storage-groups/$Id", 'DELETE')) {
@@ -13246,7 +14042,8 @@ function Invoke-FgV2StorageGroupUploadSnapinFiles {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFilesList (Get-Item ./file)
     #>
@@ -13262,7 +14059,10 @@ function Invoke-FgV2StorageGroupUploadSnapinFiles {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-groups'
         if ($PSCmdlet.ShouldProcess("/storage-groups/$Id/snapin-files", 'POST')) {
@@ -13305,7 +14105,8 @@ function Get-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2StorageNode -First 10
     #>
@@ -13325,7 +14126,10 @@ function Get-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
         Read-FgResource $PSCmdlet $PSBoundParameters '/storage-nodes'
@@ -13406,7 +14210,8 @@ function New-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2StorageNode -StorageGroupId 1 -Path 'text' -FtpPath 'text' -Ip 'text' -User 'text' -Pass 'text'
     #>
@@ -13532,7 +14337,8 @@ function Set-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2StorageNode -Id 1 -Name 'text' -Description 'text' -IsMaster $true -StorageGroupId 1 -IsEnabled $true -IsGraphEnabled $true -Path 'text' -FtpPath 'text' -Bitrate 'text' -HelloInterval 'text' -SnapinPath 'text' -SslPath 'text' -Ip 'text' -MaxClients 1 -User 'text' -Interface 'text' -Bandwidth 1 -Webroot 'text' -GraphColor 'text' -SshPort 1 -FtpPort 1 -ImagingBudget 1 -ServeHttps $true -PullHttps $true -AcceptUpload $true -IsExternal $true
     #>
@@ -13573,7 +14379,10 @@ function Set-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
         if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PUT')) {
@@ -13662,7 +14471,8 @@ function Update-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2StorageNode -Id 1 -Name 'text'
     #>
@@ -13703,7 +14513,10 @@ function Update-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
         if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PATCH')) {
@@ -13738,7 +14551,8 @@ function Edit-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2StorageNode -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -13752,7 +14566,10 @@ function Edit-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
         if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'PATCH')) {
@@ -13785,7 +14602,8 @@ function Remove-FgV2StorageNode {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2StorageNode -Id 1
     #>
@@ -13798,7 +14616,10 @@ function Remove-FgV2StorageNode {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
         if ($PSCmdlet.ShouldProcess("/storage-nodes/$Id", 'DELETE')) {
@@ -13839,7 +14660,8 @@ function Get-FgV2SyncPath {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SyncPath -First 10
     #>
@@ -13859,7 +14681,10 @@ function Get-FgV2SyncPath {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sync-paths'
         Read-FgResource $PSCmdlet $PSBoundParameters '/sync-paths'
@@ -13898,7 +14723,8 @@ function Get-FgV2SyncPathAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SyncPathAssociation -First 10
     #>
@@ -13918,7 +14744,10 @@ function Get-FgV2SyncPathAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sync-path-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/sync-path-associations'
@@ -13957,7 +14786,8 @@ function Get-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Software -First 10
     #>
@@ -13977,7 +14807,10 @@ function Get-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
         Read-FgResource $PSCmdlet $PSBoundParameters '/software'
@@ -14038,7 +14871,8 @@ function New-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Software -Name 'text' -Package 'text'
     #>
@@ -14132,7 +14966,8 @@ function Set-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Software -Id 1 -Name 'text' -Description 'text' -Backend 'choco' -Package 'text' -Version 'text' -State 'present' -Source 'text' -ArgsField 'text' -Timeout 1 -ReturnCodes 'text' -IsEnabled $true -StopSnapins $true -Cache $true -InstallSnapin 1 -UninstallSnapin 1 -DetectType 'registry' -DetectValue 'text' -Revision 1
     #>
@@ -14163,7 +14998,10 @@ function Set-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
         if ($PSCmdlet.ShouldProcess("/software/$Id", 'PUT')) {
@@ -14230,7 +15068,8 @@ function Update-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Software -Id 1 -Name 'text'
     #>
@@ -14261,7 +15100,10 @@ function Update-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
         if ($PSCmdlet.ShouldProcess("/software/$Id", 'PATCH')) {
@@ -14294,7 +15136,8 @@ function Edit-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Software -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -14308,7 +15151,10 @@ function Edit-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
         if ($PSCmdlet.ShouldProcess("/software/$Id", 'PATCH')) {
@@ -14338,7 +15184,8 @@ function Remove-FgV2Software {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Software -Id 1
     #>
@@ -14351,7 +15198,10 @@ function Remove-FgV2Software {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software'
         if ($PSCmdlet.ShouldProcess("/software/$Id", 'DELETE')) {
@@ -14392,7 +15242,8 @@ function Get-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SoftwareAssociation -First 10
     #>
@@ -14412,7 +15263,10 @@ function Get-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/software-associations'
@@ -14445,7 +15299,8 @@ function New-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2SoftwareAssociation -HostId 1 -SoftwareId 1
     #>
@@ -14495,7 +15350,8 @@ function Set-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SoftwareAssociation -Id 1 -HostId 1 -SoftwareId 1 -Sequence 1 -State 'present'
     #>
@@ -14512,7 +15368,10 @@ function Set-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
         if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PUT')) {
@@ -14549,7 +15408,8 @@ function Update-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SoftwareAssociation -Id 1 -HostId 1
     #>
@@ -14566,7 +15426,10 @@ function Update-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
         if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PATCH')) {
@@ -14597,7 +15460,8 @@ function Edit-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SoftwareAssociation -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -14611,7 +15475,10 @@ function Edit-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
         if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'PATCH')) {
@@ -14640,7 +15507,8 @@ function Remove-FgV2SoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2SoftwareAssociation -Id 1
     #>
@@ -14653,7 +15521,10 @@ function Remove-FgV2SoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-associations'
         if ($PSCmdlet.ShouldProcess("/software-associations/$Id", 'DELETE')) {
@@ -14694,7 +15565,8 @@ function Get-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2GroupSoftwareAssociation -First 10
     #>
@@ -14714,7 +15586,10 @@ function Get-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/group-software-associations'
@@ -14747,7 +15622,8 @@ function New-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2GroupSoftwareAssociation -GroupId 1 -SoftwareId 1
     #>
@@ -14797,7 +15673,8 @@ function Set-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2GroupSoftwareAssociation -Id 1 -GroupId 1 -SoftwareId 1 -Sequence 1 -State 'present'
     #>
@@ -14814,7 +15691,10 @@ function Set-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
         if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PUT')) {
@@ -14851,7 +15731,8 @@ function Update-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2GroupSoftwareAssociation -Id 1 -GroupId 1
     #>
@@ -14868,7 +15749,10 @@ function Update-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
         if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PATCH')) {
@@ -14899,7 +15783,8 @@ function Edit-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2GroupSoftwareAssociation -Id 1 -Change { param($current) @{ groupId = 1 } }
     #>
@@ -14913,7 +15798,10 @@ function Edit-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
         if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'PATCH')) {
@@ -14942,7 +15830,8 @@ function Remove-FgV2GroupSoftwareAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2GroupSoftwareAssociation -Id 1
     #>
@@ -14955,7 +15844,10 @@ function Remove-FgV2GroupSoftwareAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-software-associations'
         if ($PSCmdlet.ShouldProcess("/group-software-associations/$Id", 'DELETE')) {
@@ -14996,7 +15888,8 @@ function Get-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2SoftwareStatus -First 10
     #>
@@ -15016,7 +15909,10 @@ function Get-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
         Read-FgResource $PSCmdlet $PSBoundParameters '/software-statuses'
@@ -15055,7 +15951,8 @@ function New-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2SoftwareStatus -HostId 1 -SoftwareId 1
     #>
@@ -15115,7 +16012,8 @@ function Set-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2SoftwareStatus -Id 1 -HostId 1 -SoftwareId 1 -InstalledVersion 'text' -Status 'converged' -Return 1 -Details 'text' -Checked 'text'
     #>
@@ -15135,7 +16033,10 @@ function Set-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
         if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PUT')) {
@@ -15179,7 +16080,8 @@ function Update-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2SoftwareStatus -Id 1 -HostId 1
     #>
@@ -15199,7 +16101,10 @@ function Update-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
         if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PATCH')) {
@@ -15231,7 +16136,8 @@ function Edit-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2SoftwareStatus -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -15245,7 +16151,10 @@ function Edit-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
         if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'PATCH')) {
@@ -15274,7 +16183,8 @@ function Remove-FgV2SoftwareStatus {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2SoftwareStatus -Id 1
     #>
@@ -15287,7 +16197,10 @@ function Remove-FgV2SoftwareStatus {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/software-statuses'
         if ($PSCmdlet.ShouldProcess("/software-statuses/$Id", 'DELETE')) {
@@ -15328,7 +16241,8 @@ function Get-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Bundle -First 10
     #>
@@ -15348,7 +16262,10 @@ function Get-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
         Read-FgResource $PSCmdlet $PSBoundParameters '/bundles'
@@ -15377,7 +16294,8 @@ function New-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Bundle -Name 'text'
     #>
@@ -15421,7 +16339,8 @@ function Set-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Bundle -Id 1 -Name 'text' -Description 'text'
     #>
@@ -15436,7 +16355,10 @@ function Set-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
         if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PUT')) {
@@ -15469,7 +16391,8 @@ function Update-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Bundle -Id 1 -Name 'text'
     #>
@@ -15484,7 +16407,10 @@ function Update-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
         if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PATCH')) {
@@ -15515,7 +16441,8 @@ function Edit-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Bundle -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -15529,7 +16456,10 @@ function Edit-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
         if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'PATCH')) {
@@ -15558,7 +16488,8 @@ function Remove-FgV2Bundle {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Bundle -Id 1
     #>
@@ -15571,7 +16502,10 @@ function Remove-FgV2Bundle {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundles'
         if ($PSCmdlet.ShouldProcess("/bundles/$Id", 'DELETE')) {
@@ -15612,7 +16546,8 @@ function Get-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2BundleItem -First 10
     #>
@@ -15632,7 +16567,10 @@ function Get-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
         Read-FgResource $PSCmdlet $PSBoundParameters '/bundle-items'
@@ -15667,7 +16605,8 @@ function New-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2BundleItem -BundleId 1 -Type 'software' -ItemId 1
     #>
@@ -15720,7 +16659,8 @@ function Set-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2BundleItem -Id 1 -BundleId 1 -Type 'software' -ItemId 1 -Sequence 1 -State 'present'
     #>
@@ -15738,7 +16678,10 @@ function Set-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
         if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PUT')) {
@@ -15777,7 +16720,8 @@ function Update-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2BundleItem -Id 1 -BundleId 1
     #>
@@ -15795,7 +16739,10 @@ function Update-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
         if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PATCH')) {
@@ -15826,7 +16773,8 @@ function Edit-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2BundleItem -Id 1 -Change { param($current) @{ bundleId = 1 } }
     #>
@@ -15840,7 +16788,10 @@ function Edit-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
         if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'PATCH')) {
@@ -15869,7 +16820,8 @@ function Remove-FgV2BundleItem {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2BundleItem -Id 1
     #>
@@ -15882,7 +16834,10 @@ function Remove-FgV2BundleItem {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-items'
         if ($PSCmdlet.ShouldProcess("/bundle-items/$Id", 'DELETE')) {
@@ -15923,7 +16878,8 @@ function Get-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2BundleAssociation -First 10
     #>
@@ -15943,7 +16899,10 @@ function Get-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/bundle-associations'
@@ -15974,7 +16933,8 @@ function New-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2BundleAssociation -HostId 1 -BundleId 1
     #>
@@ -16021,7 +16981,8 @@ function Set-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2BundleAssociation -Id 1 -HostId 1 -BundleId 1 -Sequence 1
     #>
@@ -16037,7 +16998,10 @@ function Set-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
         if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PUT')) {
@@ -16072,7 +17036,8 @@ function Update-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2BundleAssociation -Id 1 -HostId 1
     #>
@@ -16088,7 +17053,10 @@ function Update-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
         if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PATCH')) {
@@ -16119,7 +17087,8 @@ function Edit-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2BundleAssociation -Id 1 -Change { param($current) @{ hostId = 1 } }
     #>
@@ -16133,7 +17102,10 @@ function Edit-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
         if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'PATCH')) {
@@ -16162,7 +17134,8 @@ function Remove-FgV2BundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2BundleAssociation -Id 1
     #>
@@ -16175,7 +17148,10 @@ function Remove-FgV2BundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/bundle-associations'
         if ($PSCmdlet.ShouldProcess("/bundle-associations/$Id", 'DELETE')) {
@@ -16216,7 +17192,8 @@ function Get-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2GroupBundleAssociation -First 10
     #>
@@ -16236,7 +17213,10 @@ function Get-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/group-bundle-associations'
@@ -16267,7 +17247,8 @@ function New-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2GroupBundleAssociation -GroupId 1 -BundleId 1
     #>
@@ -16314,7 +17295,8 @@ function Set-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2GroupBundleAssociation -Id 1 -GroupId 1 -BundleId 1 -Sequence 1
     #>
@@ -16330,7 +17312,10 @@ function Set-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PUT')) {
@@ -16365,7 +17350,8 @@ function Update-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2GroupBundleAssociation -Id 1 -GroupId 1
     #>
@@ -16381,7 +17367,10 @@ function Update-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PATCH')) {
@@ -16412,7 +17401,8 @@ function Edit-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2GroupBundleAssociation -Id 1 -Change { param($current) @{ groupId = 1 } }
     #>
@@ -16426,7 +17416,10 @@ function Edit-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'PATCH')) {
@@ -16455,7 +17448,8 @@ function Remove-FgV2GroupBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2GroupBundleAssociation -Id 1
     #>
@@ -16468,7 +17462,10 @@ function Remove-FgV2GroupBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/group-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/group-bundle-associations/$Id", 'DELETE')) {
@@ -16509,7 +17506,8 @@ function Get-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HardwareModelBundleAssociation -First 10
     #>
@@ -16529,7 +17527,10 @@ function Get-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-bundle-associations'
@@ -16560,7 +17561,8 @@ function New-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HardwareModelBundleAssociation -ModelId 1 -BundleId 1
     #>
@@ -16607,7 +17609,8 @@ function Set-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HardwareModelBundleAssociation -Id 1 -ModelId 1 -BundleId 1 -OsId 1
     #>
@@ -16623,7 +17626,10 @@ function Set-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PUT')) {
@@ -16658,7 +17664,8 @@ function Update-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HardwareModelBundleAssociation -Id 1 -ModelId 1
     #>
@@ -16674,7 +17681,10 @@ function Update-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PATCH')) {
@@ -16705,7 +17715,8 @@ function Edit-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HardwareModelBundleAssociation -Id 1 -Change { param($current) @{ modelId = 1 } }
     #>
@@ -16719,7 +17730,10 @@ function Edit-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'PATCH')) {
@@ -16748,7 +17762,8 @@ function Remove-FgV2HardwareModelBundleAssociation {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HardwareModelBundleAssociation -Id 1
     #>
@@ -16761,7 +17776,10 @@ function Remove-FgV2HardwareModelBundleAssociation {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-bundle-associations'
         if ($PSCmdlet.ShouldProcess("/hardware-model-bundle-associations/$Id", 'DELETE')) {
@@ -16802,7 +17820,8 @@ function Get-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HardwareManufacturer -First 10
     #>
@@ -16822,7 +17841,10 @@ function Get-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-manufacturers'
@@ -16849,7 +17871,8 @@ function New-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HardwareManufacturer -Name 'text'
     #>
@@ -16890,7 +17913,8 @@ function Set-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HardwareManufacturer -Id 1 -Name 'text'
     #>
@@ -16904,7 +17928,10 @@ function Set-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PUT')) {
@@ -16935,7 +17962,8 @@ function Update-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HardwareManufacturer -Id 1 -Name 'text'
     #>
@@ -16949,7 +17977,10 @@ function Update-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PATCH')) {
@@ -16980,7 +18011,8 @@ function Edit-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HardwareManufacturer -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -16994,7 +18026,10 @@ function Edit-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'PATCH')) {
@@ -17023,7 +18058,8 @@ function Remove-FgV2HardwareManufacturer {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HardwareManufacturer -Id 1
     #>
@@ -17036,7 +18072,10 @@ function Remove-FgV2HardwareManufacturer {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturers'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturers/$Id", 'DELETE')) {
@@ -17077,7 +18116,8 @@ function Get-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HardwareManufacturerAlias -First 10
     #>
@@ -17097,7 +18137,10 @@ function Get-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-manufacturer-aliases'
@@ -17127,7 +18170,8 @@ function New-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HardwareManufacturerAlias -ManufacturerId 1 -Alias 'text'
     #>
@@ -17172,7 +18216,8 @@ function Set-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HardwareManufacturerAlias -Id 1 -ManufacturerId 1 -Alias 'text'
     #>
@@ -17187,7 +18232,10 @@ function Set-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PUT')) {
@@ -17221,7 +18269,8 @@ function Update-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HardwareManufacturerAlias -Id 1 -ManufacturerId 1
     #>
@@ -17236,7 +18285,10 @@ function Update-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PATCH')) {
@@ -17267,7 +18319,8 @@ function Edit-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HardwareManufacturerAlias -Id 1 -Change { param($current) @{ manufacturerId = 1 } }
     #>
@@ -17281,7 +18334,10 @@ function Edit-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'PATCH')) {
@@ -17310,7 +18366,8 @@ function Remove-FgV2HardwareManufacturerAlias {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HardwareManufacturerAlias -Id 1
     #>
@@ -17323,7 +18380,10 @@ function Remove-FgV2HardwareManufacturerAlias {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-manufacturer-aliases'
         if ($PSCmdlet.ShouldProcess("/hardware-manufacturer-aliases/$Id", 'DELETE')) {
@@ -17364,7 +18424,8 @@ function Get-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HardwareModel -First 10
     #>
@@ -17384,7 +18445,10 @@ function Get-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-models'
@@ -17419,7 +18483,8 @@ function New-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HardwareModel -Name 'text'
     #>
@@ -17470,7 +18535,8 @@ function Set-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HardwareModel -Id 1 -Name 'text' -Description 'text' -FirmwarePolicy 'inherit'
     #>
@@ -17486,7 +18552,10 @@ function Set-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PUT')) {
@@ -17525,7 +18594,8 @@ function Update-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HardwareModel -Id 1 -Name 'text'
     #>
@@ -17541,7 +18611,10 @@ function Update-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PATCH')) {
@@ -17572,7 +18645,8 @@ function Edit-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HardwareModel -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -17586,7 +18660,10 @@ function Edit-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'PATCH')) {
@@ -17615,7 +18692,8 @@ function Remove-FgV2HardwareModel {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HardwareModel -Id 1
     #>
@@ -17628,7 +18706,10 @@ function Remove-FgV2HardwareModel {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if ($PSCmdlet.ShouldProcess("/hardware-models/$Id", 'DELETE')) {
@@ -17669,7 +18750,8 @@ function Get-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HardwareModelRule -First 10
     #>
@@ -17689,7 +18771,10 @@ function Get-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-rules'
@@ -17727,7 +18812,8 @@ function New-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HardwareModelRule -ModelId 1 -ManufacturerId 1 -Source 'sysproduct' -Mode 'exact' -Pattern 'text'
     #>
@@ -17783,7 +18869,8 @@ function Set-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HardwareModelRule -Id 1 -ModelId 1 -ManufacturerId 1 -Source 'sysproduct' -Mode 'exact' -Pattern 'text'
     #>
@@ -17801,7 +18888,10 @@ function Set-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PUT')) {
@@ -17843,7 +18933,8 @@ function Update-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HardwareModelRule -Id 1 -ModelId 1
     #>
@@ -17861,7 +18952,10 @@ function Update-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PATCH')) {
@@ -17892,7 +18986,8 @@ function Edit-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HardwareModelRule -Id 1 -Change { param($current) @{ modelId = 1 } }
     #>
@@ -17906,7 +19001,10 @@ function Edit-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'PATCH')) {
@@ -17935,7 +19033,8 @@ function Remove-FgV2HardwareModelRule {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HardwareModelRule -Id 1
     #>
@@ -17948,7 +19047,10 @@ function Remove-FgV2HardwareModelRule {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if ($PSCmdlet.ShouldProcess("/hardware-model-rules/$Id", 'DELETE')) {
@@ -17989,7 +19091,8 @@ function Get-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2User -First 10
     #>
@@ -18009,7 +19112,10 @@ function Get-FgV2User {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
         Read-FgResource $PSCmdlet $PSBoundParameters '/users'
@@ -18050,7 +19156,8 @@ function New-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2User -Name 'text' -Password 'text'
     #>
@@ -18112,7 +19219,8 @@ function Set-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2User -Id 1 -Name 'text' -Type 1 -Display 'text' -Api $true -AuthSource 'text' -ApiOnly $true -Disabled $true
     #>
@@ -18133,7 +19241,10 @@ function Set-FgV2User {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
         if ($PSCmdlet.ShouldProcess("/users/$Id", 'PUT')) {
@@ -18178,7 +19289,8 @@ function Update-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2User -Id 1 -Name 'text'
     #>
@@ -18199,7 +19311,10 @@ function Update-FgV2User {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
         if ($PSCmdlet.ShouldProcess("/users/$Id", 'PATCH')) {
@@ -18230,7 +19345,8 @@ function Edit-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2User -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -18244,7 +19360,10 @@ function Edit-FgV2User {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
         if ($PSCmdlet.ShouldProcess("/users/$Id", 'PATCH')) {
@@ -18275,7 +19394,8 @@ function Remove-FgV2User {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2User -Id 1
     #>
@@ -18288,7 +19408,10 @@ function Remove-FgV2User {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/users'
         if ($PSCmdlet.ShouldProcess("/users/$Id", 'DELETE')) {
@@ -18329,7 +19452,8 @@ function Get-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2UserGroup -First 10
     #>
@@ -18349,7 +19473,10 @@ function Get-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
         Read-FgResource $PSCmdlet $PSBoundParameters '/user-groups'
@@ -18382,7 +19509,8 @@ function New-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2UserGroup -Name 'text'
     #>
@@ -18432,7 +19560,8 @@ function Set-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2UserGroup -Id 1 -Name 'text' -Description 'text' -UserIds 1 -RoleIds 1
     #>
@@ -18449,7 +19578,10 @@ function Set-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
         if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PUT')) {
@@ -18486,7 +19618,8 @@ function Update-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2UserGroup -Id 1 -Name 'text'
     #>
@@ -18503,7 +19636,10 @@ function Update-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
         if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PATCH')) {
@@ -18534,7 +19670,8 @@ function Edit-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2UserGroup -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -18548,7 +19685,10 @@ function Edit-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
         if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'PATCH')) {
@@ -18577,7 +19717,8 @@ function Remove-FgV2UserGroup {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2UserGroup -Id 1
     #>
@@ -18590,7 +19731,10 @@ function Remove-FgV2UserGroup {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-groups'
         if ($PSCmdlet.ShouldProcess("/user-groups/$Id", 'DELETE')) {
@@ -18631,7 +19775,8 @@ function Get-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Role -First 10
     #>
@@ -18651,7 +19796,10 @@ function Get-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
         Read-FgResource $PSCmdlet $PSBoundParameters '/roles'
@@ -18684,7 +19832,8 @@ function New-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Role -Name 'text'
     #>
@@ -18734,7 +19883,8 @@ function Set-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Role -Id 1 -Name 'text' -Description 'text' -AllowedNetworks 'text' -UserIds 1
     #>
@@ -18751,7 +19901,10 @@ function Set-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
         if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PUT')) {
@@ -18788,7 +19941,8 @@ function Update-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Role -Id 1 -Name 'text'
     #>
@@ -18805,7 +19959,10 @@ function Update-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
         if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PATCH')) {
@@ -18836,7 +19993,8 @@ function Edit-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Role -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -18850,7 +20008,10 @@ function Edit-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
         if ($PSCmdlet.ShouldProcess("/roles/$Id", 'PATCH')) {
@@ -18879,7 +20040,8 @@ function Remove-FgV2Role {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Role -Id 1
     #>
@@ -18892,7 +20054,10 @@ function Remove-FgV2Role {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/roles'
         if ($PSCmdlet.ShouldProcess("/roles/$Id", 'DELETE')) {
@@ -18933,7 +20098,8 @@ function Get-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2RolePermission -First 10
     #>
@@ -18953,7 +20119,10 @@ function Get-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
         Read-FgResource $PSCmdlet $PSBoundParameters '/role-permissions'
@@ -18982,7 +20151,8 @@ function New-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2RolePermission -RoleId 1 -Name 'text'
     #>
@@ -19026,7 +20196,8 @@ function Set-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2RolePermission -Id 1 -RoleId 1 -Name 'text'
     #>
@@ -19041,7 +20212,10 @@ function Set-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
         if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PUT')) {
@@ -19074,7 +20248,8 @@ function Update-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2RolePermission -Id 1 -RoleId 1
     #>
@@ -19089,7 +20264,10 @@ function Update-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
         if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PATCH')) {
@@ -19120,7 +20298,8 @@ function Edit-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2RolePermission -Id 1 -Change { param($current) @{ roleId = 1 } }
     #>
@@ -19134,7 +20313,10 @@ function Edit-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
         if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'PATCH')) {
@@ -19163,7 +20345,8 @@ function Remove-FgV2RolePermission {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2RolePermission -Id 1
     #>
@@ -19176,7 +20359,10 @@ function Remove-FgV2RolePermission {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/role-permissions'
         if ($PSCmdlet.ShouldProcess("/role-permissions/$Id", 'DELETE')) {
@@ -19217,7 +20403,8 @@ function Get-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Site -First 10
     #>
@@ -19237,7 +20424,10 @@ function Get-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
         Read-FgResource $PSCmdlet $PSBoundParameters '/sites'
@@ -19266,7 +20456,8 @@ function New-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Site -Name 'text'
     #>
@@ -19310,7 +20501,8 @@ function Set-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Site -Id 1 -Name 'text' -Description 'text'
     #>
@@ -19325,7 +20517,10 @@ function Set-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
         if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PUT')) {
@@ -19358,7 +20553,8 @@ function Update-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Site -Id 1 -Name 'text'
     #>
@@ -19373,7 +20569,10 @@ function Update-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
         if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PATCH')) {
@@ -19404,7 +20603,8 @@ function Edit-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Site -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -19418,7 +20618,10 @@ function Edit-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
         if ($PSCmdlet.ShouldProcess("/sites/$Id", 'PATCH')) {
@@ -19447,7 +20650,8 @@ function Remove-FgV2Site {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Site -Id 1
     #>
@@ -19460,7 +20664,10 @@ function Remove-FgV2Site {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/sites'
         if ($PSCmdlet.ShouldProcess("/sites/$Id", 'DELETE')) {
@@ -19501,7 +20708,8 @@ function Get-FgV2UserTrackingEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2UserTrackingEntry -First 10
     #>
@@ -19521,7 +20729,10 @@ function Get-FgV2UserTrackingEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/user-tracking-entries'
         Read-FgResource $PSCmdlet $PSBoundParameters '/user-tracking-entries'
@@ -19560,7 +20771,8 @@ function Get-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2IpxeEntry -First 10
     #>
@@ -19580,7 +20792,10 @@ function Get-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         Read-FgResource $PSCmdlet $PSBoundParameters '/ipxe-entries'
@@ -19619,7 +20834,8 @@ function New-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2IpxeEntry -Product 'text'
     #>
@@ -19679,7 +20895,8 @@ function Set-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2IpxeEntry -Id 1 -Product 'text' -Manufacturer 'text' -Mac 'text' -Success 'text' -Failure 'text' -File 'text' -Version 'text'
     #>
@@ -19699,7 +20916,10 @@ function Set-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PUT')) {
@@ -19743,7 +20963,8 @@ function Update-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2IpxeEntry -Id 1 -Product 'text'
     #>
@@ -19763,7 +20984,10 @@ function Update-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PATCH')) {
@@ -19795,7 +21019,8 @@ function Edit-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2IpxeEntry -Id 1 -Change { param($current) @{ product = 'text' } }
     #>
@@ -19809,7 +21034,10 @@ function Edit-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'PATCH')) {
@@ -19838,7 +21066,8 @@ function Remove-FgV2IpxeEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2IpxeEntry -Id 1
     #>
@@ -19851,7 +21080,10 @@ function Remove-FgV2IpxeEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if ($PSCmdlet.ShouldProcess("/ipxe-entries/$Id", 'DELETE')) {
@@ -19892,7 +21124,8 @@ function Get-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2KeySequence -First 10
     #>
@@ -19912,7 +21145,10 @@ function Get-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
         Read-FgResource $PSCmdlet $PSBoundParameters '/key-sequences'
@@ -19941,7 +21177,8 @@ function New-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2KeySequence -Name 'text' -Ascii 'text'
     #>
@@ -19985,7 +21222,8 @@ function Set-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2KeySequence -Id 1 -Name 'text' -Ascii 'text'
     #>
@@ -20000,7 +21238,10 @@ function Set-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
         if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PUT')) {
@@ -20033,7 +21274,8 @@ function Update-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2KeySequence -Id 1 -Name 'text'
     #>
@@ -20048,7 +21290,10 @@ function Update-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
         if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PATCH')) {
@@ -20079,7 +21324,8 @@ function Edit-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2KeySequence -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -20093,7 +21339,10 @@ function Edit-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
         if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'PATCH')) {
@@ -20122,7 +21371,8 @@ function Remove-FgV2KeySequence {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2KeySequence -Id 1
     #>
@@ -20135,7 +21385,10 @@ function Remove-FgV2KeySequence {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/key-sequences'
         if ($PSCmdlet.ShouldProcess("/key-sequences/$Id", 'DELETE')) {
@@ -20176,7 +21429,8 @@ function Get-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2PxeMenuOption -First 10
     #>
@@ -20196,7 +21450,10 @@ function Get-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         Read-FgResource $PSCmdlet $PSBoundParameters '/pxe-menu-options'
@@ -20245,7 +21502,8 @@ function New-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2PxeMenuOption -Name 'text'
     #>
@@ -20320,7 +21578,8 @@ function Set-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2PxeMenuOption -Id 1 -Name 'text' -Description 'text' -Params 'text' -Default 1 -RegMenu 1 -ArgsField 'text' -Hotkey $true -KeySequence 'text' -Order 1 -Parent 1 -Submenu $true -WinpeId 1
     #>
@@ -20345,7 +21604,10 @@ function Set-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PUT')) {
@@ -20399,7 +21661,8 @@ function Update-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2PxeMenuOption -Id 1 -Name 'text'
     #>
@@ -20424,7 +21687,10 @@ function Update-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PATCH')) {
@@ -20456,7 +21722,8 @@ function Edit-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2PxeMenuOption -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -20470,7 +21737,10 @@ function Edit-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'PATCH')) {
@@ -20499,7 +21769,8 @@ function Remove-FgV2PxeMenuOption {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2PxeMenuOption -Id 1
     #>
@@ -20512,7 +21783,10 @@ function Remove-FgV2PxeMenuOption {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if ($PSCmdlet.ShouldProcess("/pxe-menu-options/$Id", 'DELETE')) {
@@ -20553,7 +21827,8 @@ function Get-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2RegistrationProfile -First 10
     #>
@@ -20573,7 +21848,10 @@ function Get-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         Read-FgResource $PSCmdlet $PSBoundParameters '/registration-profiles'
@@ -20620,7 +21898,8 @@ function New-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2RegistrationProfile -Name 'text' -Slug 'text' -Mask 'text'
     #>
@@ -20688,7 +21967,8 @@ function Set-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2RegistrationProfile -Id 1 -Name 'text' -Slug 'text' -Description 'text' -Mask 'text' -ImageId 1 -ProductKey $true -Deploy $true -Enabled $true -ManageMenu $true
     #>
@@ -20710,7 +21990,10 @@ function Set-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PUT')) {
@@ -20759,7 +22042,8 @@ function Update-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2RegistrationProfile -Id 1 -Name 'text'
     #>
@@ -20781,7 +22065,10 @@ function Update-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PATCH')) {
@@ -20813,7 +22100,8 @@ function Edit-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2RegistrationProfile -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -20827,7 +22115,10 @@ function Edit-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'PATCH')) {
@@ -20856,7 +22147,8 @@ function Remove-FgV2RegistrationProfile {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2RegistrationProfile -Id 1
     #>
@@ -20869,7 +22161,10 @@ function Remove-FgV2RegistrationProfile {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         if ($PSCmdlet.ShouldProcess("/registration-profiles/$Id", 'DELETE')) {
@@ -20910,7 +22205,8 @@ function Get-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Setting -First 10
     #>
@@ -20930,7 +22226,10 @@ function Get-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
         Read-FgResource $PSCmdlet $PSBoundParameters '/settings'
@@ -20963,7 +22262,8 @@ function New-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Setting -Name 'text'
     #>
@@ -21011,7 +22311,8 @@ function Set-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Setting -Id 1 -Description 'text' -Value 'text' -Category 'text'
     #>
@@ -21027,7 +22328,10 @@ function Set-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
         if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PUT')) {
@@ -21062,7 +22366,8 @@ function Update-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Setting -Id 1 -Description 'text'
     #>
@@ -21078,7 +22383,10 @@ function Update-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
         if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PATCH')) {
@@ -21109,7 +22417,8 @@ function Edit-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Setting -Id 1 -Change { param($current) @{ description = 'text' } }
     #>
@@ -21123,7 +22432,10 @@ function Edit-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
         if ($PSCmdlet.ShouldProcess("/settings/$Id", 'PATCH')) {
@@ -21154,7 +22466,8 @@ function Remove-FgV2Setting {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Setting -Id 1
     #>
@@ -21167,7 +22480,10 @@ function Remove-FgV2Setting {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/settings'
         if ($PSCmdlet.ShouldProcess("/settings/$Id", 'DELETE')) {
@@ -21208,7 +22524,8 @@ function Get-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Plugin -First 10
     #>
@@ -21228,7 +22545,10 @@ function Get-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         Read-FgResource $PSCmdlet $PSBoundParameters '/plugins'
@@ -21267,7 +22587,8 @@ function New-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Plugin -Name 'text'
     #>
@@ -21326,7 +22647,8 @@ function Set-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Plugin -Id 1 -Name 'text' -State $true -Version 'text' -Icon 'text' -RunFile 'text' -Location 'text' -Description 'text'
     #>
@@ -21346,7 +22668,10 @@ function Set-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PUT')) {
@@ -21389,7 +22714,8 @@ function Update-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Plugin -Id 1 -Name 'text'
     #>
@@ -21409,7 +22735,10 @@ function Update-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PATCH')) {
@@ -21440,7 +22769,8 @@ function Edit-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Plugin -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -21454,7 +22784,10 @@ function Edit-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'PATCH')) {
@@ -21483,7 +22816,8 @@ function Remove-FgV2Plugin {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Plugin -Id 1
     #>
@@ -21496,7 +22830,10 @@ function Remove-FgV2Plugin {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if ($PSCmdlet.ShouldProcess("/plugins/$Id", 'DELETE')) {
@@ -21526,7 +22863,8 @@ function Invoke-FgV2PluginInstall {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2PluginInstall -Id 1
     #>
@@ -21540,7 +22878,10 @@ function Invoke-FgV2PluginInstall {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if ($PSCmdlet.ShouldProcess("/plugins/$Id/actions/install", 'POST')) {
@@ -21581,7 +22922,8 @@ function Get-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HookEvent -First 10
     #>
@@ -21601,7 +22943,10 @@ function Get-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
         Read-FgResource $PSCmdlet $PSBoundParameters '/hook-events'
@@ -21628,7 +22973,8 @@ function New-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2HookEvent -Name 'text'
     #>
@@ -21669,7 +23015,8 @@ function Set-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2HookEvent -Id 1 -Name 'text'
     #>
@@ -21683,7 +23030,10 @@ function Set-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
         if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PUT')) {
@@ -21714,7 +23064,8 @@ function Update-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2HookEvent -Id 1 -Name 'text'
     #>
@@ -21728,7 +23079,10 @@ function Update-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
         if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PATCH')) {
@@ -21759,7 +23113,8 @@ function Edit-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2HookEvent -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -21773,7 +23128,10 @@ function Edit-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
         if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'PATCH')) {
@@ -21802,7 +23160,8 @@ function Remove-FgV2HookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2HookEvent -Id 1
     #>
@@ -21815,7 +23174,10 @@ function Remove-FgV2HookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hook-events'
         if ($PSCmdlet.ShouldProcess("/hook-events/$Id", 'DELETE')) {
@@ -21856,7 +23218,8 @@ function Get-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2NotifyEvent -First 10
     #>
@@ -21876,7 +23239,10 @@ function Get-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
         Read-FgResource $PSCmdlet $PSBoundParameters '/notify-events'
@@ -21903,7 +23269,8 @@ function New-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2NotifyEvent -Name 'text'
     #>
@@ -21944,7 +23311,8 @@ function Set-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2NotifyEvent -Id 1 -Name 'text'
     #>
@@ -21958,7 +23326,10 @@ function Set-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
         if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PUT')) {
@@ -21989,7 +23360,8 @@ function Update-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2NotifyEvent -Id 1 -Name 'text'
     #>
@@ -22003,7 +23375,10 @@ function Update-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
         if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PATCH')) {
@@ -22034,7 +23409,8 @@ function Edit-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2NotifyEvent -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -22048,7 +23424,10 @@ function Edit-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
         if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'PATCH')) {
@@ -22077,7 +23456,8 @@ function Remove-FgV2NotifyEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2NotifyEvent -Id 1
     #>
@@ -22090,7 +23470,10 @@ function Remove-FgV2NotifyEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/notify-events'
         if ($PSCmdlet.ShouldProcess("/notify-events/$Id", 'DELETE')) {
@@ -22131,7 +23514,8 @@ function Get-FgV2HistoryEntry {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2HistoryEntry -First 10
     #>
@@ -22151,7 +23535,10 @@ function Get-FgV2HistoryEntry {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/history-entries'
         Read-FgResource $PSCmdlet $PSBoundParameters '/history-entries'
@@ -22190,7 +23577,8 @@ function Get-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Oui -First 10
     #>
@@ -22210,7 +23598,10 @@ function Get-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
         Read-FgResource $PSCmdlet $PSBoundParameters '/ouis'
@@ -22239,7 +23630,8 @@ function New-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2Oui -Prefix 'text' -Name 'text'
     #>
@@ -22283,7 +23675,8 @@ function Set-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Oui -Id 1 -Prefix 'text' -Name 'text'
     #>
@@ -22298,7 +23691,10 @@ function Set-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
         if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PUT')) {
@@ -22331,7 +23727,8 @@ function Update-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Oui -Id 1 -Prefix 'text'
     #>
@@ -22346,7 +23743,10 @@ function Update-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
         if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PATCH')) {
@@ -22377,7 +23777,8 @@ function Edit-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Oui -Id 1 -Change { param($current) @{ prefix = 'text' } }
     #>
@@ -22391,7 +23792,10 @@ function Edit-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
         if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'PATCH')) {
@@ -22420,7 +23824,8 @@ function Remove-FgV2Oui {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Oui -Id 1
     #>
@@ -22433,7 +23838,10 @@ function Remove-FgV2Oui {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ouis'
         if ($PSCmdlet.ShouldProcess("/ouis/$Id", 'DELETE')) {
@@ -22474,7 +23882,8 @@ function Get-FgV2Webhook {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2Webhook -First 10
     #>
@@ -22494,7 +23903,10 @@ function Get-FgV2Webhook {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         Read-FgResource $PSCmdlet $PSBoundParameters '/webhooks'
@@ -22529,7 +23941,8 @@ function Set-FgV2Webhook {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2Webhook -Id 1 -Name 'text' -Url 'text' -Events 'task.completed' -Enabled $true -Paused $true
     #>
@@ -22547,7 +23960,10 @@ function Set-FgV2Webhook {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PUT')) {
@@ -22586,7 +24002,8 @@ function Update-FgV2Webhook {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2Webhook -Id 1 -Name 'text'
     #>
@@ -22604,7 +24021,10 @@ function Update-FgV2Webhook {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PATCH')) {
@@ -22635,7 +24055,8 @@ function Edit-FgV2Webhook {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2Webhook -Id 1 -Change { param($current) @{ name = 'text' } }
     #>
@@ -22649,7 +24070,10 @@ function Edit-FgV2Webhook {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'PATCH')) {
@@ -22678,7 +24102,8 @@ function Remove-FgV2Webhook {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2Webhook -Id 1
     #>
@@ -22691,7 +24116,10 @@ function Remove-FgV2Webhook {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if ($PSCmdlet.ShouldProcess("/webhooks/$Id", 'DELETE')) {
@@ -22722,7 +24150,8 @@ function Invoke-FgV2WebhookTest {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2WebhookTest -Id 1
     #>
@@ -22736,7 +24165,10 @@ function Invoke-FgV2WebhookTest {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if ($PSCmdlet.ShouldProcess("/webhooks/$Id/actions/test", 'POST')) {
@@ -22777,7 +24209,8 @@ function Get-FgV2WebhookDelivery {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2WebhookDelivery -First 10
     #>
@@ -22797,7 +24230,10 @@ function Get-FgV2WebhookDelivery {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhook-deliveries'
         Read-FgResource $PSCmdlet $PSBoundParameters '/webhook-deliveries'
@@ -22826,7 +24262,8 @@ function Invoke-FgV2WebhookDeliveryRedeliver {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Invoke-FgV2WebhookDeliveryRedeliver -Id 1
     #>
@@ -22840,7 +24277,10 @@ function Invoke-FgV2WebhookDeliveryRedeliver {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhook-deliveries'
         if ($PSCmdlet.ShouldProcess("/webhook-deliveries/$Id/actions/redeliver", 'POST')) {
@@ -22881,7 +24321,8 @@ function Get-FgV2WebhookAttempt {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2WebhookAttempt -First 10
     #>
@@ -22901,7 +24342,10 @@ function Get-FgV2WebhookAttempt {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhook-attempts'
         Read-FgResource $PSCmdlet $PSBoundParameters '/webhook-attempts'
@@ -22940,7 +24384,8 @@ function Get-FgV2WebhookEvent {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2WebhookEvent -First 10
     #>
@@ -22960,7 +24405,10 @@ function Get-FgV2WebhookEvent {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhook-events'
         Read-FgResource $PSCmdlet $PSBoundParameters '/webhook-events'
@@ -22999,7 +24447,8 @@ function Get-FgV2ImageGeneration {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImageGeneration -First 10
     #>
@@ -23019,7 +24468,10 @@ function Get-FgV2ImageGeneration {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-generations'
@@ -23048,7 +24500,8 @@ function Set-FgV2ImageGeneration {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Set-FgV2ImageGeneration -Id 1 -Protected $true -Label 'text'
     #>
@@ -23063,7 +24516,10 @@ function Set-FgV2ImageGeneration {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
         if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PUT')) {
@@ -23096,7 +24552,8 @@ function Update-FgV2ImageGeneration {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Update-FgV2ImageGeneration -Id 1 -Protected $true
     #>
@@ -23111,7 +24568,10 @@ function Update-FgV2ImageGeneration {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
         if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PATCH')) {
@@ -23142,7 +24602,8 @@ function Edit-FgV2ImageGeneration {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Edit-FgV2ImageGeneration -Id 1 -Change { param($current) @{ protected = $true } }
     #>
@@ -23156,7 +24617,10 @@ function Edit-FgV2ImageGeneration {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
         if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'PATCH')) {
@@ -23185,7 +24649,8 @@ function Remove-FgV2ImageGeneration {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Remove-FgV2ImageGeneration -Id 1
     #>
@@ -23198,7 +24663,10 @@ function Remove-FgV2ImageGeneration {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-generations'
         if ($PSCmdlet.ShouldProcess("/image-generations/$Id", 'DELETE')) {
@@ -23239,7 +24707,8 @@ function Get-FgV2ImageRestore {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImageRestore -First 10
     #>
@@ -23259,7 +24728,10 @@ function Get-FgV2ImageRestore {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-restores'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-restores'
@@ -23288,7 +24760,8 @@ function New-FgV2ImageRestore {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     New-FgV2ImageRestore -SourceImageId 1 -Generation 1
     #>
@@ -23342,7 +24815,8 @@ function Get-FgV2ImageVerification {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
     .EXAMPLE
     Get-FgV2ImageVerification -First 10
     #>
@@ -23362,7 +24836,10 @@ function Get-FgV2ImageVerification {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-verifications'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-verifications'

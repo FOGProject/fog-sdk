@@ -26,18 +26,63 @@ function Get-FgKind {
     if ($script:Rules.kinds.ContainsKey($own)) { $script:Rules.kinds[$own] } else { $own }
 }
 
+# Marks $Source.Object, an object of an answer, with its kind and its server. The
+# address is among the type names, as those also survive Export-Clixml and a job.
+# The connection is beside the object, so nothing shows it or writes it to a file.
+function Add-FgOrigin {
+    param([hashtable] $Source, $State, [string] $Kind)
+    $names = $Source.Object.PSObject.TypeNames
+    $names.Insert(0, "FogSdk.V2.Server:$($State.Root)")
+    $names.Insert(0, "FogSdk.V2.$Kind")
+    $script:Store.Hidden.Add($Source.Object, $State)
+}
+
+# The connection for a piped object: the one it came from. An id is good for one
+# server only, so the last connection is never used in its place.
+function Resolve-FgOrigin {
+    param([hashtable] $Source, [System.Collections.IDictionary] $Bound, [hashtable] $Pipe)
+    $own = $null
+    [void]$script:Store.Hidden.TryGetValue($Source.Object, [ref]$own)
+    if (-not $Pipe.HasConnection) {
+        if (-not $own -or $own.Closed) {
+            throw (Get-FgError ('The connection of the piped object is gone, and its id is good for its own server only. ' +
+                    'Give the connection to that server to -Connection.'))
+        }
+        return $own.Owner
+    }
+    $given = Resolve-FgConnection $Bound
+    $server = if ($own) { $own.Root } else {
+        foreach ($name in $Source.Object.PSObject.TypeNames) {
+            if ($name -cmatch '^(?:Deserialized\.)?FogSdk\.V2\.Server:(.+)\z') { $Matches[1] }
+        }
+    }
+    if ($server -and $server -cne $given.Root) {
+        throw (Get-FgError "The piped object is of $server, and -Connection is to $($given.Root).")
+    }
+    $given.Owner
+}
+
 # What a function keeps between two piped objects. Called in "begin", where only
 # the parameters of the command line are bound.
 function New-FgPipe {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    param([System.Collections.IDictionary] $Bound)
-    @{ Count = 0; HasIfMatch = $Bound.ContainsKey('IfMatch') }
+    param($Cmdlet, [System.Collections.IDictionary] $Bound)
+    @{
+        Count         = 0
+        HasIfMatch    = $Bound.ContainsKey('IfMatch')
+        HasConnection = $Bound.ContainsKey('Connection')
+        # PowerShell itself writes the error of an object with no id. It takes the
+        # preference of the function, and the one of this module is Stop. $null
+        # when -ErrorAction was given.
+        Preference    = if (-not $Bound.ContainsKey('ErrorAction')) { $Cmdlet.GetVariableValue('ErrorActionPreference') }
+    }
 }
 
-# Checks a piped object before its id is used. Every kind of object has an id, so
-# an image could delete the host that has its number.
+# Checks a piped object before its id is used, and binds what is its own. Every
+# kind of object has an id, so an image could delete the host that has its number.
 function Assert-FgPiped {
     param($Cmdlet, [System.Collections.IDictionary] $Bound, [hashtable] $Pipe, [hashtable] $Source, [string] $Path)
+    $ErrorActionPreference = 'Stop'
     if (-not $Cmdlet.MyInvocation.ExpectingInput) { return }
     try {
         $kind = Get-FgKind $Path
@@ -58,9 +103,13 @@ function Assert-FgPiped {
                         'out, and each object gets its own key.'))
             }
         }
-        # This object has no ETag. PowerShell also keeps the parameter, as $null,
-        # after an earlier object that had one.
-        if (-not $Pipe.HasIfMatch -and $null -eq $Bound['IfMatch']) { [void]$Bound.Remove('IfMatch') }
+        $Bound['Connection'] = Resolve-FgOrigin $Source $Bound $Pipe
+        # Read from the object: after one with an ETag, PowerShell keeps the
+        # parameter for the next one that has none.
+        if (-not $Pipe.HasIfMatch -and $Cmdlet.MyInvocation.MyCommand.Parameters.ContainsKey('IfMatch')) {
+            $tag = $Source.Object.PSObject.Properties['ETag']
+            if ($tag -and $null -ne $tag.Value) { $Bound['IfMatch'] = $tag.Value } else { [void]$Bound.Remove('IfMatch') }
+        }
     } catch { Write-FgFailure $Cmdlet $_.Exception }
 }
 
@@ -105,9 +154,9 @@ function Get-FgBody {
     , $body
 }
 
-# Writes the object of an answer, with its kind, ETag and RequestId.
+# Writes the object of an answer, with its origin, ETag and RequestId.
 function Write-FgObject {
-    param([hashtable] $Result, [string] $Path)
+    param([hashtable] $Result, $State, [string] $Path)
     if ($Result.Status -eq 304) {
         return [pscustomobject]@{ NotModified = $true; ETag = $Result.ETag; RequestId = $Result.RequestId }
     }
@@ -120,7 +169,7 @@ function Write-FgObject {
                 $data.PSObject.Properties.Add([psnoteproperty]::new($name, $Result[$name]))
             }
         }
-        $data.PSObject.TypeNames.Insert(0, "FogSdk.V2.$(Get-FgKind $Path)")
+        Add-FgOrigin @{ Object = $data } $State (Get-FgKind $Path)
     }
     $data
 }
@@ -128,6 +177,8 @@ function Write-FgObject {
 # One call that is no list. -Field makes the body from the parameters.
 function Write-FgResource {
     param($Cmdlet, $Bound, [string] $Method, [string] $Path, [string[]] $Field, [switch] $Multipart)
+    # The function of the user can have another preference: see New-FgPipe.
+    $ErrorActionPreference = 'Stop'
     try {
         $state = Resolve-FgConnection $Bound
         $call = @{ Method = $Method; Path = Resolve-FgPath $Path $Bound; Option = Get-FgOption $Bound }
@@ -138,12 +189,13 @@ function Write-FgResource {
         }
         $result = Send-FgCall $state $call
     } catch { Write-FgFailure $Cmdlet $_.Exception }
-    Write-FgObject $result $Path
+    Write-FgObject $result $state $Path
 }
 
 # A get when there is an id, else a list.
 function Read-FgResource {
     param($Cmdlet, $Bound, [string] $Path)
+    $ErrorActionPreference = 'Stop'
     if ($Bound.ContainsKey('Id')) {
         try {
             $state = Resolve-FgConnection $Bound
@@ -155,7 +207,7 @@ function Read-FgResource {
                 Option = Get-FgOption $Bound
             }
         } catch { Write-FgFailure $Cmdlet $_.Exception }
-        Write-FgObject $result $Path
+        Write-FgObject $result $state $Path
         return
     }
     try {
@@ -164,13 +216,13 @@ function Read-FgResource {
         $list = Get-FgList $Bound $Path
     } catch { Write-FgFailure $Cmdlet $_.Exception }
     $left = $first
-    $type = "FogSdk.V2.$(Get-FgKind $Path)"
+    $kind = Get-FgKind $Path
     # The objects are written outside the try: it would catch what a later
     # command of the pipeline throws.
     while (-not $list.Ended -and ($null -eq $left -or $left -gt 0)) {
         try { $page = Read-FgPage $list } catch { Write-FgFailure $Cmdlet $_.Exception }
         foreach ($item in $page.Data) {
-            if ($item -is [System.Management.Automation.PSCustomObject]) { $item.PSObject.TypeNames.Insert(0, $type) }
+            if ($item -is [System.Management.Automation.PSCustomObject]) { Add-FgOrigin @{ Object = $item } $list.State $kind }
         }
         if ($Bound['ByPage']) {
             $page
@@ -247,6 +299,7 @@ function Read-FgPage {
 # Without -Writable the client knows no list of fields.
 function Edit-FgResource {
     param($Cmdlet, $Bound, [string] $Path, [string[]] $Writable, [string[]] $Masked)
+    $ErrorActionPreference = 'Stop'
     # An error of the script block is the user's own: it goes on as it is.
     $own = @{ Error = $null }
     try {
@@ -257,7 +310,7 @@ function Edit-FgResource {
         if ($own.Error) { $Cmdlet.ThrowTerminatingError($own.Error) }
         Write-FgFailure $Cmdlet $_.Exception
     }
-    Write-FgObject $result $Path
+    Write-FgObject $result $state $Path
 }
 
 function Invoke-FgEdit {
@@ -435,7 +488,8 @@ function Get-FgV2Resource {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Get-FgV2Resource -Path /ext/widgets -First 10
     #>
@@ -456,7 +510,10 @@ function Get-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
         Read-FgResource $PSCmdlet $PSBoundParameters $Path
@@ -524,7 +581,8 @@ function Set-FgV2Resource {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Set-FgV2Resource -Path /ext/widgets -Id 1 -Body @{ name = 'one' }
     #>
@@ -539,7 +597,10 @@ function Set-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
         if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PUT')) {
@@ -570,7 +631,8 @@ function Update-FgV2Resource {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Update-FgV2Resource -Path /ext/widgets -Id 1 -Body @{ name = 'one' }
     #>
@@ -585,7 +647,10 @@ function Update-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
         if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
@@ -615,7 +680,8 @@ function Edit-FgV2Resource {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Edit-FgV2Resource -Path /ext/widgets -Id 1 -Change { param($current) @{ count = $current.count + 1 } }
     #>
@@ -630,7 +696,10 @@ function Edit-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
         if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
@@ -659,7 +728,8 @@ function Remove-FgV2Resource {
     .PARAMETER MaxRetries
     How often the request is sent again, in place of the number of the connection.
     .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made.
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Remove-FgV2Resource -Path /ext/widgets -Id 1
     #>
@@ -673,7 +743,10 @@ function Remove-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    begin { $pipe = New-FgPipe $PSBoundParameters }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
         if ($PSCmdlet.ShouldProcess("$Path/$Id", 'DELETE')) {

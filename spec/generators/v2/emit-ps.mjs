@@ -67,7 +67,8 @@ const HELP = {
   Header: 'A hashtable of more headers to send.',
   TimeoutSeconds: 'The time for one attempt, its answer included, in place of the one of the connection.',
   MaxRetries: 'How often the request is sent again, in place of the number of the connection.',
-  Connection: 'The connection to use, in place of the last one that Connect-FgV2Server made.',
+  Connection: 'The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the ' +
+    'connection that it came from.',
 };
 const option = (name, ...attributes) => ({ name, attributes, help: HELP[name] });
 
@@ -232,7 +233,10 @@ export function emit(model) {
   const oneId = option('Id', '[Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)]', '[AllowNull()]');
   // The body of a function that takes objects from the pipeline.
   const each = (path, lines) => [
-    'begin { $pipe = New-FgPipe $PSBoundParameters }',
+    'begin {',
+    '    $pipe = New-FgPipe $PSCmdlet $PSBoundParameters',
+    '    if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }',
+    '}',
     'process {',
     `    Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } ${quote(path)}`,
     ...lines.map((line) => `    ${line}`),

@@ -54,6 +54,19 @@ Describe 'the pipeline' {
         $sent -join ',' | Should -Be '"a",,"c"'
     }
 
+    It 'the ETag of one object is not used for an object of a list, which has no property ETag' {
+        Add-Step $stub (Get-Page @(@{ id = 1 }, @{ id = 2 })) (Get-One 7 '"e7"') (Get-One 9 '"e9"') $Done $Done $Done $Done
+        $rows = @(Get-FgV2Host)
+        $rows[0].PSObject.Properties['ETag'] | Should -BeNullOrEmpty
+        $seven = Get-FgV2Host -Id 7
+        $nine = Get-FgV2Host -Id 9
+        $seven, $rows[0], $nine, $rows[1] | Remove-FgV2Host -Confirm:$false
+        $sent = foreach ($request in $stub.Requests) {
+            if ($request.Method -eq 'DELETE') { "$($request.Target -replace '.*/')=$($request.Headers['If-Match'])" }
+        }
+        $sent -join ',' | Should -Be '7="e7",1=,9="e9",2='
+    }
+
     It 'an -IfMatch that was given wins over the ETag, and $null raises' {
         Add-Step $stub (Get-One 1 '"a"') $Done (Get-One 1)
         Get-FgV2Host -Id 1 | Remove-FgV2Host -IfMatch '"mine"' -Confirm:$false
@@ -112,7 +125,7 @@ Describe 'the pipeline' {
         Get-FgV2Host -Id 5 | Export-Clixml "$TestDrive/host.xml"
         $read = Import-Clixml "$TestDrive/host.xml"
         (Get-Raised { $read | Remove-FgV2Image -Confirm:$false }).Exception.GetType().Name | Should -Be 'FogError'
-        $read | Remove-FgV2Host -Confirm:$false
+        $read | Remove-FgV2Host -Confirm:$false -Connection $fog
         (Get-Call $stub)[1] | Should -Be 'DELETE /api/v2/hosts/5'
     }
 
@@ -201,6 +214,32 @@ Describe 'the pipeline' {
         (Get-Call $stub)[1] | Should -Be 'DELETE /api/v2/hosts/4'
     }
 
+    It 'an object with no id ends nothing with the preference of a new session, and <Name> stops' -ForEach @(
+        @{ Name = 'a caller with Stop'; Stop = '$ErrorActionPreference = "Stop"'; Option = '' }
+        @{ Name = '-ErrorAction Stop'; Stop = ''; Option = '-ErrorAction Stop' }
+    ) {
+        Add-Step $stub (Get-Page @(@{ id = 3 }, @{ name = 'a' }, @{ id = 4 })) $Done $Done $Done
+        $rows = @(Get-FgV2Host)
+        # A runspace of its own: Pester sets the preference to Stop.
+        $run = {
+            param([string] $Before, [string] $More)
+            $shell = [powershell]::Create()
+            try {
+                [void]$shell.AddScript("param(`$Path, `$Rows)
+                    Import-Module `$Path
+                    function Invoke-Caller { $Before; `$Rows | Remove-FgV2Host -Confirm:`$false $More; 'after' }
+                    try { Invoke-Caller } catch { 'caught' }")
+                [void]$shell.AddArgument($ModulePath).AddArgument($rows)
+                $shell.Invoke() -join ','
+                foreach ($one in $shell.Streams.Error) { $one.FullyQualifiedErrorId }
+            } finally { $shell.Dispose() }
+        }
+        (& $run '' '') -join ';' | Should -Be 'after;InputObjectNotBound,Remove-FgV2Host'
+        ((Get-Call $stub)[1..2]) -join ',' | Should -Be 'DELETE /api/v2/hosts/3,DELETE /api/v2/hosts/4'
+        @(& $run $Stop $Option)[0] | Should -Be 'caught'
+        $stub.Requests.Count | Should -Be 4
+    }
+
     It 'Test-FgV2KnownEvent takes events' {
         $events = [pscustomobject]@{ type = 'host.created' }, [pscustomobject]@{ type = 'new.event' }, @{ type = 'host.deleted' }
         ($events | Test-FgV2KnownEvent) -join ',' | Should -Be 'True,False,True'
@@ -219,5 +258,126 @@ Describe 'the pipeline' {
             }
         }
         $count | Should -BeGreaterThan 400
+    }
+}
+
+Describe 'two servers' {
+    BeforeEach {
+        Start-Case
+        # The last connection is to the other server.
+        $script:Other = New-Stub
+        $script:Last = Connect-FgV2Server $Other.Url -AllowHttp -Token (ConvertTo-Secret 'fog_other')
+        Add-Step $stub (Get-Page @(@{ id = 41 }, @{ id = 42 }))
+        $script:Rows = @(Get-FgV2Host -Connection $fog)
+    }
+    AfterEach {
+        # Nothing ever goes to the server that the objects are not of.
+        $sent = $Other.Requests.Count
+        Remove-Stub $Other
+        Disconnect-FgV2Server $Last -ErrorAction SilentlyContinue
+        Stop-Case
+        $sent | Should -Be 0
+    }
+
+    It 'a piped object goes to the server it came from: <Name>' -ForEach @(
+        @{ Name = 'Remove'; Verb = 'DELETE'; Run = { $args[0] | Remove-FgV2Host -Confirm:$false } }
+        @{ Name = 'Update'; Verb = 'PATCH'; Run = { $args[0] | Update-FgV2Host -Name x } }
+        @{ Name = 'Get'; Verb = 'GET'; Run = { $args[0] | Get-FgV2Host } }
+        @{ Name = 'an action'; Verb = 'POST'; Run = { $args[0] | Invoke-FgV2HostStartTask -TaskTypeId 1 } }
+        @{ Name = 'a path'; Verb = 'DELETE'; Run = { $args[0] | Remove-FgV2Resource /hosts -Confirm:$false } }
+    ) {
+        $answer = @{ Body = @{ id = 41 } }
+        Add-Step $stub $answer $answer
+        $null = & $Run $Rows
+        $stub.Requests.Count | Should -Be 3
+        $stub.Requests[2].Method | Should -Be $Verb
+        $stub.Requests[2].Headers['Authorization'] | Should -Be "Bearer $TokenText"
+    }
+
+    It 'the object of <Name> keeps its server' -ForEach @(
+        @{ Name = 'a get'; Make = { Get-FgV2Host -Id 5 -Connection $fog } }
+        @{ Name = 'a create'; Make = { New-FgV2Host -Name x -Connection $fog } }
+        @{ Name = 'an edit'; Make = { Edit-FgV2Host -Id 5 -Change { @{ } } -Connection $fog } }
+        @{ Name = 'a page'; Make = { (Get-FgV2Host -ByPage -Connection $fog).Data }; Page = $true }
+    ) {
+        $answer = if ($Page) { Get-Page @(, @{ id = 5 }) } else { @{ Body = @{ id = 5 }; Headers = @{ ETag = '"1"' } } }
+        Add-Step $stub $answer @{ Status = 204 }
+        & $Make | Remove-FgV2Host -Confirm:$false
+        (Get-Call $stub)[2] | Should -Be 'DELETE /api/v2/hosts/5'
+    }
+
+    It 'objects of two servers in one pipeline go each to their own' {
+        $third = New-Stub
+        try {
+            $own = Connect-FgV2Server $third.Url -AllowHttp -Token (ConvertTo-Secret 'fog_third')
+            Add-Step $third @{ Body = @{ id = 7 } } @{ Status = 204 }
+            Add-Step $stub @{ Status = 204 } @{ Status = 204 }
+            $seven = Get-FgV2Host -Id 7 -Connection $own
+            $Rows[0], $seven, $Rows[1] | Remove-FgV2Host -Confirm:$false
+            (Get-Call $third)[1] | Should -Be 'DELETE /api/v2/hosts/7'
+            (Get-Call $stub)[1..2] -join ',' | Should -Be 'DELETE /api/v2/hosts/41,DELETE /api/v2/hosts/42'
+        } finally { Remove-Stub $third }
+    }
+
+    It '-Connection to another server is refused before anything is sent, with -WhatIf too' {
+        foreach ($option in @{ Confirm = $false }, @{ WhatIf = $true }) {
+            $record = Get-Raised { $Rows | Remove-FgV2Host -Connection $Last @option }
+            $record.Exception.GetType().Name | Should -Be 'FogError'
+            $record.Exception.Message | Should -Match 'and -Connection is to'
+        }
+        $stub.Requests.Count | Should -Be 1
+    }
+
+    It 'another sign-in to the same server can be given' {
+        $again = Connect-Stub @{ Token = ConvertTo-Secret 'fog_again' }
+        Add-Step $stub @{ Status = 204 } @{ Status = 204 }
+        $Rows | Remove-FgV2Host -Connection $again -Confirm:$false
+        $stub.Requests[2].Headers['Authorization'] | Should -Be 'Bearer fog_again'
+    }
+
+    It 'an object of <Name> needs -Connection, and only one to its server is taken' -ForEach @(
+        @{ Name = 'Import-Clixml'; Lose = {
+                $args[0] | Export-Clixml "$TestDrive/lost.xml"
+                Import-Clixml "$TestDrive/lost.xml"
+            } }
+        @{ Name = 'a job'; Lose = {
+                foreach ($one in $args[0]) {
+                    $text = [System.Management.Automation.PSSerializer]::Serialize($one)
+                    [System.Management.Automation.PSSerializer]::Deserialize($text)
+                }
+            } }
+        @{ Name = 'a disconnected server'; Lose = {
+                $args[0]
+                Disconnect-FgV2Server $fog
+            } }
+    ) {
+        $lost = @(& $Lose $Rows)
+        $lost.Count | Should -Be 2
+        $record = Get-Raised { $lost | Remove-FgV2Host -Confirm:$false }
+        $record.Exception.GetType().Name | Should -Be 'FogError'
+        $record.Exception.Message | Should -Match 'is gone'
+        (Get-Raised { $lost | Remove-FgV2Host -Connection $Last -Confirm:$false }).Exception.Message |
+            Should -Match 'and -Connection is to'
+        $stub.Requests.Count | Should -Be 1
+        $again = Connect-Stub
+        Add-Step $stub @{ Status = 204 } @{ Status = 204 }
+        $lost | Remove-FgV2Host -Connection $again -Confirm:$false
+        $stub.Requests.Count | Should -Be 3
+    }
+
+    It 'the connection of an object shows nowhere' {
+        $Rows[0].PSObject.Properties.Name -join ',' | Should -Be 'id'
+        $Rows[0] | ConvertTo-Json -Compress | Should -Be '{"id":41}'
+        $Rows | Export-Clixml "$TestDrive/shown.xml"
+        $Rows | Export-Csv "$TestDrive/shown.csv"
+        $shown = @(
+            [System.IO.File]::ReadAllText("$TestDrive/shown.xml")
+            [System.IO.File]::ReadAllText("$TestDrive/shown.csv")
+            $Rows | Format-List * -Force | Out-String
+            $Rows | Get-Member -Force | Out-String -Width 400
+        ) -join "`n"
+        $shown.Contains($TokenText) | Should -BeFalse
+        $shown | Should -Not -Match 'Credential'
+        $Rows | Format-Table | Out-String | Should -Not -Match ([regex]::Escape($stub.Url))
     }
 }

@@ -86,11 +86,17 @@ Get-FgV2Host -Filter @{ name = @{ like = 'lab*' } } | Invoke-FgV2HostStartTask -
   module did not make, or that `Select-Object` cut down, has no kind and is refused
   too. For one of those, give the id:
   `Import-Csv hosts.csv | ForEach-Object { Remove-FgV2Host -Id ([int]$_.id) }`.
+- **An object goes to the server it came from**, as in VMware PowerCLI, and not to
+  the server that you connected to last. With a `-Connection` to another server,
+  the call raises an error and sends nothing. Another connection to the same
+  address is fine. An object that lost its connection, by `Export-Clixml`, a job, a
+  remote session or `Disconnect-FgV2Server`, needs `-Connection`.
 - **An error of a call ends the pipeline**, as it is a terminating error. The
   objects before it are done, and the ones after it are not sent. To go on, call
   the function in `ForEach-Object` with `try` and `catch`. An object with no id,
   such as one that `-Fields` left without it, is the exception: PowerShell writes a
-  non-terminating error, and goes on with the next object.
+  non-terminating error, and goes on with the next object. With
+  `$ErrorActionPreference = 'Stop'`, that error ends the pipeline too.
 - An object of `Get-` with `-Id` has an `ETag`, and it becomes `-IfMatch`: the
   write raises an error if somebody changed the object in between. The objects of
   a list have none, so nothing guards them.
@@ -117,7 +123,8 @@ before the line with `catch` runs.
 
 A failed POST has `$_.Exception.IdempotencyKey`. Give it again as
 `-IdempotencyKey` to resume the call. PowerShell gives a script no error for
-Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`.
+Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`, or in the
+`LastIdempotencyKey` of the connection that the call used.
 
 ## Webhooks
 
