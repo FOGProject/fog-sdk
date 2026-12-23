@@ -44,10 +44,32 @@ await fog.webhooks.test(3);
 `fog.request(method, path, options)` reaches any v2 path.
 `verifyWebhook(rawBody, headers, secrets)` checks a delivery and returns a
 `FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
-the type of that event.
+the type of that event. The event types are the bodies of a webhook with
+`apiVersion: v2`.
+
+## Operations that answer with a secret
+
+| Method | Secret field |
+|---|---|
+| `fog.webhooks.create(body)` | `secret` |
+| `fog.webhooks.rotateSecret(id)` | `secret` |
+| `fog.bootPins.create(body)` | `pin` |
+| `fog.agentTokens.create(body)` | `token` |
+
+The server shows the secret once. These calls take no `Idempotency-Key`, and a
+key you give raises. A lost answer or a 5xx is not sent again: check what the
+server holds, then decide. The field is not enumerable: `console.log` shows it
+as `[redacted]`, and `console.dir` and `console.table` leave it out.
+`data.secret` and `JSON.stringify` give it. A spread copy (`{ ...data }`),
+`Object.keys` and `structuredClone` do not.
+
+The other operations for agents are `fog.agentTokens.list()` and `delete(id)`,
+`fog.agentEnrollments.list()`, `approve(id)` and `deny(id)`,
+`fog.hosts.removeAgentSeat(id, { os })` and `fog.bootPins.delete(id)`.
 
 `timeout` is in seconds, for one attempt. A PATCH that timed out can still reach
 FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
+The delete of a boot PIN and an agent token takes no `ifMatch`.
 
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).

@@ -36,7 +36,15 @@ export const rules = {
     ],
     neverRetryCodes: [
       'rate_limit.auth_failures'
-    ]
+    ],
+    keyless: {
+      statuses: [
+        429
+      ],
+      statusesWithRetryAfter: [
+        503
+      ]
+    }
   },
   delete: {
     goneCodeSuffix: '.not_found',
@@ -135,4 +143,28 @@ export const errorStatuses = {
   '429': 'FogRateLimitError',
   '4xx': 'FogRequestError',
   '5xx': 'FogServerError'
+} as const;
+
+// The POSTs that refuse an Idempotency-Key, and the secret fields of answers.
+export const posts = {
+  keyless: [
+    '/webhooks',
+    '/webhooks/{id}/actions/rotate-secret',
+    '/boot-pins',
+    '/agent-tokens'
+  ],
+  secrets: {
+    '/webhooks': [
+      'secret'
+    ],
+    '/webhooks/{id}/actions/rotate-secret': [
+      'secret'
+    ],
+    '/boot-pins': [
+      'pin'
+    ],
+    '/agent-tokens': [
+      'token'
+    ]
+  }
 } as const;

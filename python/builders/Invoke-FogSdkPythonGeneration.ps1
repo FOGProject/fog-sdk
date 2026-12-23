@@ -79,8 +79,13 @@ if ((Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash -ne $GeneratorSha256
     throw "$jar does not match the pinned SHA-256. Remove it, or change -GeneratorSha256 with the version."
 }
 
+# The calls of an earlier client keep working: see v1compat.py.
+$compat = Join-Path ([System.IO.Path]::GetTempPath()) "fogsdk-python-$PID.json"
+& python (Join-Path $PSScriptRoot 'v1compat.py') $Document $compat
+if ($LASTEXITCODE -ne 0) { throw "v1compat.py failed (exit $LASTEXITCODE)." }
+
 & java -jar $jar generate `
-    -i $Document `
+    -i $compat `
     -g python `
     -o $OutputFolder `
     -c $config `

@@ -63,13 +63,32 @@ fog.hosts.modify(5, lambda h: {"description": h["description"] + "!"})
 fog.hosts.start_task(5, {"taskTypeId": 1})
 ```
 
-`replace`, `patch` and `delete` take `if_match`, and `get` takes
+`replace`, `patch` and `delete` take `if_match` (not the delete of a boot PIN or an
+agent token), and `get` takes
 `if_none_match`. `fog.resource("/ext/widgets")` reaches a plugin resource, and
 `fog.request(method, path)` reaches any v2 path. The types of the objects are in
 `fogsdk_v2.types`.
 
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.
+
+## Operations that answer with a secret
+
+| Method | Secret field |
+|---|---|
+| `fog.webhooks.create(body)` | `secret` |
+| `fog.webhooks.rotate_secret(id)` | `secret` |
+| `fog.boot_pins.create(body)` | `pin` |
+| `fog.agent_tokens.create(body)` | `token` |
+
+The server shows the secret once. These calls take no `Idempotency-Key`, and a
+key you give raises. A lost answer or a 5xx is not sent again: check what the
+server holds, then decide. `repr()` of the data shows the field as
+`[redacted]`. `json.dumps` and `dict(data)` hold it.
+
+The other operations for agents are `fog.agent_tokens.list()` and `delete(id)`,
+`fog.agent_enrollments.list()`, `approve(id)` and `deny(id)`,
+`fog.hosts.remove_agent_seat(id, {"os": os})` and `fog.boot_pins.delete(id)`.
 
 A PATCH that timed out can still reach FOG. Send `if_match`, or use `modify()`,
 when another write can follow.
@@ -109,11 +128,12 @@ def receive(raw_body: bytes, headers: dict[str, str]) -> int:
     except FogWebhookSignatureError:
         return 400
     if is_known_event(event) and event["type"] == "host.created":
-        print(event["data"]["hostID"])
+        print(event["data"]["hostId"])
     return 204
 ```
 
-Pass the bytes as they arrived, not a parsed and printed copy.
+Pass the bytes as they arrived, not a parsed and printed copy. The event types
+are the bodies of a webhook with `apiVersion: v2`.
 
 ## A custom CA and a proxy
 

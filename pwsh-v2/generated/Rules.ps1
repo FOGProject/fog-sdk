@@ -31,6 +31,10 @@ $script:Rules = @{
             }
         )
         neverRetryCodes = @('rate_limit.auth_failures')
+        keyless = @{
+            statuses = @(429)
+            statusesWithRetryAfter = @(503)
+        }
     }
     delete = @{
         goneCodeSuffix = '.not_found'
@@ -119,6 +123,15 @@ $script:Rules = @{
         '4xx' = 'FogRequestError'
         '5xx' = 'FogServerError'
     }
+    posts = @{
+        keyless = @('/webhooks', '/webhooks/{id}/actions/rotate-secret', '/boot-pins', '/agent-tokens')
+        secrets = @{
+            '/webhooks' = @('secret')
+            '/webhooks/{id}/actions/rotate-secret' = @('secret')
+            '/boot-pins' = @('pin')
+            '/agent-tokens' = @('token')
+        }
+    }
     eventTypes = @('task.completed', 'task.failed', 'task.canceled', 'host.created', 'host.updated', 'host.deleted', 'image.created', 'image.updated', 'image.deleted', 'snapin.created', 'snapin.updated', 'snapin.deleted', 'webhook.test')
     kinds = @{
         '/openapi' = 'Meta'
@@ -198,6 +211,7 @@ $script:Rules = @{
         '/ouis' = 'Oui'
         '/webhooks' = 'Webhook'
         '/webhooks/{id}/actions/test' = 'WebhookDelivery'
+        '/webhooks/{id}/actions/rotate-secret' = 'WebhookIssued'
         '/webhook-deliveries' = 'WebhookDelivery'
         '/webhook-deliveries/{id}/actions/redeliver' = 'WebhookDelivery'
         '/webhook-attempts' = 'WebhookAttempt'
@@ -205,6 +219,11 @@ $script:Rules = @{
         '/image-generations' = 'ImageGeneration'
         '/image-restores' = 'ImageRestore'
         '/image-verifications' = 'ImageVerification'
+        '/boot-pins' = 'BootPin'
+        '/agent-tokens' = 'AgentToken'
+        '/agent-enrollments' = 'AgentEnrollment'
+        '/agent-enrollments/{id}/actions/approve' = 'AgentEnrollmentDecision'
+        '/agent-enrollments/{id}/actions/deny' = 'AgentEnrollmentDecision'
     }
 }
 
@@ -222,6 +241,11 @@ $script:Completed = @{
         'New-FgV2PowerManagementEntry'
         'Set-FgV2PowerManagementEntry'
         'Update-FgV2PowerManagementEntry'
+    )
+    ApiVersion = @(
+        'New-FgV2Webhook'
+        'Set-FgV2Webhook'
+        'Update-FgV2Webhook'
     )
     Backend = @(
         'New-FgV2Software'
@@ -262,6 +286,7 @@ $script:Completed = @{
         'Update-FgV2Image'
     )
     Events = @(
+        'New-FgV2Webhook'
         'Set-FgV2Webhook'
         'Update-FgV2Webhook'
     )
@@ -271,6 +296,8 @@ $script:Completed = @{
         'Update-FgV2OperatingSystem'
     )
     Fields = @(
+        'Get-FgV2AgentEnrollment'
+        'Get-FgV2AgentToken'
         'Get-FgV2AgentWake'
         'Get-FgV2Architecture'
         'Get-FgV2Bundle'
@@ -399,6 +426,8 @@ $script:Completed = @{
         'Update-FgV2Host'
     )
     Sort = @(
+        'Get-FgV2AgentEnrollment'
+        'Get-FgV2AgentToken'
         'Get-FgV2AgentWake'
         'Get-FgV2Architecture'
         'Get-FgV2Bundle'
@@ -522,5 +551,10 @@ $script:Completed = @{
         'Update-FgV2BundleItem'
         'Update-FgV2ScheduledTask'
         'Update-FgV2TaskType'
+    )
+    WimCompress = @(
+        'New-FgV2Image'
+        'Set-FgV2Image'
+        'Update-FgV2Image'
     )
 }

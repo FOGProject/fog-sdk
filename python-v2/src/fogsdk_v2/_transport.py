@@ -19,6 +19,7 @@ from concurrent import futures
 from dataclasses import dataclass
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Generic, Literal, NamedTuple, TypeVar
+from urllib.parse import unquote
 
 import httpx
 
@@ -64,6 +65,36 @@ def _wait_first(of: list[futures.Future[Any]], seconds: float | None) -> None:
         part = left if _SLICE is None else _SLICE if left is None else min(left, _SLICE)
         if futures.wait(of, part, futures.FIRST_COMPLETED).done or part == left:
             return
+
+
+def _template(path: str) -> re.Pattern[str]:
+    """A path of the document, `{id}` and all, as a pattern."""
+    return re.compile(f"{path.replace('{id}', '[0-9]+')}/?")
+
+
+_KEYLESS_POSTS = tuple(_template(path) for path in rules.KEYLESS_POSTS)
+_SECRET_ANSWERS = tuple((_template(path), fields) for path, fields in rules.SECRET_ANSWERS.items())
+
+
+def _did_no_work(failure: FogError) -> bool:
+    """Whether the answer says that the server did nothing, so a POST with no key can go again."""
+    if not isinstance(failure, FogApiError):
+        return False
+    return failure.status in rules.RETRY_KEYLESS_STATUSES or (
+        failure.status in rules.RETRY_KEYLESS_STATUSES_WITH_RETRY_AFTER
+        and failure.retry_after is not None
+    )
+
+
+class _Hidden(dict[str, Any]):
+    """The data of an answer with a secret. Its text form does not show the secret."""
+
+    def __init__(self, data: Mapping[str, Any], fields: tuple[str, ...]) -> None:
+        super().__init__(data)
+        self._fields = fields
+
+    def __repr__(self) -> str:
+        return repr({k: "[redacted]" if k in self._fields else v for k, v in self.items()})
 
 
 @dataclass(frozen=True)
@@ -282,8 +313,23 @@ class Transport:
         if if_none_match is not None:
             sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
 
+        # The path under /api/v2 that is sent, with its dots resolved and its
+        # escapes decoded, as the server reads it.
+        under = unquote(url.partition("?")[0][len(f"{self.root}/api/v2") :])
+        posting = verb == "POST"
+        keyless = posting and any(pattern.fullmatch(under) for pattern in _KEYLESS_POSTS)
+        secrets = next(
+            (fields for pattern, fields in _SECRET_ANSWERS if posting and pattern.fullmatch(under)),
+            (),
+        )
         key: str | None = None
-        if verb == "POST":
+        if keyless:
+            if in_headers is not None or idempotency_key not in (None, False):
+                raise FogError(
+                    f"POST {under} takes no Idempotency-Key, and the server refuses one. Give none."
+                )
+            sent.pop("Idempotency-Key", None)
+        elif posting:
             sent.pop("Idempotency-Key", None)
             given = in_headers if idempotency_key is None else idempotency_key
             if given is not False:
@@ -298,6 +344,8 @@ class Transport:
                 timeout=timeout,
                 retries=retries,
                 repeatable=verb != "POST" or key is not None,
+                keyless=keyless,
+                secret_fields=secrets,
                 paged=paged,
             )
         except BaseException as error:
@@ -317,6 +365,8 @@ class Transport:
         timeout: float,
         retries: int,
         repeatable: bool,
+        keyless: bool,
+        secret_fields: tuple[str, ...],
         paged: bool,
     ) -> Result[Any]:
         attempt = 0
@@ -341,7 +391,7 @@ class Transport:
                 self._refuse_redirect(received.status)
                 secrets = [token, rejected or "", *self._posted, *self._held()]
                 if received.status < 300 or received.status == 304:
-                    return self._result(received, secrets, paged=paged)
+                    return self._result(received, secrets, paged=paged, secret_fields=secret_fields)
                 failure = answered = api_error(*received, now=self.clock.now(), secrets=secrets)
                 answered._answer_lost = lost
                 if (
@@ -360,12 +410,18 @@ class Transport:
                     if rejected is None and repeatable:
                         rejected, refusal = token, answered
                         continue
-            if not repeatable or not self._sleep_before_retry(failure, attempt, retries):
+            again = repeatable or (keyless and _did_no_work(failure))
+            if not again or not self._sleep_before_retry(failure, attempt, retries):
                 raise failure
             attempt += 1
 
     def _result(
-        self, received: _Received, secrets: list[str], *, paged: bool = False
+        self,
+        received: _Received,
+        secrets: list[str],
+        *,
+        paged: bool = False,
+        secret_fields: tuple[str, ...] = (),
     ) -> Result[Any]:
         data: Any = None
         unusable = ""
@@ -377,9 +433,14 @@ class Transport:
         if paged and not unusable and not _is_page(data):
             unusable = "The answer is not a page of a list."
         if unusable:
+            if secret_fields:
+                # The broken text may hold the secret.
+                received = received._replace(text="")
             raise api_error(
                 *received, now=self.clock.now(), secrets=secrets, unusable=unusable
             ) from None
+        if secret_fields and isinstance(data, dict):
+            data = _Hidden(data, secret_fields)
         return Result(
             data=data,
             etag=received.headers.get("ETag"),

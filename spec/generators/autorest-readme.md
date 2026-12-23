@@ -95,10 +95,43 @@ directive:
   # AutoRest writes C# that does not compile for its binary answer.
   - remove-operation: System_Agentpayload
 
+  # Answers the manifest as JSON, or one file as binary. AutoRest names both
+  # answers onOk and the C# does not compile. Reach it through Invoke-FogApi.
+  - remove-operation: Imagetransfer_GetFirmwareCache
+
   # Two verbs on one route with inline bodies become one cmdlet with two
   # types for -Body, and Export-ProxyCmdlet stops. Keep one verb of each.
   - remove-operation: System_ReplacePref
   - remove-operation: Webhook_Update
+
+  # The calls of an earlier client keep working. FOG gives the body of
+  # POST /host/{id}/task a schema of its own, and marks more fields as required.
+  # Neither changes the wire. So -Body stays TaskRequest, with the added field,
+  # and the five fields stay optional: the server decides. The Python client does
+  # the same in python/builders/v1compat.py.
+  - from: openapi-document
+    where: $.components.schemas
+    transform: >-
+      const optional = { Filedeletequeue: 'stateID', Image: 'imagePartitionTypeID',
+        Multicastsession: 'storagegroupID', Snapintask: 'stateID', Storagenode: 'storagegroupID' };
+      for (const name of Object.keys(optional)) {
+        if ($[name] && $[name].required) {
+          $[name].required = $[name].required.filter((f) => f !== optional[name]);
+          if (!$[name].required.length) { delete $[name].required; }
+        }
+      }
+      if ($.HostTaskRequest) {
+        for (const field of Object.keys($.HostTaskRequest.properties)) {
+          if (!$.TaskRequest.properties[field]) { $.TaskRequest.properties[field] = $.HostTaskRequest.properties[field]; }
+        }
+        delete $.HostTaskRequest;
+      }
+      return $;
+  - from: openapi-document
+    where: $.paths["/host/{id}/task"].post.requestBody.content["application/json"]
+    transform: >-
+      if ($.schema.$ref === '#/components/schemas/HostTaskRequest') { $.schema = { $ref: '#/components/schemas/TaskRequest' }; }
+      return $;
 
   # Error is a deprecated alias of Problem that nothing refers to. Its class
   # cannot hold the property `error`, which has the class's own name.

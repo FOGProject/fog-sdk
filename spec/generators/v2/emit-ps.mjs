@@ -319,7 +319,7 @@ export function emit(model) {
           spec: `${property.name}${conversionOf}${renamed}`,
         };
       });
-      const conditional = ['replace', 'patch', 'delete'].includes(op.kind);
+      const conditional = ['replace', 'patch', 'delete'].includes(op.kind) && op.ifMatch;
       const parameters = [
         ...(op.hasId ? [oneId] : []),
         ...fields.filter((f) => f.required),
@@ -327,7 +327,11 @@ export function emit(model) {
         ...(conditional ? [
           option('IfMatch', '[Parameter(ValueFromPipelineByPropertyName)]', "[Alias('ETag')]"),
         ] : []),
-        ...(op.method === 'POST' ? [option('IdempotencyKey'), option('NoIdempotencyKey', '[switch]')] : []),
+        // A POST that takes no key offers none.
+        ...(op.method === 'POST' ? [
+          ...(model.posts.keyless.includes(op.path) ? [] : [option('IdempotencyKey')]),
+          option('NoIdempotencyKey', '[switch]'),
+        ] : []),
         ...shared,
       ];
       const attributes = ['SupportsShouldProcess', ...(op.kind === 'delete' ? ["ConfirmImpact = 'High'"] : [])];
@@ -408,7 +412,7 @@ export function emit(model) {
     header,
     `$script:Rules = ${literal({
       version: `${VERSION}-${PRERELEASE}`, preview: model.preview, paging: model.paging, ...model.rules,
-      errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses,
+      errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses, posts: model.posts,
       eventTypes: known.map((event) => event.type),
       kinds,
     })}\n\n`,

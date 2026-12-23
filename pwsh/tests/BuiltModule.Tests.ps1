@@ -403,14 +403,18 @@ $record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
         @{ Name = 'a table for a queued task'; Way = { param($n, $v) "New-FgTaskQueue -Id 5 -Body @{ $n = $v }" } }
     ) {
         # FOG acts on the type: true for deploySnapins is all snapins, and 1 is snapin 1.
-        $fields = (Get-Content -Raw -LiteralPath $script:Document | ConvertFrom-Json -AsHashtable).components.schemas.TaskRequest.properties
+        $schema = if ($Name -like '*queued*') { 'TaskRequest' } else { 'HostTaskRequest' }
+        $fields = (Get-Content -Raw -LiteralPath $script:Document | ConvertFrom-Json -AsHashtable).components.schemas[$schema].properties
         $fields.Count | Should -BeGreaterThan 13
         $calls = [System.Collections.Generic.List[string]]::new()
         $want = [System.Collections.Generic.List[string]]::new()
         foreach ($field in $fields.GetEnumerator()) {
             foreach ($value in '"1"', '"0"', '1', '0', '$true', '$false') {
                 $sent = $value.TrimStart('$')
-                if ($field.Value.type -is [string]) {
+                if ('integer' -eq $field.Value.type) {
+                    if ($value[0] -eq '$') { continue }
+                    $sent = $value.Trim('"')
+                } elseif ($field.Value.type -is [string]) {
                     # A field for text takes a number as text, and no boolean.
                     if ($value[0] -eq '$') { continue }
                     if ($value[0] -ne '"') { $sent = "`"$value`"" }

@@ -102,6 +102,11 @@ export interface DeleteMethods {
   delete(id: number, options?: MatchOptions): Promise<Result<void>>;
 }
 
+/** A delete of a kind that has no version to compare. */
+export interface PlainDeleteMethods {
+  delete(id: number, options?: CallOptions): Promise<Result<void>>;
+}
+
 export type Item = Record<string, unknown>;
 
 /** A resource the package has no types for, such as a plugin's. */
@@ -190,15 +195,31 @@ export const queryString = (query: object): URLSearchParams => {
   return out;
 };
 
+// console.dir() and console.table() skip the inspect hook, so a secret field is
+// not enumerable. data.secret and JSON.stringify() still give it. A spread copy
+// and structuredClone() do not.
+const hide = (data: Record<string, unknown>, fields: readonly string[]): void => {
+  const held = fields.filter((name) => Object.hasOwn(data, name));
+  for (const name of held) Object.defineProperty(data, name, { enumerable: false });
+  Object.defineProperties(data, {
+    toJSON: { value: () => ({ ...data, ...Object.fromEntries(held.map((name) => [name, data[name]])) }) },
+    [Symbol.for('nodejs.util.inspect.custom')]: {
+      value: () => ({ ...data, ...Object.fromEntries(held.map((name) => [name, '[redacted]'])) }),
+    },
+  });
+};
+
 export const result = <T>(answer: Answer): Result<T> => {
   let data: unknown;
   if (answer.text !== '') {
     try {
       data = JSON.parse(answer.text);
     } catch {
-      throw answer.fail('The answer is not JSON.');
+      // The broken text of an answer with a secret is not kept.
+      throw answer.fail('The answer is not JSON.', answer.secrets ? '' : undefined);
     }
   }
+  if (answer.secrets && plain(data)) hide(data, answer.secrets);
   return {
     data: data as T,
     etag: answer.headers.get('ETag') ?? undefined,
