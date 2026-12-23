@@ -1,0 +1,173 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+
+BeforeAll {
+    . $PSScriptRoot/Common.ps1
+    $script:Root = [System.IO.Path]::GetFullPath("$PSScriptRoot/..")
+    $script:Manifest = Import-PowerShellDataFile $ModulePath
+    $script:Functions = @(Get-Command -Module FogSdk.V2)
+    $script:Files = @(Get-ChildItem $Root -Recurse -Include *.ps1, *.psm1, *.psd1)
+}
+
+Describe 'the package' {
+    It 'every rule of the contract has a test that names it' {
+        $contract = [System.IO.File]::ReadAllText([System.IO.Path]::GetFullPath("$Root/../docs/v2-client-contract.md"))
+        $rules = @([regex]::Matches($contract, '(?m)^- \*\*([A-Z]{2}-\d+)\*\*') | ForEach-Object { $_.Groups[1].Value })
+        $rules.Count | Should -BeGreaterThan 40
+        $tests = (Get-ChildItem "$PSScriptRoot/*.Tests.ps1" | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n"
+        $named = @([regex]::Matches($tests, "(?m)^\s*(?:It|Describe) '([A-Z]{2}-\d+)\b") | ForEach-Object { $_.Groups[1].Value })
+        @($rules | Where-Object { $named -cnotcontains $_ }) | Should -BeNullOrEmpty
+    }
+
+    It 'PK-1 the version is a prerelease of its own' {
+        $Manifest.ModuleVersion | Should -Match '^0\.\d+\.\d+$'
+        $Manifest.PrivateData.PSData.Prerelease | Should -Match '^(alpha|beta|rc)\d+$'
+        & $Module { $script:Version } | Should -Be "$($Manifest.ModuleVersion)-$($Manifest.PrivateData.PSData.Prerelease)"
+    }
+
+    It 'PK-2 the package text says preview' {
+        $Manifest.Description | Should -Match 'Preview'
+        $Manifest.PrivateData.PSData.Tags | Should -Contain 'preview'
+        [System.IO.File]::ReadAllText("$Root/README.md").Substring(0, 300) | Should -Match 'preview'
+    }
+
+    It 'PK-2 the import says preview once, and the variable silences it' {
+        $shell = (Get-Process -Id $PID).Path
+        $file = "$TestDrive/import.ps1"
+        Set-Content $file "Import-Module '$ModulePath'; Import-Module '$ModulePath' -Force"
+        try {
+            foreach ($case in @{ Value = $null; Count = 1 }, @{ Value = '0'; Count = 0 }) {
+                $env:FOG_SDK_SILENCE_PREVIEW = $case.Value
+                $said = & $shell -NoProfile -NonInteractive -File $file *>&1 | Out-String -Width 400
+                [regex]::Matches($said, 'is a preview').Count | Should -Be $case.Count
+            }
+        } finally { $env:FOG_SDK_SILENCE_PREVIEW = '1' }
+    }
+
+    It 'PK-3 the types of the values are in the completion, and any other value can be given' {
+        $complete = { param($Text) (TabExpansion2 $Text $Text.Length).CompletionMatches.CompletionText }
+        & $complete 'New-FgV2Host -Name x -BiosExit gru' | Should -Contain 'grub'
+        & $complete 'Get-FgV2Host -Fields na' | Should -Contain 'name'
+        & $complete 'Get-FgV2Host -Sort ''-na' | Should -Contain "'-name'"
+        foreach ($parameter in $Functions.Parameters.Values) {
+            $parameter.Attributes | ForEach-Object { $_ | Should -Not -BeOfType ([System.Management.Automation.ValidateSetAttribute]) }
+        }
+    }
+
+    It 'the manifest is valid, names every function, and names no other' {
+        $null = Test-ModuleManifest $ModulePath
+        $Manifest.CompatiblePSEditions -join ',' | Should -Be 'Desktop,Core'
+        $Manifest.PowerShellVersion | Should -Be '5.1'
+        Compare-Object $Manifest.FunctionsToExport $Functions.Name | Should -BeNullOrEmpty
+        $Functions.Count | Should -BeGreaterThan 400
+        ($Functions | Where-Object { $_.Name -cnotmatch '^[A-Z][a-z]+-FgV2[A-Z][A-Za-z0-9]*$' }) | Should -BeNullOrEmpty
+    }
+
+    It 'every name of the contract is there' {
+        foreach ($name in 'Connect-FgV2Server', 'Invoke-FgV2Request', 'Test-FgV2Webhook', 'Test-FgV2KnownEvent', 'Get-FgV2Host',
+            'New-FgV2Host', 'Set-FgV2Host', 'Update-FgV2Host', 'Edit-FgV2Host', 'Remove-FgV2Host', 'Invoke-FgV2HostStartTask') {
+            $Functions.Name | Should -Contain $name
+        }
+        $known = { param($Name) (Get-Command $Name).Parameters.Keys }
+        foreach ($name in 'BaseUrl', 'Token', 'ClientId', 'ClientSecret', 'Scope', 'CredentialProvider', 'TimeoutSeconds',
+            'ConnectTimeoutSeconds', 'MaxRetries', 'CaCertificate', 'AppId', 'AllowHttp') {
+            & $known Connect-FgV2Server | Should -Contain $name
+        }
+        foreach ($name in 'First', 'Filter', 'Fields', 'Sort', 'Limit', 'Cursor', 'ByPage', 'IfNoneMatch') {
+            & $known Get-FgV2Host | Should -Contain $name
+        }
+        & $known Edit-FgV2Host | Should -Contain 'PreconditionRetries'
+        & $known New-FgV2Host | Should -Contain 'NoIdempotencyKey'
+        & $known Update-FgV2Host | Should -Contain 'IfMatch'
+    }
+
+    It 'every function has an approved verb, help with an example, and -Connection' {
+        $approved = (Get-Verb).Verb
+        foreach ($function in $Functions) {
+            $approved | Should -Contain $function.Verb
+            $text = $function.Definition
+            foreach ($part in '.SYNOPSIS', '.DESCRIPTION', '.EXAMPLE') { $text.Contains($part) | Should -BeTrue -Because "$function $part" }
+            if ($function.Name -notin 'Connect-FgV2Server', 'Get-FgV2Connection', 'Test-FgV2Webhook', 'Test-FgV2KnownEvent') {
+                $function.Parameters.Keys | Should -Contain 'Connection' -Because $function.Name
+            }
+        }
+        (Get-Help New-FgV2Host).Synopsis | Should -Not -BeNullOrEmpty
+        (Get-Help New-FgV2Host).examples.example.code | Should -Match '^New-FgV2Host '
+    }
+
+    It 'every function that changes something has -WhatIf, and Remove asks' {
+        foreach ($function in $Functions) {
+            $changes = $function.Verb -notin 'Get', 'Test', 'Connect', 'Disconnect'
+            if ($changes) { $function.Parameters.ContainsKey('WhatIf') | Should -BeTrue -Because $function.Name }
+            if ($function.Verb -eq 'Remove') { $function.Definition | Should -Match "ConfirmImpact = 'High'" -Because $function.Name }
+        }
+    }
+
+    It 'every example can be parsed, and names parameters that exist' {
+        foreach ($function in $Functions) {
+            $example = [regex]::Match($function.Definition, '(?s)\.EXAMPLE\s+(.*?)\s*#>').Groups[1].Value
+            $problems = $null
+            $tree = [System.Management.Automation.Language.Parser]::ParseInput($example, [ref]$null, [ref]$problems)
+            $problems | Should -BeNullOrEmpty -Because $example
+            foreach ($call in $tree.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+                $name = $call.GetCommandName()
+                if ($name -notlike '*-FgV2*') { continue }
+                foreach ($part in $call.CommandElements) {
+                    if ($part -is [System.Management.Automation.Language.CommandParameterAst]) {
+                        (Get-Command $name).Parameters.Keys | Should -Contain $part.ParameterName -Because $example
+                    }
+                }
+            }
+        }
+    }
+
+    It 'the examples of the README can be parsed, and name what exists' {
+        $text = [System.IO.File]::ReadAllText("$Root/README.md")
+        $blocks = [regex]::Matches($text, '(?s)```powershell\r?\n(.*?)```')
+        $blocks.Count | Should -BeGreaterThan 5
+        foreach ($block in $blocks) {
+            $problems = $null
+            $tree = [System.Management.Automation.Language.Parser]::ParseInput($block.Groups[1].Value, [ref]$null, [ref]$problems)
+            $problems | Should -BeNullOrEmpty
+            foreach ($call in $tree.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+                $name = $call.GetCommandName()
+                if ($name -notlike '*-FgV2*') { continue }
+                $command = Get-Command $name -Module FogSdk.V2
+                foreach ($part in $call.CommandElements) {
+                    if ($part -is [System.Management.Automation.Language.CommandParameterAst]) {
+                        $command.Parameters.Keys | Should -Contain $part.ParameterName
+                    }
+                }
+            }
+        }
+    }
+
+    It 'every source file has the license header, and only ASCII' {
+        $Files.Count | Should -BeGreaterThan 20
+        foreach ($file in $Files) {
+            $text = [System.IO.File]::ReadAllText($file.FullName)
+            $text | Should -Match '(?s)^.{0,120}# MIT License\r?\n# Copyright \(c\) 2026 FOG Project' -Because $file.Name
+            # Windows PowerShell reads a file with no BOM in the ANSI code page.
+            $text -cmatch '[^\x00-\x7f]' | Should -BeFalse -Because $file.Name
+        }
+    }
+
+    It 'the module compiles nothing and loads nothing' {
+        foreach ($file in $Files | Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' }) {
+            $text = [System.IO.File]::ReadAllText($file.FullName)
+            $text | Should -Not -Match 'Add-Type|LoadFrom|LoadFile|Reflection\.Emit|Invoke-Expression|Invoke-WebRequest|Invoke-RestMethod'
+        }
+        $Manifest.Keys | Should -Not -Contain 'RequiredModules'
+        $Manifest.Keys | Should -Not -Contain 'RequiredAssemblies'
+        Get-ChildItem $Root -Recurse -Include *.dll, *.exe, *.cs | Should -BeNullOrEmpty
+    }
+
+    It 'the module passes the analyzer, with the rules for 5.1 and 7' {
+        if (-not (Get-Module PSScriptAnalyzer -ListAvailable)) {
+            Set-ItResult -Skipped -Because 'PSScriptAnalyzer is not installed'
+            return
+        }
+        $found = Invoke-ScriptAnalyzer $Root -Recurse -Settings "$Root/PSScriptAnalyzerSettings.psd1"
+        $found | ForEach-Object { "$($_.RuleName) $($_.ScriptName):$($_.Line) $($_.Message)" } | Should -BeNullOrEmpty
+    }
+}

@@ -1,0 +1,169 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+#
+# Calls every generated operation once against a mock made from the pinned
+# document. Prism lists what does not match in the sl-violations header. A
+# request violation fails the test. A response violation is Prism's own example
+# value, so it is only counted.
+
+BeforeAll {
+    . $PSScriptRoot/Common.ps1
+    $script:Repo = [System.IO.Path]::GetFullPath("$PSScriptRoot/../..")
+    # FOG_SDK_PRISM names another copy of Prism, such as the one of another checkout.
+    $script:Prism = if ($env:FOG_SDK_PRISM) { $env:FOG_SDK_PRISM }
+    else { "$Repo/spec/tools/prism/node_modules/@stoplight/prism-cli/dist/index.js" }
+    $script:Read = {
+        param($Path)
+        $value = $null
+        & $Module { param($Source, $Out) Read-FgJson $Source $Out } @{ Text = [System.IO.File]::ReadAllText($Path) } ([ref]$value) |
+            Should -BeTrue
+        $value
+    }
+
+    # The value of a name, for an object and for a dictionary.
+    function Get-Part {
+        param($From, [string] $Name)
+        $found = $null
+        [void](& $Module { param($Value) , (Get-FgMember $Value) } $From).TryGetValue($Name, [ref]$found)
+        , $found
+    }
+
+    # The smallest value the schema accepts, from its required fields.
+    function Get-Sample {
+        param($Schema)
+        $ref = Get-Part $Schema '$ref'
+        if ($ref) { return , (Get-Sample (Get-Part $Document.components.schemas ($ref -split '/')[-1])) }
+        $any = Get-Part $Schema 'anyOf'
+        if ($any) { return , (Get-Sample $any[0]) }
+        $enum = Get-Part $Schema 'enum'
+        if ($enum) { return @($enum | Where-Object { $_ })[0] }
+        # A type can be a list, such as integer and null.
+        $kind = Get-Part $Schema 'type'
+        if ($kind -is [array]) { $kind = $kind[0] }
+        if ($kind -eq 'object') {
+            $properties = & $Module { param($Value) , (Get-FgMember $Value) } (Get-Part $Schema 'properties')
+            $names = Get-Part $Schema 'required'
+            # "One of these" has no required list: minProperties says how many.
+            if (-not $names) { $names = @($properties.Keys | Select-Object -First ([int](Get-Part $Schema 'minProperties'))) }
+            $made = [ordered]@{}
+            foreach ($name in $names) { $made[$name] = Get-Sample $properties[$name] }
+            return $made
+        }
+        if ($kind -eq 'array') { return , @(Get-Sample (Get-Part $Schema 'items')) }
+        if ($kind -in 'integer', 'number') {
+            $least = Get-Part $Schema 'minimum'
+            if ($null -ne $least) { return $least }
+            return 1
+        }
+        if ($kind -eq 'boolean') { return $true }
+        switch (Get-Part $Schema 'format') {
+            'binary' { return @{ name = 'a.sh'; data = 'echo a' } }
+            'date-time' { return '2027-01-01T00:00:00Z' }
+            'date' { return '2027-01-01' }
+        }
+        # The MAC pattern, the one pattern a required list of strings has.
+        if ([string](Get-Part $Schema 'pattern') -like '*(:[[]0-9A-Fa-f]{2}){5}*') { return '00:11:22:33:44:55' }
+        'a' * [Math]::Max(1, [int](Get-Part $Schema 'minLength'))
+    }
+}
+
+Describe 'the mock' -Tag Prism {
+    BeforeAll {
+        Test-Path $Prism | Should -BeTrue -Because 'Prism is needed: run "npm ci" in spec/tools/prism'
+        $script:Document = & $Read "$Repo/spec/openapi/fog-v2.json"
+        $start = [System.Diagnostics.ProcessStartInfo]::new('node',
+            "`"$Prism`" mock -p 0 -h 127.0.0.1 `"$Repo/spec/openapi/fog-v2.json`"")
+        $start.UseShellExecute = $false
+        $start.RedirectStandardOutput = $true
+        $start.EnvironmentVariables['SCARF_ANALYTICS'] = 'false'
+        $start.EnvironmentVariables['NO_COLOR'] = '1'
+        $script:Child = [System.Diagnostics.Process]::Start($start)
+        $script:Url = $null
+        while ($null -ne ($line = $Child.StandardOutput.ReadLine())) {
+            if ($line -match 'listening on (http://127\.0\.0\.1:\d+)') {
+                $script:Url = $Matches[1]
+                break
+            }
+        }
+        $Url | Should -Not -BeNullOrEmpty
+        # The log of Prism is read, or its pipe would fill and stop it.
+        $script:Rest = $Child.StandardOutput.ReadToEndAsync()
+        $null = Connect-FgV2Server $Url -AllowHttp -Token (ConvertTo-Secret 'fog_mock') -MaxRetries 0 -TimeoutSeconds 120
+        # Prism serves the paths at its root.
+        & $Module {
+            $script:RealTarget = ${function:Resolve-FgTarget}
+            function script:Resolve-FgTarget { param($State, $Path) (& $script:RealTarget $State $Path) -replace '/api/v2/', '/' }
+            # The headers of the last answer. A function writes only the object.
+            $script:RealResult = ${function:ConvertTo-FgResult}
+            function script:ConvertTo-FgResult { param($State, $Call, $Answer) $script:Last = $Answer; & $script:RealResult $State $Call $Answer }
+        }
+    }
+
+    AfterAll {
+        if ($Child -and -not $Child.HasExited) { $Child.Kill() }
+        Import-Module $ModulePath -Force
+    }
+
+    It 'CL-8 every generated operation is accepted' {
+        $gaps = & $Read "$Repo/spec/fixtures/prism-gaps.json"
+        # The help of a function names its operations: "GET /hosts/{id}. ..."
+        $byOperation = @{}
+        foreach ($function in Get-Command -Module FogSdk.V2) {
+            foreach ($match in [regex]::Matches($function.Definition, '(?m)^\s+(GET|POST|PUT|PATCH|DELETE) (/\S+?)\. ')) {
+                if ($function.Verb -eq 'Edit') { continue }
+                $byOperation["$($match.Groups[1].Value) $($match.Groups[2].Value)"] = $function
+            }
+        }
+        $called = 0
+        $failures = @{}
+        $responseOnly = 0
+        foreach ($path in $Document.paths.PSObject.Properties) {
+            foreach ($verb in $path.Value.PSObject.Properties) {
+                $called += 1
+                $operation = $verb.Value.operationId
+                $key = "$($verb.Name.ToUpperInvariant()) $($path.Name)"
+                $function = $byOperation[$key]
+                if (-not $function) {
+                    $failures[$operation] = "no function for $key"
+                    continue
+                }
+                $option = @{}
+                if ($path.Name.Contains('{id}')) { $option.Id = 1 }
+                $body = Get-Part $verb.Value 'requestBody'
+                if ($body) {
+                    $schema = @($body.content.PSObject.Properties)[0].Value.schema
+                    $sample = Get-Sample $schema
+                    foreach ($name in $sample.Keys) {
+                        $parameter = if ($name.EndsWith('[]')) { $name.TrimEnd('[]'.ToCharArray()) + 'List' } else { $name }
+                        if ($function.Parameters.ContainsKey("${parameter}Field")) { $parameter = "${parameter}Field" }
+                        $option[$parameter] = $sample[$name]
+                    }
+                }
+                $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $option.ContainsKey('Id')
+                if ($isList) { $option += @{ Limit = 2; Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 }; First = 1; ByPage = $true } }
+                if ($function.Parameters.ContainsKey('Confirm')) { $option.Confirm = $false }
+                try {
+                    & $Module { $script:Last = $null }
+                    $answer = & $function @option
+                    if ($isList -and $answer.Data -isnot [array]) { throw 'the answer is no page' }
+                    $last = & $Module { $script:Last }
+                    $said = [string]$last.Headers['sl-violations']
+                    if ($said) {
+                        $violations = $said | ConvertFrom-Json | ForEach-Object { $_ }
+                        $asked = @($violations | Where-Object { @($_.location)[0] -ne 'response' })
+                        if ($asked.Count) { throw "the request does not match the document: $said" }
+                        $responseOnly += 1
+                    }
+                } catch {
+                    $more = if ($_.Exception -is [FogApiError]) { $_.Exception.Headers['sl-violations'] }
+                    $failures[$operation] = "$_ $more"
+                }
+            }
+        }
+        Write-Information "operations: $called; answers with a response violation: $responseOnly" -InformationAction Continue
+        $called | Should -BeGreaterThan 300
+        $known = @($gaps.PSObject.Properties.Name)
+        @($failures.Keys | Where-Object { $known -cnotcontains $_ } | ForEach-Object { "$_ $($failures[$_])" }) | Should -BeNullOrEmpty
+        @($known | Where-Object { -not $failures.ContainsKey($_) }) | Should -BeNullOrEmpty -Because 'a listed gap now passes'
+    }
+}
