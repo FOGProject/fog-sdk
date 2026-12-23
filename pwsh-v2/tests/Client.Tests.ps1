@@ -258,7 +258,7 @@ Describe 'the client' {
         $job = Start-Background { param($Fog) try { New-FgV2Host -Name a -Connection $Fog } finally { 'stopped' } } $fog
         Wait-Until { $stub.Requests.Count -eq 1 }
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $watch.Elapsed.TotalSeconds | Should -BeLessThan 5
         $gate.Set()
         $job.Shell.InvocationStateInfo.State | Should -Be 'Stopped'
@@ -276,7 +276,7 @@ Describe 'the client' {
                 Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $big -Connection $Fog
             } $other
             Wait-Until { $raw.Started -eq 1 }
-            $job.Shell.Stop()
+            Stop-Shell $job.Shell
             $raw.Go.Set()
             Wait-Until { $raw.Finished -ge 1 }
             $raw.Complete | Should -BeFalse -Because "$($raw.Bytes) bytes arrived"
@@ -290,7 +290,7 @@ Describe 'the client' {
         Wait-Until { $stub.Requests.Count -eq 1 }
         Start-Sleep -Milliseconds 300
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $watch.Elapsed.TotalSeconds | Should -BeLessThan 5
         $job.Shell.Dispose()
     }

@@ -44,6 +44,7 @@ jobs:
             $child = Start-Process pwsh -ArgumentList '-NoProfile', '-Command', "`"$run`"" -PassThru -NoNewWindow -RedirectStandardOutput $log
             if ($child.WaitForExit(150000)) {
               "round ${round}: $(Get-Content $log | Select-String 'Tests Passed|\[-\]')"
+              if (-not (Select-String -Path $log -Pattern 'Tests Passed: 96, .*Failed: 0,')) { $hung += 1 }
               continue
             }
             $hung += 1
