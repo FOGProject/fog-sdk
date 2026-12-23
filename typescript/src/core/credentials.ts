@@ -98,6 +98,9 @@ export class ClientCredentials implements Credential {
       return held ? Promise.resolve(held.token) : Promise.reject(refused.error);
     }
     let pending = this.#pending.get(tokenUrl);
+    // Another caller is refreshing early, and this one still has a token. Only
+    // the caller that started the refresh waits for it (CR-4).
+    if (pending && held) return Promise.resolve(held.token);
     if (!pending) {
       // Early: a token still works, so one quick attempt is enough.
       const early = held !== undefined;

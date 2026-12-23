@@ -31,7 +31,7 @@ fog = FogClient("https://fog.example.com/fog", StaticToken(token))
 fog = FogClient("https://fog.example.com/fog", ClientCredentials(client_id, client_secret))
 
 # Or from FOG_SDK_SERVER and FOG_SDK_TOKEN:
-with FogClient() as fog:
+with FogClient() as from_environment:
     ...
 ```
 
@@ -68,6 +68,10 @@ agent token), and `get` takes
 `if_none_match`. `fog.resource("/ext/widgets")` reaches a plugin resource, and
 `fog.request(method, path)` reaches any v2 path. The types of the objects are in
 `fogsdk_v2.types`.
+
+An `if_match` that is `None` is not given: no `If-Match` is sent, and nothing
+guards the write. A blank one raises. A list entry has no etag, so get the object
+first.
 
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.

@@ -3,7 +3,7 @@
 
 import { errorFamilies, errorStatuses } from '../generated/rules.js';
 import type { ProblemCode, ProblemField } from '../generated/types.js';
-import { redact, redactValue } from './redact.js';
+import { redact, redactCutEnd, redactValue } from './redact.js';
 
 /** Base of every error this package raises. */
 export class FogError extends Error {
@@ -137,19 +137,28 @@ export const retryAfterSeconds = (value: string | null, now: number): number | u
 
 // The answer with the secrets gone, from the text and then from what it parses
 // to: a body can spell a secret so that only parsing shows it.
-const clean = (answered: Headers, raw: string, secrets: readonly string[]) => {
+// A body that was cut off is not parsed: it stays raw text, with no code.
+const clean = (answered: Headers, raw: string, secrets: readonly string[], cut = false) => {
   const headers = new Headers();
   answered.forEach((value, name) => headers.append(name, redact(value, secrets)));
   let body = redact(raw, secrets);
+  if (cut) body = redactCutEnd(body, secrets);
   let problem: Record<string, unknown> = {};
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(body);
-    if (parsed !== null && typeof parsed === 'object') {
-      problem = redactValue(parsed, secrets) as Record<string, unknown>;
-      if (JSON.stringify(problem) !== JSON.stringify(parsed)) body = JSON.stringify(problem);
-    }
+    if (!cut) parsed = JSON.parse(body);
   } catch {
     // A proxy's HTML page, or nothing: the status decides.
+  }
+  if (parsed !== null && typeof parsed === 'object') {
+    try {
+      problem = redactValue(parsed, secrets) as Record<string, unknown>;
+      if (JSON.stringify(problem) !== JSON.stringify(parsed)) body = JSON.stringify(problem);
+    } catch {
+      // Too deep to walk: what cannot be checked is not kept.
+      problem = {};
+      body = '[redacted]';
+    }
   }
   const text = (name: string): string => (typeof problem[name] === 'string' ? (problem[name] as string) : '');
   return { headers, body, problem, text };
@@ -165,8 +174,9 @@ export const apiError = (
   raw: string,
   now: number,
   secrets: readonly string[] = [],
+  cut = false,
 ): FogApiError => {
-  const { headers, body, problem, text } = clean(answered, raw, secrets);
+  const { headers, body, problem, text } = clean(answered, raw, secrets, cut);
   const instance = /^urn:fog:request:(.+)$/.exec(text('instance'));
   const code = text('code');
   const Class = errorClass(status, code);
@@ -190,11 +200,12 @@ export const tokenError = (
   raw: string,
   now: number,
   secrets: readonly string[] = [],
+  cut = false,
 ): FogApiError => {
   // Only a 200 is a success. Another 2xx may hold a token, so its body is not kept.
   const kept = status < 300 ? '' : raw;
-  const { headers, body, problem, text } = clean(answered, kept, secrets);
-  if (typeof problem.error !== 'string') return apiError(status, answered, kept, now, secrets);
+  const { headers, body, problem, text } = clean(answered, kept, secrets, cut);
+  if (typeof problem.error !== 'string') return apiError(status, answered, kept, now, secrets, cut);
   return new FogAuthenticationError({
     status,
     code: text('error'),

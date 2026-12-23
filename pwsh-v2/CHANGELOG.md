@@ -17,3 +17,11 @@ First version. It follows
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
   answers with a secret takes no `Idempotency-Key`.
+
+Fixed before the first publish:
+
+- A blank or empty `-IfMatch` or `-IfNoneMatch`, or such a header, is an error. Nothing is sent.
+- A POST with `-NoIdempotencyKey` sets `LastIdempotencyKey` to `$null`.
+- During an early token refresh, other calls use the token that is still valid and do not wait.
+- If the redaction of an error fails, the whole text is `[redacted]`.
+- An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.

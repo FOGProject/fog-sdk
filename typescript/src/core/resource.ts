@@ -44,38 +44,38 @@ export interface Pager<T> extends AsyncIterable<T> {
 export type Narrowed<T> = Partial<T> & Pick<T, Extract<keyof T, 'id'>>;
 
 export interface ListQuery<Filter, Field extends string, Sort extends string> {
-  filter?: Filter;
-  fields?: Field[];
-  sort?: Sort[];
-  limit?: number;
-  cursor?: string;
+  filter?: Filter | undefined;
+  fields?: Field[] | undefined;
+  sort?: Sort[] | undefined;
+  limit?: number | undefined;
+  cursor?: string | undefined;
 }
 
 export interface GetOptions<Field extends string> extends CallOptions {
-  fields?: Field[];
+  fields?: Field[] | undefined;
 }
 
 export interface MatchOptions extends CallOptions {
   /** The etag of the version to change. */
-  ifMatch?: string;
+  ifMatch?: string | undefined;
 }
 
 export interface ModifyOptions extends CallOptions {
   /** How many times `change` is called again after a 412. The default is 0. */
-  preconditionRetries?: number;
+  preconditionRetries?: number | undefined;
 }
 
 export interface ListMethods<T, Filter, Field extends string, Sort extends string> {
-  list(query?: ListQuery<Filter, Field, Sort> & { fields?: never }, options?: CallOptions): Pager<T>;
+  list(query?: ListQuery<Filter, Field, Sort> & { fields?: undefined }, options?: CallOptions): Pager<T>;
   list(query: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<Narrowed<T>>;
 }
 
 export interface GetMethods<T, Field extends string> {
-  get(id: number, options: GetOptions<Field> & { fields?: never; ifNoneMatch: string }):
+  get(id: number, options: GetOptions<Field> & { fields?: undefined; ifNoneMatch: string }):
     Promise<Result<T> | NotModified>;
-  get(id: number, options?: GetOptions<Field> & { fields?: never; ifNoneMatch?: never }): Promise<Result<T>>;
+  get(id: number, options?: GetOptions<Field> & { fields?: undefined; ifNoneMatch?: undefined }): Promise<Result<T>>;
   get(id: number, options: GetOptions<Field> & { ifNoneMatch: string }): Promise<Result<Narrowed<T>> | NotModified>;
-  get(id: number, options?: GetOptions<Field> & { ifNoneMatch?: never }): Promise<Result<Narrowed<T>>>;
+  get(id: number, options?: GetOptions<Field> & { ifNoneMatch?: undefined }): Promise<Result<Narrowed<T>>>;
 }
 
 export interface CreateMethods<Body, T> {

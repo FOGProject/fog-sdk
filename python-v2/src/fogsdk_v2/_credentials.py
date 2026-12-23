@@ -166,6 +166,9 @@ class ClientCredentials:
                     raise server.refusal
                 if not server.pending:
                     server.pending = self._start(context, server, early=held is not None)
+                elif held:
+                    # Another caller is refreshing early, and only that one waits.
+                    return held.token
                 future, early, asker = server.pending
             context._wait(future)
             failure = future.exception()

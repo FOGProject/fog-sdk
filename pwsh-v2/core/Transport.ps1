@@ -65,6 +65,13 @@ function Start-FgAttempt {
         Timeout = $Timeout
         Task    = $null
         Failure = $null
+        # The answer: its head, the stream of its body and what was read of it.
+        Response = $null
+        Stream  = $null
+        Buffer  = $null
+        Body    = $null
+        Whole   = $false
+        Cut     = $null
         # The connection of its own that Windows PowerShell tries first.
         Probe   = $null
         Watch   = [System.Diagnostics.Stopwatch]::StartNew()
@@ -112,18 +119,72 @@ function Send-FgAttempt {
                 [void]$request.Content.Headers.TryAddWithoutValidation($name, $value)
             }
         }
-        $Attempt.Task = $State.Http.SendAsync($request, 'ResponseContentRead', $Attempt.Cancel.Token)
+        # The status comes first: the body is read after it, so a cut one keeps it (ER-7).
+        $Attempt.Task = $State.Http.SendAsync($request, 'ResponseHeadersRead', $Attempt.Cancel.Token)
     } catch {
         $Attempt.Failure = if ($State.Closed) { Get-FgClosedError }
         else { Get-FgError "The request cannot be sent ($(Get-FgReason @{ Cause = $_.Exception }))." }
     }
 }
 
-# Whether the attempt ended. Moves from the first connection to the request.
+# A redirect is never followed: the token would go with it.
+function Test-FgRedirect {
+    param([int] $Status)
+    $Status -ge 300 -and $Status -lt 400 -and $Status -ne 304
+}
+
+# Takes what arrived of the body, without waiting. Whether there is no more to
+# read. Task is the read that is running. Whole says that the body is complete.
+function Step-FgBody {
+    param([hashtable] $Attempt)
+    try {
+        while ($Attempt.Task.IsCompleted) {
+            if ($Attempt.Cancel.IsCancellationRequested) { return $true }
+            if ($Attempt.Task.Status -ne 'RanToCompletion') {
+                $Attempt.Cut = $Attempt.Task.Exception
+                return $true
+            }
+            if (-not $Attempt.Stream) { $Attempt.Stream = $Attempt.Task.Result }
+            else {
+                $read = $Attempt.Task.Result
+                if (-not $read) {
+                    # The .NET Framework can end a short body without an error.
+                    $length = $Attempt.Response.Content.Headers.ContentLength
+                    $none = $Attempt.Message.Method -ceq 'HEAD' -or [int]$Attempt.Response.StatusCode -eq 304
+                    $Attempt.Whole = $none -or $null -eq $length -or $Attempt.Body.Length -ge $length
+                    return $true
+                }
+                $Attempt.Body.Write($Attempt.Buffer, 0, $read)
+            }
+            $Attempt.Task = $Attempt.Stream.ReadAsync($Attempt.Buffer, 0, $Attempt.Buffer.Length)
+        }
+    } catch {
+        $Attempt.Cut = $_.Exception
+        return $true
+    }
+    $false
+}
+
+# Whether the attempt ended. Moves from the first connection to the request, and
+# from the headers of the answer to its body.
 function Test-FgAttempt {
     param($State, [hashtable] $Attempt)
     if ($Attempt.Failure -or $State.Closed -or $Attempt.Cancel.IsCancellationRequested) { return $true }
-    if (-not $Attempt.Probe) { return $Attempt.Task.IsCompleted }
+    if (-not $Attempt.Probe) {
+        if ($Attempt.Response) { return Step-FgBody $Attempt }
+        if (-not $Attempt.Task.IsCompleted) { return $false }
+        if ($Attempt.Task.Status -ne 'RanToCompletion') { return $true }
+        $Attempt.Response = $Attempt.Task.Result
+        # The body of a redirect is not waited for.
+        if (Test-FgRedirect ([int]$Attempt.Response.StatusCode)) { return $true }
+        $Attempt.Body = [System.IO.MemoryStream]::new()
+        $Attempt.Buffer = [byte[]]::new(65536)
+        try { $Attempt.Task = $Attempt.Response.Content.ReadAsStreamAsync() } catch {
+            $Attempt.Cut = $_.Exception
+            return $true
+        }
+        return Step-FgBody $Attempt
+    }
     $late = $Attempt.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout
     if (-not $Attempt.Task.IsCompleted -and -not $late) { return $false }
     $cause = $Attempt.Task.Exception
@@ -151,8 +212,11 @@ function Wait-FgAttempt {
 # left already, so a change can still arrive late.
 function Clear-FgAttempt {
     param([hashtable] $Attempt)
-    $Attempt.Cancel.Cancel()
+    # An answer that was received has disposed it already.
+    if ($Attempt.Cancel) { $Attempt.Cancel.Cancel() }
     if ($Attempt.Probe) { $Attempt.Probe.Close() }
+    # Ends a read of the body too: not every stream looks at the token.
+    if ($Attempt.Response) { $Attempt.Response.Dispose() }
 }
 
 # The headers of an answer as they arrived. .NET writes a date it can read in a
@@ -193,7 +257,11 @@ function Receive-FgAnswer {
         return @{ Failure = Get-FgClosedError }
     }
     if ($Attempt.Failure) { return @{ Failure = $Attempt.Failure } }
-    if ($Attempt.Probe -or $task.Status -ne 'RanToCompletion') {
+    # The headers can have arrived just as the time ran out.
+    if (-not $Attempt.Response -and -not $Attempt.Probe -and $task.Status -eq 'RanToCompletion') {
+        $Attempt.Response = $task.Result
+    }
+    if (-not $Attempt.Response) {
         # Its own timer, or the connect timeout of the handler, which cancels too.
         $late = $Attempt.Cancel.IsCancellationRequested
         Clear-FgAttempt $Attempt
@@ -204,17 +272,30 @@ function Receive-FgAnswer {
         $why = Get-FgReason @{ Cause = $task.Exception }
         return @{ Failure = Get-FgError "The request did not get an answer ($why)." FogConnectionError }
     }
-    $response = $task.Result
+    $response = $Attempt.Response
     $headers = Get-FgAnswerHeader @{ Response = $response }
-    $text = [System.Text.Encoding]::UTF8.GetString($response.Content.ReadAsByteArrayAsync().Result)
+    # Not one if expression: PowerShell would make an empty array $null.
+    $bytes = [byte[]]@()
+    if ($Attempt.Body) { $bytes = $Attempt.Body.ToArray() }
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes)
     if ($text.Length -and $text[0] -eq [char]0xfeff) { $text = $text.Substring(1) }
     $answer = @{ Failure = $null; Status = [int]$response.StatusCode; Headers = $headers; Text = $text }
-    $response.Dispose()
+    $late = $Attempt.Cancel.IsCancellationRequested
+    Clear-FgAttempt $Attempt
     $Attempt.Cancel.Dispose()
-    if ($answer.Status -ge 300 -and $answer.Status -lt 400 -and $answer.Status -ne 304) {
+    $Attempt.Cancel = $null
+    if (Test-FgRedirect $answer.Status) {
         $answer.Redirect = $true
         $answer.Failure = Get-FgError ("The server answered $($answer.Status), a redirect. It is not followed: the " +
             'token would go with it.') FogConnectionError
+    } elseif (-not $Attempt.Whole) {
+        # A body that is cut off, or too slow, does not undo the status of an error.
+        if ($answer.Status -ge 400) { $answer.Cut = $true }
+        elseif ($late) { $answer.Failure = Get-FgError "No answer in $($Attempt.Timeout) s." FogTimeoutError }
+        else {
+            $why = if ($Attempt.Cut) { Get-FgReason @{ Cause = $Attempt.Cut } } else { 'ResponseEnded' }
+            $answer.Failure = Get-FgError "The request did not get an answer ($why)." FogConnectionError
+        }
     }
     $answer
 }
@@ -292,8 +373,10 @@ function Get-FgApiError {
         $headers[$name] = Protect-FgText $shield @{ Text = [string]$Answer.Headers[$name] }
     }
     $body = @{ Text = Protect-FgText $shield $Answer }
+    if ($Answer['Cut']) { $body.Text = Protect-FgCutEnd $Vault $body }
     $parsed = $null
-    if (Read-FgJson $body ([ref]$parsed)) {
+    # A body that was cut off is not parsed: it stays raw text, with no code.
+    if (-not $Answer['Cut'] -and (Read-FgJson $body ([ref]$parsed))) {
         # A body can spell a secret so that only parsing shows it.
         $safe = Protect-FgValue $shield @{ Value = $parsed }
         if ($shield.Found) {
@@ -474,6 +557,12 @@ function Send-FgCall {
     # A $null that was given raises here: the write would lose its guard.
     if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' @{ Value = $option['IfMatch'] } }
     if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' @{ Value = $option['IfNoneMatch'] } }
+    # The server reads a blank one as none, so the write would have no guard.
+    foreach ($name in 'If-Match', 'If-None-Match') {
+        if ($headers.ContainsKey($name) -and $headers[$name] -ceq '') {
+            throw (Get-FgError "$name is empty. Give an ETag, or leave it out.")
+        }
+    }
 
     $keyed = $false
     $Call.Keyless = $false
@@ -496,6 +585,8 @@ function Send-FgCall {
             if ($option.ContainsKey('IdempotencyKey')) {
                 throw (Get-FgError 'Give an idempotency key or -NoIdempotencyKey, not both.')
             }
+            # The key of an earlier call is not one to resume this call with.
+            $State.Owner.LastIdempotencyKey = $null
         } else {
             if (-not $option.ContainsKey('IdempotencyKey')) { $key = [guid]::NewGuid().ToString() }
             Assert-FgKey $key

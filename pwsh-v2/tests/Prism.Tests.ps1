@@ -28,6 +28,36 @@ BeforeAll {
         , $found
     }
 
+    # The query names and headers that the operation does not declare. The mock
+    # ignores them, so a misspelled sort or If-Match would pass it.
+    function Get-Undeclared {
+        param($Operation, $Message)
+        $headers = @()
+        $query = @()
+        $deep = @()
+        # Not @(): Get-Part writes the array as one object, and @() would keep it so.
+        $given = Get-Part $Operation 'parameters'
+        foreach ($parameter in $given) {
+            if ($null -eq $parameter) { continue }
+            $ref = Get-Part $parameter '$ref'
+            if ($ref) { $parameter = Get-Part $Document.components.parameters ($ref -split '/')[-1] }
+            if ($parameter.in -eq 'header') { $headers += $parameter.name }
+            if ($parameter.in -eq 'query') {
+                $query += $parameter.name
+                if ((Get-Part $parameter 'style') -eq 'deepObject') { $deep += "$($parameter.name)[" }
+            }
+        }
+        foreach ($pair in ([uri]$Message.Url).Query.TrimStart('?') -split '&' | Where-Object { $_ }) {
+            $name = [uri]::UnescapeDataString(($pair -split '=')[0])
+            if ($query -cnotcontains $name -and -not @($deep | Where-Object { $name.StartsWith($_) })) { "query $name" }
+        }
+        # What HTTP and the module send by themselves.
+        $transport = 'Accept', 'Authorization', 'Content-Type', 'User-Agent'
+        foreach ($name in $Message.Headers.Keys) {
+            if ($transport -notcontains $name -and $headers -notcontains $name) { "header $name" }
+        }
+    }
+
     # The smallest value the schema accepts, from its required fields.
     function Get-Sample {
         param($Schema)
@@ -99,7 +129,12 @@ Describe 'the mock' -Tag Prism {
             function script:Resolve-FgTarget { param($State, $Path) (& $script:RealTarget $State $Path) -replace '/api/v2/', '/' }
             # The headers of the last answer. A function writes only the object.
             $script:RealResult = ${function:ConvertTo-FgResult}
-            function script:ConvertTo-FgResult { param($State, $Call, $Answer) $script:Last = $Answer; & $script:RealResult $State $Call $Answer }
+            function script:ConvertTo-FgResult {
+                param($State, $Call, $Answer)
+                $script:Last = $Answer
+                $script:Sent = $Call.Message
+                & $script:RealResult $State $Call $Answer
+            }
         }
     }
 
@@ -146,11 +181,18 @@ Describe 'the mock' -Tag Prism {
                 $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $option.ContainsKey('Id')
                 if ($isList) { $option += @{ Limit = 2; Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 }; First = 1; ByPage = $true } }
                 if ($function.Parameters.ContainsKey('Confirm')) { $option.Confirm = $false }
+                # Where the operation takes one, so a misspelled header shows. A list of
+                # the same function takes none: they belong to the set of one object.
+                foreach ($match in 'IfMatch', 'IfNoneMatch') {
+                    if (-not $isList -and $function.Parameters.ContainsKey($match)) { $option[$match] = '"1"' }
+                }
                 try {
-                    & $Module { $script:Last = $null }
+                    & $Module { $script:Last = $null; $script:Sent = $null }
                     $answer = & $function @option
                     if ($isList -and $answer.Data -isnot [array]) { throw 'the answer is no page' }
                     $last = & $Module { $script:Last }
+                    $wrong = @(Get-Undeclared $verb.Value (& $Module { $script:Sent }))
+                    if ($wrong) { throw "sent, and not declared by the operation: $($wrong -join ', ')" }
                     $said = [string]$last.Headers['sl-violations']
                     if ($said) {
                         $violations = $said | ConvertFrom-Json | ForEach-Object { $_ }

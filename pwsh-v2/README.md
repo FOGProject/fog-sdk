@@ -126,7 +126,8 @@ Get-FgV2Host -Filter @{ name = @{ like = 'lab*' } } | Invoke-FgV2HostStartTask -
   `$ErrorActionPreference = 'Stop'`, that error ends the pipeline too.
 - An object of `Get-` with `-Id` has an `ETag`, and it becomes `-IfMatch`: the
   write raises an error if somebody changed the object in between. The objects of
-  a list have none, so nothing guards them.
+  a list have none, so nothing guards them. An `-IfMatch` that is `$null` or blank
+  raises: to send no `If-Match`, leave the option out.
 - Each object gets its own idempotency key. A key that you give is for one object,
   and a second object raises an error.
 
@@ -187,8 +188,9 @@ hand.
 ```powershell
 node ../spec/generators/v2/generate.mjs --lang ps
 # Pester 5.5 or later. No mock server, no Node:
-Invoke-Pester ./tests -ExcludeTagFilter Prism
+Invoke-Pester ./tests -ExcludeTagFilter Prism, Live
 Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
 # After "npm ci" in ../spec/tools/prism (Node 24.18 or later):
 Invoke-Pester ./tests -TagFilter Prism
+Invoke-Pester ./tests -TagFilter Live   # needs ci/scratch-fog/up
 ```

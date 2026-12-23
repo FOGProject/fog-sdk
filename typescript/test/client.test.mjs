@@ -66,8 +66,9 @@ test('CL-5 the default timeout is 60 s and the connect timeout 10 s', async (t) 
   const clock = fakeClock();
   await client(server, { clock }).hosts.get(5);
   assert.equal(clock.timers[0].ms, 60_000);
-  assert.deepEqual(agentOptions({}), { connect: { timeout: 10_000 } });
-  assert.deepEqual(agentOptions({ connectTimeout: 2.5 }), { connect: { timeout: 2500 } });
+  const none = { headersTimeout: 0, bodyTimeout: 0 };
+  assert.deepEqual(agentOptions({}), { ...none, connect: { timeout: 10_000 } });
+  assert.deepEqual(agentOptions({ connectTimeout: 2.5 }), { ...none, connect: { timeout: 2500 } });
 });
 
 test('CL-5 the real timer ends an attempt that hangs', { timeout: 10_000 }, async (t) => {

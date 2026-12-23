@@ -9,11 +9,11 @@ import { FogWebhookSignatureError } from './errors.js';
 
 export interface VerifyOptions {
   /** Seconds, in the past and in the future. The default is 300. */
-  tolerance?: number;
+  tolerance?: number | undefined;
   /** Seconds since the epoch, to check a stored delivery. The default is now. */
-  now?: number;
+  now?: number | undefined;
   /** @internal Test hook. */
-  compare?: (a: Uint8Array, b: Uint8Array) => boolean;
+  compare?: ((a: Uint8Array, b: Uint8Array) => boolean) | undefined;
 }
 
 export type WebhookHeaders = Headers | Record<string, string | string[] | undefined>;

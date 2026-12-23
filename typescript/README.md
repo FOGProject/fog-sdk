@@ -39,6 +39,10 @@ await fog.hosts.startTask(5, { taskTypeId: 1 });
 await fog.webhooks.test(3);
 ```
 
+An `ifMatch` that is `undefined` is not given: no `If-Match` is sent, and nothing
+guards the write. A `null` or a blank one raises. A list entry has no etag, so
+get the object first.
+
 `ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
 `fog.resource('/ext/widgets')` reaches a plugin resource, and
 `fog.request(method, path, options)` reaches any v2 path.
@@ -74,10 +78,11 @@ The delete of a boot PIN and an agent token takes no `ifMatch`.
 The rules every FOG v2 client follows are in
 [`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
 
-## A custom CA or a connect timeout
+## A custom CA, a connect timeout or a long timeout
 
-Node's built-in `fetch` takes neither. Install the optional peer `undici` 7 (the
-tested line); it is loaded only when `ca` or `connectTimeout` is set. There is no option to turn
+Node's built-in `fetch` takes none of these. Install the optional peer `undici` 7 (the
+tested line); it is loaded only when `ca` or `connectTimeout` is set, or a timeout is above
+300 seconds, which is the limit of the built-in `fetch`. There is no option to turn
 certificate verification off.
 
 ## Develop

@@ -124,6 +124,8 @@ function Get-FgClientToken {
                 $attempt = $request.Attempt
             } finally { [System.Threading.Monitor]::Exit($request) }
         } finally { [System.Threading.Monitor]::Exit($own) }
+        # Another caller is refreshing early, and only that one waits.
+        if ($held -and -not $mine -and -not $ended) { return @{ Token = $held.Token } }
         Wait-FgTokenRequest $State $request
         Complete-FgClientToken $State $request
         if ($request.Token) {
@@ -147,7 +149,7 @@ function Test-FgTokenRequestEnded {
     $running = $Request.Running
     if ($Request.Done -or -not $running) { return $Request.Done }
     if ($running.Failure -or $running.Cancel.IsCancellationRequested) { return $true }
-    if (-not $running.Probe) { return $running.Task.IsCompleted }
+    if (-not $running.Probe) { return Test-FgAttempt $State $running }
     # A connection that is open goes on to send the request.
     if ($running.Task.IsCompleted) { return $running.Task.Status -ne 'RanToCompletion' }
     $running.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout
