@@ -24,7 +24,7 @@ BeforeAll {
     function Get-Part {
         param($From, [string] $Name)
         $found = $null
-        [void](& $Module { param($Value) , (Get-FgMember $Value) } $From).TryGetValue($Name, [ref]$found)
+        [void](& $Module { param($Value) , (Get-FgMember @{ Value = $Value }) } $From).TryGetValue($Name, [ref]$found)
         , $found
     }
 
@@ -41,7 +41,7 @@ BeforeAll {
         $kind = Get-Part $Schema 'type'
         if ($kind -is [array]) { $kind = $kind[0] }
         if ($kind -eq 'object') {
-            $properties = & $Module { param($Value) , (Get-FgMember $Value) } (Get-Part $Schema 'properties')
+            $properties = & $Module { param($Value) , (Get-FgMember @{ Value = $Value }) } (Get-Part $Schema 'properties')
             $names = Get-Part $Schema 'required'
             # "One of these" has no required list: minProperties says how many.
             if (-not $names) { $names = @($properties.Keys | Select-Object -First ([int](Get-Part $Schema 'minProperties'))) }

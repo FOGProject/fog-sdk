@@ -148,10 +148,11 @@ Describe 'the client' {
         $failure | Should -BeOfType ([FogTimeoutError])
     }
 
-    It 'CL-5 a timed-out upload never arrives complete: <_>' -ForEach @('127.0.0.1', 'localhost') {
+    It 'CL-5 a timed-out upload never arrives complete' {
         $raw = New-RawServer -Delay
         try {
-            $null = Connect-FgV2Server "http://$($_):$($raw.Port)/fog" -AllowHttp -Token (ConvertTo-Secret 'x')
+            # Not localhost: Windows tries ::1 first, which takes 2 s to fail.
+            $null = Connect-FgV2Server "http://127.0.0.1:$($raw.Port)/fog" -AllowHttp -Token (ConvertTo-Secret 'x')
             $big = @{ name = 'big.bin'; data = [byte[]]::new(30MB) }
             $failure = (Get-Raised { Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $big -TimeoutSeconds 1 -MaxRetries 0 }).Exception
             $failure | Should -BeOfType ([FogTimeoutError])

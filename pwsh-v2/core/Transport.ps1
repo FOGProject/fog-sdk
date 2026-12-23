@@ -41,6 +41,21 @@ function Resolve-FgTarget {
     $target.AbsoluteUri
 }
 
+# Why a request got no answer, as one word. The text of .NET is not kept, nor
+# the exception that holds it: it can repeat a line of the answer, and a broken
+# server can echo the token there. In a hashtable, as an argument shows its text.
+function Get-FgReason {
+    [System.Diagnostics.DebuggerHidden()]
+    param([hashtable] $Source)
+    $reason = 'no reason was given'
+    for ($one = $Source.Cause; $one; $one = $one.InnerException) {
+        if ($one -is [System.Net.Sockets.SocketException]) { return "$($one.SocketErrorCode)" }
+        if ($one -is [System.AggregateException]) { continue }
+        $reason = if ($one -is [System.Net.WebException]) { "$($one.Status)" } else { $one.GetType().Name }
+    }
+    $reason
+}
+
 # Starts one attempt. $Message holds Method, Url, Headers and Content.
 function Start-FgAttempt {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
@@ -69,7 +84,11 @@ function Connect-FgProbe {
     $through = $url
     $proxy = if ($State.UseProxy) { [System.Net.WebRequest]::DefaultWebProxy } else { $null }
     if ($proxy -and -not $proxy.IsBypassed($url)) { $through = $proxy.GetProxy($url) }
-    $Attempt.Probe = [System.Net.Sockets.TcpClient]::new()
+    if ([System.Net.Sockets.Socket]::OSSupportsIPv6) {
+        # Reaches IPv4 too. With no family, the .NET Framework takes only IPv4.
+        $Attempt.Probe = [System.Net.Sockets.TcpClient]::new([System.Net.Sockets.AddressFamily]::InterNetworkV6)
+        $Attempt.Probe.Client.DualMode = $true
+    } else { $Attempt.Probe = [System.Net.Sockets.TcpClient]::new() }
     $Attempt.Task = $Attempt.Probe.ConnectAsync($through.DnsSafeHost, $through.Port)
 }
 
@@ -79,7 +98,13 @@ function Send-FgAttempt {
     $message = $Attempt.Message
     try {
         $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($message.Method), $message.Url)
-        if ($null -ne $message.Content) { $request.Content = [System.Net.Http.ByteArrayContent]::new($message.Content) }
+        if ($null -ne $message.Content) {
+            # In pieces of 64 KiB. Windows takes one large buffer whole, and sends all
+            # of it even after the attempt is dropped. The wrapper is what makes the
+            # pieces: a MemoryStream copies itself in one write.
+            $request.Content = [System.Net.Http.StreamContent]::new(
+                [System.IO.Stream]::Synchronized([System.IO.MemoryStream]::new([byte[]]$message.Content)), 65536)
+        }
         foreach ($name in @($message.Headers.Keys)) {
             $value = [string]$message.Headers[$name]
             if (-not $request.Headers.TryAddWithoutValidation($name, $value) -and $request.Content) {
@@ -90,7 +115,7 @@ function Send-FgAttempt {
         $Attempt.Task = $State.Http.SendAsync($request, 'ResponseContentRead', $Attempt.Cancel.Token)
     } catch {
         $Attempt.Failure = if ($State.Closed) { Get-FgClosedError }
-        else { Get-FgError 'The request cannot be sent.' FogError $_.Exception }
+        else { Get-FgError "The request cannot be sent ($(Get-FgReason @{ Cause = $_.Exception }))." }
     }
 }
 
@@ -110,7 +135,7 @@ function Test-FgAttempt {
         return $false
     }
     $Attempt.Failure = if ($cause) {
-        Get-FgError 'The request did not get an answer: no connection.' FogConnectionError $cause.GetBaseException()
+        Get-FgError "The request did not get an answer ($(Get-FgReason @{ Cause = $cause }))." FogConnectionError
     } else { Get-FgError "No connection in $($State.ConnectTimeout) s." FogTimeoutError }
     $true
 }
@@ -130,6 +155,34 @@ function Clear-FgAttempt {
     if ($Attempt.Probe) { $Attempt.Probe.Close() }
 }
 
+# The headers of an answer as they arrived. .NET writes a date it can read in a
+# form of its own, and then an old form looks like the one Retry-After allows.
+function Get-FgAnswerHeader {
+    [System.Diagnostics.DebuggerHidden()]
+    param([hashtable] $Source)
+    $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($part in $Source.Response.Headers, $Source.Response.Content.Headers) {
+        if ($part.PSObject.Properties['NonValidated']) {
+            foreach ($header in $part.NonValidated) { $headers[$header.Key] = $header.Value.ToString() }
+            continue
+        }
+        # The .NET Framework keeps the text only in private fields, until the
+        # header is read. Without them, the date is the one .NET writes.
+        $raw = $null
+        $flags = [System.Reflection.BindingFlags]'NonPublic, Instance'
+        $field = [System.Net.Http.Headers.HttpHeaders].GetField('headerStore', $flags)
+        $store = if ($field) { $field.GetValue($part) } else { $null }
+        if ($store -is [System.Collections.IDictionary] -and $store.Contains('Retry-After')) {
+            $kept = $store['Retry-After']
+            $property = $kept.GetType().GetProperty('RawValue', $flags)
+            if ($property) { $raw = $property.GetValue($kept, $null) }
+        }
+        foreach ($header in $part) { $headers[$header.Key] = $header.Value -join ', ' }
+        if ($raw -is [string]) { $headers['Retry-After'] = $raw }
+    }
+    $headers
+}
+
 # What an ended attempt gave: Status, Headers and Text, or Failure.
 function Receive-FgAnswer {
     [System.Diagnostics.DebuggerHidden()]
@@ -141,7 +194,6 @@ function Receive-FgAnswer {
     }
     if ($Attempt.Failure) { return @{ Failure = $Attempt.Failure } }
     if ($Attempt.Probe -or $task.Status -ne 'RanToCompletion') {
-        $cause = if ($task.Exception) { $task.Exception.GetBaseException() } else { $null }
         # Its own timer, or the connect timeout of the handler, which cancels too.
         $late = $Attempt.Cancel.IsCancellationRequested
         Clear-FgAttempt $Attempt
@@ -149,14 +201,11 @@ function Receive-FgAnswer {
         if ($task.IsCanceled) {
             return @{ Failure = Get-FgError "No connection in $($State.ConnectTimeout) s." FogTimeoutError }
         }
-        $why = if ($cause) { "$($cause.GetType().Name): $($cause.Message)" } else { 'no reason was given' }
-        return @{ Failure = Get-FgError "The request did not get an answer ($why)." FogConnectionError $cause }
+        $why = Get-FgReason @{ Cause = $task.Exception }
+        return @{ Failure = Get-FgError "The request did not get an answer ($why)." FogConnectionError }
     }
     $response = $task.Result
-    $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($part in $response.Headers, $response.Content.Headers) {
-        foreach ($header in $part) { $headers[$header.Key] = $header.Value -join ', ' }
-    }
+    $headers = Get-FgAnswerHeader @{ Response = $response }
     $text = [System.Text.Encoding]::UTF8.GetString($response.Content.ReadAsByteArrayAsync().Result)
     if ($text.Length -and $text[0] -eq [char]0xfeff) { $text = $text.Substring(1) }
     $answer = @{ Failure = $null; Status = [int]$response.StatusCode; Headers = $headers; Text = $text }
@@ -187,7 +236,7 @@ function Invoke-FgAttempt {
 function Get-FgRetryAfter {
     param($Value)
     if ($null -eq $Value) { return }
-    if ($Value -cmatch '^[0-9]+\z') { return [double]::Parse($Value, [cultureinfo]::InvariantCulture) }
+    if ($Value -cmatch '^[0-9]+\z') { return ConvertTo-FgDouble $Value }
     $date = [System.DateTimeOffset]::MinValue
     if ([System.DateTimeOffset]::TryParseExact($Value, 'r', [cultureinfo]::InvariantCulture, 'AssumeUniversal', [ref]$date)) {
         $wait = $date.ToUnixTimeSeconds() - (& $script:Clock.Now)
@@ -252,7 +301,7 @@ function Get-FgApiError {
             [void](Read-FgJson $body ([ref]$parsed))
         }
     }
-    $problem = Get-FgMember $parsed
+    $problem = Get-FgMember @{ Value = $parsed }
     $text = @{}
     foreach ($name in 'code', 'title', 'detail', 'instance', 'error', 'error_description') {
         $value = $null
@@ -378,12 +427,12 @@ function Send-FgCall {
                 if (-not $option.ContainsKey('IdempotencyKey')) { $key = $entry.Value; $option['IdempotencyKey'] = $key }
                 continue
             }
-            Add-FgHeader $headers $entry.Key $entry.Value
+            Add-FgHeader $headers $entry.Key @{ Value = $entry.Value }
         }
     }
     # A $null that was given raises here: the write would lose its guard.
-    if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' $option['IfMatch'] }
-    if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' $option['IfNoneMatch'] }
+    if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' @{ Value = $option['IfMatch'] } }
+    if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' @{ Value = $option['IfNoneMatch'] } }
 
     $keyed = $false
     if ($method -ceq 'POST') {
@@ -438,7 +487,11 @@ function Invoke-FgCall {
             $Call.Lost = $true
         } else {
             $status = $answer.Status
-            Write-Verbose "$($message.Method) $($Call.Path): $status, request id $($answer.Headers['FOG-Request-Id'])"
+            # Only when it shows: a module log keeps the text of a silent one too.
+            if ($VerbosePreference -notin 'SilentlyContinue', 'Ignore') {
+                $shown = Protect-FgText (Get-FgShield (Get-FgVault $State $Call)) @{ Text = [string]$answer.Headers['FOG-Request-Id'] }
+                Write-Verbose "$($message.Method) $($Call.Path): $status, request id $shown"
+            }
             if ($status -lt 300 -or $status -eq 304) { return ConvertTo-FgResult $State $Call $answer }
             $failure = Get-FgApiError $answer (Get-FgVault $State $Call)
             $gone = $script:Rules.delete

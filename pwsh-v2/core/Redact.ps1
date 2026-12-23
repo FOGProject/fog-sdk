@@ -9,9 +9,10 @@
 # Every way a body can write one character: as it is, in JSON, in a form.
 function Get-FgSpelling {
     [System.Diagnostics.DebuggerHidden()]
-    param([string] $Char)
-    $escaped = -join ($Char.ToCharArray() | ForEach-Object { '\\u{0:x4}' -f [int]$_ })
-    $percent = -join ([System.Text.Encoding]::UTF8.GetBytes($Char) | ForEach-Object { '%{0:x2}' -f $_ })
+    param([hashtable] $Source)
+    $char = $Source.Char
+    $escaped = -join $(foreach ($unit in $char.ToCharArray()) { '\\u{0:x4}' -f [int]$unit })
+    $percent = -join $(foreach ($byte in [System.Text.Encoding]::UTF8.GetBytes($char)) { '%{0:x2}' -f $byte })
     $forms = [System.Collections.Generic.List[string]]::new()
     # The escaped forms come first, so "\\" is read as one character, not two.
     $forms.Add("(?i:$escaped|$percent)")
@@ -26,7 +27,7 @@ function Get-FgSpelling {
         "`t" { '\t' }
     }
     if ($short) { $forms.Add([regex]::Escape($short)) }
-    $forms.Add(-join ($Char.ToCharArray() | ForEach-Object { '\u{0:x4}' -f [int]$_ }))
+    $forms.Add(-join $(foreach ($unit in $char.ToCharArray()) { '\u{0:x4}' -f [int]$unit }))
     if ($Char -ceq ' ') { $forms.Add('\+') }
     "(?:$($forms -join '|'))"
 }
@@ -50,7 +51,7 @@ function Get-FgShield {
                     $i += 1
                     $char += $secret[$i]
                 }
-                if (-not $known.ContainsKey($char)) { $known[$char] = Get-FgSpelling $char }
+                if (-not $known.ContainsKey($char)) { $known[$char] = Get-FgSpelling @{ Char = $char } }
                 $known[$char]
             })
     }
@@ -80,7 +81,7 @@ function Protect-FgValue {
         return , $list
     }
     if ($value -is [System.Collections.IDictionary] -or $value -is [System.Management.Automation.PSCustomObject]) {
-        $members = Get-FgMember $value
+        $members = Get-FgMember @{ Value = $value }
         $safe = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
         foreach ($name in $members.Keys) {
             $safe[(Protect-FgValue $Shield @{ Value = $name })] = Protect-FgValue $Shield @{ Value = $members[$name] }

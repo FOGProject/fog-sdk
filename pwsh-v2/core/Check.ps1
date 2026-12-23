@@ -85,10 +85,11 @@ function Assert-FgKey {
     }
 }
 
-# Sets a header. No message ever repeats the value.
+# Sets a header to $Source.Value. No message ever repeats the value.
 function Add-FgHeader {
     [System.Diagnostics.DebuggerHidden()]
-    param($Headers, $Name, $Value)
+    param($Headers, $Name, [hashtable] $Source)
+    $value = $Source.Value
     if ($Name -is [string] -and $Name -cmatch '^[!#$%&''*+.^_`|~0-9A-Za-z-]+\z' -and $Value -is [string]) {
         $trimmed = $Value.Trim(" `t".ToCharArray())
         if ($trimmed -cmatch '^[\t\x20-\x7e]*\z') {

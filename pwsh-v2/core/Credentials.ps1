@@ -6,6 +6,9 @@
 #
 # A token request belongs to nobody. Whoever waits for it moves it on, so a
 # caller that stops does not stop it for the others.
+#
+# A module log keeps every argument and all that goes through a pipeline. So a
+# secret is an argument only inside a hashtable, and nothing here is piped.
 
 # How many tokens a credential remembers, for the errors to hide.
 $script:KeptTokens = 8
@@ -47,6 +50,14 @@ function Get-FgHeldSecret {
     $Holder.Given
 }
 
+# Keeps $Source.Token among the last ones that the credential gave.
+function Save-FgGivenToken {
+    [System.Diagnostics.DebuggerHidden()]
+    param([hashtable] $Holder, [hashtable] $Source)
+    $all = @($Holder.Given; $Source.Token)
+    $Holder.Given = @($all[[Math]::Max(0, $all.Count - $script:KeptTokens)..($all.Count - 1)])
+}
+
 # Gives @{ Token } for one attempt, or @{ Failure }. $Call.Rejected is the token
 # this call saw refused.
 function Get-FgToken {
@@ -76,6 +87,7 @@ function Get-FgClientToken {
     param($State, [hashtable] $Call)
     $own = $State.Credential
     while ($true) {
+        $mine = $false
         [System.Threading.Monitor]::Enter($own)
         try {
             # A late refusal of an older token does not throw the new one away.
@@ -101,12 +113,18 @@ function Get-FgClientToken {
                 }
                 $own.Pending.Early = [bool]$held
                 $own.Pending.AskedAt = $now
+                $mine = $true
             }
             $request = $own.Pending
         } finally { [System.Threading.Monitor]::Exit($own) }
         Wait-FgTokenRequest $State $request
         Complete-FgClientToken $State $request
-        if ($request.Token) { return @{ Token = $request.Token } }
+        if ($request.Token) {
+            # The caller that asked can have stopped long ago, and the token has
+            # expired since. A token this call asked for is used in any case.
+            if ($mine -or (& $script:Clock.Now) -lt $request.ExpiresAt) { return @{ Token = $request.Token } }
+            continue
+        }
         # After an early refresh the held token is used if it is still valid. If
         # not, this caller asks under the full retry rules.
         if (-not $request.Early -or $State.Closed) { return @{ Failure = $request.Failure } }
@@ -131,7 +149,7 @@ function Complete-FgClientToken {
             $token = $null
             $given = $null
             if (Read-FgJson $Request.Answer ([ref]$data)) {
-                $members = Get-FgMember $data
+                $members = Get-FgMember @{ Value = $data }
                 [void]$members.TryGetValue('access_token', [ref]$token)
                 [void]$members.TryGetValue('expires_in', [ref]$given)
             }
@@ -140,7 +158,7 @@ function Complete-FgClientToken {
                 # Some servers write the number as a string.
                 if (Test-FgNumber $given) { $lifetime = [double]$given }
                 elseif ($given -is [string] -and $given -cmatch '^[0-9]+(\.[0-9]+)?\z') {
-                    $lifetime = [double]::Parse($given, [cultureinfo]::InvariantCulture)
+                    $lifetime = ConvertTo-FgDouble $given
                 }
                 # Without the cast, PowerShell takes the Min() of whole numbers.
                 $margin = [Math]::Min([double]$rules.refreshEarlySeconds, $lifetime * $rules.refreshEarlyFraction)
@@ -150,8 +168,9 @@ function Complete-FgClientToken {
                     RefreshAt = $Request.AskedAt + $lifetime - $margin
                     ExpiresAt = $Request.AskedAt + $lifetime
                 }
-                $own.Given = @($own.Given | Select-Object -Last ($script:KeptTokens - 1)) + $token
+                Save-FgGivenToken $own $own.Issued
                 $Request.Token = $token
+                $Request.ExpiresAt = $own.Issued.ExpiresAt
                 return
             }
             # The body is not kept: it may hold a token under another name.
@@ -184,7 +203,7 @@ function Get-FgTokenRequest {
     param($State, $Retries, [hashtable] $Post)
     $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
     $headers['User-Agent'] = $State.UserAgent
-    foreach ($entry in $Post.Headers.GetEnumerator()) { Add-FgHeader $headers $entry.Key $entry.Value }
+    foreach ($entry in $Post.Headers.GetEnumerator()) { Add-FgHeader $headers $entry.Key @{ Value = $entry.Value } }
     $State.Credential.Posted = @(Get-FgSentSecret @{ Authorization = $headers['Authorization']; Body = $Post.Body })
     @{
         Message = @{
@@ -204,6 +223,7 @@ function Get-FgTokenRequest {
         Early   = $false
         AskedAt = 0
         Token   = $null
+        ExpiresAt = 0
     }
 }
 
@@ -320,9 +340,7 @@ function Get-FgProvidedToken {
     if ($token -is [string]) {
         # A string that a cmdlet wrote can carry more than its text.
         $token = [string]$token
-        if ($own.Given -cnotcontains $token) {
-            $own.Given = @($own.Given | Select-Object -Last ($script:KeptTokens - 1)) + $token
-        }
+        if ($own.Given -cnotcontains $token) { Save-FgGivenToken $own @{ Token = $token } }
     }
     @{ Token = $token }
 }
@@ -335,17 +353,17 @@ function Get-FgTokenContext {
     $script:Store.Hidden.Add($context, @{ State = $State; Call = $Call })
     # The token the server refused last, or $null. Read it when it is used: the
     # server can refuse a token while the script block waits.
-    $context | Add-Member -MemberType ScriptMethod -Name GetRejectedToken -Value {
-        $own = Get-FgHidden $this
-        if ($null -ne $own.State.Refused) { $own.State.Refused } else { $own.Call.Rejected }
-    }
+    $context.PSObject.Methods.Add([psscriptmethod]::new('GetRejectedToken', {
+                $own = Get-FgHidden $this
+                if ($null -ne $own.State.Refused) { $own.State.Refused } else { $own.Call.Rejected }
+            }))
     # Post(url, headers, body) is one POST with the trust, the timeout, the user
     # agent and the retry rules of the connection.
-    $context | Add-Member -MemberType ScriptMethod -Name Post -Value {
-        param([string] $Url, [System.Collections.IDictionary] $Headers, [string] $Body)
-        $own = Get-FgHidden $this
-        Invoke-FgTokenPost $own.State @{ Url = $Url; Headers = $Headers; Body = $Body }
-    }
+    $context.PSObject.Methods.Add([psscriptmethod]::new('Post', {
+                param([string] $Url, [System.Collections.IDictionary] $Headers, [string] $Body)
+                $own = Get-FgHidden $this
+                Invoke-FgTokenPost $own.State @{ Url = $Url; Headers = $Headers; Body = $Body }
+            }))
     $context
 }
 
@@ -367,5 +385,6 @@ function Invoke-FgTokenPost {
         Error      = $failure
     }
     $script:Store.Hidden.Add($shown, @{ Text = $answer.Text })
-    $shown | Add-Member -MemberType ScriptMethod -Name GetText -Value { (Get-FgHidden $this).Text } -PassThru
+    $shown.PSObject.Methods.Add([psscriptmethod]::new('GetText', { (Get-FgHidden $this).Text }))
+    $shown
 }

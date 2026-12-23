@@ -172,7 +172,7 @@ function Read-FgPage {
         Paged  = $true
     }
     $rules = $script:Rules.paging
-    $page = Get-FgMember $result.Data.($rules.page)
+    $page = Get-FgMember @{ Value = $result.Data.($rules.page) }
     $next = $page[$rules.nextCursor]
     if ($null -eq $next) { $List.Ended = $true }
     elseif (-not $List.Seen.Add($next)) { $List.Repeated = $true }
@@ -237,7 +237,7 @@ function Invoke-FgEdit {
         # Through JSON, so it compares as the server will read it.
         $body = $null
         [void](Read-FgJson @{ Text = ConvertTo-FgJson $changed[0] } ([ref]$body))
-        $sent = Get-FgMember $body
+        $sent = Get-FgMember @{ Value = $body }
         if (-not $sent.Count) { return $current }
         if ($Writable) {
             $known = $Writable -split ' '
@@ -276,7 +276,7 @@ function Get-FgSaved {
     foreach ($name in $Sent.Keys) { if ($hidden -ccontains $name) { return } }
     try { $fresh = Send-FgCall $State @{ Method = 'GET'; Path = $Path; Option = $Option } }
     catch { return }
-    $read = Get-FgMember $fresh.Data
+    $read = Get-FgMember @{ Value = $fresh.Data }
     foreach ($name in $Sent.Keys) {
         if (-not $read.ContainsKey($name) -or -not (Compare-FgJson $read[$name] $Sent[$name])) { return }
     }
@@ -321,7 +321,7 @@ function Invoke-FgV2Request {
         $state = Resolve-FgConnection $PSBoundParameters
         $call = @{ Method = $Method; Path = $Path; Option = Get-FgOption $PSBoundParameters }
         if ($Query) { $call.Query = ConvertTo-FgQuery $Query }
-        if ($null -ne $Body) { $call.Body = $Body }
+        if ($PSBoundParameters.ContainsKey('Body')) { $call.Body = $Body }
         $result = Send-FgCall $state $call
     } catch { Write-FgFailure $PSCmdlet $_.Exception }
     [pscustomobject]@{

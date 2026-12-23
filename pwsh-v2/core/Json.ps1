@@ -149,6 +149,15 @@ function Test-FgNumber {
     $Value -is [byte] -or $Value -is [sbyte]
 }
 
+# The number that a text of digits gives. More than 308 digits are infinity: the
+# .NET Framework raises there.
+function ConvertTo-FgDouble {
+    param([string] $Digits)
+    $number = 0.0
+    if ([double]::TryParse($Digits, 'Float', [cultureinfo]::InvariantCulture, [ref]$number)) { return $number }
+    [double]::PositiveInfinity
+}
+
 # A text, a number or a bool the way JSON writes it, without the quotes.
 # Gives $null for any other value.
 function ConvertTo-FgScalar {
@@ -168,13 +177,15 @@ function ConvertTo-FgJson {
     [System.Diagnostics.DebuggerHidden()]
     param($Value)
     $out = [System.Text.StringBuilder]::new()
-    Join-FgJson $out $Value 0
+    Join-FgJson $out @{ Value = $Value } 0
     $out.ToString()
 }
 
+# $Source.Value can be the secret of a field, so it is no argument of its own.
 function Join-FgJson {
     [System.Diagnostics.DebuggerHidden()]
-    param([System.Text.StringBuilder] $Out, $Value, [int] $Depth)
+    param([System.Text.StringBuilder] $Out, [hashtable] $Source, [int] $Depth)
+    $value = $Source.Value
     if ($Depth -gt $script:JsonDepth) {
         throw (Get-FgError 'The body cannot be sent as JSON: it is too deep, or it holds itself.')
     }
@@ -201,9 +212,9 @@ function Join-FgJson {
             $name = if ($isMap) { $entry.Key } else { $entry.Name }
             if ($name -isnot [string]) { throw (Get-FgError 'The name of a field must be text.') }
             [void]$Out.Append($comma)
-            Join-FgJson $Out $name ($Depth + 1)
+            Join-FgJson $Out @{ Value = $name } ($Depth + 1)
             [void]$Out.Append(':')
-            Join-FgJson $Out $entry.Value ($Depth + 1)
+            Join-FgJson $Out @{ Value = $entry.Value } ($Depth + 1)
             $comma = ','
         }
         [void]$Out.Append('}')
@@ -213,7 +224,7 @@ function Join-FgJson {
         [void]$Out.Append('[')
         foreach ($entry in $Value) {
             [void]$Out.Append($comma)
-            Join-FgJson $Out $entry ($Depth + 1)
+            Join-FgJson $Out @{ Value = $entry } ($Depth + 1)
             $comma = ','
         }
         [void]$Out.Append(']')
@@ -240,8 +251,8 @@ function Compare-FgJson {
         }
         return $true
     }
-    $left = Get-FgMember $A
-    $right = Get-FgMember $B
+    $left = Get-FgMember @{ Value = $A }
+    $right = Get-FgMember @{ Value = $B }
     if ($left.Count -ne $right.Count) { return $false }
     foreach ($name in $left.Keys) {
         if (-not $right.ContainsKey($name) -or -not (Compare-FgJson $left[$name] $right[$name])) { return $false }
@@ -249,10 +260,12 @@ function Compare-FgJson {
     $true
 }
 
-# The members of a parsed object by their exact names. Anything else has none.
+# The members of the parsed object $Source.Value by their exact names. Anything
+# else has none. It can be a token answer, so it is no argument of its own.
 function Get-FgMember {
     [System.Diagnostics.DebuggerHidden()]
-    param($Value)
+    param([hashtable] $Source)
+    $value = $Source.Value
     $members = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
     if ($Value -is [System.Collections.IDictionary]) {
         foreach ($entry in $Value.GetEnumerator()) { $members[$entry.Key] = $entry.Value }

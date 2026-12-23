@@ -148,7 +148,7 @@ function Get-FgUserAgent {
     $system = if ($script:Desktop -or $IsWindows) { 'windows' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
     $own = "fog-sdk-powershell/$script:Version PowerShell/$($PSVersionTable.PSVersion) ($system)"
     $headers = @{}
-    Add-FgHeader $headers 'User-Agent' $(if ($AppId) { "$AppId $own" } else { $own })
+    Add-FgHeader $headers 'User-Agent' @{ Value = if ($AppId) { "$AppId $own" } else { $own } }
     $headers['User-Agent']
 }
 

@@ -79,7 +79,7 @@ function Test-FgV2Webhook {
         if (-not $keys.Count) { throw (Get-FgHookError 'No secret was given.' secret) }
 
         if ($found.Timestamp -cnotmatch '^[0-9]+\z' -or
-            [Math]::Abs([double]$Now - [double]::Parse($found.Timestamp, [cultureinfo]::InvariantCulture)) -gt $Tolerance) {
+            [Math]::Abs([double]$Now - (ConvertTo-FgDouble $found.Timestamp)) -gt $Tolerance) {
             throw (Get-FgHookError 'The timestamp is outside the tolerance.' timestamp)
         }
 
@@ -124,6 +124,6 @@ function Test-FgV2KnownEvent {
     [OutputType([bool])]
     param([Parameter(Mandatory, Position = 0)] [AllowNull()] $InputObject)
     $type = $null
-    [void](Get-FgMember $InputObject).TryGetValue('type', [ref]$type)
+    [void](Get-FgMember @{ Value = $InputObject }).TryGetValue('type', [ref]$type)
     $type -is [string] -and $script:Rules.eventTypes -ccontains $type
 }
