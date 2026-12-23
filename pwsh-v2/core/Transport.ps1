@@ -1,0 +1,468 @@
+# MIT License
+# Copyright (c) 2026 FOG Project
+#
+# One request: attempts, timeouts, retries and errors. The waits are short
+# steps, so Ctrl+C stops them.
+
+# The time, the waits and the random part of a wait. Tests replace them.
+$script:Clock = @{
+    Now    = { [System.DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 }
+    # Ends early when the connection closes.
+    Sleep  = {
+        param($Seconds, $State)
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        while (-not $State.Closed) {
+            $left = $Seconds * 1000 - $watch.Elapsed.TotalMilliseconds
+            if ($left -le 0) { return }
+            [System.Threading.Thread]::Sleep([int][Math]::Ceiling([Math]::Min($left, 50)))
+        }
+    }
+    Random = { $script:Dice.NextDouble() }
+}
+$script:Dice = [System.Random]::new()
+
+# The URL a path gives, only if it stays under /api/v2/.
+function Resolve-FgTarget {
+    param($State, $Path)
+    # A server may decode %2f, %5c and %00 into a separator or an end.
+    if ($Path -isnot [string] -or $Path -cnotmatch '^/(?!/)' -or
+        $Path -cmatch '[\x00-\x1f\x7f-\x9f\\?#]|%(2[fF]|5[cC]|00)') {
+        throw (Get-FgError ('A path starts with one "/" and holds no control character, backslash, query, fragment, ' +
+                '%2f, %5c or %00.'))
+    }
+    # .NET resolves "." and "..", and a server also reads %2e as a dot.
+    $target = $null
+    if (-not [uri]::TryCreate("$($State.Root)/api/v2$($Path -creplace '%2[eE]', '.')", 'Absolute', [ref]$target)) {
+        throw (Get-FgError 'The path cannot be part of a URL.')
+    }
+    if (-not $target.AbsoluteUri.StartsWith("$($State.Root)/api/v2/", 'Ordinal')) {
+        throw (Get-FgError 'The path leaves /api/v2/.')
+    }
+    $target.AbsoluteUri
+}
+
+# Starts one attempt. $Message holds Method, Url, Headers and Content.
+function Start-FgAttempt {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    param($State, [hashtable] $Message, $Timeout)
+    $attempt = @{
+        Message = $Message
+        Timeout = $Timeout
+        Task    = $null
+        Failure = $null
+        # The connection of its own that Windows PowerShell tries first.
+        Probe   = $null
+        Watch   = [System.Diagnostics.Stopwatch]::StartNew()
+        # Ends the attempt, its answer included, when nobody waits any more too.
+        Cancel  = [System.Threading.CancellationTokenSource]::new([timespan]::FromSeconds($Timeout))
+    }
+    if ($script:OwnConnectTimeout) { Connect-FgProbe $State $attempt }
+    if (-not $attempt.Probe) { Send-FgAttempt $State $attempt }
+    $attempt
+}
+
+# HttpClient has no connect timeout in Windows PowerShell. So a connection is
+# tried first.
+function Connect-FgProbe {
+    param($State, [hashtable] $Attempt)
+    $url = [uri]$Attempt.Message.Url
+    $through = $url
+    $proxy = if ($State.UseProxy) { [System.Net.WebRequest]::DefaultWebProxy } else { $null }
+    if ($proxy -and -not $proxy.IsBypassed($url)) { $through = $proxy.GetProxy($url) }
+    $Attempt.Probe = [System.Net.Sockets.TcpClient]::new()
+    $Attempt.Task = $Attempt.Probe.ConnectAsync($through.DnsSafeHost, $through.Port)
+}
+
+function Send-FgAttempt {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Attempt)
+    $message = $Attempt.Message
+    try {
+        $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($message.Method), $message.Url)
+        if ($null -ne $message.Content) { $request.Content = [System.Net.Http.ByteArrayContent]::new($message.Content) }
+        foreach ($name in @($message.Headers.Keys)) {
+            $value = [string]$message.Headers[$name]
+            if (-not $request.Headers.TryAddWithoutValidation($name, $value) -and $request.Content) {
+                [void]$request.Content.Headers.Remove($name)
+                [void]$request.Content.Headers.TryAddWithoutValidation($name, $value)
+            }
+        }
+        $Attempt.Task = $State.Http.SendAsync($request, 'ResponseContentRead', $Attempt.Cancel.Token)
+    } catch {
+        $Attempt.Failure = if ($State.Closed) { Get-FgClosedError }
+        else { Get-FgError 'The request cannot be sent.' FogError $_.Exception }
+    }
+}
+
+# Whether the attempt ended. Moves from the first connection to the request.
+function Test-FgAttempt {
+    param($State, [hashtable] $Attempt)
+    if ($Attempt.Failure -or $State.Closed -or $Attempt.Cancel.IsCancellationRequested) { return $true }
+    if (-not $Attempt.Probe) { return $Attempt.Task.IsCompleted }
+    $late = $Attempt.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout
+    if (-not $Attempt.Task.IsCompleted -and -not $late) { return $false }
+    $cause = $Attempt.Task.Exception
+    $open = $Attempt.Task.Status -eq 'RanToCompletion'
+    $Attempt.Probe.Close()
+    $Attempt.Probe = $null
+    if ($open) {
+        Send-FgAttempt $State $Attempt
+        return $false
+    }
+    $Attempt.Failure = if ($cause) {
+        Get-FgError 'The request did not get an answer: no connection.' FogConnectionError $cause.GetBaseException()
+    } else { Get-FgError "No connection in $($State.ConnectTimeout) s." FogTimeoutError }
+    $true
+}
+
+# Waits a short time, less when the attempt ends.
+function Wait-FgAttempt {
+    param([hashtable] $Attempt)
+    [void][System.Threading.WaitHandle]::WaitAny(
+        @(([System.IAsyncResult]$Attempt.Task).AsyncWaitHandle, $Attempt.Cancel.Token.WaitHandle), 50)
+}
+
+# Gives up an attempt. A request whose caller has gone must not go on: a PATCH
+# that arrives late could undo a later change.
+function Clear-FgAttempt {
+    param([hashtable] $Attempt)
+    $Attempt.Cancel.Cancel()
+    if ($Attempt.Probe) { $Attempt.Probe.Close() }
+}
+
+# What an ended attempt gave: Status, Headers and Text, or Failure.
+function Receive-FgAnswer {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Attempt)
+    $task = $Attempt.Task
+    if ($State.Closed) {
+        Clear-FgAttempt $Attempt
+        return @{ Failure = Get-FgClosedError }
+    }
+    if ($Attempt.Failure) { return @{ Failure = $Attempt.Failure } }
+    if ($Attempt.Probe -or $task.Status -ne 'RanToCompletion') {
+        $cause = if ($task.Exception) { $task.Exception.GetBaseException() } else { $null }
+        # Its own timer, or the connect timeout of the handler, which cancels too.
+        $late = $Attempt.Cancel.IsCancellationRequested
+        Clear-FgAttempt $Attempt
+        if ($late) { return @{ Failure = Get-FgError "No answer in $($Attempt.Timeout) s." FogTimeoutError } }
+        if ($task.IsCanceled) {
+            return @{ Failure = Get-FgError "No connection in $($State.ConnectTimeout) s." FogTimeoutError }
+        }
+        $why = if ($cause) { "$($cause.GetType().Name): $($cause.Message)" } else { 'no reason was given' }
+        return @{ Failure = Get-FgError "The request did not get an answer ($why)." FogConnectionError $cause }
+    }
+    $response = $task.Result
+    $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($part in $response.Headers, $response.Content.Headers) {
+        foreach ($header in $part) { $headers[$header.Key] = $header.Value -join ', ' }
+    }
+    $text = [System.Text.Encoding]::UTF8.GetString($response.Content.ReadAsByteArrayAsync().Result)
+    if ($text.Length -and $text[0] -eq [char]0xfeff) { $text = $text.Substring(1) }
+    $answer = @{ Failure = $null; Status = [int]$response.StatusCode; Headers = $headers; Text = $text }
+    $response.Dispose()
+    $Attempt.Cancel.Dispose()
+    if ($answer.Status -ge 300 -and $answer.Status -lt 400 -and $answer.Status -ne 304) {
+        $answer.Redirect = $true
+        $answer.Failure = Get-FgError ("The server answered $($answer.Status), a redirect. It is not followed: the " +
+            'token would go with it.') FogConnectionError
+    }
+    $answer
+}
+
+# One attempt, from the start to its answer.
+function Invoke-FgAttempt {
+    param($State, [hashtable] $Message, $Timeout)
+    $attempt = Start-FgAttempt $State $Message $Timeout
+    try {
+        while (-not (Test-FgAttempt $State $attempt)) { Wait-FgAttempt $attempt }
+        Receive-FgAnswer $State $attempt
+    } finally {
+        # Ctrl+C runs this too.
+        if (-not $attempt.Task -or -not $attempt.Task.IsCompleted) { Clear-FgAttempt $attempt }
+    }
+}
+
+# Seconds from Retry-After, or $null when it says nothing the client can use.
+function Get-FgRetryAfter {
+    param($Value)
+    if ($null -eq $Value) { return }
+    if ($Value -cmatch '^[0-9]+\z') { return [double]::Parse($Value, [cultureinfo]::InvariantCulture) }
+    $date = [System.DateTimeOffset]::MinValue
+    if ([System.DateTimeOffset]::TryParseExact($Value, 'r', [cultureinfo]::InvariantCulture, 'AssumeUniversal', [ref]$date)) {
+        $wait = $date.ToUnixTimeSeconds() - (& $script:Clock.Now)
+        if ($wait -gt 0) { return $wait }
+    }
+}
+
+# The seconds to wait before the next attempt, or $null when there is none.
+function Get-FgRetryWait {
+    param($Failure, [int] $Attempt, $Retries)
+    $rules = $script:Rules.retry
+    if ($Attempt -ge $Retries) { return }
+    if ($Failure -is $script:ErrorTypes.FogApiError) {
+        if ($rules.neverRetryCodes -ccontains $Failure.Code) { return }
+        $known = $rules.statuses -contains $Failure.Status
+        foreach ($rule in $rules.retryCodes) {
+            if ($rule.status -eq $Failure.Status -and $rule.code -ceq $Failure.Code) { $known = $true }
+        }
+        if (-not $known) { return }
+        if ($null -ne $Failure.RetryAfter) {
+            if ($Failure.RetryAfter -gt $rules.maxRetryAfterSeconds) { return }
+            return $Failure.RetryAfter
+        }
+    } elseif ($Failure -isnot $script:ErrorTypes.FogConnectionError) { return }
+    # Past 32 the wait is at its limit, and the power would grow without use.
+    $wait = [Math]::Min([double]$rules.baseDelaySeconds * [Math]::Pow(2, [Math]::Min($Attempt, 32)), [double]$rules.maxDelaySeconds)
+    $wait * (1 - $rules.jitter * (& $script:Clock.Random))
+}
+
+function Get-FgErrorClass {
+    param([int] $Status, [string] $Code)
+    foreach ($family in $script:Rules.errorFamilies) {
+        $match = $family.match
+        $fits = if ($match.StartsWith('*', 'Ordinal')) { $Code.EndsWith($match.Substring(1), 'Ordinal') }
+        elseif ($match.EndsWith('*', 'Ordinal')) { $Code.StartsWith($match.TrimEnd('*'), 'Ordinal') }
+        else { $Code -ceq $match }
+        if ($fits -and (-not $family.ContainsKey('status') -or $family.status -eq $Status)) { return $family.class }
+    }
+    foreach ($key in "$Status", "$([Math]::Floor($Status / 100))xx") {
+        if ($script:Rules.errorStatuses.ContainsKey($key)) { return $script:Rules.errorStatuses[$key] }
+    }
+    'FogApiError'
+}
+
+# The error of an answer. Never fails on a body it cannot read. -TokenEndpoint
+# also reads an RFC 6749 body. $Unusable says why a success cannot be used.
+function Get-FgApiError {
+    [System.Diagnostics.DebuggerHidden()]
+    param([hashtable] $Answer, [hashtable] $Vault, [switch] $TokenEndpoint, [string] $Unusable)
+    $shield = Get-FgShield $Vault
+    $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in $Answer.Headers.Keys) {
+        $headers[$name] = Protect-FgText $shield @{ Text = [string]$Answer.Headers[$name] }
+    }
+    $body = @{ Text = Protect-FgText $shield $Answer }
+    $parsed = $null
+    if (Read-FgJson $body ([ref]$parsed)) {
+        # A body can spell a secret so that only parsing shows it.
+        $safe = Protect-FgValue $shield @{ Value = $parsed }
+        if ($shield.Found) {
+            $body.Text = ConvertTo-FgJson $safe
+            [void](Read-FgJson $body ([ref]$parsed))
+        }
+    }
+    $problem = Get-FgMember $parsed
+    $text = @{}
+    foreach ($name in 'code', 'title', 'detail', 'instance', 'error', 'error_description') {
+        $value = $null
+        [void]$problem.TryGetValue($name, [ref]$value)
+        $text[$name] = if ($value -is [string]) { $value } else { '' }
+    }
+    $errors = $null
+    [void]$problem.TryGetValue('errors', [ref]$errors)
+    $class = Get-FgErrorClass $Answer.Status $text.code
+    if ($Unusable) {
+        $class = 'FogApiError'
+        $text.code = $text.detail = ''
+        $text.title = $Unusable
+    } elseif ($TokenEndpoint -and $problem.ContainsKey('error') -and $problem['error'] -is [string]) {
+        $class = 'FogAuthenticationError'
+        $text.code = $text.title = $text.error
+        $text.detail = $text.error_description
+        $errors = $null
+    }
+    $requestId = $headers['FOG-Request-Id']
+    if (-not $requestId -and $text.instance -cmatch '^urn:fog:request:(.+)\z') { $requestId = $Matches[1] }
+    $what = "$($Answer.Status) $($text.code)".TrimEnd()
+    $said = if ($text.detail) { $text.detail } else { $text.title }
+    Get-FgError $(if ($said) { "${what}: $said" } else { $what }) $class $null @{
+        Status     = $Answer.Status
+        Code       = $text.code
+        Title      = $text.title
+        Detail     = $text.detail
+        Errors     = if ($errors -is [array]) { $errors } else { @() }
+        RequestId  = $requestId
+        RetryAfter = Get-FgRetryAfter $headers['Retry-After']
+        Headers    = $headers
+        Body       = $body.Text
+    }
+}
+
+# What an answer to this call must not show. Kept in a hashtable, as an
+# argument that a call stack shows as text.
+function Get-FgVault {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Call)
+    @{ Secrets = @($Call.Token; $Call.Rejected; Get-FgHeldSecret $State.Credential) }
+}
+
+# Whether the data is a page of a list. One that does not say whether there is
+# another page would end the list early.
+function Test-FgPage {
+    param($Data)
+    $rules = $script:Rules.paging
+    if ($Data -isnot [System.Management.Automation.PSCustomObject]) { return $false }
+    $items = $Data.PSObject.Properties[$rules.items]
+    $page = $Data.PSObject.Properties[$rules.page]
+    if (-not $items -or $items.Value -isnot [array] -or -not $page -or
+        $page.Value -isnot [System.Management.Automation.PSCustomObject]) { return $false }
+    $next = $page.Value.PSObject.Properties[$rules.nextCursor]
+    $null -ne $next -and ($null -eq $next.Value -or $next.Value -is [string])
+}
+
+function ConvertTo-FgResult {
+    param($State, [hashtable] $Call, [hashtable] $Answer)
+    $data = $null
+    $unusable = ''
+    if ($Answer.Text -and -not (Read-FgJson $Answer ([ref]$data))) { $unusable = 'The answer is not JSON.' }
+    if ($Call['Paged'] -and -not $unusable -and -not (Test-FgPage $data)) {
+        $unusable = 'The answer is not a page of a list.'
+    }
+    if ($unusable) { throw (Get-FgApiError $Answer (Get-FgVault $State $Call) -Unusable $unusable) }
+    @{
+        Data      = $data
+        Text      = $Answer.Text
+        ETag      = $Answer.Headers['ETag']
+        RequestId = $Answer.Headers['FOG-Request-Id']
+        Status    = $Answer.Status
+        Headers   = $Answer.Headers
+    }
+}
+
+# Sends one call. $Call holds Method, Path and Query, Body or Upload when there
+# is one, Paged for a list, and the options of the user in Option. Gives the
+# result, or raises a FogError. $Call.Lost says whether an attempt got no answer.
+function Send-FgCall {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Call)
+    $option = $Call.Option
+    if ($State.Closed) { throw (Get-FgClosedError) }
+    $timeout = $State.Timeout
+    if ($null -ne $option['TimeoutSeconds']) {
+        $timeout = $option['TimeoutSeconds']
+        Assert-FgTimeout TimeoutSeconds $timeout
+    }
+    $retries = $State.MaxRetries
+    if ($null -ne $option['MaxRetries']) {
+        $retries = $option['MaxRetries']
+        Assert-FgCount MaxRetries $retries
+    }
+    $url = Resolve-FgTarget $State $Call.Path
+    if ($Call.Method -isnot [string] -or $Call.Method -cnotmatch '^[!#$%&''*+.^_`|~0-9A-Za-z-]+\z') {
+        throw (Get-FgError 'The method is not valid.')
+    }
+    $method = $Call.Method.ToUpperInvariant()
+    if ($method -cin 'GET', 'HEAD' -and ($Call.ContainsKey('Body') -or $Call.ContainsKey('Upload'))) {
+        throw (Get-FgError "A $method cannot have a body.")
+    }
+    if ($Call['Query']) { $url += "?$($Call.Query)" }
+
+    $headers = [hashtable]::new([StringComparer]::OrdinalIgnoreCase)
+    $headers['Accept'] = 'application/json'
+    $headers['User-Agent'] = $State.UserAgent
+    $message = @{ Method = $method; Url = $url; Headers = $headers; Content = $null }
+    if ($Call.ContainsKey('Upload')) {
+        $upload = ConvertTo-FgUpload $Call.Upload
+        $message.Content = $upload.Bytes
+        $headers['Content-Type'] = $upload.Type
+    } elseif ($Call.ContainsKey('Body')) {
+        $message.Content = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-FgJson $Call.Body))
+        $headers['Content-Type'] = 'application/json'
+    }
+    $key = $option['IdempotencyKey']
+    if ($option['Header']) {
+        foreach ($entry in $option['Header'].GetEnumerator()) {
+            if ($method -ceq 'POST' -and $entry.Key -eq 'Idempotency-Key') {
+                # As the caller wrote it: Add-FgHeader trims it.
+                if (-not $option.ContainsKey('IdempotencyKey')) { $key = $entry.Value; $option['IdempotencyKey'] = $key }
+                continue
+            }
+            Add-FgHeader $headers $entry.Key $entry.Value
+        }
+    }
+    # A $null that was given raises here: the write would lose its guard.
+    if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' $option['IfMatch'] }
+    if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' $option['IfNoneMatch'] }
+
+    $keyed = $false
+    if ($method -ceq 'POST') {
+        if ($option['NoIdempotencyKey']) {
+            if ($option.ContainsKey('IdempotencyKey')) {
+                throw (Get-FgError 'Give an idempotency key or -NoIdempotencyKey, not both.')
+            }
+        } else {
+            if (-not $option.ContainsKey('IdempotencyKey')) { $key = [guid]::NewGuid().ToString() }
+            Assert-FgKey $key
+            $headers['Idempotency-Key'] = $key
+            $keyed = $true
+            # Ctrl+C raises nothing a script can catch, so the key is read here after it.
+            $State.Owner.LastIdempotencyKey = $key
+        }
+    }
+    $Call.Message = $message
+    $Call.Lost = $false
+    try {
+        Invoke-FgCall $State $Call $timeout $retries ($method -cne 'POST' -or $keyed)
+    } catch {
+        if ($keyed -and $_.Exception -is $script:ErrorTypes.FogError) { $_.Exception.IdempotencyKey = $key }
+        elseif ($keyed) {
+            throw (Get-FgError 'The call failed.' FogError $_.Exception @{ IdempotencyKey = $key })
+        }
+        throw
+    }
+}
+
+# The attempts of one call.
+function Invoke-FgCall {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Call, $Timeout, $Retries, [bool] $Repeatable)
+    $message = $Call.Message
+    $attempt = 0
+    # The token a 401 refused, and that 401 until a new token replaces it.
+    $Call.Rejected = $null
+    $refusal = $null
+    while ($true) {
+        # A failure here is the credential's own and is not retried here.
+        $given = Get-FgToken $State $Call
+        if ($given['Failure']) { throw $given.Failure }
+        $Call.Token = $given.Token
+        if ($refusal -and $given.Token -ceq $Call.Rejected) { throw $refusal }
+        $refusal = $null
+        $message.Headers['Authorization'] = "Bearer $($given.Token)"
+        $answer = Invoke-FgAttempt $State $message $Timeout
+        $failure = $answer.Failure
+        if ($failure) {
+            Write-Verbose "$($message.Method) $($Call.Path): $($failure.Message)"
+            if ($answer['Redirect']) { throw $failure }
+            $Call.Lost = $true
+        } else {
+            $status = $answer.Status
+            Write-Verbose "$($message.Method) $($Call.Path): $status, request id $($answer.Headers['FOG-Request-Id'])"
+            if ($status -lt 300 -or $status -eq 304) { return ConvertTo-FgResult $State $Call $answer }
+            $failure = Get-FgApiError $answer (Get-FgVault $State $Call)
+            $gone = $script:Rules.delete
+            if ($message.Method -ceq 'DELETE' -and $Call.Lost -and $status -eq 404 -and
+                $failure.Code.EndsWith($gone.goneCodeSuffix, 'Ordinal') -and $gone.notGoneCodes -cnotcontains $failure.Code) {
+                # An earlier attempt deleted it, and its answer was lost.
+                $answer.Text = ''
+                return ConvertTo-FgResult $State $Call $answer
+            }
+            if ($status -eq 401 -and $script:Rules.auth.refreshCodes -ccontains $failure.Code) {
+                # A late answer about an older token says nothing about the last one.
+                if ($given.Token -ceq $State.Given) { $State.Refused = $given.Token }
+                if ($null -eq $Call.Rejected -and $Repeatable) {
+                    $Call.Rejected = $given.Token
+                    $refusal = $failure
+                    continue
+                }
+            }
+        }
+        $wait = if ($Repeatable) { Get-FgRetryWait $failure $attempt $Retries } else { $null }
+        if ($null -eq $wait) { throw $failure }
+        Write-Verbose "Trying again in $wait s."
+        # When the connection closes, this ends and the next attempt fails.
+        & $script:Clock.Sleep $wait $State
+        $attempt += 1
+    }
+}
