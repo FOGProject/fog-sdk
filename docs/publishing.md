@@ -1,7 +1,7 @@
 # Publishing
 
-Nothing in this repository publishes. CI builds and checks the files. A person
-publishes them, with the steps below.
+CI builds and checks the files. It does not publish them. A person publishes
+them, with the steps below.
 
 **A published version number can never be used again**, on any of the three
 registries. This is also true after you delete, unlist or yank it. To fix a bad
@@ -75,23 +75,29 @@ Before you release:
 
 ## PyPI
 
-1. **Account and token.** Create a PyPI account and set up two-factor
-   authentication. Create an
-   [API token](https://docs.pypi.org/publishing/publishing-to-pypi/). The first
-   upload of a new project needs a token for the whole account. After it,
-   replace that token with one for each project.
-2. **Publish** with [twine](https://twine.readthedocs.io/en/stable/). It asks
-   for the token. You can try
-   [TestPyPI](https://packaging.python.org/en/latest/guides/using-testpypi/)
-   first, which needs its own account and token.
+1. **Account.** Create a PyPI account, confirm the e-mail address, and set up
+   two-factor authentication. There is no token: PyPI trusts one workflow of
+   this repository
+   ([Trusted Publishing](https://docs.pypi.org/trusted-publishers/)).
 
-   ```sh
-   python3 -m venv .venv && .venv/bin/pip install twine
-   .venv/bin/twine check dist/*.whl dist/*.tar.gz
-   .venv/bin/twine upload dist/fogsdk-0.2.0*
-   .venv/bin/twine upload dist/fogsdk_v2-0.1.0a1*
-   ```
+   Before the first upload, open <https://pypi.org/manage/account/publishing/>
+   and add a pending publisher on the GitHub tab, one for each package:
 
+   | Field | `fogsdk` | `fogsdk-v2` |
+   |---|---|---|
+   | PyPI Project Name | `fogsdk` | `fogsdk-v2` |
+   | Owner | `FOGProject` | `FOGProject` |
+   | Repository name | `fog-sdk` | `fog-sdk` |
+   | Workflow name | `publish-pypi.yml` | `publish-pypi.yml` |
+   | Environment name | `pypi-fogsdk` | `pypi-fogsdk-v2` |
+
+   A pending publisher does not reserve the name. The first upload does.
+2. **Publish.** Open
+   [publish to PyPI](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-pypi.yml),
+   select **Run workflow** on `main`, and choose the package. The run takes the
+   files that CI built for that commit and shows their hashes. Then it waits
+   for a reviewer: **Review deployments**, select the environment, **Approve
+   and deploy**.
 3. **Check** <https://pypi.org/project/fogsdk/> and
    <https://pypi.org/project/fogsdk-v2/>. Then install into an empty
    environment:
