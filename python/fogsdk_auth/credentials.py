@@ -180,15 +180,31 @@ def _write_file(target: str, payload: str) -> None:
             raise CredentialError(f"Expected mode 600 on {path}, got {oct(mode)}")
 
 
+def _backend():
+    if _keyring is None:
+        raise CredentialError("keyring is not installed; pass tier='File'.")
+    if sys.platform != "win32":
+        return _keyring.get_keyring()
+    from keyring.backends.Windows import WinVaultKeyring
+
+    # keyring saves a roaming credential by default. PowerShell saves one for
+    # this machine only, and Windows keeps the two side by side under one name.
+    backend = WinVaultKeyring()
+    backend.persist = "local machine"
+    return backend
+
+
 def save_secret(target: str, payload: str, account: str = _DEFAULT_ACCOUNT,
                 tier: Optional[str] = None) -> None:
     tier = tier or select_tier().tier
     if tier == "File":
         _write_file(target, payload)
         return
-    if _keyring is None:
-        raise CredentialError("keyring is not installed; pass tier='File'.")
-    _keyring.set_password(target, account, payload)
+    if sys.platform == "win32":
+        # keyring would keep the old token under a second name, where a
+        # sign-out from PowerShell does not find it.
+        clear_secret(target, account, tier)
+    _backend().set_password(target, account, payload)
 
 
 def load_secret(target: str, account: str = _DEFAULT_ACCOUNT,
@@ -200,9 +216,7 @@ def load_secret(target: str, account: str = _DEFAULT_ACCOUNT,
         if not path.exists():
             return None
         return path.read_text(encoding="utf-8")
-    if _keyring is None:
-        raise CredentialError("keyring is not installed; pass tier='File'.")
-    return _keyring.get_password(target, account)
+    return _backend().get_password(target, account)
 
 
 def clear_secret(target: str, account: str = _DEFAULT_ACCOUNT,
@@ -215,10 +229,9 @@ def clear_secret(target: str, account: str = _DEFAULT_ACCOUNT,
             return False
         path.unlink()
         return True
-    if _keyring is None:
-        raise CredentialError("keyring is not installed; pass tier='File'.")
+    backend = _backend()
     try:
-        _keyring.delete_password(target, account)
+        backend.delete_password(target, account)
         return True
     except Exception as exc:  # keyring raises PasswordDeleteError when absent
         if _keyring_errors and isinstance(exc, _keyring_errors.PasswordDeleteError):

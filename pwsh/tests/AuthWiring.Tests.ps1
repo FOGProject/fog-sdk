@@ -207,6 +207,13 @@ print(c.configuration.access_token, end='')
         (Py "import fogsdk_auth as a; print(a.load_secret('$target'), end='')").Trim() | Should -BeExactly 'from-powershell'
         (Py "import fogsdk_auth as a; a.clear_secret('$target')") | Should -BeNullOrEmpty
         Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
+
+        # Two saves, then one removal: no older token may come back.
+        Save-FogSdkSecret -Target $target -Account 'fog-sdk' -Payload 'old'
+        (Py "import fogsdk_auth as a; a.save_secret('$target', 'new')") | Should -BeNullOrEmpty
+        Clear-FogSdkSecret -Target $target | Should -BeTrue
+        (Py "import fogsdk_auth as a; print(a.load_secret('$target'), end='')").Trim() | Should -BeExactly 'None'
+        Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
     }
 
     It 'get_connection() reports the store without ever revealing the token' {
