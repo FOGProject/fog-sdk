@@ -55,7 +55,13 @@ class Raw:
                 read = b""
                 while b"\r\n\r\n" not in read and (more := connection.recv(65536)):
                     read += more
-                lines = read.decode("latin-1").split("\r\n")
+                # The body too: a close with bytes unread resets the connection on Windows.
+                head, _, body = read.partition(b"\r\n\r\n")
+                length = next((int(x.split(b":")[1]) for x in head.lower().split(b"\r\n")
+                               if x.startswith(b"content-length:")), 0)  # fmt: skip
+                while len(body) < length and (more := connection.recv(65536)):
+                    body += more
+                lines = head.decode("latin-1").split("\r\n")
                 sent = next((v for k, _, v in (x.partition(": ") for x in lines)
                              if k.lower() == "authorization"), "")  # fmt: skip
                 connection.sendall(self._answer(sent).encode("latin-1"))
