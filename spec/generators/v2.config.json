@@ -1,0 +1,81 @@
+{
+  "paging": {
+    "items": "data",
+    "page": "page",
+    "nextCursor": "nextCursor",
+    "prevCursor": "prevCursor",
+    "total": "total"
+  },
+  "rules": {
+    "defaults": {
+      "timeoutSeconds": 60,
+      "connectTimeoutSeconds": 10
+    },
+    "retry": {
+      "maxRetries": 2,
+      "baseDelaySeconds": 0.5,
+      "maxDelaySeconds": 8,
+      "jitter": 0.25,
+      "maxRetryAfterSeconds": 120,
+      "statuses": [429, 503],
+      "retryCodes": [{ "status": 409, "code": "idempotency.in_progress" }],
+      "neverRetryCodes": ["rate_limit.auth_failures"],
+      "keyless": { "statuses": [429], "statusesWithRetryAfter": [503] }
+    },
+    "delete": {
+      "goneCodeSuffix": ".not_found",
+      "notGoneCodes": ["route.not_found"]
+    },
+    "auth": {
+      "refreshCodes": ["auth.token_expired", "auth.token_revoked", "auth.token_invalid"],
+      "refreshEarlySeconds": 300,
+      "refreshEarlyFraction": 0.5,
+      "refreshFailureSeconds": 30,
+      "rejectedClientErrors": ["invalid_client"]
+    },
+    "webhook": {
+      "toleranceSeconds": 300
+    },
+    "maxTimeoutSeconds": 2147483,
+    "maxIdempotencyKeyLength": 255
+  },
+  "events": {
+    "envelope": "Event"
+  },
+  "errorFamilies": [
+    { "match": "auth.*", "status": 401, "class": "FogAuthenticationError" },
+    { "match": "auth.*", "status": 403, "class": "FogPermissionError" },
+    { "match": "*.not_found", "class": "FogNotFoundError" },
+    { "match": "validation.*", "class": "FogValidationError" },
+    { "match": "request.precondition_failed", "class": "FogPreconditionFailedError" },
+    { "match": "request.conflict", "class": "FogConflictError" },
+    { "match": "resource.duplicate", "class": "FogConflictError" },
+    { "match": "imagetransfer.*", "class": "FogConflictError" },
+    { "match": "idempotency.*", "class": "FogIdempotencyError" },
+    { "match": "rate_limit.*", "class": "FogRateLimitError" },
+    { "match": "server.*", "class": "FogServerError" },
+    { "match": "webhook.*", "class": "FogServerError" },
+    { "match": "request.*", "class": "FogRequestError" },
+    { "match": "plugin.*", "class": "FogPluginError" }
+  ],
+  "errorStatuses": {
+    "401": "FogAuthenticationError",
+    "403": "FogPermissionError",
+    "404": "FogNotFoundError",
+    "409": "FogConflictError",
+    "412": "FogPreconditionFailedError",
+    "422": "FogValidationError",
+    "429": "FogRateLimitError",
+    "4xx": "FogRequestError",
+    "5xx": "FogServerError"
+  },
+  "naming": {
+    "operations": {
+      "Meta_GetOpenApi": "get",
+      "Server_GetInformation": "get"
+    },
+    "schemas": {
+      "Event": "UnknownFogEvent"
+    }
+  }
+}

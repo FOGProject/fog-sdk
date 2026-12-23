@@ -1,0 +1,13 @@
+# The web server of the scratch FOG: Apache with mod_php, HTTPS only.
+#
+# MIT License. Copyright (c) FOG Project.
+# php:8.3-apache
+FROM docker.io/library/php@sha256:358bdcd2649e07dd0a5f77e0e2790d55665685c313c138e9d3e9cd8183e3ebdc
+# A distro PHP has sockets and ftp built in, and FOG calls both.
+RUN docker-php-ext-install pdo_mysql mysqli gettext ftp sockets >/dev/null \
+    && a2enmod ssl rewrite setenvif >/dev/null \
+    && mkdir -p /var/fog/log/web \
+    && chown -R www-data:www-data /var/fog
+COPY apache.conf /etc/apache2/sites-enabled/000-default.conf
+# seed.php runs only where this file is.
+RUN printf 'Listen 443\n' >/etc/apache2/ports.conf && touch /etc/fog-scratch

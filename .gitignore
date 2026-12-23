@@ -5,6 +5,11 @@
 # are tracked. The generated surface is reproducible from spec/ and a pinned
 # generator version, and committing it once staged 489 files and 89,374
 # insertions in a single commit in the predecessor repo.
+#
+# That is the v1 output. The v2 output (typescript/src/generated/,
+# python-v2/src/fogsdk_v2/_generated/ and pwsh-v2/generated/) IS committed: our
+# own small generator writes it, and a review should see what a new document
+# changes in the public types. See docs/adr/0001.
 # ---------------------------------------------------------------------------
 
 # The AutoRest scaffold, EXCEPT custom/ which is hand-written.
@@ -22,6 +27,13 @@
 pwsh/src/*
 !pwsh/src/custom/
 
+# ...but custom/ still receives two GENERATED files, and the repo rule is that
+# generated output is not committed. AutoRest emits <Module>.custom.psm1 (its
+# own loader, which its README says not to modify) and a README describing the
+# folder. Both are recreated by every run.
+pwsh/src/custom/*.custom.psm1
+pwsh/src/custom/README.md
+
 # The scaffold's former output path, kept ignored deliberately. Moving the
 # output path without this un-ignored a stale generation in the predecessor
 # repo. Anyone passing -OutputFolder by hand can land here again.
@@ -30,6 +42,13 @@ spec/generators/out/
 # Python client scaffold, same rule: generated, not committed.
 python/src/*
 !python/src/README.md
+
+# openapi-generator's CLI writes this to record which generator JAR it pulled.
+# The version is already pinned explicitly in
+# python/builders/Invoke-FogSdkPythonGeneration.ps1, and two places recording
+# the same number is how the cmdlet prefix silently drifted. One source of
+# truth; this file is not it.
+openapitools.json
 
 # Build artifacts
 **/bin/
@@ -50,3 +69,9 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Documents and work folders that the spec tools write
+spec/build/
+
+# The scratch FOG: certificates, secrets and its checkout
+ci/scratch-fog/.work/

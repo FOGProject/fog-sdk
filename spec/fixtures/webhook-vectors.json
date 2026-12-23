@@ -1,0 +1,43 @@
+[
+    {
+        "name": "one signature",
+        "secrets": [
+            "test-secret-current"
+        ],
+        "timestamp": 1800000000,
+        "delivery": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "body": "{\"id\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"type\":\"host.created\",\"apiVersion\":\"v2\",\"occurredAt\":\"2027-01-15T08:00:00Z\",\"data\":{\"hostId\":5}}",
+        "signature": "v1=7f11be437239ab9022a935c1199d2275c563ae3ebaf0e7d3b09663afb40bbd89"
+    },
+    {
+        "name": "rotation, two signatures",
+        "secrets": [
+            "test-secret-new",
+            "test-secret-old"
+        ],
+        "timestamp": 1800000300,
+        "delivery": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "body": "{\"id\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"type\":\"task.completed\",\"apiVersion\":\"v2\",\"occurredAt\":\"2027-01-15T08:05:00Z\",\"data\":{\"taskId\":12,\"hostId\":5,\"typeId\":1,\"stateId\":4}}",
+        "signature": "v1=0f580d9f3f2043685f87d5a40ff0af154c31c28d506c673ab841f7fd4c37a50b,v1=aadd81dd55d5cbd320cd3b08e27d21214d5f30d2b04873f07f4b8670929face0"
+    },
+    {
+        "name": "non-ASCII body and spacing kept",
+        "secrets": [
+            "test-secret-current"
+        ],
+        "timestamp": 1800000600,
+        "delivery": "a3bb189e-8bf9-3888-9912-ace4e6543002",
+        "body": "{\"id\": \"a3bb189e-8bf9-3888-9912-ace4e6543002\", \"type\": \"host.updated\", \"apiVersion\": \"v2\",\n \"occurredAt\": \"2027-01-15T08:10:00Z\", \"data\": {\"hostId\": 5, \"fields\": [\"description\"], \"description\": \"Café ✓ a/b\"}}",
+        "signature": "v1=5e562645401f0f22551f71db507fb5ab9194638991646528919ba60979cf4ba1"
+    },
+    {
+        "name": "body bytes that are not UTF-8",
+        "secrets": [
+            "test-secret-current"
+        ],
+        "timestamp": 1800000900,
+        "delivery": "5b0a1c52-2d41-4c0e-8a1f-3c6b0f2a9d11",
+        "signature": "v1=06d3997388c393e0b5d19d19dca47b1621491bc569c7976a8150c5b27b017c83",
+        "bodyBase64": "eyJpZCI6IjViMGExYzUyLTJkNDEtNGMwZS04YTFmLTNjNmIwZjJhOWQxMSIsInR5cGUiOiJob3N0LnVwZGF0ZWQiLCJhcGlWZXJzaW9uIjoidjIiLCJvY2N1cnJlZEF0IjoiMjAyNy0wMS0xNVQwODoxNTowMFoiLCJkYXRhIjp7Imhvc3RJZCI6NSwiZmllbGRzIjpbImRlc2NyaXB0aW9uIl0sImRlc2NyaXB0aW9uIjoi//4ifX0="
+    }
+]

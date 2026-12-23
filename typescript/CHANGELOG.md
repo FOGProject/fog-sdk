@@ -1,0 +1,30 @@
+# Changelog: @fogproject/sdk (TypeScript, API v2)
+
+This package is a preview. FOG API v2 can change, and so can this package.
+
+## 0.1.0-preview.1 (not published yet)
+
+First version. It follows
+[the v2 client contract](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
+
+- One client object. A `fog_` token, or OAuth client credentials.
+- Retries on 429, 503 and connection errors. A POST carries an
+  `Idempotency-Key`.
+- One loop over all pages of a list.
+- One error class for each family of FOG error codes.
+- `If-Match` and `modify()` for safe changes.
+- Webhook signature check.
+- Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
+  answers with a secret takes no `Idempotency-Key`.
+
+Fixed before the first publish:
+
+- A header with other bytes than ASCII, a `Location` that cannot be parsed, or a body that cannot be decoded keeps the status of the answer, and is not a connection error.
+- The cause of a connection error is the name, the code and the redacted text of the failure, not the error of the fetch.
+- A secret of any length is redacted. If the redaction fails, the whole text is `[redacted]`.
+- A timeout above 300 s is honored, and needs the optional peer `undici`. A time limit of the library is a `FogTimeoutError`.
+- A blank or empty `ifMatch` or `ifNoneMatch`, or such a header, is an error. Nothing is sent.
+- During an early token refresh, other calls use the token that is still valid and do not wait.
+- Optional options accept `undefined` under `exactOptionalPropertyTypes`.
+- An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
+- A `null` `ifMatch` or `ifNoneMatch` is an error. It was sent as the text `null`.

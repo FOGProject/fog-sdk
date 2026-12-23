@@ -33,7 +33,7 @@
 
 .PARAMETER InputFile
     Override the document. Defaults to whatever autorest-readme.md declares
-    (the committed snapshot). Use this to generate against a live server's
+    (the pinned document). Use this to generate against a live server's
     document, which is the only way plugin classes appear.
 
 .PARAMETER SkipInputCheck
@@ -47,7 +47,7 @@
 
 .EXAMPLE
     ./Invoke-FogApiGeneration.ps1
-    Generates from the committed snapshot and reports the surface.
+    Generates from the pinned document and reports the surface.
 
 .EXAMPLE
     ./Invoke-FogApiGeneration.ps1 -InputFile ~/fog-live.json
@@ -109,7 +109,7 @@ Every generator splits operationId on '_' to find the verb. Generating from
 this document produces 0 Get- cmdlets and one inference warning per operation.
 Re-dump from a checkout that includes FOGProject/fogproject#1373:
 
-  php spec/tools/dump-openapi.php --web <fogproject>/packages/web --out spec/openapi/fog-1.6.json
+  ./make.ps1 -Target Document
 
 Pass -SkipInputCheck to generate anyway.
 "@
@@ -204,15 +204,23 @@ if ($UpdateWarningBaseline) {
             $baseline.classes.PSObject.Properties.Remove($class)
         }
     }
-    $baseline.documentVersion = (Get-Content -LiteralPath $document -Raw |
-        ConvertFrom-Json).info.version
+    # The FOG release the document came from: info.x-fog-version on a server
+    # with fogproject ADR 0050, info.version on an older one. Build-FogApiSpec.ps1
+    # applies the same rule to fogVersion.
+    $documentInfo = (Get-Content -LiteralPath $document -Raw | ConvertFrom-Json).info
+    $baseline.documentVersion = if ($documentInfo.PSObject.Properties['x-fog-version']) {
+        $documentInfo.'x-fog-version'
+    } else {
+        $documentInfo.version
+    }
     $baseline | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $baselineFile -Encoding utf8
     Write-Host "warning baseline updated: $baselineFile" -ForegroundColor Yellow
     Write-Host '  say in the commit message why each number moved.' -ForegroundColor Yellow
 
 } elseif (Test-Path -LiteralPath $baselineFile) {
     $baseline = Get-Content -LiteralPath $baselineFile -Raw | ConvertFrom-Json
-    $expectedDoc = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../openapi/fog-1.6.json')).Path
+    # Not Resolve-Path: a -Web or -Live run never writes this file.
+    $expectedDoc = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../build/fog-v1-oas30.json'))
     $isSnapshot = $document -eq $expectedDoc
 
     $drift = @()
@@ -229,12 +237,12 @@ if ($UpdateWarningBaseline) {
     } elseif (-not $isSnapshot) {
         # A live or checkout document carries whatever classes that server has,
         # so different counts are expected rather than wrong.
-        Write-Host 'warnings differ from the baseline, which records the committed snapshot:' -ForegroundColor DarkGray
+        Write-Host 'warnings differ from the baseline, which records the pinned document:' -ForegroundColor DarkGray
         $drift | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray }
-        Write-Host '  not enforced -- this document is not the committed snapshot.' -ForegroundColor DarkGray
+        Write-Host '  not enforced -- this document is not the pinned document.' -ForegroundColor DarkGray
     } else {
         throw @"
-The generator's warnings changed against the committed snapshot:
+The generator's warnings changed against the pinned document:
 
 $($drift -join "`n")
 
@@ -256,11 +264,20 @@ $files = @(Get-ChildItem -LiteralPath $cmdletDir -Filter '*.cs' -ErrorAction Sil
 # build-module.ps1 collapses into a single exported proxy -- so a file count
 # roughly doubles the real surface and is not what a user sees.
 # Split on the configured prefix rather than on "leading run of lowercase".
-# GetFogHost_List -> Get + FogHost. A pattern like ^([A-Z][a-z]+)(.+?)_ looks
+# GetFgHost_List -> Get + FgHost. A pattern like ^([A-Z][a-z]+)(.+?)_ looks
 # right and is not: the lazy noun lets the verb group creep, and the names come
-# out as ExportFogSyste-m. The prefix is the one reliable boundary in the name,
-# and this script is what sets it.
-$prefix = 'Fog'
+# out as ExportFogSyste-m. The prefix is the one reliable boundary in the name.
+#
+# READ IT FROM THE README, do not repeat it here. This used to be a hardcoded
+# 'Fog' and it silently became wrong the moment the prefix changed to 'Fg' --
+# the guard below caught it, but only after a full 83-second generation. There
+# is one source of truth for the prefix and it is autorest-readme.md, because
+# that is the file AutoRest actually reads.
+if ((Get-Content -LiteralPath $readme -Raw) -match '(?m)^\s*prefix:\s*(?<p>[A-Za-z][A-Za-z0-9]*)\s*$') {
+    $prefix = $Matches.p
+} else {
+    throw "No 'prefix:' key found in $readme. The cmdlet-name parser needs it to split verb from noun."
+}
 $names = $files | ForEach-Object {
     # $_.BaseName, not $_ -- matching the FileInfo coerces it to a full path,
     # which never matches an anchored pattern, and the count is a silent 0.
@@ -279,13 +296,13 @@ if ($files.Count -gt 0 -and ($files.Count / [math]::Max($names.Count, 1)) -gt 4)
     Write-Warning "$($files.Count) source files for only $($names.Count) names -- was the document ingested twice?"
 }
 
-$unprefixed = @($names).Where{ $_ -notmatch '^[A-Za-z]+-Fog' }
+$unprefixed = @($names).Where{ $_ -cnotmatch "^[A-Za-z]+-$prefix[A-Z0-9]" }
 
 Write-Host ''
 Write-Host "inference warnings:      $inferred" -ForegroundColor Green
 Write-Host "generated source files:  $($files.Count)"
 Write-Host "distinct cmdlet names:   $($names.Count)"
-Write-Host "without a Fog prefix:    $($unprefixed.Count)" -ForegroundColor $(if ($unprefixed.Count) { 'Red' } else { 'Green' })
+Write-Host "without the $prefix prefix:  $($unprefixed.Count)" -ForegroundColor $(if ($unprefixed.Count) { 'Red' } else { 'Green' })
 if ($unprefixed.Count) { Write-Host "  $($unprefixed -join ', ')" -ForegroundColor Red }
 
 Write-Host ''

@@ -1,0 +1,67 @@
+// MIT License
+// Copyright (c) 2026 FOG Project
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { client, page, stub } from './stub.mjs';
+
+const query = (request) => new URL(request.url, 'http://x').searchParams;
+const all = async (iterable) => {
+  const out = [];
+  for await (const item of iterable) out.push(item);
+  return out;
+};
+
+test('PG-1 list() iterates items and reads a page only when it is needed', async (t) => {
+  const server = await stub(t, page([{ id: 1 }, { id: 2 }], 'c2'), page([{ id: 3 }]));
+  const items = client(server).hosts.list()[Symbol.asyncIterator]();
+  assert.equal(server.requests.length, 0);
+  assert.equal((await items.next()).value.id, 1);
+  assert.equal((await items.next()).value.id, 2);
+  assert.equal(server.requests.length, 1);
+  assert.equal((await items.next()).value.id, 3);
+  assert.equal(server.requests.length, 2);
+  assert.equal((await items.next()).done, true);
+});
+
+test('PG-2 nextCursor is followed until null; a short or empty page is not the end', async (t) => {
+  const server = await stub(t, page([{ id: 1 }], 'c2'), page([], 'c3'), page([{ id: 3 }]));
+  assert.deepEqual((await all(client(server).hosts.list())).map((h) => h.id), [1, 3]);
+  assert.deepEqual(server.requests.map((r) => query(r).get('cursor')), [null, 'c2', 'c3']);
+});
+
+test('PG-3 byPage() gives the pages with the total and the cursors', async (t) => {
+  const server = await stub(t, page([{ id: 1 }, { id: 2 }], 'c2'), page([{ id: 3 }]));
+  const pages = await all(client(server).hosts.list().byPage());
+  assert.deepEqual(pages.map((p) => [p.data.length, p.total, p.nextCursor, p.prevCursor]),
+    [[2, 3, 'c2', null], [1, 3, null, null]]);
+});
+
+test('PG-4 every page sends the same filter, sort, fields and limit', async (t) => {
+  const server = await stub(t, page([{ id: 1 }], 'c2'), page([{ id: 2 }]));
+  const asked = { filter: { name: { like: 'lab*' } }, sort: ['name'], fields: ['name'], limit: 1 };
+  const pager = client(server).hosts.list(asked);
+  // A change after the call does not reach a later page.
+  asked.filter.name.like = 'other';
+  await all(pager);
+  const strip = (r) => {
+    const out = query(r);
+    out.delete('cursor');
+    return out.toString();
+  };
+  assert.equal(strip(server.requests[1]), strip(server.requests[0]));
+  assert.equal(query(server.requests[1]).get('filter[name][like]'), 'lab*');
+});
+
+test('PG-5 filter sends filter[name]=x and filter[id][gt]=5', async (t) => {
+  const server = await stub(t, page([]));
+  await all(client(server).hosts.list({ filter: { name: 'x', id: { gt: 5 } } }));
+  assert.deepEqual([...query(server.requests[0])], [['filter[name]', 'x'], ['filter[id][gt]', '5']]);
+});
+
+test('PG-6 fields and sort are each one comma list', async (t) => {
+  const server = await stub(t, page([]));
+  await all(client(server).hosts.list({ fields: ['name', 'ip'], sort: ['name', '-id'] }));
+  assert.deepEqual(query(server.requests[0]).getAll('fields'), ['name,ip']);
+  assert.deepEqual(query(server.requests[0]).getAll('sort'), ['name,-id']);
+});

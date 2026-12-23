@@ -18,6 +18,10 @@
       Test       import the module and check its surface
       All        every stage above, in order
 
+      Package    Document, Generate, Compile (release, no debug path), then
+                 write the .nupkg into dist/. Not part of All. It does not
+                 publish.
+
     What this does NOT build is the hand-written module. That is a different
     module with a different toolchain (PlatyPS, psm1 concatenation) and it
     stays callable on its own via ../invoke-modulebuild.ps1 until its helpers
@@ -28,7 +32,7 @@
 
 .PARAMETER Web
     Generate from a fogproject checkout's packages/web instead of the
-    committed snapshot. No server or database needed.
+    pinned document. No server or database needed.
 
 .PARAMETER Live
     Generate from a running FOG server's document, e.g.
@@ -42,7 +46,7 @@
 
 .EXAMPLE
     ./make.ps1
-    Everything, from the committed snapshot.
+    Everything, from the pinned document.
 
 .EXAMPLE
     ./make.ps1 -Live https://fog.example.com/fog
@@ -54,7 +58,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All')]
+    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All', 'Package')]
     [string]$Target = 'All',
     [string]$Web,
     [string]$Live,
@@ -74,22 +78,24 @@ function Write-Stage($name) {
 
 $all = $Target -eq 'All'
 $document = $null
+# A package is always built again, so that no stale build goes out.
+$package = $Target -eq 'Package'
 
-if ($all -or $Target -eq 'Document') {
+if ($all -or $package -or $Target -eq 'Document') {
     Write-Stage 'Document'
     $document = Get-FogApiDocument -Web $Web -Live $Live
     Write-Host "  $document" -ForegroundColor DarkGray
 }
 
-if ($all -or $Target -eq 'Generate') {
+if ($all -or $package -or $Target -eq 'Generate') {
     Write-Stage 'Generate'
     if (-not $document) { $document = Get-FogApiDocument -Web $Web -Live $Live }
     Invoke-FogApiGeneration -Document $document
 }
 
-if ($all -or $Target -eq 'Compile') {
+if ($all -or $package -or $Target -eq 'Compile') {
     Write-Stage 'Compile'
-    $built = Invoke-FogApiCompile
+    $built = Invoke-FogApiCompile -Package:$package
     Write-Host "  0 compile errors, assembly $($built.SizeMB) MB, $($built.Proxies) proxies" -ForegroundColor Green
 }
 
@@ -113,12 +119,20 @@ if ($all -or $Target -eq 'Test') {
     Test-FogApiModule
 }
 
+if ($package) {
+    Write-Stage 'Package'
+    New-FogSdkModulePackage
+}
+
 Write-Host ''
 Write-Host 'done' -ForegroundColor Green
 if (Test-Path -LiteralPath $paths.Manifest) {
     Write-Host "  Import-Module '$($paths.Manifest)'" -ForegroundColor Gray
     Write-Host ''
-    Write-Host '  The generated cmdlets have no credential step yet, and unless the' -ForegroundColor Yellow
-    Write-Host '  document came from -Live the base URL is a placeholder. Reaching a' -ForegroundColor Yellow
-    Write-Host '  real server needs src/custom/Invoke-FogApi.cs, which is not written.' -ForegroundColor Yellow
+    Write-Host '  Connect-FgServer -Server <host> -Token (Read-Host -AsSecureString)' -ForegroundColor Gray
+    Write-Host ''
+    Write-Host '  Auth and the base URL are handled by Module.AfterCreatePipeline in' -ForegroundColor Gray
+    Write-Host '  src/custom/ModuleCustom.cs, so the placeholder host baked in from' -ForegroundColor Gray
+    Write-Host '  servers[0].url is rewritten per request and no cmdlet needs a' -ForegroundColor Gray
+    Write-Host '  -HttpPipelinePrepend argument.' -ForegroundColor Gray
 }

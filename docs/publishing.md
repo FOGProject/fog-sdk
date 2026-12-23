@@ -1,0 +1,159 @@
+# Publishing
+
+Nothing in this repository publishes. CI builds and checks the files. A person
+publishes them, with the steps below.
+
+**A published version number can never be used again**, on any of the three
+registries. This is also true after you delete, unlist or yank it. To fix a bad
+release, publish a new version.
+
+## The files
+
+| Client | Registry | File |
+|---|---|---|
+| `FogSdk` | PowerShell Gallery | `FogSdk.<version>.nupkg` |
+| `FogSdk.V2` | PowerShell Gallery | `FogSdk.V2.<version>.nupkg` |
+| `fogsdk` | PyPI | `fogsdk-<version>-py3-none-any.whl`, `fogsdk-<version>.tar.gz` |
+| `fogsdk-v2` | PyPI | `fogsdk_v2-<version>-py3-none-any.whl`, `fogsdk_v2-<version>.tar.gz` |
+| `@fogproject/sdk` | npm | `fogproject-sdk-<version>.tgz` |
+
+Publish the files that CI built and checked. Take them from the run of the
+commit that you release
+([`gh run download`](https://cli.github.com/manual/gh_run_download)):
+
+```sh
+gh run download <run-id> -R FOGProject/fog-sdk -n packages -D dist
+python3 ci/check-packages.py dist
+```
+
+To build one locally, run `./make.sh --client <name> --target Package`. The
+names are `pwsh`, `python`, `pwsh-v2`, `python-v2` and `typescript`.
+
+Before you release:
+
+- Merge `dev` to `main` first. The links in the packages point to `main`.
+  Until then, a link to a new file does not open.
+- Check that the changelog of the client has the version and no
+  "not published yet".
+- Each version is in one place:
+  `spec/generators/autorest-readme.md` (`module-version`),
+  `spec/generators/openapi-generator-config.json` (`packageVersion`),
+  `spec/generators/v2/emit-ps.mjs` (`VERSION`, `PRERELEASE`),
+  `python-v2/src/fogsdk_v2/_version.py`, and `typescript/package.json`.
+  For `FogSdk.V2`, run the generator again after a change.
+
+## PowerShell Gallery
+
+1. **Account and key.** Create a
+   [PowerShell Gallery account](https://learn.microsoft.com/en-us/powershell/gallery/how-to/publishing-packages/publishing-a-package).
+   Then create an
+   [API key](https://learn.microsoft.com/en-us/powershell/gallery/how-to/managing-profile/creating-apikeys)
+   with the permission "Push new or update packages" and the glob
+   pattern `FogSdk*`. A key has an expiry.
+2. **Publish** with
+   [`Publish-PSResource`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.psresourceget/publish-psresource),
+   from PowerShell 7, one file at a time. The prompt keeps the key out of your
+   history.
+
+   ```powershell
+   Publish-PSResource -NupkgPath ./dist/FogSdk.0.2.0.nupkg -Repository PSGallery -ApiKey (Read-Host -MaskInput 'API key')
+   Publish-PSResource -NupkgPath ./dist/FogSdk.V2.0.1.0-alpha1.nupkg -Repository PSGallery -ApiKey (Read-Host -MaskInput 'API key')
+   ```
+
+3. **Check.**
+
+   ```powershell
+   Find-PSResource -Name FogSdk -Repository PSGallery
+   Find-PSResource -Name FogSdk.V2 -Prerelease -Repository PSGallery
+   ```
+
+4. **Undo.** You cannot delete a package.
+   [Unlist it](https://learn.microsoft.com/en-us/powershell/gallery/how-to/publishing-packages/unlisting-packages):
+   open the package page, select **Delete Module**, clear **Listed**, and save.
+   A user who names the version can still install it. For sensitive data or
+   harmful content, use **Contact Support** on the package page.
+
+## PyPI
+
+1. **Account and token.** Create a PyPI account and set up two-factor
+   authentication. Create an
+   [API token](https://docs.pypi.org/publishing/publishing-to-pypi/). The first
+   upload of a new project needs a token for the whole account. After it,
+   replace that token with one for each project.
+2. **Publish** with [twine](https://twine.readthedocs.io/en/stable/). It asks
+   for the token. You can try
+   [TestPyPI](https://packaging.python.org/en/latest/guides/using-testpypi/)
+   first, which needs its own account and token.
+
+   ```sh
+   python3 -m venv .venv && .venv/bin/pip install twine
+   .venv/bin/twine check dist/*.whl dist/*.tar.gz
+   .venv/bin/twine upload dist/fogsdk-0.2.0*
+   .venv/bin/twine upload dist/fogsdk_v2-0.1.0a1*
+   ```
+
+3. **Check** <https://pypi.org/project/fogsdk/> and
+   <https://pypi.org/project/fogsdk-v2/>. Then install into an empty
+   environment:
+
+   ```sh
+   python3 -m venv venv && venv/bin/pip install fogsdk==0.2.0 fogsdk-v2==0.1.0a1
+   ```
+
+   `fogsdk-v2` has no stable version yet. While that is so,
+   `pip install fogsdk-v2` also installs the preview, without `--pre`. The
+   [version rules](https://packaging.python.org/en/latest/specifications/version-specifiers/#handling-of-pre-releases)
+   say that an installer takes a pre-release when no other version satisfies
+   the request. Nothing to do here: the preview warning at import tells the
+   user. To stop it for a while, yank the version.
+
+4. **Undo.** [Yank the release](https://docs.pypi.org/project-management/yanking/):
+   open `https://pypi.org/manage/project/<name>/releases/`, select **Options**,
+   then **Yank**, and give a reason. An installer then ignores it, unless a user
+   asks for that exact version. A file name can
+   [never be used again](https://docs.pypi.org/publishing/troubleshooting/#why-am-i-getting-a-filename-or-contents-already-exists-or-filename-has-been-previously-used-error),
+   also after you delete the project.
+
+## npm
+
+1. **Account and organization.** Create an npm user account and set up
+   two-factor authentication. The scope `@fogproject` needs an
+   [organization](https://docs.npmjs.com/creating-an-organization) named
+   `fogproject` (the free plan for public packages).
+2. **Publish** the tarball
+   ([scoped public packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
+   [`npm publish`](https://docs.npmjs.com/cli/v11/commands/npm-publish)). npm
+   asks for the second factor.
+
+   ```sh
+   npm login
+   npm publish ./dist/fogproject-sdk-0.1.0-preview.1.tgz --access public --tag preview
+   ```
+
+3. **Check.**
+
+   ```sh
+   npm view @fogproject/sdk dist-tags versions
+   ```
+
+   After the first publish, `latest` can show the preview version too, next to
+   `preview`. Then `npm install @fogproject/sdk` installs the preview.
+   The [npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag)
+   says that `--tag` does not set `latest`, and says nothing about the first
+   publish of a package. One example in the registry has both tags with one
+   preview version: `npm view @obsidianguard/sdk dist-tags`.
+
+   Nothing to do at the first publish. Publish the first stable version with
+   `--tag latest`, because `publishConfig` in `typescript/package.json` says
+   `preview`. That moves `latest` to the stable version.
+
+4. **Undo.** Mark the version as
+   [deprecated](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):
+
+   ```sh
+   npm deprecate @fogproject/sdk@0.1.0-preview.1 "Do not use. <reason>"
+   ```
+
+   [Unpublishing](https://docs.npmjs.com/policies/unpublish) is possible in the
+   first 72 hours when no other package depends on it, and later only under
+   further conditions. You cannot undo an unpublish.

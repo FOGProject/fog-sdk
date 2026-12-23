@@ -1,0 +1,9 @@
+{
+  "name": "fog-sdk-mock",
+  "private": true,
+  "license": "MIT",
+  "description": "The mock server every v2 client is tested against. Test only.",
+  "devDependencies": {
+    "@stoplight/prism-cli": "5.16.0"
+  }
+}

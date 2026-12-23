@@ -97,6 +97,8 @@ foreach ($file in Get-ChildItem -LiteralPath $cmdletDir -Filter '*.cs') {
             '(?s)Automation\.Parameter\((?<attr>[^)]*)\).*?public\s+[^\s]+\s+(?<prop>[A-Za-z0-9_]+)\s*\{')) {
         $prop = $pm.Groups['prop'].Value
         if ($prop -in $plumbing) { continue }
+        # `hide: true` in a directive. The exported command does not have it.
+        if ($pm.Value -match '\bDoNotExport\b') { continue }
         $mandatory = $pm.Groups['attr'].Value -match 'Mandatory\s*=\s*true'
         $surface[$name].Parameters.Add($(if ($mandatory) { "$prop*" } else { $prop })) | Out-Null
     }
@@ -114,7 +116,7 @@ $lines = foreach ($name in $surface.Keys) {
 }
 
 $header = @(
-    '# FogApi public surface -- GENERATED, do not hand-edit.'
+    '# FogSdk public surface -- GENERATED, do not hand-edit.'
     '#'
     '# Regenerate with spec/generators/Update-FogApiSurface.ps1 whenever a'
     '# surface change is intended, in the same commit as the change. CI runs'
@@ -152,7 +154,7 @@ $old = ($existing -split "`r?`n") | Where-Object { $_ -notmatch '^#' -and $_ -ne
 $new = ($content  -split "`r?`n") | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
 $diff = Compare-Object -ReferenceObject $old -DifferenceObject $new
 
-Write-Host 'The generated surface no longer matches the committed snapshot.' -ForegroundColor Red
+Write-Host 'The generated surface no longer matches the pinned document.' -ForegroundColor Red
 Write-Host ''
 foreach ($d in $diff) {
     $sigil = if ($d.SideIndicator -eq '=>') { '+' } else { '-' }

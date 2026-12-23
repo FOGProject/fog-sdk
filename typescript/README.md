@@ -1,0 +1,97 @@
+# @fogproject/sdk (preview)
+
+TypeScript client for the FOG Project API v2. It is a **preview**: FOG API v2
+can change, and so can this package. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence
+the warning at import.
+
+Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
+seconds.
+
+To install it, after the first publish:
+
+```sh
+npm install @fogproject/sdk@preview
+```
+
+To build it from a checkout of this repository:
+
+```sh
+git clone https://github.com/FOGProject/fog-sdk
+cd fog-sdk/typescript && npm ci && npm run build
+```
+
+```ts
+import { FogClient, StaticToken } from '@fogproject/sdk';
+
+const fog = new FogClient({
+  baseUrl: 'https://fog.example.com/fog',
+  credential: new StaticToken(process.env.FOG_TOKEN!),
+});
+
+for await (const host of fog.hosts.list({ filter: { name: { like: 'lab*' } }, sort: ['name'] })) {
+  console.log(host.name);
+}
+
+const host = await fog.hosts.get(5); // data, etag, requestId, status, headers
+await fog.hosts.patch(5, { description: 'x' }, { ifMatch: host.etag });
+await fog.hosts.modify(5, (h) => ({ description: h.description + '!' }));
+await fog.hosts.startTask(5, { taskTypeId: 1 });
+await fog.webhooks.test(3);
+```
+
+An `ifMatch` that is `undefined` is not given: no `If-Match` is sent, and nothing
+guards the write. A `null` or a blank one raises. A list entry has no etag, so
+get the object first.
+
+`ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
+`fog.resource('/ext/widgets')` reaches a plugin resource, and
+`fog.request(method, path, options)` reaches any v2 path.
+`verifyWebhook(rawBody, headers, secrets)` checks a delivery and returns a
+`FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
+the type of that event. The event types are the bodies of a webhook with
+`apiVersion: v2`.
+
+## Operations that answer with a secret
+
+| Method | Secret field |
+|---|---|
+| `fog.webhooks.create(body)` | `secret` |
+| `fog.webhooks.rotateSecret(id)` | `secret` |
+| `fog.bootPins.create(body)` | `pin` |
+| `fog.agentTokens.create(body)` | `token` |
+
+The server shows the secret once. These calls take no `Idempotency-Key`, and a
+key you give raises. A lost answer or a 5xx is not sent again: check what the
+server holds, then decide. The field is not enumerable: `console.log` shows it
+as `[redacted]`, and `console.dir` and `console.table` leave it out.
+`data.secret` and `JSON.stringify` give it. A spread copy (`{ ...data }`),
+`Object.keys` and `structuredClone` do not.
+
+The other operations for agents are `fog.agentTokens.list()` and `delete(id)`,
+`fog.agentEnrollments.list()`, `approve(id)` and `deny(id)`,
+`fog.hosts.removeAgentSeat(id, { os })` and `fog.bootPins.delete(id)`.
+
+`timeout` is in seconds, for one attempt. A PATCH that timed out can still reach
+FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
+The delete of a boot PIN and an agent token takes no `ifMatch`.
+
+The rules every FOG v2 client follows are in
+[`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
+
+## A custom CA, a connect timeout or a long timeout
+
+Node's built-in `fetch` takes none of these. Install the optional peer `undici` 7 (the
+tested line); it is loaded only when `ca` or `connectTimeout` is set, or a timeout is above
+300 seconds, which is the limit of the built-in `fetch`. There is no option to turn
+certificate verification off.
+
+## Develop
+
+```sh
+node ../spec/generators/v2/generate.mjs          # rewrite src/generated
+node ../spec/generators/v2/generate.mjs --check  # fail if it is stale
+npm ci
+npm test                                          # no mock server
+(cd ../spec/tools/prism && SCARF_ANALYTICS=false npm ci)  # the mock server, Node 24.18 or later
+npm run test:prism
+```
