@@ -22,7 +22,16 @@ Describe 'errors' {
         Add-Step $stub @{ Drop = $true }
         $failure = (Get-Raised { Get-FgV2Host -Id 1 -MaxRetries 0 }).Exception
         $failure.GetType().Name | Should -Be 'FogConnectionError'
-        $failure.InnerException | Should -Not -BeNullOrEmpty
+        # The text of .NET can repeat the answer, so only a code is kept (CL-11).
+        $failure.Message | Should -Match '^The request did not get an answer \(\w+\)\.$'
+        $failure.InnerException | Should -BeNullOrEmpty
+    }
+
+    It 'ER-1 a refused connection says so' {
+        $free = New-RawServer
+        Remove-RawServer $free
+        $null = Connect-FgV2Server "http://127.0.0.1:$($free.Port)" -AllowHttp -MaxRetries 0 -Token (ConvertTo-Secret 'x')
+        (Get-Raised { Get-FgV2Host -Id 1 }).Exception.Message | Should -Be 'The request did not get an answer (ConnectionRefused).'
     }
 
     It 'ER-2 what an answer gives' {

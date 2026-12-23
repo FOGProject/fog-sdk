@@ -148,16 +148,17 @@ Describe 'the client' {
         $failure | Should -BeOfType ([FogTimeoutError])
     }
 
-    It 'CL-5 a timed-out upload never arrives complete' {
+    It 'CL-5 a timed-out upload never arrives complete: <_>' -ForEach @('127.0.0.1', 'localhost') {
         $raw = New-RawServer -Delay
         try {
-            $null = Connect-FgV2Server "http://localhost:$($raw.Port)/fog" -AllowHttp -Token (ConvertTo-Secret 'x')
+            $null = Connect-FgV2Server "http://$($_):$($raw.Port)/fog" -AllowHttp -Token (ConvertTo-Secret 'x')
             $big = @{ name = 'big.bin'; data = [byte[]]::new(30MB) }
             $failure = (Get-Raised { Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $big -TimeoutSeconds 1 -MaxRetries 0 }).Exception
             $failure | Should -BeOfType ([FogTimeoutError])
+            $raw.Accepted | Should -Be 1 -Because 'the request must have reached the server before the timeout'
             $raw.Go.Set()
             Wait-Until { $raw.Finished -ge 1 }
-            $raw.Complete | Should -BeFalse
+            $raw.Complete | Should -BeFalse -Because "$($raw.Bytes) bytes arrived"
             $raw.Accepted | Should -Be 1
         } finally { Remove-RawServer $raw }
     }
@@ -198,6 +199,29 @@ Describe 'the client' {
             $failure = (Get-Raised { Get-FgV2Host -Id 1 }).Exception
             $failure.GetType().Name | Should -Be 'FogConnectionError'
         } finally { & $Module { $script:OwnConnectTimeout = $script:Desktop } }
+    }
+
+    It 'CL-5 the first connection reaches a server on <Server> by <Name>' -ForEach @(
+        @{ Server = '127.0.0.1'; Name = '127.0.0.1' }
+        @{ Server = '127.0.0.1'; Name = 'localhost' }
+        @{ Server = '::1'; Name = '[::1]' }
+        @{ Server = '::1'; Name = 'localhost' }
+    ) {
+        $both = @([System.Net.Dns]::GetHostAddresses('localhost') | ForEach-Object { "$_" })
+        if ($Name -eq 'localhost' -and $both -notcontains $Server) {
+            Set-ItResult -Skipped -Because "localhost has no address $Server here"
+            return
+        }
+        $raw = New-RawServer -Address ([System.Net.IPAddress]::Parse($Server))
+        & $Module { $script:OwnConnectTimeout = $true }
+        try {
+            $null = Connect-FgV2Server "http://${Name}:$($raw.Port)/fog" -AllowHttp -MaxRetries 0 -Token (ConvertTo-Secret 'x')
+            (Get-FgV2Host -Id 1).id | Should -Be 1
+            $raw.Accepted | Should -Be 2
+        } finally {
+            & $Module { $script:OwnConnectTimeout = $script:Desktop }
+            Remove-RawServer $raw
+        }
     }
 
     It 'CL-6 a call overrides the connection, and adds headers' {
@@ -254,7 +278,7 @@ Describe 'the client' {
             $job.Shell.Stop()
             $raw.Go.Set()
             Wait-Until { $raw.Finished -ge 1 }
-            $raw.Complete | Should -BeFalse
+            $raw.Complete | Should -BeFalse -Because "$($raw.Bytes) bytes arrived"
             $job.Shell.Dispose()
         } finally { Remove-RawServer $raw }
     }
@@ -381,6 +405,16 @@ Describe 'the client' {
             'PUT /api/v2/ext/widgets/1,PATCH /api/v2/ext/widgets/1,GET /api/v2/ext/widgets/1,PATCH /api/v2/ext/widgets/1,' +
             'DELETE /api/v2/ext/widgets/1')
         $stub.Requests[3].Headers['If-Match'] | Should -Be '"1"'
+    }
+
+    It 'CL-8 a body that is $null is sent as null, and no -Body sends none' {
+        Add-Step $stub @{ Body = @{ id = 1 } } @{ Body = @{ id = 1 } }
+        $null = Invoke-FgV2Request POST /ext/widgets -Body $null
+        $null = Invoke-FgV2Request POST /ext/widgets
+        $stub.Requests[0].Text | Should -BeExactly 'null'
+        $stub.Requests[0].Headers['Content-Type'] | Should -Be 'application/json'
+        $stub.Requests[1].Text | Should -BeExactly ''
+        (Get-Raised { Invoke-FgV2Request GET /ext/widgets -Body $null }).Exception.GetType().Name | Should -Be 'FogError'
     }
 
     It 'CL-12 the path follows the same rules, and a body is needed' {

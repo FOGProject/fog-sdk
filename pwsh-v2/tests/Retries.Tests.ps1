@@ -94,10 +94,29 @@ Describe 'retries' {
         @{ Value = '-5'; Wait = 0.5 }
         @{ Value = '1.5'; Wait = 0.5 }
         @{ Value = 'soon'; Wait = 0.5 }
+        # HTTP dates of the older forms, which .NET would write as an IMF-fixdate.
+        @{ Value = 'Friday, 15-Jan-27 08:00:09 GMT'; Wait = 0.5 }
+        @{ Value = 'Fri Jan 15 08:00:09 2027'; Wait = 0.5 }
+        @{ Value = '15 Jan 2027 08:00:09 +0000'; Wait = 0.5 }
     ) {
         Add-Step $stub (Get-Problem 503 'server.unavailable' @{ 'Retry-After' = $Value }) $Good
         $null = Get-FgV2Host -Id 1
         $clock.Sleeps[0] | Should -Be $Wait
+    }
+
+    It 'RT-3 an error has the Retry-After header as it arrived' {
+        Add-Step $stub (Get-Problem 400 'request.bad' @{ 'Retry-After' = 'Friday, 15-Jan-27 08:00:09 GMT' })
+        $failure = (Get-Raised { Get-FgV2Host -Id 1 }).Exception
+        $failure.Headers['Retry-After'] | Should -BeExactly 'Friday, 15-Jan-27 08:00:09 GMT'
+        $failure.RetryAfter | Should -BeNullOrEmpty
+    }
+
+    It 'RT-3 ER-5 a number of seconds that no number type holds is above the limit' {
+        Add-Step $stub (Get-Problem 503 'server.unavailable' @{ 'Retry-After' = '9' * 400 })
+        $failure = (Get-Raised { Get-FgV2Host -Id 1 }).Exception
+        $failure.GetType().Name | Should -Be 'FogServerError'
+        $failure.RetryAfter | Should -Be ([double]::PositiveInfinity)
+        $clock.Sleeps.Count | Should -Be 0
     }
 
     It 'RT-3 above 120 s it raises, and does not wait' {

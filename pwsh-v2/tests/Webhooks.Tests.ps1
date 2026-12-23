@@ -103,7 +103,7 @@ Describe 'webhooks' {
         $null = Set-FakeClock
     }
 
-    It 'WH-4 a timestamp that is not digits fails: <_>' -ForEach @('-1', '1e9', ' 1800000000', '1800000000.0', "1800000000`n", 'x') {
+    It 'WH-4 a timestamp that is not digits fails: <_>' -ForEach @('-1', '1e9', ' 1800000000', '1800000000.0', "1800000000`n", 'x', ('9' * 400)) {
         $time = $_
         Get-Reason { Test-FgV2Webhook -RawBody $Body -Header (Get-Header (Get-Signature key $([System.Text.Encoding]::UTF8.GetBytes($Body)) $time) $time) -Secret key } |
             Should -Be 'timestamp'

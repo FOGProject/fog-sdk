@@ -314,6 +314,18 @@ test('a file the generator does not write is drift in each language, and writing
   }
 });
 
+test('git gives every generated file with LF on every system, as the check compares bytes', async () => {
+  const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  for (const emitter of Object.values(emitters)) {
+    for (const name of emitter.emit(read(document, config)).keys()) {
+      const { stdout } = spawnSync('git', ['check-attr', 'eol', '--', join(emitter.outputDirectory, name)],
+        { cwd: root, encoding: 'utf8' });
+      assert.match(stdout, /: eol: lf\s*$/);
+    }
+  }
+});
+
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
   const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
   const directory = fileURLToPath(new URL('../../../../typescript/src/generated/', import.meta.url));

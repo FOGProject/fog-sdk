@@ -177,13 +177,37 @@ Describe 'credentials' {
         (Get-Bearer $stub) -join ',' | Should -Be ',one,one,,two'
     }
 
-    It 'CR-4 with no usable expires_in the token is kept: <_>' -ForEach @('soon', '', '1e3', "5`n", $true, $null) {
+    It 'CR-4 with no usable expires_in the token is kept: <_>' -ForEach @('soon', '', '1e3', "5`n", $true, $null, ('9' * 400)) {
         $null = Connect-Client
         Add-Step $stub (Get-TokenAnswer 'one' @{ expires_in = $_ }) $Good $Good
         $null = Get-FgV2Host -Id 1
         $clock.Time += 1e9
         $null = Get-FgV2Host -Id 1
         (Get-Bearer $stub) -join ',' | Should -Be ',one,one'
+    }
+
+    It 'CR-4 a call that takes over the token request of a stopped one does not use an expired token' {
+        $gate = [System.Threading.ManualResetEventSlim]::new($false)
+        $other = Connect-Client
+        Add-Step $stub ((Get-TokenAnswer 'old' @{ expires_in = 60 }) + @{ Gate = $gate }) (Get-TokenAnswer 'new' @{ expires_in = 60 }) $Good
+        $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
+        Wait-Until { $stub.Requests.Count -eq 1 }
+        $job.Shell.Stop()
+        $job.Shell.Dispose()
+        $gate.Set()
+        Start-Sleep -Milliseconds 300
+        $clock = Set-FakeClock
+        $clock.Time = [System.DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 7200
+        $null = Get-FgV2Host -Id 1
+        (Get-Bearer $stub) -join ',' | Should -Be ',,new'
+    }
+
+    It 'CR-4 a new token that has no lifetime is used once' {
+        $null = Connect-Client
+        Add-Step $stub (Get-TokenAnswer 'one' @{ expires_in = 0 }) $Good (Get-TokenAnswer 'two' @{ expires_in = 0 }) $Good
+        $null = Get-FgV2Host -Id 1
+        $null = Get-FgV2Host -Id 1
+        (Get-Bearer $stub) -join ',' | Should -Be ',one,,two'
     }
 
     It 'CR-4 the lifetime counts from the first attempt' {
@@ -487,6 +511,66 @@ Describe 'CL-11 secrets' {
                 "$one"
             ) -join "`n"
             foreach ($secret in $TokenText, 's3cr3t', $basic, 'at_hidden') { $shown.Contains($secret) | Should -BeFalse }
+        }
+    }
+
+    It 'an answer that is no HTTP and echoes the credential shows it nowhere' {
+        $basic = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes('cid:s3cr3t'))
+        foreach ($answer in "garbage {sent}`r`n`r`n", "HTTP/1.1 200 OK`r`nbad line {sent}`r`n`r`n",
+            "HTTP/1.1 200 {sent}`r`nContent-Length: {sent}`r`n`r`nx") {
+            $raw = New-RawServer -Answer $answer
+            try {
+                $url = "http://127.0.0.1:$($raw.Port)/fog"
+                foreach ($option in @{ Token = ConvertTo-Secret $TokenText }, @{ ClientId = 'cid'; ClientSecret = ConvertTo-Secret 's3cr3t' }) {
+                    $null = Connect-FgV2Server $url -AllowHttp -MaxRetries 0 @option
+                    $Error.Clear()
+                    $record = Get-Raised { Get-FgV2Host -Id 1 -Verbose 4>&1 }
+                    $record.Exception | Should -BeOfType ([FogError])
+                    $shown = @(Get-Shown $record; $Error | ForEach-Object { Get-Shown $_ }) -join "`n"
+                    foreach ($secret in $TokenText, $basic) { $shown.Contains($secret) | Should -BeFalse -Because $answer }
+                }
+            } finally { Remove-RawServer $raw }
+        }
+    }
+
+    It 'the verbose output shows no credential that the server echoes' {
+        Add-Step $stub @{ Body = @{ id = 1 }; Headers = @{ 'FOG-Request-Id' = $TokenText } }
+        $said = "$(Get-FgV2Host -Id 1 -Verbose 4>&1 | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })"
+        $said | Should -Match 'request id \[redacted\]'
+        $said.Contains($TokenText) | Should -BeFalse
+    }
+
+    It 'no command gets a secret as an argument, which a module log would keep' {
+        $log = "$TestDrive/binding.txt"
+        $answers = @(
+            (Get-TokenAnswer 'at_hidden_1' @{ expires_in = 10 }), $Good, (Get-TokenAnswer 'at_hidden_2' @{ expires_in = 1000 }), $Good
+            (Get-Problem 400 'request.bad' @{} @{ detail = 'at_hidden_2' })
+            (Get-Problem 400 'request.bad' @{ 'FOG-Request-Id' = $TokenText } @{ detail = $TokenText })
+            @{ Body = '{"access_token":"at_hidden_3"}' }, $Good
+            $Good
+        )
+        Add-Step $stub @answers
+        $client = Connect-Client @{ MaxRetries = 0 }
+        $provided = Connect-Stub @{ CredentialProvider = {
+                param($Context)
+                $said = $Context.Post($Context.TokenUrl, @{ Authorization = 'Basic ' + 'Y2lkOnMzY3IzdA==' }, 'client_secret=' + 's3cr3t')
+                $said.GetText().Substring(17, 11)
+            }
+        }
+        $field = ConvertTo-Secret 'f13ld_hidden'
+        Trace-Command ParameterBinding -FilePath $log -Expression {
+            $null = Get-FgV2Host -Id 1 -Connection $client
+            $clock.Time += 100
+            $null = Get-FgV2Host -Id 1 -Connection $client
+            $null = Get-Raised { Get-FgV2Host -Id 1 -Connection $client }
+            $null = Get-Raised { Get-FgV2Host -Id 1 -Connection $fog }
+            $null = Get-FgV2Host -Id 1 -Connection $provided
+            $null = Update-FgV2Host -Id 1 -AdPass $field -Connection $fog
+        }
+        $lines = [System.IO.File]::ReadAllLines($log)
+        $lines.Count | Should -BeGreaterThan 100
+        foreach ($secret in $TokenText, 's3cr3t', 'Y2lkOnMzY3IzdA==', 'at_hidden_', 'f13ld_hidden') {
+            @($lines | Where-Object { $_.Contains($secret) }) | Should -BeNullOrEmpty
         }
     }
 

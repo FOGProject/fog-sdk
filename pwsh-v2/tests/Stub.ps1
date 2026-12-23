@@ -148,6 +148,7 @@ $script:RawLoop = {
                 try { $read = $stream.Read($buffer, 0, $buffer.Length) } catch { $read = 0 }
                 if ($read -le 0) { break }
                 $all.Write($buffer, 0, $read)
+                $Raw.Bytes = $all.Length
                 if ($null -eq $need) {
                     $text = [System.Text.Encoding]::ASCII.GetString($all.ToArray())
                     $end = $text.IndexOf("`r`n`r`n")
@@ -160,7 +161,11 @@ $script:RawLoop = {
             }
             $Raw.Complete = $null -ne $need -and $all.Length -ge $need
             if ($Raw.Complete) {
-                $answer = [System.Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Length: 8`r`nConnection: close`r`n`r`n{`"id`":1}")
+                $text = "HTTP/1.1 200 OK`r`nContent-Length: 8`r`nConnection: close`r`n`r`n{`"id`":1}"
+                if ($Raw.Answer) {
+                    $text = $Raw.Answer.Replace('{sent}', [regex]::Match($Raw.Head, '(?im)^authorization: (.*?)\r?$').Groups[1].Value)
+                }
+                $answer = [System.Text.Encoding]::ASCII.GetBytes($text)
                 $stream.Write($answer, 0, $answer.Length)
                 $stream.Flush()
                 $Raw.Served += 1
@@ -174,14 +179,15 @@ $script:RawLoop = {
 
 function New-RawServer {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    param($Certificate, [switch] $Delay)
-    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    # -Answer replaces the whole answer. {sent} is the Authorization that came.
+    param($Certificate, [switch] $Delay, [string] $Answer, $Address = [System.Net.IPAddress]::Loopback)
+    $listener = [System.Net.Sockets.TcpListener]::new($Address, 0)
     $listener.Start()
     $raw = [hashtable]::Synchronized(@{
             Listener = $listener; Certificate = $Certificate; Delay = [bool]$Delay
             Go = [System.Threading.ManualResetEventSlim]::new($false)
             Port = $listener.LocalEndpoint.Port; Accepted = 0; Finished = 0; Served = 0
-            Complete = $null; Head = $null; Error = $null
+            Complete = $null; Head = $null; Error = $null; Bytes = 0; Answer = $Answer
         })
     $raw.Shell = [powershell]::Create()
     [void]$raw.Shell.AddScript($script:RawLoop).AddArgument($raw)

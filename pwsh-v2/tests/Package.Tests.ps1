@@ -162,6 +162,17 @@ Describe 'the package' {
         Get-ChildItem $Root -Recurse -Include *.dll, *.exe, *.cs | Should -BeNullOrEmpty
     }
 
+    It 'the core pipes nothing, as a module log keeps what goes through a pipeline' {
+        foreach ($file in $Files | Where-Object { $_.FullName -match '[\\/]core[\\/]' }) {
+            $problems = $null
+            $tree = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$problems)
+            $piped = $tree.FindAll({
+                    $args[0] -is [System.Management.Automation.Language.PipelineAst] -and $args[0].PipelineElements.Count -gt 1
+                }, $true)
+            @($piped | ForEach-Object { "$($file.Name):$($_.Extent.StartLineNumber)" }) | Should -BeNullOrEmpty
+        }
+    }
+
     It 'the module passes the analyzer, with the rules for 5.1 and 7' {
         if (-not (Get-Module PSScriptAnalyzer -ListAvailable)) {
             Set-ItResult -Skipped -Because 'PSScriptAnalyzer is not installed'
