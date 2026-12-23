@@ -68,6 +68,11 @@ if (-not (Test-Path -LiteralPath $jar)) {
     $null = New-Item -ItemType Directory -Path $cache -Force
     $ProgressPreference = 'SilentlyContinue'
     Invoke-WebRequest -OutFile "$jar.part" -Uri "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$GeneratorVersion/openapi-generator-cli-$GeneratorVersion.jar"
+    # A bad download is not kept, so the next build downloads it again.
+    if ((Get-FileHash -LiteralPath "$jar.part" -Algorithm SHA256).Hash -ne $GeneratorSha256) {
+        Remove-Item -LiteralPath "$jar.part"
+        throw "The download of openapi-generator $GeneratorVersion does not match the pinned SHA-256."
+    }
     Move-Item -LiteralPath "$jar.part" -Destination $jar -Force
 }
 if ((Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash -ne $GeneratorSha256) {

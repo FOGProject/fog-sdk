@@ -32,7 +32,10 @@ function Get-FogSdkStoreTarget {
     param([Parameter(Mandatory)][string]$Server)
     process {
         $h = $Server
-        if ($h -match '^[a-z][a-z0-9+.-]*://') { $h = ([uri]$Server).Host }
+        # The ASCII form of the name, and an IPv6 address without brackets. The
+        # Python SDK writes the same.
+        if ($h -match '^[a-z][a-z0-9+.-]*://') { $h = ([uri]$Server).IdnHost }
+        elseif ($h -match '[^\x00-\x7f]') { $h = [System.Globalization.IdnMapping]::new().GetAscii($h) }
         "fog-sdk:$($h.ToLowerInvariant())"
     }
 }
