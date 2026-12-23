@@ -236,7 +236,7 @@ function Invoke-FgEdit {
         }
         # Through JSON, so it compares as the server will read it.
         $body = $null
-        [void](Read-FgJson @{ Text = ConvertTo-FgJson $changed[0] } ([ref]$body))
+        [void](Read-FgJson @{ Text = ConvertTo-FgJson @{ Value = $changed[0] } } ([ref]$body))
         $sent = Get-FgMember @{ Value = $body }
         if (-not $sent.Count) { return $current }
         if ($Writable) {

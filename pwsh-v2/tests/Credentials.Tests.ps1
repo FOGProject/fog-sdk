@@ -548,6 +548,7 @@ Describe 'CL-11 secrets' {
             (Get-Problem 400 'request.bad' @{ 'FOG-Request-Id' = $TokenText } @{ detail = $TokenText })
             @{ Body = '{"access_token":"at_hidden_3"}' }, $Good
             $Good
+            @{ Body = @{ id = 1 }; Headers = @{ ETag = '"1"' } }, $Good
         )
         Add-Step $stub @answers
         $client = Connect-Client @{ MaxRetries = 0 }
@@ -566,12 +567,35 @@ Describe 'CL-11 secrets' {
             $null = Get-Raised { Get-FgV2Host -Id 1 -Connection $fog }
             $null = Get-FgV2Host -Id 1 -Connection $provided
             $null = Update-FgV2Host -Id 1 -AdPass $field -Connection $fog
+            $null = Edit-FgV2Host -Id 1 -Change { @{ adPass = 'f13ld_' + 'hidden' } } -Connection $fog
         }
         $lines = [System.IO.File]::ReadAllLines($log)
         $lines.Count | Should -BeGreaterThan 100
         foreach ($secret in $TokenText, 's3cr3t', 'Y2lkOnMzY3IzdA==', 'at_hidden_', 'f13ld_hidden') {
             @($lines | Where-Object { $_.Contains($secret) }) | Should -BeNullOrEmpty
         }
+    }
+
+    It 'wrong headers for Post() do not show in the error' {
+        $null = Connect-Stub @{ CredentialProvider = { param($Context) $Context.Post($Context.TokenUrl, 'Authorization: Basic ' + 'c4n4ry', '') } }
+        $Error.Clear()
+        $record = Get-Raised { Get-FgV2Host -Id 1 }
+        $record.Exception.Message | Should -Match 'hashtable'
+        foreach ($shown in @(Get-Shown $record) + @($Error | ForEach-Object { Get-Shown $_ })) { $shown.Contains('c4n4ry') | Should -BeFalse }
+    }
+
+    It 'a token request that ended after its caller stopped is not the answer to the next call' {
+        $gate = [System.Threading.ManualResetEventSlim]::new($false)
+        $other = Connect-Client @{ MaxRetries = 0 }
+        Add-Step $stub ((Get-Problem 503 'server.unavailable') + @{ Gate = $gate })
+        $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
+        Wait-Until { $stub.Requests.Count -ge 1 }
+        $job.Shell.Stop()
+        $gate.Set()
+        Start-Sleep -Milliseconds 700
+        Add-Step $stub (Get-TokenAnswer 'fresh') $Good
+        (Get-FgV2Host -Id 1 -Connection $other).id | Should -Be 1
+        $stub.Requests.Count | Should -Be 3
     }
 
     It 'an error hides the token in every spelling, in every part' {
