@@ -24,6 +24,11 @@ namespace: FogSdk
 # place that holds it.
 module-version: 0.2.0
 
+# The online help link of a cmdlet is this text, then fogsdk/<cmdlet>. No
+# online page for one cmdlet exists, so the `#` makes each link open the
+# package page. The default points to a page of Microsoft that does not exist.
+help-link-prefix: https://github.com/FOGProject/fog-sdk/blob/main/pwsh/PACKAGE.md#
+
 # What the manifest and the gallery show. No single quotes: the generator puts
 # each value between single quotes.
 metadata:

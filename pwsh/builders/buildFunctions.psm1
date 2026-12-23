@@ -448,7 +448,10 @@ function New-FogSdkModulePackage {
         Writes the built module into dist/ as a .nupkg. It does not publish.
     .DESCRIPTION
         Takes only the files the module loads, by name, from the build folder.
-        license.txt is the license the generator writes for its runtime code.
+        THIRD-PARTY-NOTICES.txt holds the licenses of the generator's runtime
+        code. The list of files it covers comes from the header of each file.
+        The license.txt of the generator is not shipped: its terms are not
+        the license of that code.
     #>
     [CmdletBinding()]
     param()
@@ -459,7 +462,18 @@ function New-FogSdkModulePackage {
     try {
         $module = Join-Path $stage 'FogSdk'
         Copy-Into $p.Scaffold $module FogSdk.psd1, FogSdk.psm1, FogSdk.format.ps1xml,
-            bin/FogSdk.private.dll, exports, internal/FogSdk.internal.psm1, custom, license.txt
+            bin/FogSdk.private.dll, exports, internal/FogSdk.internal.psm1, custom
+        $notices = Join-Path $module 'THIRD-PARTY-NOTICES.txt'
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'THIRD-PARTY-NOTICES.txt') -Destination $notices
+        $source = Get-ChildItem -LiteralPath (Join-Path $p.Scaffold 'generated') -Recurse -File -Filter *.cs
+        foreach ($license in 'MIT', 'Apache') {
+            $files = @($source |
+                Where-Object { (Get-Content -LiteralPath $_.FullName -TotalCount 15) -match "Licensed under the $license" } |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($p.Scaffold, $_.FullName).Replace('\', '/') } |
+                Sort-Object)
+            if (-not $files) { throw "No generated source file says it is under the $license license." }
+            Add-Content -LiteralPath $notices -Value (@('', "Files under the $license license ($($files.Count)):") + $files)
+        }
         # The C# source is compiled into the assembly.
         Get-ChildItem -LiteralPath (Join-Path $module 'custom') -Recurse -File |
             Where-Object { $_.Extension -eq '.cs' -or $_.Name -eq 'README.md' } | Remove-Item -Force

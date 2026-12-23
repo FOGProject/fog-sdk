@@ -129,4 +129,5 @@ generator limit found, and why each is handled where it is.
 MIT. See [LICENSE](LICENSE).
 
 The generator emits Microsoft-copyright runtime code and its own `license.txt`
-into the scaffold; those headers are retained verbatim.
+into the scaffold; those headers are retained verbatim. The package ships
+`THIRD-PARTY-NOTICES.txt` for that code, and not `license.txt`.

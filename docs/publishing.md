@@ -31,6 +31,8 @@ names are `pwsh`, `python`, `pwsh-v2`, `python-v2` and `typescript`.
 
 Before you release:
 
+- Merge `dev` to `main` first. The links in the packages point to `main`.
+  Until then, a link to a new file does not open.
 - Check that the changelog of the client has the version and no
   "not published yet".
 - Each version is in one place:
@@ -98,6 +100,13 @@ Before you release:
    python3 -m venv venv && venv/bin/pip install fogsdk==0.2.0 fogsdk-v2==0.1.0a1
    ```
 
+   `fogsdk-v2` has no stable version yet. While that is so,
+   `pip install fogsdk-v2` also installs the preview, without `--pre`. The
+   [version rules](https://packaging.python.org/en/latest/specifications/version-specifiers/#handling-of-pre-releases)
+   say that an installer takes a pre-release when no other version satisfies
+   the request. Nothing to do here: the preview warning at import tells the
+   user. To stop it for a while, yank the version.
+
 4. **Undo.** [Yank the release](https://docs.pypi.org/project-management/yanking/):
    open `https://pypi.org/manage/project/<name>/releases/`, select **Options**,
    then **Yank**, and give a reason. An installer then ignores it, unless a user
@@ -126,6 +135,17 @@ Before you release:
    ```sh
    npm view @fogproject/sdk dist-tags versions
    ```
+
+   After the first publish, expect `latest` **and** `preview` to show the
+   preview version. So `npm install @fogproject/sdk` installs the preview too.
+   The [npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag)
+   says that `--tag` does not set `latest`, and says nothing about the first
+   publish of a package. The registry shows both tags on a package with one
+   preview version, such as `npm view @obsidianguard/sdk dist-tags`.
+
+   Nothing to do at the first publish. Publish the first stable version with
+   `--tag latest`, because `publishConfig` in `typescript/package.json` says
+   `preview`. That moves `latest` to the stable version.
 
 4. **Undo.** Mark the version as
    [deprecated](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):

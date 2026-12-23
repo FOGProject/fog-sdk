@@ -7,6 +7,19 @@ the warning at import.
 Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
 seconds.
 
+To install it, after the first publish:
+
+```sh
+npm install @fogproject/sdk@preview
+```
+
+To build it from a checkout of this repository:
+
+```sh
+git clone https://github.com/FOGProject/fog-sdk
+cd fog-sdk/typescript && npm ci && npm run build
+```
+
 ```ts
 import { FogClient, StaticToken } from '@fogproject/sdk';
 
