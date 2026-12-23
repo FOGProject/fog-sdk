@@ -77,5 +77,9 @@ script or a setup that used an earlier build from source.
 - A computed field, such as `Hostcount` of a group, has the value that the
   server sent: a number, a text, a boolean, a list or an object. Before, 298 of
   these fields were an empty object.
+- `-Generation`, an archived image of a deploy, is on `New-FgHostTask` only. FOG
+  refuses a start of any other task that has it.
+- `Get-FgImagetransferFirmwareCache` lists the firmware files that a paired
+  server shares. The readme says how a script gets one of the files.
 - `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
   they succeed. Before, there were entries on a machine without `secret-tool`.

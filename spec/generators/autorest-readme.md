@@ -84,10 +84,9 @@ directive:
   # `Enumerable.Select` unable to infer their type arguments. An array of
   # files fails the same way.
   #
-  # Reach these two through Invoke-FogApi, which is hand-written precisely
-  # so that a route the generated surface cannot describe is still
-  # reachable. Delete this directive and regenerate if a later
-  # @autorest/powershell learns multipart.
+  # pwsh/PACKAGE.md says how a script calls a route that has no command.
+  # Delete this directive and regenerate if a later @autorest/powershell
+  # learns multipart.
   - remove-operation: Snapin_CreateWithFile
   - remove-operation: Storagegroup_UploadSnapinFile
 
@@ -95,9 +94,15 @@ directive:
   # AutoRest writes C# that does not compile for its binary answer.
   - remove-operation: System_Agentpayload
 
-  # Answers the manifest as JSON, or one file as binary. AutoRest names both
-  # answers onOk and the C# does not compile. Reach it through Invoke-FogApi.
-  - remove-operation: Imagetransfer_GetFirmwareCache
+  # Answers the list of files as JSON, or one file as binary. AutoRest names both
+  # answers onOk and the C# does not compile. So the command gives the list, and
+  # pwsh/PACKAGE.md says how a script gets a file.
+  - from: openapi-document
+    where: $.paths['/imagetransfer/firmware'].get
+    transform: >-
+      delete $.responses['200'].content['application/octet-stream'];
+      $.parameters = ($.parameters || []).filter(one => one.name !== 'file');
+      return $;
 
   # Two verbs on one route with inline bodies become one cmdlet with two
   # types for -Body, and Export-ProxyCmdlet stops. Keep one verb of each.
@@ -194,6 +199,14 @@ directive:
       parameter-name: Debug
     set:
       parameter-name: DebugMode
+
+  # The shared TaskRequest above has `generation`, but only a host takes it. FOG
+  # answers 400 to any other task start that has it, and starts nothing.
+  - where:
+      verb: New
+      subject: ^(?!Host)\w*Task(Queue)?$
+      parameter-name: Generation
+    hide: true
 
   # firmwarePolicy is an enum that holds the empty string ("use the server
   # setting"). AutoRest cannot derive a member name from '' and stops with

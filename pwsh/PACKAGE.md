@@ -1,7 +1,7 @@
 # FogSdk
 
 PowerShell client for the FOG Project API v1. It has one cmdlet for each
-operation of the server. All cmdlets use the `Fg` prefix, such as `Get-FgHost`.
+operation of the server, except for a few that send or give a file. All cmdlets use the `Fg` prefix, such as `Get-FgHost`.
 
 It needs Windows PowerShell 5.1 (with .NET Framework 4.7.2 or later) or
 PowerShell 7.
@@ -41,6 +41,23 @@ try {
   only with `-IfNoneMatch`) are not errors.
 - A `-Body` with a value that the module cannot send is an error too, before the
   request. The module cannot send a `$null`.
+
+## Routes with no command
+
+These routes send or give a file, and the module has no command for them:
+
+- `POST /snapin/createwithfile` and `POST /storagegroup/{id}/uploadsnapinfiles`
+- `GET /imagetransfer/firmware?file=<name>`. The names of the files are in
+  `(Get-FgImagetransferFirmwareCache).Files.AdditionalProperties.Keys`.
+- `GET /agent/v1/payload/{capability}/{id}`, which only the FOG agent calls
+
+Call one with `Invoke-WebRequest` and your token. In PowerShell 7:
+
+```powershell
+$token = Read-Host -AsSecureString
+Invoke-WebRequest -Uri 'https://fog.example.com/fog/api/v1/imagetransfer/firmware?file=x.cab' `
+    -Authentication Bearer -Token $token -OutFile x.cab
+```
 
 ## Other modules
 

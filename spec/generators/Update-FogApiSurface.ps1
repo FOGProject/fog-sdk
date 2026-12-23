@@ -97,6 +97,8 @@ foreach ($file in Get-ChildItem -LiteralPath $cmdletDir -Filter '*.cs') {
             '(?s)Automation\.Parameter\((?<attr>[^)]*)\).*?public\s+[^\s]+\s+(?<prop>[A-Za-z0-9_]+)\s*\{')) {
         $prop = $pm.Groups['prop'].Value
         if ($prop -in $plumbing) { continue }
+        # `hide: true` in a directive. The exported command does not have it.
+        if ($pm.Value -match '\bDoNotExport\b') { continue }
         $mandatory = $pm.Groups['attr'].Value -match 'Mandatory\s*=\s*true'
         $surface[$name].Parameters.Add($(if ($mandatory) { "$prop*" } else { $prop })) | Out-Null
     }

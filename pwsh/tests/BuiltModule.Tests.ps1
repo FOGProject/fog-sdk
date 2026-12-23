@@ -602,19 +602,47 @@ foreach ($command in Get-Command -Module FogSdk | Where-Object Definition -NotLi
         $calls.Count | Should -BeGreaterThan 800
         @($calls | Where-Object Problem | ForEach-Object { "$($_.Call): $($_.Problem)" }) | Should -BeNullOrEmpty
 
-        # And each operation of the document has a command, but the ones that
-        # spec/generators/autorest-readme.md takes out.
+        # And each route of the document has a command, but these. A route that is
+        # not here fails, and so does one here that has a command now.
+        $without = @{
+            'POST /snapin/createwithfile'               = 'AutoRest writes no code that compiles for a form with a file.'
+            'POST /storagegroup/{id}/uploadsnapinfiles' = 'AutoRest writes no code that compiles for a form with a file.'
+            'GET /agent/v1/payload/{capability}/{id}'   = 'Only the agent calls it, with its own credential, and the answer is a file.'
+            'PUT /system/userpref/{key}'                = 'POST is the same operation, and Update-FgSystemPref sends it.'
+        }
         $paths = (Get-Content -Raw -LiteralPath $script:Document | ConvertFrom-Json -AsHashtable).paths
-        $out = @(Select-String -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'spec' 'generators' 'autorest-readme.md') -Pattern '^  - remove-operation: (\w+)' |
-            ForEach-Object { $_.Matches[0].Groups[1].Value })
         $missing = foreach ($path in $paths.GetEnumerator()) {
             foreach ($method in $path.Value.Keys | Where-Object { $_ -in 'get', 'post', 'put', 'patch', 'delete' }) {
-                if ($path.Value[$method].operationId -in $out -or ($method -eq 'put' -and $path.Value.patch)) { continue }
+                # The build stops when PUT is not the same as the PATCH of its path.
+                if ($method -eq 'put' -and $path.Value.patch) { continue }
                 $route = "$($method.ToUpperInvariant()) $($path.Key)"
                 if ($route -cnotin $calls.Route) { $route }
             }
         }
-        $missing | Should -BeNullOrEmpty
+        $missing | Sort-Object | Should -BeExactly ($without.Keys | Sort-Object)
+    }
+
+    It '-Generation is on the task command of a host only' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest)
+Import-Module $Manifest -ErrorAction Stop
+(Get-Command -Module FogSdk -Name New-Fg*Task, New-FgTaskQueue).Where({ $_.Parameters.ContainsKey('TaskTypeId') }) |
+    ForEach-Object { "$($_.Name) $($_.Parameters.ContainsKey('Generation'))" }
+'@).AddArgument($script:Manifest)
+        $found = @($shell.Invoke())
+        $shell.Dispose()
+        $found.Count | Should -BeGreaterThan 7
+        $found -like '* True' | Should -BeExactly 'New-FgHostTask True'
+    }
+
+    It 'the list of firmware files has the name and the size of each one' {
+        $script:Reply.Text = '{"files":{"a.cab":{"size":7,"mtime":1,"sha256":"x"}}}'
+        try {
+            $null = Invoke-Answered '200' '$files = (Get-FgImagetransferFirmwareCache).Files.AdditionalProperties; "$($files.Keys)"; $files["a.cab"].Size'
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output | Should -Be 'a.cab', 7
     }
 
     Context 'a value with no type in the document' {
