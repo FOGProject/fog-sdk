@@ -8,8 +8,9 @@
 //   spec-changes.mjs record <folder> <commit> <date> <version>
 //                                                  write its PROVENANCE.json
 //   spec-changes.mjs title <new folder>            title of the pull request
-//   spec-changes.mjs body <old folder> <new folder> [<file with problems>]
-//                                                  its text
+//   spec-changes.mjs body <old root> <new root> [<file with problems>]
+//                                                  its text. A root is this
+//                                                  repository, or a copy
 //
 // A name in a document is data. It goes into the text as a code span only.
 
@@ -111,37 +112,39 @@ export function lists(api, found) {
   return [`### API ${api}`, '', ...(out.length ? out : ['No difference.', ''])];
 }
 
-// The names of the v1 clients are in two files that need a build of the client,
-// so a person writes them.
-export function surface({ operations: { removed, added, changed }, schemas: shapes }) {
-  const gone = removed.length + shapes.removed.length;
-  const edited = changed.length + shapes.changed.length;
-  if (!gone && !edited && !added.length && !shapes.added.length) return [];
-  let verdict = 'The v1 document only adds, so a red check of the public names only means that the two files are old.';
-  if (gone) verdict = 'The v1 document removes something, so a red check of the public names is right: a script of a user can break. Decide first if that is correct.';
-  else if (edited) verdict = 'The v1 document changes something. A line that goes away in one of the two files can break a script of a user. Read the difference before you commit it.';
-  return [
-    '### Public names of the v1 clients',
-    '',
-    verdict,
-    '',
-    'To record the new PowerShell commands in `spec/generators/surface.txt`:',
-    '',
-    '```sh',
-    './make.sh --client pwsh --target Release',
-    './make.sh --client pwsh --target Surface',
-    '```',
-    '',
-    'To record the new Python names in `python/surface.txt`:',
-    '',
-    '```sh',
-    './make.sh --client python --target Generate',
-    'python3 python/builders/surface.py',
-    '```',
-    '',
-    'Commit the two files to this branch.',
-    '',
-  ];
+// The files with the public names of the v1 clients.
+const SURFACES = { PowerShell: 'spec/generators/surface.txt', Python: 'python/surface.txt' };
+
+// A command, class or export starts its line. Its parameters, methods and fields
+// are the lines under it with an indent, and have its name in front.
+function publicNames(file) {
+  const found = new Map();
+  let owner = '';
+  for (const line of file.split('\n')) {
+    const [, indent, name] = /^(\s*)((?:export )?[^\s(:*=#]+)/.exec(line) ?? [];
+    if (!name) continue;
+    if (!indent) owner = name;
+    found.set(indent ? `${owner} ${name}` : name, indent ? owner : undefined);
+  }
+  return found;
+}
+
+// The names of `before` that `after` does not have. With a command, its
+// parameters go too, and only the command counts.
+function onlyIn(before, after) {
+  return [...before].filter(([name, owner]) => !after.has(name) && (!owner || after.has(owner))).map(([name]) => name);
+}
+
+// surfaces: { client: [old file, new file] }
+export function surface(surfaces) {
+  const gone = [];
+  const added = [];
+  for (const [client, files] of Object.entries(surfaces)) {
+    const [before, after] = files.map(publicNames);
+    gone.push(...list(`${client} names that went away: can break users`, onlyIn(before, after)));
+    added.push(`${onlyIn(after, before).length} for ${client}`);
+  }
+  return ['### Public names of the v1 clients', '', ...gone, `New names: ${added.join(', ')}.`, ''];
 }
 
 const decisions = (problems) =>
@@ -173,7 +176,7 @@ const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
 export const title = (provenance) => `Pin the FOG API documents of ${checked(provenance).fogVersion}`;
 
-export function body(before, after, readBefore, readAfter, problems = []) {
+export function body(before, after, readBefore, readAfter, surfaces, problems = []) {
   checked(before);
   checked(after);
   if (before.repo !== after.repo) throw new Error('PROVENANCE.json: another repository');
@@ -188,7 +191,7 @@ export function body(before, after, readBefore, readAfter, problems = []) {
     `- [Compare the two commits](${before.repo}/compare/${before.commit}...${after.commit})`,
     '',
     ...decisions(problems),
-    ...found.flatMap(([api, difference]) => (api === 'v1' ? surface(difference) : [])),
+    ...surface(surfaces),
     ...found.flatMap(([api, difference]) => lists(api, difference)),
   ].join('\n');
 }
@@ -215,9 +218,14 @@ function main([command, ...args]) {
   else if (command === 'record' && args.length === 4) record(...args);
   else if (command === 'title' && args.length === 1) console.log(title(provenance(args[0])));
   else if (command === 'body' && args.length >= 2) {
-    const [before, after, file] = args;
+    const [oldRoot, newRoot, file] = args;
+    const [before, after] = [oldRoot, newRoot].map((root) => join(root, 'spec/openapi'));
+    const surfaces = {};
+    for (const [client, path] of Object.entries(SURFACES)) {
+      surfaces[client] = [oldRoot, newRoot].map((root) => readFileSync(join(root, path), 'utf8'));
+    }
     const problems = file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
-    console.log(body(provenance(before), provenance(after), reader(before), reader(after), problems));
+    console.log(body(provenance(before), provenance(after), reader(before), reader(after), surfaces, problems));
   } else throw new Error('usage: spec-changes.mjs same|record|title|body ...');
 }
 

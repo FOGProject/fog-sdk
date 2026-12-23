@@ -84,17 +84,20 @@ Each night, the workflow `spec update` does steps 1 and 2 with the newest
 to `dev` and keeps it up to date. It never merges and never publishes. What a
 person does:
 
-1. Read the lists in the pull request. A removed operation can break users.
-2. If a check is red because a file needs a person, do what the pull request
-   says: the two files with the public names of the v1 clients, or the overlay.
-   Push to the same branch. The job then leaves that branch alone.
+1. Read the lists in the pull request. A removed operation, or a name that went
+   away from a v1 client, can break users. The job writes the two files with
+   these names, `spec/generators/surface.txt` and `python/surface.txt`.
+2. If the overlay needs a decision, the pull request says which. Push it to the
+   same branch. The job then leaves that branch alone.
 3. Merge the pull request.
 4. Raise the version of each client that changed, and publish it. See
    [`docs/publishing.md`](../docs/publishing.md).
 
-If a v1 build stops on changed generator warnings, read them. Then accept them
-with `pwsh spec/generators/Invoke-FogApiGeneration.ps1 -UpdateWarningBaseline`,
-and say why in the commit.
+If a v1 build stops on changed generator warnings, the job is red and opens no
+pull request. Run `spec/tools/update-pins` on a branch of your own and read the
+warnings. Then accept them with
+`pwsh spec/generators/Invoke-FogApiGeneration.ps1 -UpdateWarningBaseline`, and
+say why in the commit.
 
 Order matters — each step reads the previous one's output.
 

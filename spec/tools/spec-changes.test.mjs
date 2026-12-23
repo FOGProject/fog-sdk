@@ -53,7 +53,6 @@ test('an added operation and schema', () => {
     schemas: { ...none, added: ['Image'] },
     others: none,
   });
-  assert.match(surface(found).join('\n'), /only adds/);
 });
 
 test('a removed operation and schema come first, and the text says that they can break users', () => {
@@ -71,7 +70,6 @@ test('a removed operation and schema come first, and the text says that they can
     '**Removed schemas: can break users (1)**',
     '**Added schemas (1)**',
   ]);
-  assert.match(surface(found).join('\n'), /red check of the public names is right/);
 });
 
 test('a changed operation and schema, and a parameter of the path', () => {
@@ -86,7 +84,37 @@ test('a changed operation and schema, and a parameter of the path', () => {
     schemas: { ...none, changed: ['Host'] },
     others: { ...none, changed: ['components/responses/Error'] },
   });
-  assert.match(surface(found).join('\n'), /Read the difference/);
+});
+
+const names = {
+  PowerShell: [
+    '# cmdlets: 2\n\nGet-FgHost -> A.IHost\n    -Id*\n    -Name\nGet-FgOld -> A.IOld\n    -Id*\n',
+    '# cmdlets: 2\n\nGet-FgHost -> A.IHost2\n    -Id\n    -Page\nGet-FgNew -> A.INew\n    -Id*\n',
+  ],
+  Python: [
+    'export HostApi\napi.HostApi\n    host_list(start: int) -> Any\nmodels.Host\n    id: int*\n    state in [1]\n',
+    'export HostApi\nexport NewApi\napi.HostApi\n    host_all(start: int) -> Any\nmodels.Host\n    id: str\n    state in [1]\n',
+  ],
+};
+
+test('the names that went away come first, then the number of the new ones', () => {
+  assert.deepEqual(surface(names), [
+    '### Public names of the v1 clients',
+    '',
+    '**PowerShell names that went away: can break users (2)**',
+    '',
+    '- `Get-FgHost -Name`',
+    '- `Get-FgOld`',
+    '',
+    '**Python names that went away: can break users (1)**',
+    '',
+    '- `api.HostApi host_list`',
+    '',
+    'New names: 2 for PowerShell, 2 for Python.',
+    '',
+  ]);
+  const unchanged = { PowerShell: [names.PowerShell[0], names.PowerShell[0]] };
+  assert.deepEqual(surface(unchanged).slice(2), ['New names: 0 for PowerShell.', '']);
 });
 
 test('a name cannot leave its code span', () => {
@@ -111,11 +139,11 @@ test('a list has 30 names and the number of the others', () => {
 });
 
 test('the text names both commits, and refuses a value that is not one', () => {
-  const written = body(old, next, probe, probe);
+  const written = body(old, next, probe, probe, names);
   const compare = `https://github.com/FOGProject/fogproject/compare/${'a'.repeat(40)}...${'b'.repeat(40)}`;
   assert.ok(written.includes(`(${compare})`));
   assert.ok(written.includes('No difference.'));
-  assert.ok(!written.includes('Decisions') && !written.includes('Public names'));
+  assert.ok(!written.includes('Decisions'));
   const wrong = [
     { commit: 'main' },
     { fogVersion: '1.9 @me' },
@@ -123,15 +151,12 @@ test('the text names both commits, and refuses a value that is not one', () => {
     { repo: 'https://github.com/other/fogproject' },
     { documents: [{ api: 'v2', file: '../secret.json' }] },
   ];
-  for (const value of wrong) assert.throws(() => body(old, { ...next, ...value }, probe, probe), /PROVENANCE/);
+  for (const value of wrong) assert.throws(() => body(old, { ...next, ...value }, probe, probe, names), /PROVENANCE/);
 });
 
-test('the text names each decision that the overlay lacks, and the files of the v1 surface', () => {
-  const after = probe();
-  after.paths['/new'] = { get: {} };
+test('the text names each decision that the overlay lacks, and the public names', () => {
   const problem = "class 'new' exists in the snapshot but is in no tier.";
-  const read = (file) => () => file;
-  const written = body(pin('a', '1.9.0', 'v1'), pin('b', '1.9.1', 'v1'), read(probe()), read(after), [problem]);
+  const written = body(old, next, probe, probe, names, [problem]);
   assert.ok(written.includes(`- \`${problem}\``));
-  assert.ok(written.includes('spec/generators/surface.txt') && written.includes('python/surface.txt'));
+  assert.ok(written.includes('- `Get-FgOld`'));
 });
