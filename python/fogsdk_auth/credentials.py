@@ -28,7 +28,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +53,7 @@ __all__ = [
 
 PAYLOAD_VERSION = 1
 _DEFAULT_ACCOUNT = "fog-sdk"
+_HEX = re.compile("(?:[0-9a-f]{2})+")
 
 try:  # optional: absent on a headless server, which is a common case here
     import keyring as _keyring
@@ -115,6 +118,8 @@ def parse_payload(payload: str) -> dict:
 
 
 def select_tier() -> StoreTier:
+    if sys.platform == "darwin":
+        return StoreTier("Keychain", "current user login keychain")
     if _keyring is None:
         return StoreTier("File", "current user on this machine", "keyring is not installed")
 
@@ -129,8 +134,6 @@ def select_tier() -> StoreTier:
 
     if sys.platform == "win32":
         return StoreTier("CredentialManager", "current user on this machine")
-    if sys.platform == "darwin":
-        return StoreTier("Keychain", "current user login keychain")
     # SecretService needs a running D-Bus session and an unlocked collection.
     # Over SSH to a FOG server -- the common case for this client -- there is
     # usually neither, so this check matters more than the tier order suggests.
@@ -180,7 +183,38 @@ def _write_file(target: str, payload: str) -> None:
             raise CredentialError(f"Expected mode 600 on {path}, got {oct(mode)}")
 
 
+class _Security:
+    """The login keychain of macOS, through security(1).
+
+    A keychain item trusts the program that made it, and macOS asks the user
+    about any other. PowerShell uses security(1), so Python does too.
+    """
+
+    @staticmethod
+    def _run(*args: str, stdin: Optional[str] = None) -> subprocess.CompletedProcess:
+        return subprocess.run(["/usr/bin/security", *args], input=stdin, capture_output=True, text=True, check=False)
+
+    def set_password(self, target: str, account: str, payload: str) -> None:
+        # On stdin, because every local user can read process arguments.
+        self._run("-i", stdin=f'add-generic-password -U -a "{account}" -s "{target}" -X {payload.encode().hex()}\n')
+        if self.get_password(target, account) != payload:
+            raise CredentialError("security(1) did not save the token in the login keychain.")
+
+    def get_password(self, target: str, account: str) -> Optional[str]:
+        found = self._run("find-generic-password", "-a", account, "-s", target, "-w")
+        if found.returncode != 0:
+            return None
+        text = found.stdout.rstrip("\n")
+        # security(1) prints hexadecimal when the text is not all ASCII.
+        return text if text.startswith("{") or not _HEX.fullmatch(text) else bytes.fromhex(text).decode()
+
+    def delete_password(self, target: str, account: str) -> bool:
+        return self._run("delete-generic-password", "-a", account, "-s", target).returncode == 0
+
+
 def _backend():
+    if sys.platform == "darwin":
+        return _Security()
     if _keyring is None:
         raise CredentialError("keyring is not installed; pass tier='File'.")
     if sys.platform != "win32":
@@ -234,8 +268,7 @@ def clear_secret(target: str, account: str = _DEFAULT_ACCOUNT,
         return True
     backend = _backend()
     try:
-        backend.delete_password(target, account)
-        return True
+        return backend.delete_password(target, account) is not False
     except Exception as exc:  # keyring raises PasswordDeleteError when absent
         if _keyring_errors and isinstance(exc, _keyring_errors.PasswordDeleteError):
             return False

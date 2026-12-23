@@ -217,6 +217,13 @@ print(c.configuration.access_token, end='')
         Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
     }
 
+    It 'Keeps a user name that is not ASCII' {
+        $name = "J$([char]0xF6)rg"
+        Save-FogSdkSecret -Target $script:Target -Payload (New-FogSdkPayload -Server 'https://wiring.invalid' -Token 't' -User $name)
+        (ConvertFrom-FogSdkPayload (Get-FogSdkSecret -Target $script:Target)).user | Should -BeExactly $name
+        (Py "import fogsdk_auth as a; print(ascii(a.parse_payload(a.load_secret('$($script:Target)'))['user']), end='')").Trim() | Should -BeExactly "'J\xf6rg'"
+    }
+
     It 'Removes a token that was saved for a named user' {
         (Py "from fogsdk_auth.client import connect, disconnect; connect('wiring.invalid', token='t', user='bob'); print(disconnect('wiring.invalid', forget=True), end='')").Trim() | Should -BeExactly 'True'
         (Py "import fogsdk_auth as a; print(a.load_secret('$($script:Target)', account='bob'), a.load_secret('$($script:Target)'), end='')").Trim() | Should -BeExactly 'None None'
