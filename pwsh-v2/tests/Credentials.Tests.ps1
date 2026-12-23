@@ -605,6 +605,15 @@ Describe 'CL-11 secrets' {
         $failure.Body | ConvertTo-Json -Depth 9 | Should -Not -Match '2F1'
     }
 
+    It 'a credential remembers the last 8 tokens it gave' {
+        $given = & $Module {
+            $holder = Get-FgNewCredential Client
+            foreach ($number in 1..10) { Save-FgGivenToken $holder @{ Token = "t$number" } }
+            $holder.Given
+        }
+        $given -join ',' | Should -Be 't3,t4,t5,t6,t7,t8,t9,t10'
+    }
+
     It 'a secret that starts with another secret is hidden whole' {
         $null = Connect-Client
         Add-Step $stub (Get-TokenAnswer 's3cr3t_and_more') (Get-Problem 400 'request.bad' @{} @{ detail = 's3cr3t_and_more s3cr3t' })

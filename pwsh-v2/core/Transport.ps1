@@ -172,7 +172,7 @@ function Get-FgAnswerHeader {
         $flags = [System.Reflection.BindingFlags]'NonPublic, Instance'
         $field = [System.Net.Http.Headers.HttpHeaders].GetField('headerStore', $flags)
         $store = if ($field) { $field.GetValue($part) } else { $null }
-        if ($store -is [System.Collections.IDictionary] -and $store.Contains('Retry-After')) {
+        if ($store -is [System.Collections.IDictionary] -and $store.Keys -contains 'Retry-After') {
             $kept = $store['Retry-After']
             $property = $kept.GetType().GetProperty('RawValue', $flags)
             if ($property) { $raw = $property.GetValue($kept, $null) }
@@ -487,7 +487,7 @@ function Invoke-FgCall {
             $Call.Lost = $true
         } else {
             $status = $answer.Status
-            # Only when it shows: a module log keeps the text of a silent one too.
+            # Only when it shows: the pattern that hides the secrets takes work.
             if ($VerbosePreference -notin 'SilentlyContinue', 'Ignore') {
                 $shown = Protect-FgText (Get-FgShield (Get-FgVault $State $Call)) @{ Text = [string]$answer.Headers['FOG-Request-Id'] }
                 Write-Verbose "$($message.Method) $($Call.Path): $status, request id $shown"
