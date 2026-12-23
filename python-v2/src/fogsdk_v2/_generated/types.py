@@ -4657,7 +4657,9 @@ class GroupTaskStart(_GroupTaskStartRequired, total=False):
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only: join the unfinished session that `taskName` names, instead of starting
+    one. The session must have the image of the host.
+    """
     imageId: int
     """The image every host receives."""
     conflicts: GroupConflicts
@@ -5793,7 +5795,9 @@ class HostTaskStart(_HostTaskStartRequired, total=False):
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only: join the unfinished session that `taskName` names, instead of starting
+    one. The session must have the image of the host.
+    """
     generation: int
     """Host unicast only. Select an archived generation of the assigned image. Omit for Current."""
 

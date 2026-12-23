@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "preview",
-        "x-fog-version": "1.9.0-beta.1213",
+        "x-fog-version": "1.9.0-beta.1354",
         "description": "Version 2 of the FOG API. It is a preview: it can change without a deprecation period. Version 1 stays supported.",
         "license": {
             "name": "GPL-3.0",
@@ -121757,7 +121757,7 @@
                     },
                     "sessionJoin": {
                         "type": "boolean",
-                        "description": "Multicast only: join the queued session that `taskName` names, instead of starting one."
+                        "description": "Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have the image of the host."
                     },
                     "imageId": {
                         "type": "integer",
@@ -126179,7 +126179,7 @@
                     },
                     "sessionJoin": {
                         "type": "boolean",
-                        "description": "Multicast only: join the queued session that `taskName` names, instead of starting one."
+                        "description": "Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have the image of the host."
                     },
                     "generation": {
                         "type": "integer",

@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.1213",
+    "fogVersion": "1.9.0-beta.1354",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
