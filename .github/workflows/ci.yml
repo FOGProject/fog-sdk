@@ -131,7 +131,7 @@ jobs:
           if-no-files-found: error
 
   powershell:
-    name: powershell (${{ matrix.os }}, ${{ matrix.shell }})
+    name: powershell (${{ matrix.os }}, ${{ matrix.shell }}${{ matrix.part && format(', {0}', matrix.part) }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -142,25 +142,35 @@ jobs:
             shell: pwsh
           - os: windows-2025
             shell: pwsh
-          # Windows PowerShell 5.1, on .NET Framework.
+          # Windows PowerShell 5.1, on .NET Framework. It is slow, so two jobs
+          # share the files: these, and all the others.
           - os: windows-2025
             shell: powershell
+            part: package and pipeline
+          - os: windows-2025
+            shell: powershell
+            part: all other files
     defaults:
       run:
         shell: ${{ matrix.shell }}
         working-directory: pwsh-v2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install the test tools
+      - uses: ./ci/ps-modules
+        with:
+          modules: Pester=6.1.0 PSScriptAnalyzer=1.25.0
+          shell: ${{ matrix.shell }}
+      - name: Test
+        env:
+          PART: ${{ matrix.part }}
         run: |
           $PSVersionTable
-          Install-Module Pester -RequiredVersion 6.1.0 -Force -SkipPublisherCheck -Scope CurrentUser
-          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
-      - name: Test
-        run: |
           Import-Module Pester -RequiredVersion 6.1.0
           $config = New-PesterConfiguration
           $config.Run.Path = 'tests'
+          $some = 'Package.Tests.ps1', 'Pipeline.Tests.ps1'
+          if ($env:PART -eq 'package and pipeline') { $config.Run.Path = [string[]]($some | ForEach-Object { "tests/$_" }) }
+          elseif ($env:PART) { $config.Run.ExcludePath = [string[]]($some | ForEach-Object { "*$_" }) }
           $config.Run.PassThru = $true
           $config.Filter.ExcludeTag = 'Prism'
           # Each test by name, so a hang shows where it is.
@@ -220,10 +230,12 @@ jobs:
       - if: always()
         run: ci/scratch-fog/down
 
-  v1-powershell:
-    name: v1 PowerShell client
+  # Generation and compilation take most of the time, so they run once. The jobs
+  # that need the module take this build, and it is the one that ships.
+  v1-build:
+    name: v1 PowerShell build
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -232,16 +244,79 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
-      - name: Generate, compile and compare the public surface
-        run: ./make.sh --client pwsh --check-surface
+      - name: What changes the cache key
+        run: ci/v1-module test-key
+      - id: key
+        run: |
+          key="$(ci/v1-module key)"
+          echo "key=$key" | tee -a "$GITHUB_OUTPUT"
+      # No restore-keys: the build of other sources is never the right one.
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: v1-module.tar.gz
+          key: ${{ steps.key.outputs.key }}
+      - name: Generate and compile
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ci/v1-module build v1-module.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: v1-module
+          path: v1-module.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  v1-surface:
+    name: v1 PowerShell public surface
+    needs: v1-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: v1-module
+      - run: ci/v1-module unpack v1-module.tar.gz
+      - run: ci/v1-module check
+
+  v1-stub:
+    name: v1 PowerShell stub tests (${{ matrix.part }} of 4)
+    needs: v1-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: v1-module
+      - run: ci/v1-module unpack v1-module.tar.gz
+      - uses: ./ci/ps-modules
+        with:
+          modules: Pester=5.6.1
       - name: Test the built module against a stub server
-        shell: pwsh
-        timeout-minutes: 15
         env:
           FOG_SDK_TESTS_NEED_MODULE: '1'
-        run: |
-          Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
-          ./ci/pester.ps1 -File BuiltModule.Tests.ps1
+        run: pwsh -NoProfile -File ci/pester.ps1 -File BuiltModule.Tests.ps1 -Part ${{ matrix.part }} -Of 4
+
+  v1-live:
+    name: v1 PowerShell client on a scratch FOG
+    needs: v1-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: v1-module
+      - run: ci/v1-module unpack v1-module.tar.gz
+      - uses: ./ci/ps-modules
+        with:
+          modules: Pester=5.6.1
       - run: CT=docker ci/scratch-fog/up
       # .NET reads the CA from SSL_CERT_FILE, and only when it starts.
       - name: Test the built module on a scratch FOG
@@ -320,7 +395,9 @@ jobs:
       - run: |
           python -m pip install --disable-pip-version-check -r python/fogsdk_auth/requirements.txt
           ./make.ps1 -Client python -Target Restore
-      - run: Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
+      - uses: ./ci/ps-modules
+        with:
+          modules: Pester=5.6.1
       - name: Test
         if: runner.os != 'Linux'
         # A store that asks a question would wait for ever.
@@ -343,17 +420,14 @@ jobs:
     name: packages
     # v1-python puts the generator in the cache, so Maven Central sees one
     # download for each run.
-    needs: v1-python
+    needs: [v1-python, v1-build]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '8.0.x'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -365,16 +439,21 @@ jobs:
         with:
           path: ~/.cache/fog-sdk
           key: openapi-generator-${{ hashFiles('python/builders/Invoke-FogSdkPythonGeneration.ps1') }}
-      - name: Install the module tools
-        shell: pwsh
-        run: Install-Module Microsoft.PowerShell.PSResourceGet -RequiredVersion 1.2.0 -Force -Scope CurrentUser
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: v1-module
+      - uses: ./ci/ps-modules
+        with:
+          modules: Microsoft.PowerShell.PSResourceGet=1.2.0
       - name: Build the v2 packages
         run: |
           for client in pwsh-v2 python-v2 typescript; do
             ./make.sh --client "$client" --target Package
           done
       - name: Build the v1 PowerShell package
-        run: ./make.sh --client pwsh --target Package
+        run: |
+          ci/v1-module unpack v1-module.tar.gz
+          ci/v1-module package
       # The generator is a download from Maven Central; see v1-python.
       - name: Build the v1 Python package
         run: |
@@ -407,18 +486,20 @@ jobs:
         with:
           name: packages
           path: dist
+      - uses: ./ci/ps-modules
+        with:
+          modules: Microsoft.PowerShell.PSResourceGet=1.2.0
+          shell: powershell
       - name: Install and import the modules
         shell: powershell
-        run: |
-          Install-Module Microsoft.PowerShell.PSResourceGet -RequiredVersion 1.2.0 -Force -Scope CurrentUser
-          ./ci/install-modules.ps1
+        run: ./ci/install-modules.ps1
 
   # The one name for a branch rule to require. A skipped or cancelled job
   # counts as a failure.
   ci:
     name: ci
     if: always()
-    needs: [spec, typescript, python, powershell, live, v1-powershell, v1-python, v1-credentials, packages, packages-windows]
+    needs: [spec, typescript, python, powershell, live, v1-build, v1-surface, v1-stub, v1-live, v1-python, v1-credentials, packages, packages-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
