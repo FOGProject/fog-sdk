@@ -15,14 +15,18 @@ Describe 'The built module' -Skip:(-not $script:Built) {
     BeforeAll {
         $script:Manifest = Join-Path $PSScriptRoot '..' 'src' 'FogSdk.psd1' | Resolve-Path | Select-Object -ExpandProperty Path
 
-        # HttpListener takes no port 0, so a free one is found first.
-        $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
-        $probe.Start()
-        $port = $probe.LocalEndpoint.Port
-        $probe.Stop()
+        # HttpListener takes no port 0, so two free ones are found first. The second
+        # one is another server for the module, and the requests to it count too.
+        $probes = 1..2 | ForEach-Object { [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0) }
+        $probes | ForEach-Object { $_.Start() }
+        $port, $otherPort = $probes.LocalEndpoint.Port
+        $probes | ForEach-Object { $_.Stop() }
         $script:Listener = [System.Net.HttpListener]::new()
         $script:Listener.Prefixes.Add("http://localhost:$port/")
+        $script:Listener.Prefixes.Add("http://localhost:$otherPort/")
         $script:Listener.Start()
+        $script:Here = "localhost:$port"
+        $script:Other = "localhost:$otherPort"
         $script:Url = "http://localhost:$port/fog"
         $script:Requests = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
         $script:Times = [System.Collections.Concurrent.ConcurrentQueue[datetime]]::new()
@@ -30,11 +34,14 @@ Describe 'The built module' -Skip:(-not $script:Built) {
         # date+3 is the time of the answer and 3 s. With no answer left, the stub
         # answers a success.
         $script:Answers = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
+        # The body of those answers, when a test sets Text.
+        $script:Reply = [hashtable]::Synchronized(@{ Text = $null; Type = 'application/json' })
+        $script:Bodies = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
         $script:Done = [System.Threading.ManualResetEventSlim]::new($false)
         $script:Server = [powershell]::Create()
         # It polls: GetContext() can miss a Close() on Windows.
         [void]$script:Server.AddScript({
-            param($Listener, $Requests, $Times, $Answers, $Done)
+            param($Listener, $Requests, $Times, $Answers, $Reply, $Bodies, $Done)
             while ($true) {
                 try {
                     $next = $Listener.GetContextAsync()
@@ -42,6 +49,8 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                     $context = $next.Result
                     $Requests.Enqueue("$($context.Request.HttpMethod) $($context.Request.RawUrl)")
                     $Times.Enqueue([datetime]::UtcNow)
+                    $Bodies.Enqueue([System.IO.StreamReader]::new($context.Request.InputStream).ReadToEnd())
+                    $context.Response.ContentType = 'application/json'
                     $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"id":5,"name":"x"}')
                     if ($context.Request.HttpMethod -eq 'POST') { $context.Response.StatusCode = 201 }
                     if ($context.Request.HttpMethod -eq 'PUT') { $context.Response.StatusCode = 202 }
@@ -51,13 +60,20 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                         $context.Response.StatusCode = [int]$status
                         if ($value -match '^date([+-]\d+)$') { $value = [datetime]::UtcNow.AddSeconds([int]$Matches[1]).ToString('r') }
                         if ($header) { $context.Response.AddHeader($header, $value) }
+                        if ($null -ne $Reply.Text) {
+                            $context.Response.ContentType = $Reply.Type
+                            $bytes = [System.Text.Encoding]::UTF8.GetBytes($Reply.Text)
+                        }
                     }
-                    $context.Response.ContentType = 'application/json'
+                    $Reply.Authorization = $context.Request.Headers['Authorization']
+                    $Reply.Sent = $context.Request.ContentType
+                    # HttpListener refuses a body with these.
+                    if ($context.Response.StatusCode -in 204, 304) { $bytes = [byte[]]::new(0) }
                     $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                     $context.Response.Close()
                 } catch { if ($Done.IsSet) { return } }
             }
-        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Times).AddArgument($script:Answers).AddArgument($script:Done)
+        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Times).AddArgument($script:Answers).AddArgument($script:Reply).AddArgument($script:Bodies).AddArgument($script:Done)
         $script:ServerEnd = $script:Server.BeginInvoke()
 
         # Runs a call in a session of its own and gives the requests it sent. The
@@ -65,6 +81,7 @@ Describe 'The built module' -Skip:(-not $script:Built) {
         function script:Invoke-Caller([string]$Scope, [string]$Before, [string]$Call) {
             $line = $null
             while ($script:Requests.TryDequeue([ref]$line)) { $null = $line }
+            while ($script:Bodies.TryDequeue([ref]$line)) { $null = $line }
             $file = Join-Path $TestDrive 'caller.ps1'
             $text = if ($Scope -eq 'function') { "function Invoke-Own { $Before; $Call }`nInvoke-Own" } else { "$Before`n$Call" }
             Set-Content -LiteralPath $file -Value $text
@@ -73,17 +90,30 @@ Describe 'The built module' -Skip:(-not $script:Built) {
 param($Manifest, $Url, $Scope, $File)
 Import-Module $Manifest -ErrorAction Stop
 Connect-FgServer -Server $Url -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force) -NoSave
+# Without secret-tool, the search for it leaves an entry here.
+$Error.Clear()
 if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) } else { & $File }
 '@)
             [void]$shell.AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($Scope).AddArgument($file)
             $handle = $shell.BeginInvoke()
             if (-not $handle.AsyncWaitHandle.WaitOne(60000)) { throw 'the caller did not end in 60 s' }
+            $script:Output = @()
             $script:Problems = @(
-                try { [void]$shell.EndInvoke($handle) } catch { "$_" }
+                try { $script:Output = @($shell.EndInvoke($handle)) } catch { "$_" }
                 foreach ($one in $shell.Streams.Error) { "$one" }
             )
             $shell.Dispose()
             $script:Requests.ToArray() -join ','
+        }
+
+        $script:Document = Join-Path $PSScriptRoot '..' '..' 'spec' 'openapi' 'fog-v1.json'
+
+        # JSON with its fields in one order, to compare a body.
+        function script:Get-Sorted([string]$Json) {
+            $body = $Json | ConvertFrom-Json -AsHashtable -DateKind String
+            $sorted = [ordered]@{}
+            foreach ($name in $body.Keys | Sort-Object) { $sorted[$name] = $body[$name] }
+            $sorted | ConvertTo-Json -Depth 9 -Compress
         }
 
         # Runs a call against these answers and gives the methods that arrived.
@@ -175,6 +205,100 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
         Invoke-Answered "$Redirect Location /fog/api/v1/host/6", $Status $Call | Should -BeExactly "$Method,$Then"
     }
 
+    Context 'a redirect' {
+        BeforeAll {
+            # Every text of the last error, with its inner errors.
+            $script:Dump = @'
+
+; "errors: $($Error.Count)"
+foreach ($record in $Error) {
+    $record, $record.TargetObject, $record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
+    "content: $($record.Exception.RequestMessage.Content)"
+    for ($one = $record.Exception; $one; $one = $one.InnerException) { $one | Format-List * -Force | Out-String -Width 4000; "$one" }
+}
+'@
+        }
+
+        It 'a <Status> to <Where> on the same server is followed: <Method> becomes <Then>' -ForEach @(
+            foreach ($where in '/fog/api/v1/host/6', 'http://{here}/fog/api/v1/host/6', '6') {
+                @{ Status = 301; Where = $where; Method = 'POST'; Then = 'GET' }
+                @{ Status = 302; Where = $where; Method = 'PATCH'; Then = 'PATCH' }
+                @{ Status = 303; Where = $where; Method = 'PATCH'; Then = 'GET' }
+                @{ Status = 307; Where = $where; Method = 'POST'; Then = 'POST' }
+                @{ Status = 308; Where = $where; Method = 'PATCH'; Then = 'PATCH' }
+            }
+        ) {
+            $call = if ($Method -eq 'POST') { 'New-FgHost -Name x' } else { 'Update-FgHost -Id 5 -Name x' }
+            # A create takes only a 201 as its answer.
+            $last = if ($Method -eq 'POST') { '201' } else { '200' }
+            Invoke-Answered "$Status Location $($Where.Replace('{here}', $script:Here))", $last $call | Should -BeExactly "$Method,$Then"
+            $script:Problems | Should -BeNullOrEmpty
+            $path = if ($Where -eq '6' -and $Method -eq 'POST') { '/fog/api/v1/6' } else { '/fog/api/v1/host/6' }
+            $script:Requests.ToArray()[1] | Should -BeExactly "$Then $path"
+            $script:Bodies.ToArray()[1] | Should -BeExactly $(if ($Then -eq 'GET') { '' } else { $script:Bodies.ToArray()[0] })
+            # The token goes only to the address of the connection.
+            $script:Reply.Authorization | Should -BeNullOrEmpty
+        }
+
+        It 'a <Status> to another port gets nothing: <Call>' -ForEach @(
+            foreach ($status in 301, 302, 303, 307, 308) {
+                @{ Status = $status; Method = 'PATCH'; Call = 'Update-FgHost -Id 5 -AdPass "secret_stub"' }
+                @{ Status = $status; Method = 'POST'; Call = 'Invoke-FgTokenOauth -ClientId ci -ClientSecret "secret_stub"' }
+                @{ Status = $status; Method = 'GET'; Call = 'Get-FgHost -Id 5' }
+            }
+        ) {
+            Invoke-Answered "$Status Location http://u:secret_stub@$($script:Other)/secret_stub?a=secret_stub" "$Call$($script:Dump)".Replace(
+                '"secret_stub"', '("secret" + "_stub")') | Should -BeExactly $Method
+            $script:Problems | Should -HaveCount 1
+            $script:Problems[0] | Should -Match ([regex]::Escape("answered $Status with a redirect to http://$($script:Other),"))
+            $script:Problems[0] | Should -Match 'Connect-FgServer'
+            $script:Output[0] | Should -BeExactly 'errors: 1'
+            $script:Output -join "`n" | Should -Match 'RedirectRefused'
+            $script:Output -join "`n" | Should -Not -Match 'secret_stub|fog_stub|Bearer'
+        }
+
+        It 'a redirect to <Where> is an error, and names <Name>' -ForEach @(
+            @{ Where = 'http://127.0.0.1:1/x'; Name = 'http://127.0.0.1:1' }
+            @{ Where = '//other.invalid/x'; Name = 'http://other.invalid' }
+            @{ Where = 'https://other.invalid/x'; Name = 'https://other.invalid' }
+            @{ Where = 'ftp://localhost/x'; Name = 'ftp://localhost' }
+        ) {
+            Invoke-Answered "307 Location $Where" 'New-FgHost -Name x' | Should -BeExactly 'POST'
+            $script:Problems | Should -HaveCount 1
+            $script:Problems[0] | Should -Match ([regex]::Escape("a redirect to $Name,"))
+        }
+
+        It 'a chain stops at the step that leaves the server' {
+            Invoke-Answered '307 Location /fog/api/v1/host/6', "307 Location http://$($script:Other)/x" 'Update-FgHost -Id 5 -Name x' |
+                Should -BeExactly 'PATCH,PATCH'
+            $script:Problems | Should -HaveCount 1
+            $script:Problems[0] | Should -Match ([regex]::Escape($script:Other))
+        }
+
+        It 'a chain with no end stops after 50 steps' {
+            $null = Invoke-Answered (@('302 Location /fog/api/v1/host/5') * 60) 'Get-FgHost -Id 5'
+            $script:Requests.Count | Should -Be 51
+        }
+
+        # A stub has no TLS and no default port, so this is the rule itself.
+        It 'from <From> to <To> is the same server: <Same>' -ForEach @(
+            @{ From = 'http://fog'; To = 'https://FOG/x'; Same = $true }
+            @{ From = 'https://fog'; To = 'http://fog'; Same = $false }
+            @{ From = 'https://fog:8443'; To = 'http://fog:8443'; Same = $false }
+            @{ From = 'http://fog'; To = 'https://fog:8443'; Same = $false }
+            @{ From = 'http://fog:8080'; To = 'https://fog'; Same = $false }
+            @{ From = 'https://fog:8443'; To = 'https://fog:8443/x'; Same = $true }
+            @{ From = 'https://fog'; To = 'https://fog.example'; Same = $false }
+            @{ From = 'https://[::1]'; To = 'https://[0:0:0:0:0:0:0:1]/x'; Same = $true }
+        ) {
+            $null = Invoke-Answered @() @"
+[FogSdk.Module].Assembly.GetType('FogSdk.FogRedirect').GetMethod('IsSameHost', [Reflection.BindingFlags]'NonPublic, Static').Invoke(`$null, @([uri]'$From', [uri]'$To'))
+"@
+            $script:Problems | Should -BeNullOrEmpty
+            $script:Output | Should -Be $Same
+        }
+    }
+
     It 'waits at least <Seconds> s after <Answer>' -ForEach @(
         foreach ($status in '503', '429') {
             @{ Answer = "$status Retry-After 2"; Seconds = 1.9 }
@@ -204,6 +328,469 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
         } finally {
             Remove-Item Env:PS_HTTP_MAX_RETRIES, Env:PS_HTTP_MAX_RETRIES_FOR_429 -ErrorAction Ignore
         }
+    }
+
+    It 'gives up on a server that always answers <Status>' -ForEach @(
+        @{ Status = '429 Retry-After 0'; Set = $null; Sent = 4 }
+        @{ Status = '429'; Set = $null; Sent = 4 }
+        @{ Status = '503 Retry-After 0'; Set = $null; Sent = 4 }
+        @{ Status = '429 Retry-After 0'; Set = '6'; Sent = 7 }
+    ) {
+        try {
+            $env:PS_HTTP_MAX_RETRIES_FOR_429 = $Set
+            Invoke-Answered (@($Status) * 12) 'Get-FgHost -Id 5' | Should -BeExactly ((@('GET') * $Sent) -join ',')
+            $script:Problems | Should -HaveCount 1
+        } finally { Remove-Item Env:PS_HTTP_MAX_RETRIES_FOR_429 -ErrorAction Ignore }
+    }
+
+    Context '$ErrorActionPreference of a <_>' -ForEach 'script', 'function' {
+        It '<Value> with <Call>' -ForEach @(
+            foreach ($call in 'Get-FgHost -Id 5', 'Remove-FgHost -Id 5') {
+                @{ Call = $call; Value = 'Stop'; Next = $false; Shown = 1; Kept = $null }
+                @{ Call = $call; Value = 'Continue'; Next = $true; Shown = 1; Kept = 1 }
+                @{ Call = $call; Value = 'SilentlyContinue'; Next = $true; Shown = 0; Kept = 1 }
+                @{ Call = $call; Value = 'Ignore'; Next = $true; Shown = 0; Kept = 0 }
+                @{ Call = "$call -ErrorAction Continue"; Value = 'Stop'; Next = $true; Shown = 1; Kept = 1 }
+                @{ Call = "$call -ErrorAction Ignore"; Value = 'Stop'; Next = $true; Shown = 0; Kept = 0 }
+                @{ Call = "$call -ErrorAction Stop"; Value = 'SilentlyContinue'; Next = $false; Shown = 1; Kept = $null }
+            }
+        ) {
+            $line = $null
+            while ($script:Answers.TryDequeue([ref]$line)) { $null = $line }
+            $script:Answers.Enqueue('404')
+            $null = Invoke-Caller $_ "`$ErrorActionPreference = '$Value'" "$Call; 'went on'; `$Error.Count"
+            $script:Problems | Should -HaveCount $Shown
+            $script:Output | Should -Be @(if ($Next) { 'went on', $Kept })
+        }
+    }
+
+    Context 'an error answer of the server' {
+        BeforeAll {
+            $env:PS_HTTP_MAX_RETRIES = '0'
+            $script:Reply.Type = 'application/problem+json'
+            # What a script sees after the call.
+            $script:Look = @'
+
+; $record = $Error[0]
+[pscustomobject]@{
+    Out = @($out).Count; Errors = $Error.Count; Id = $record.FullyQualifiedErrorId; Text = "$record"
+    Category = "$($record.CategoryInfo.Category)"; Type = $record.Exception.GetType().Name
+    Status = $record.Exception.Status; Code = $record.Exception.Code; Detail = $record.Exception.Detail
+    RequestId = $record.Exception.RequestId; Fields = $record.Exception.Errors
+}
+'@
+        }
+
+        AfterEach { $script:Reply.Text = $null }
+
+        AfterAll {
+            Remove-Item Env:PS_HTTP_MAX_RETRIES -ErrorAction Ignore
+            $script:Reply.Type = 'application/json'
+        }
+
+        Context 'to <Name>' -ForEach @(
+            @{ Name = 'Get'; Call = 'Get-FgHost -Id 5' }
+            @{ Name = 'New'; Call = 'New-FgHost -Name x' }
+            @{ Name = 'Update'; Call = 'Update-FgHost -Id 5 -Name x' }
+            @{ Name = 'Remove'; Call = 'Remove-FgHost -Id 5' }
+            @{ Name = 'a task start'; Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeID = 1 }' }
+        ) {
+            It '<Status> is an error with <Category>, and no output' -ForEach @(
+                @{ Status = 400; Category = 'InvalidData' }
+                @{ Status = 401; Category = 'AuthenticationError' }
+                @{ Status = 403; Category = 'PermissionDenied' }
+                @{ Status = 404; Category = 'ObjectNotFound' }
+                @{ Status = 409; Category = 'ResourceExists' }
+                @{ Status = 412; Category = 'ResourceExists' }
+                @{ Status = 418; Category = 'InvalidOperation' }
+                @{ Status = 422; Category = 'InvalidData' }
+                @{ Status = 429; Category = 'LimitsExceeded' }
+                @{ Status = 500; Category = 'InvalidOperation' }
+                @{ Status = 503; Category = 'ResourceUnavailable' }
+            ) {
+                $script:Reply.Text = '{"type":"about:blank","title":"T","status":' + $Status + ',"code":"test.code","detail":"What went wrong.",' +
+                    '"instance":"urn:fog:request:r1","error":"What went wrong.","errors":[{"field":"name","code":"validation.required","message":"Give a name."}]}'
+                $null = Invoke-Answered "$Status FOG-Request-Id r1" "`$out = $Call$($script:Look)"
+                $seen = $script:Output[0]
+                $seen.Out | Should -Be 0
+                $seen.Errors | Should -Be 1
+                $seen.Type | Should -BeExactly 'FogApiException'
+                $seen.Id | Should -BeLike 'test.code,*'
+                $seen.Category | Should -BeExactly $Category
+                $seen.Status | Should -Be $Status
+                $seen.Code | Should -BeExactly 'test.code'
+                $seen.Detail | Should -BeExactly 'What went wrong.'
+                $seen.RequestId | Should -BeExactly 'r1'
+                $seen.Fields[0].Field | Should -BeExactly 'name'
+                $seen.Fields[0].Message | Should -BeExactly 'Give a name.'
+                $seen.Text | Should -Match "$Status \(test\.code\): What went wrong\.\s+name: Give a name\."
+            }
+
+            It 'stops the script with -ErrorAction Stop' {
+                $script:Reply.Text = '{"status":404,"code":"host.not_found","detail":"No such host."}'
+                $null = Invoke-Answered '404' "try { $Call -ErrorAction Stop; 'went on' } catch { `"caught `$(`$_.Exception.Status) `$(`$_.FullyQualifiedErrorId)`" }"
+                $script:Output | Should -HaveCount 1
+                $script:Output[0] | Should -BeLike 'caught 404 host.not_found,*'
+            }
+        }
+
+        It 'a pipeline goes on after an error' {
+            $script:Reply.Text = '{"status":404,"code":"host.not_found","detail":"No such host."}'
+            Invoke-Answered '404' '@{ Id = 4 }, @{ Id = 5 } | Remove-FgHost' | Should -BeExactly 'DELETE,DELETE'
+            $script:Problems | Should -HaveCount 1
+        }
+
+        It 'a body with <Name> is an error' -ForEach @(
+            @{ Name = 'nothing in it'; Body = ''; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'a page of a proxy'; Body = '<html>not here</html>'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'a list'; Body = '[1]'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'broken JSON'; Body = '{"code":'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'only the legacy key'; Body = '{"error":"Old text."}'; Id = 'NotFound'; Detail = 'Old text.' }
+            @{ Name = 'the reason of an agent route'; Body = '{"status":"blocked","reason":"no_match"}'; Id = 'NotFound'; Detail = 'no_match' }
+            @{ Name = 'an unknown charset'; Body = '{}'; Id = 'NotFound'; Detail = $null; Type = 'text/html; charset=none' }
+        ) {
+            $script:Reply.Text = $Body
+            if ($Type) { $script:Reply.Type = $Type }
+            try {
+                $null = Invoke-Answered '404' "`$out = Get-FgHost -Id 5$($script:Look)"
+            } finally { $script:Reply.Type = 'application/problem+json' }
+            $script:Output[0].Out | Should -Be 0
+            $script:Output[0].Errors | Should -Be 1
+            $script:Output[0].Status | Should -Be 404
+            $script:Output[0].Id | Should -BeLike "$Id,*"
+            $script:Output[0].Detail | Should -Be $Detail
+            $script:Output[0].Text | Should -Not -Match 'html'
+        }
+
+        # 206 is an answer that no route describes, so the generated code writes that error.
+        It 'the error of a <_> holds no token, no cookie and no request body' -ForEach '401', '500', '206' {
+            $script:Reply.Text = '{"code":"test.code","detail":"What went wrong."}'
+            $null = Invoke-Answered "$_ Set-Cookie PHPSESSID=cookie_stub" @'
+Update-FgHost -Id 5 -AdPass 'password_stub'
+$record = $Error[0]
+"errors: $($Error.Count)"
+$record | Format-List * -Force | Out-String -Width 4000
+$record.Exception | Format-List * -Force | Out-String -Width 4000
+$record.TargetObject | Format-List * -Force | Out-String -Width 4000
+$record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
+"$($record.Exception)"
+'@
+            $script:Bodies.ToArray()[0] | Should -Match 'password_stub'
+            $script:Output[0] | Should -BeExactly 'errors: 1'
+            $script:Output -join "`n" | Should -Match 'RequestMessage'
+            $script:Output -join "`n" | Should -Not -Match 'fog_stub|Bearer|password_stub'
+            if ($_ -ne '206') { $script:Output -join "`n" | Should -Not -Match 'cookie_stub' }
+        }
+
+        It 'a <Status> is not an error: <Call>' -ForEach @(
+            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch ''"x"'''; Out = 0 }
+            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch ''"x"'' -PassThru'; Out = 1 }
+            @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x'; Out = 0 }
+            @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x -PassThru'; Out = 1 }
+        ) {
+            Invoke-Answered $Status "@($Call).Count; `$Error.Count" | Should -Not -BeNullOrEmpty
+            $script:Output | Should -Be @($Out, 0)
+        }
+    }
+
+    It 'a task start takes <Name>' -ForEach @(
+        @{ Name = 'parameters'; Way = { param($n, $v) "New-FgHostTask -Id 5 -$($n -replace '^debug$', 'DebugMode') $v$(if ($n -ne 'taskTypeID') { ' -TaskTypeId 14' })" } }
+        @{ Name = 'a table'; Way = { param($n, $v) "New-FgHostTask -Id 5 -Body @{ $n = $v }" } }
+        @{ Name = 'an object'; Way = { param($n, $v) "New-FgHostTask -Id 5 -Body ([pscustomobject]@{ $n = $v })" } }
+        @{ Name = 'JSON'; Way = { param($n, $v) "New-FgHostTask -Id 5 -Body (@{ $n = $v } | ConvertTo-Json)" } }
+        @{ Name = 'a table for a queued task'; Way = { param($n, $v) "New-FgTaskQueue -Id 5 -Body @{ $n = $v }" } }
+    ) {
+        # FOG acts on the type: true for deploySnapins is all snapins, and 1 is snapin 1.
+        $schema = if ($Name -like '*queued*') { 'TaskRequest' } else { 'HostTaskRequest' }
+        $fields = (Get-Content -Raw -LiteralPath $script:Document | ConvertFrom-Json -AsHashtable).components.schemas[$schema].properties
+        $fields.Count | Should -BeGreaterThan 13
+        $calls = [System.Collections.Generic.List[string]]::new()
+        $want = [System.Collections.Generic.List[string]]::new()
+        foreach ($field in $fields.GetEnumerator()) {
+            foreach ($value in '"1"', '"0"', '1', '0', '$true', '$false') {
+                $sent = $value.TrimStart('$')
+                if ('integer' -eq $field.Value.type) {
+                    if ($value[0] -eq '$') { continue }
+                    $sent = $value.Trim('"')
+                } elseif ($field.Value.type -is [string]) {
+                    # A field for text takes a number as text, and no boolean.
+                    if ($value[0] -eq '$') { continue }
+                    if ($value[0] -ne '"') { $sent = "`"$value`"" }
+                    if ($field.Value.enum) { $value = $sent = "`"$($field.Value.enum[0])`"" }
+                }
+                $call = & $Way $field.Key $value
+                $calls.Add($call)
+                # The task type is a mandatory parameter.
+                $want.Add((Get-Sorted "{`"$($field.Key)`":$sent$(if ($call -like '*TaskTypeId 14') { ',"taskTypeID":14' })}"))
+            }
+        }
+        $null = Invoke-Answered @() ($calls -join "`n")
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Bodies.ToArray() | ForEach-Object { Get-Sorted $_ } | Should -BeExactly $want
+    }
+
+    It 'a body with <Body> sends <Sent>' -ForEach @(
+        @{ Body = '''{"name":"x","imageID":"7"}'''; Sent = '{"name":"x","imageID":7}' }
+        @{ Body = '@{ name = 5; imageID = "7" }'; Sent = '{"name":"5","imageID":7}' }
+        @{ Body = '@{ name = "x"; pending = 0; enforce = $true }'; Sent = '{"name":"x","enforce":true,"pending":false}' }
+        @{ Body = '@{ Name = "x"; IMAGEID = 7 }'; Sent = '{"name":"x","imageID":7}' }
+        @{ Body = '@{ name = "x"; plugin = [pscustomobject]@{ a = 1.5; b = $null; c = @(1, "b") } }'; Sent = '{"name":"x","plugin":{"a":1.5,"b":null,"c":[1,"b"]}}' }
+        @{ Body = '''{"name":"x","plugin":{"a":1.5,"b":null,"c":[1,"b"]}}'''; Sent = '{"name":"x","plugin":{"a":1.5,"b":null,"c":[1,"b"]}}' }
+    ) {
+        $null = Invoke-Answered @() "New-FgHost -Body $Body"
+        $script:Problems | Should -BeNullOrEmpty
+        Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Sent)
+    }
+
+    It 'a body that cannot be sent is an error, and nothing is sent: <Call>' -ForEach @(
+        @{ Call = 'New-FgHost -Body ''{"imageID":"secret_stub"}'''; Text = "The field 'ImageId' does not take" }
+        @{ Call = 'New-FgHost -Body @{ imageID = "secret_stub" }'; Text = "The field 'ImageId' does not take" }
+        @{ Call = 'New-FgHost -Body @{ imageID = 1.5 }'; Text = "The field 'ImageId' does not take" }
+        @{ Call = 'New-FgHost -Body ''{"imageID":null}'''; Text = "The field 'imageID' is null" }
+        @{ Call = 'New-FgHost -Body @{ pending = 7 }'; Text = "The field 'Pending' does not take" }
+        @{ Call = 'New-FgHost -Body @{ name = $true }'; Text = "The field 'Name' does not take" }
+        @{ Call = 'New-FgHost -Body @{ name = "a", "b" }'; Text = "The field 'Name' does not take" }
+        @{ Call = 'Import-FgGroup -Body @{ version = 1; type = "group"; rows = @(); exported = "secret_stub" }'; Text = "The field 'Exported' does not take" }
+        @{ Call = 'New-FgHost -Body @{ createdBy = "x" }'; Text = "The field 'createdBy' is set by the server" }
+        @{ Call = 'New-FgHost -Body ''{"name":"secret_stub"'''; Text = 'The value is not a JSON object' }
+        @{ Call = 'New-FgHost -Body ''["secret_stub"]'''; Text = 'The value is not a JSON object' }
+        @{ Call = 'Update-FgHost -Id 5 -Body @{ deployed = "" }'; Text = "cannot clear the date and time in 'deployed'" }
+        @{ Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeID = 1; wool = 1 }'; Text = "The API has no field 'wool'" }
+        @{ Call = 'Join-FgHost -Body @{ ids = 5, "secret_stub" }'; Text = 'An item of a list does not take' }
+        @{ Call = 'Join-FgHost -Body ''{"ids":[5,"secret_stub"]}'''; Text = 'An item of a list does not take' }
+    ) {
+        Invoke-Answered @() $Call | Should -BeNullOrEmpty
+        $script:Problems | Should -HaveCount 1
+        $script:Problems[0] | Should -Match ([regex]::Escape($Text))
+        $script:Problems[0] | Should -Not -Match 'secret_stub'
+    }
+
+    It 'nothing shows the value of a body that cannot be sent: <Name>' -ForEach @(
+        @{ Name = 'JSON'; Call = 'Update-FgHost -Id 5 -Body $json' }
+        @{ Name = 'broken JSON'; Call = 'Update-FgHost -Id 5 -Body ($json + "}")' }
+        @{ Name = 'an object'; Call = 'Update-FgHost -Id 5 -Body ([pscustomobject]$table)' }
+        @{ Name = 'a table'; Call = 'Update-FgHost -Id 5 -Body $table' }
+        @{ Name = 'a table in the pipeline'; Call = '$table | Update-FgHost -Id 5'; Piped = $true }
+        @{ Name = 'JSON in the pipeline'; Call = '$json | Update-FgHost -Id 5'; Piped = $true }
+        @{ Name = 'a list'; Call = 'New-FgHost -Name x -Groups $json' }
+    ) {
+        # PowerShell keeps the piped object itself in the record, for every command.
+        # Then only the message and the exceptions are ours.
+        $record = if ($Piped) { '' } else { '$record, $record.CategoryInfo, $record.TargetObject | Format-List * -Force | Out-String -Width 4000' }
+        $call = if ($Piped) { "$Call 2>&1 | ForEach-Object { `"`$_`" }" } else { "$Call *>&1" }
+        # The secret is not in the text of the script, which an error shows too.
+        $null = Invoke-Answered @() @"
+`$table = @{ ADPass = 'secret' + '_stub'; imageID = 'x' }
+`$json = `$table | ConvertTo-Json
+`$VerbosePreference = `$DebugPreference = 'Continue'
+@(try { $call } catch { "`$_" }) | ForEach-Object { `$_ | Format-List * -Force | Out-String -Width 4000 }
+"errors: `$(`$Error.Count)"
+foreach (`$record in `$Error) {
+    $record
+    for (`$one = `$record.Exception; `$one; `$one = `$one.InnerException) { `$one | Format-List * -Force | Out-String -Width 4000; "`$one" }
+}
+"@
+        $script:Requests | Should -BeNullOrEmpty
+        $script:Output -join "`n" | Should -Match 'errors: [1-9]'
+        $script:Output -join "`n" | Should -Not -Match 'secret_stub'
+    }
+
+    It 'a null in a field that the document does not have stays a null: <Call>' -ForEach @(
+        @{ Call = 'Update-FgHost -Id 5 -Body $h'; Sent = '{"name":"x","gone":null,"plugin":{"a":null,"b":[null,1,{"c":null}]}}' }
+        @{ Call = 'Update-FgHost -Id 5 -Body ($h.ToJsonString() | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.Remove("id"); $_ })'
+            Sent = '{"name":"x","gone":null,"plugin":{"a":null,"b":[null,1,{"c":null}]}}' }
+        @{ Call = 'Update-FgHost -Id 5 -Body @{ gone = $null }'; Sent = '{"gone":null}' }
+        @{ Call = 'Update-FgHost -Id 5 -Body ''{"gone":null,"list":[null]}'''; Sent = '{"gone":null,"list":[null]}' }
+        @{ Call = 'Join-FgHost -Body @{ ids = 5; gone = $null }'; Sent = '{"ids":[5],"gone":null}' }
+    ) {
+        $script:Reply.Text = '{"id":5,"name":"x","gone":null,"plugin":{"a":null,"b":[null,1,{"c":null}]}}'
+        try {
+            $null = Invoke-Answered '200' "`$h = Get-FgHost -Id 5; $Call; `$null -eq `$h.AdditionalProperties['plugin']['b'][0]"
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[-1] | Should -BeTrue
+        Get-Sorted $script:Bodies.ToArray()[1] | Should -BeExactly (Get-Sorted $Sent)
+    }
+
+    It '<Call> clears the value' -ForEach @(
+        @{ Call = 'Update-FgHost -Id 5 -Description ""'; Body = '{"description":""}' }
+        @{ Call = 'Update-FgHost -Id 5 -Body @{ description = "" }'; Body = '{"description":""}' }
+        @{ Call = 'Update-FgHost -Id 5 -ImageId 0'; Body = '{"imageID":0}' }
+        @{ Call = 'Update-FgHostsoftware -Id 5 -Body @{ installDate = "" }'; Body = '{"installDate":""}' }
+        @{ Call = 'Update-FgHostsoftware -Id 5 -Body ''{"installDate":""}'''; Body = '{"installDate":""}' }
+        @{ Call = 'Join-FgHostsoftware -Body @{ ids = 5; installDate = "" }'; Body = '{"ids":[5],"installDate":""}' }
+    ) {
+        $null = Invoke-Answered @() $Call
+        $script:Problems | Should -BeNullOrEmpty
+        Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Body)
+    }
+
+    It 'Invoke-FgTokenOauth sends the form, and no token next to it' {
+        $script:Reply.Text = '{"access_token":"new_stub","token_type":"Bearer","expires_in":60,"scope":"a"}'
+        try {
+            Invoke-Answered '200' '(Invoke-FgTokenOauth -ClientId ci -ClientSecret "se cret&=+").AccessToken' | Should -BeExactly 'POST'
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output | Should -Be 'new_stub'
+        $script:Requests.ToArray()[0] | Should -Match '^POST /fog/api/v1/oauth/token$'
+        $script:Reply.Sent | Should -BeExactly 'application/x-www-form-urlencoded'
+        $script:Reply.Authorization | Should -BeNullOrEmpty
+        ($script:Bodies.ToArray()[0] -split '&' | Sort-Object) -join '&' |
+            Should -BeExactly 'client_id=ci&client_secret=se+cret%26%3D%2B&grant_type=client_credentials'
+        $null = Invoke-Answered @() 'Get-FgHost -Id 5'
+        $script:Reply.Authorization | Should -BeExactly 'Bearer fog_stub'
+    }
+
+    It 'the error of Invoke-FgTokenOauth holds no secret: <Status>' -ForEach @(
+        @{ Status = '401'; Text = '{"error":"invalid_client","error_description":"Not known."}' }
+        @{ Status = '400'; Text = '{"error":"invalid_scope","error_description":"Not known."}' }
+        @{ Status = '206'; Text = '{}' }
+    ) {
+        $script:Reply.Text = $Text
+        try {
+            $null = Invoke-Answered $Status @'
+Invoke-FgTokenOauth -ClientId ci -ClientSecret 'secret_stub'
+$record = $Error[0]
+"errors: $($Error.Count)"
+foreach ($one in $record, $record.Exception, $record.TargetObject, $record.Exception.RequestMessage) {
+    $one | Format-List * -Force | Out-String -Width 4000
+}
+"$($record.Exception)"
+"content: $($record.Exception.RequestMessage.Content)"
+'@
+        } finally { $script:Reply.Text = $null }
+        $script:Bodies.ToArray()[0] | Should -Match 'secret_stub'
+        $script:Output[0] | Should -BeExactly 'errors: 1'
+        $script:Output -join "`n" | Should -Not -Match 'secret_stub|fog_stub'
+        $script:Output[-1] | Should -BeExactly 'content: '
+    }
+
+    It '<Call> sends its value' -ForEach @(
+        @{ Call = 'New-FgMulticastsession -Name x -Image 5'; Body = '{"image":5,"name":"x"}' }
+        @{ Call = 'Update-FgMulticastsession -Id 5 -Image 6'; Body = '{"image":6}' }
+        @{ Call = 'Update-FgMulticastsession -Id 5 -Body @{ image = "6" }'; Body = '{"image":"6"}' }
+        @{ Call = 'Join-FgMulticastsession -Ids 5 -Image 6'; Body = '{"ids":[5],"image":6}' }
+        @{ Call = 'Invoke-FgAgentenrollSystem -CsrPem p -Identity @{ serial = "s" }'; Body = '{"csr_pem":"p","identity":{"serial":"s"},"protocol":1}' }
+        @{ Call = 'Import-FgGroup -Version 1 -Type group -Rows @{ name = "a" } -Exported 2026-01-02'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T00:00:00.0000000"}' }
+        @{ Call = 'Import-FgGroup -Body @{ version = 1; type = "group"; rows = @(@{ name = "a" }); exported = "2026-01-02 03:04:05" }'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T03:04:05.0000000"}' }
+    ) {
+        # These two routes do not answer with a 201, the default of the stub.
+        $null = Invoke-Answered @(if ($Call -match '^(Import|Invoke)') { '202' }) $Call
+        $script:Problems | Should -BeNullOrEmpty
+        Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Body)
+    }
+
+    It '<_> gives the text of the server' -ForEach 'Export-FgSystem', 'Get-FgSystemMetric' {
+        $script:Reply.Text = "-- line 1`n'line' 2"
+        $script:Reply.Type = 'text/plain; charset=utf-8'
+        try { $null = Invoke-Answered '200' $_ } finally { $script:Reply.Text = $null; $script:Reply.Type = 'application/json' }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output | Should -Be "-- line 1`n'line' 2"
+    }
+
+    It 'every exported command sends the one request of the document' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest, $Url, $Document, $Requests, $Bodies, $Answers)
+Import-Module $Manifest -ErrorAction Stop
+Connect-FgServer -Server $Url -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force) -NoSave
+$paths = (Get-Content -Raw -LiteralPath $Document | ConvertFrom-Json -AsHashtable).paths
+$types = @{}
+foreach ($type in [FogSdk.FogConnection].Assembly.GetTypes()) {
+    $route = $type.GetCustomAttributes($false).Where({ $_.GetType().Name -eq 'HttpPathAttribute' })
+    if ($route) { $types[$type.Name] = $route[0].Path }
+}
+# For a path with more than one method. Any other verb is a POST there.
+$byVerb = @{ Get = 'get'; Find = 'get'; Measure = 'get'; Export = 'get'; Update = 'patch', 'post', 'put'; Join = 'put'; Remove = 'delete'; Clear = 'delete' }
+$byName = @{ 'Invoke-FgAgentfeatureSystem' = 'get'; 'Join-FgGroupByName' = 'post' }
+
+foreach ($command in Get-Command -Module FogSdk | Where-Object Definition -NotLike '*FogSdk.custom\*') {
+    # An identity gives the same request as the id in it.
+    foreach ($set in $command.ParameterSets | Where-Object Name -NotLike '*ViaIdentity*') {
+        $problem = $null
+        $template = $types["$($command.Name -replace '-')_$($set.Name)"]
+        $path = $paths[$template]
+        $method = @($path.Keys | Where-Object { $_ -in 'get', 'post', 'put', 'patch', 'delete' })
+        if ($method.Count -gt 1) {
+            $wanted = if ($byName.ContainsKey($command.Name)) { $byName[$command.Name] }
+                elseif ($command.Name -like '*Post' -or -not $byVerb.ContainsKey($command.Verb)) { 'post' }
+                else { $byVerb[$command.Verb] }
+            # Where a path has both PATCH and PUT, the module has PATCH only.
+            $method = @(@($wanted).Where({ $_ -in $method }, 'First'))
+        }
+        if ($method.Count -ne 1) {
+            [pscustomobject]@{ Call = "$($command.Name) ($($set.Name))"; Route = $null; Problem = "$template has $($method.Count) methods for it" }
+            continue
+        }
+        $operation = $path[$method[0]]
+        $content = $operation.requestBody.content
+        $example = if ($content) { @($content.Values)[0].example }
+
+        $with = @{}
+        foreach ($one in $set.Parameters | Where-Object { $_.IsMandatory -or ($_.Name -eq 'Body') }) {
+            $with[$one.Name] = switch ($one.ParameterType) {
+                ([int]) { 5 }
+                ([int[]]) { 5, 6 }
+                ([string]) { 'x' }
+                ([string[]]) { 'x', 'y' }
+                default { if ($one.Name -eq 'Body') { $example } else { $example.GetEnumerator().Where({ $_.Key -eq $one.Name }).Value } }
+            }
+        }
+        $line = $null
+        foreach ($queue in $Requests, $Bodies, $Answers) { while ($queue.TryDequeue([ref]$line)) { $null = $line } }
+        $Answers.Enqueue(@($operation.responses.Keys -like '2*')[0])
+        $Error.Clear()
+        try { $null = & $command @with -ErrorAction SilentlyContinue } catch { $problem = "$_" }
+        if ($Error.Count -gt 0) { $problem = "$($Error[0])" }
+
+        $sent = $Requests.ToArray()
+        $route = "$($method[0].ToUpperInvariant()) $template"
+        $like = '^' + $method[0] + ' /fog/api/v1' + ([regex]::Escape($template) -replace '\\\{[^}]+\}', '[^/?]+') + '(\?|$)'
+        $problem = if ($problem) { $problem }
+            elseif ($sent.Count -ne 1) { "$($sent.Count) requests" }
+            elseif ($sent[0] -notmatch $like) { "sent $($sent[0])" }
+            elseif ($content -and -not $Bodies.ToArray()[0]) { 'sent no body' }
+            elseif (-not $content -and $Bodies.ToArray()[0]) { 'sent a body' }
+        [pscustomobject]@{ Call = "$($command.Name) ($($set.Name)) $($with.Keys)"; Route = $route; Problem = $problem }
+    }
+}
+'@).AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($script:Document).AddArgument($script:Requests).AddArgument($script:Bodies).AddArgument($script:Answers)
+        $calls = @($shell.Invoke())
+        $failed = "$($shell.Streams.Error)"
+        $shell.Dispose()
+        $failed | Should -BeNullOrEmpty
+        $calls.Count | Should -BeGreaterThan 800
+        @($calls | Where-Object Problem | ForEach-Object { "$($_.Call): $($_.Problem)" }) | Should -BeNullOrEmpty
+
+        # And each operation of the document has a command, but the ones that
+        # spec/generators/autorest-readme.md takes out.
+        $paths = (Get-Content -Raw -LiteralPath $script:Document | ConvertFrom-Json -AsHashtable).paths
+        $out = @(Select-String -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'spec' 'generators' 'autorest-readme.md') -Pattern '^  - remove-operation: (\w+)' |
+            ForEach-Object { $_.Matches[0].Groups[1].Value })
+        $missing = foreach ($path in $paths.GetEnumerator()) {
+            foreach ($method in $path.Value.Keys | Where-Object { $_ -in 'get', 'post', 'put', 'patch', 'delete' }) {
+                if ($path.Value[$method].operationId -in $out -or ($method -eq 'put' -and $path.Value.patch)) { continue }
+                $route = "$($method.ToUpperInvariant()) $($path.Key)"
+                if ($route -cnotin $calls.Route) { $route }
+            }
+        }
+        $missing | Should -BeNullOrEmpty
+    }
+
+    It 'no exported command has a parameter that can hold no value' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest)
+Import-Module $Manifest -ErrorAction Stop
+foreach ($command in Get-Command -Module FogSdk) {
+    foreach ($parameter in $command.Parameters.Values) {
+        if ($parameter.ParameterType.FullName -match '^FogSdk\.Models\.IAny\b') { "$($command.Name) -$($parameter.Name)" }
+    }
+}
+'@).AddArgument($script:Manifest)
+        $found = @($shell.Invoke())
+        $shell.Dispose()
+        $found | Should -BeNullOrEmpty
     }
 
     It 'every exported command with -WhatIf reads the preferences before it calls the command inside' {

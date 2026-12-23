@@ -27,6 +27,27 @@ script or a setup that used an earlier build from source.
   the global ones did. A script that sets `$WhatIfPreference = $true` now sends
   no change, as PowerShell documents. An explicit `-WhatIf` or `-Confirm`,
   `-WhatIf:$false` and `-Confirm:$false` included, wins.
+- `$ErrorActionPreference` of a script or a function counts too. A script with
+  `$ErrorActionPreference = 'Stop'` now stops at the first error answer. An
+  explicit `-ErrorAction` wins.
+- A `-Body` that cannot be sent as it is given is an error, and nothing is
+  sent: a value that the field does not take, a `$null`, a field that only the
+  server sets, or a name that the API does not have. Before, the command left
+  it out and sent the rest. An object with members, such as one from
+  `Select-Object`, can have empty fields and fields of the server. They are left
+  out, as before.
+- `Update-Fg*` sends a PATCH also with `-IfMatch`. Before, that was a PUT. FOG
+  does the same for both.
+- An answer of 400 or more is a PowerShell error with the status, the code and
+  the text of the server. Before, the command gave a `Problem` object as its
+  result, `$Error` stayed empty and `-ErrorAction Stop` did nothing. A script
+  that looks for a `Problem` must use `try` and `catch`.
+- `Invoke-FgTokenOauth` has no `-GrantType` any more. It had one possible value,
+  and the command now sends that by itself. Remove it from a script.
+- A redirect to another server name or port, or from https to http, is an error
+  that names the target. Before, it was followed, and a 307 or a 308 sent the
+  body there, such as `-ClientSecret` or `-AdPass`. A redirect on the same server
+  is followed as before, and so is one from http to https on the default ports.
 
 ### Fixed
 
@@ -41,4 +62,28 @@ script or a setup that used an earlier build from source.
 - `Retry-After`, in seconds or as a date, is followed on 429 and on 503, up to
   120 s. Above that, the command gives the answer and does not wait. Without
   it, the wait before a retry grows from 0.5 s to 8 s. Before, a 503 was
-  repeated at once, and a 429 with a date was not repeated.
+  repeated at once, and a 429 with a date was not repeated. A server that always
+  answers 429 gets three retries, as with 503. Before, there was no limit.
+  `PS_HTTP_MAX_RETRIES_FOR_429` sets another number.
+- A task can be started. The task type and ten more values of the `New-Fg*Task`
+  commands and of `New-FgTaskQueue` did not bind, such as `-TaskTypeId 1`, and
+  were left out of a `-Body` with no error. The same is fixed for `-Image` of
+  the multicast session commands and `-Identity` of `Invoke-FgAgentenrollSystem`.
+- A field that takes more than one type gets the value with the type that you
+  give, because FOG acts on the type: `-DeploySnapins $true` is all snapins, and
+  `-DeploySnapins 1` is the snapin with the id 1. Give a boolean as a value, as
+  in `-Shutdown $true`.
+- `Update-Fg*` takes `-Body`. Before, it was always the error "Parameter set
+  cannot be resolved".
+- `New-Fg*` takes `-Body` with a field such as `hostID`. Before, 37 of these
+  commands ended with the error "An item with the same key has already been added".
+- The error for a `-Body` that cannot be sent does not show its value, which can
+  hold a password. Before, PowerShell repeated the JSON text or the object.
+- A null in a field that the API document does not have stays a null. Before, it
+  was read as the text "null", and `Update-Fg*` with that object wrote the text
+  back.
+- `''` in a `-Body` clears a date with no time, such as `installDate`.
+  `PACKAGE.md` shows how to clear each kind of field.
+- `Invoke-FgTokenOauth`, `Find-FgSystemPost`, `Export-FgSystem` and
+  `Get-FgSystemMetric` work. Before, each one ended with a null reference, and
+  the first two sent nothing.

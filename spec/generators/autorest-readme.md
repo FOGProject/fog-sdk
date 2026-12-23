@@ -205,6 +205,36 @@ directive:
       { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
       { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
       return $;
+  # AutoRest writes no body at all for a form, and the command stops with a null
+  # reference. So these two routes get a JSON body here, and the step in
+  # src/custom/ModuleCustom.cs sends it as the form that the route takes.
+  # A transform of the parent, or one with no copy, makes a request with no method,
+  # and one `where` for both paths finds nothing. AutoRest runs a transform twice.
+  - from: openapi-document
+    where: $.paths['/oauth/token'].post.requestBody.content
+    transform: >-
+      const form = $['application/x-www-form-urlencoded'];
+      return form ? { 'application/json': JSON.parse(JSON.stringify(form)) } : $;
+  - from: openapi-document
+    where: $.paths['/unisearch'].post.requestBody.content
+    transform: >-
+      const form = $['application/x-www-form-urlencoded'];
+      return form ? { 'application/json': JSON.parse(JSON.stringify(form)) } : $;
+  # PATCH and PUT of one path become one Update command with two parameter sets
+  # that have the same parameters. PowerShell cannot choose one, so -Body was an
+  # error every time. FOG gives both the same parameters, body and effect, and
+  # names PATCH as the verb to use. It is also the one that Update already sent.
+  - from: openapi-document
+    where: $.paths
+    transform: >-
+      for (const path of Object.values($)) {
+        if (!path.patch || !path.put) { continue; }
+        const same = field => JSON.stringify(path.patch[field]) === JSON.stringify(path.put[field]);
+        if (!same('parameters') || !same('requestBody')) { throw new Error('PUT is not the same as PATCH.'); }
+        delete path.put;
+      }
+      return $;
+
   - from: openapi-document
     where: $.components.schemas.HardwaremodelUpdate.properties.firmwarePolicy
     transform: >-

@@ -253,6 +253,15 @@ jobs:
         run: |
           Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
           ./ci/pester.ps1 -File BuiltModule.Tests.ps1
+      - run: CT=docker ci/scratch-fog/up
+      # .NET reads the CA from SSL_CERT_FILE, and only when it starts.
+      - name: Test the built module on a scratch FOG
+        timeout-minutes: 5
+        env:
+          FOG_SDK_TESTS_SCRATCH: '1'
+        run: SSL_CERT_FILE="$PWD/ci/scratch-fog/.work/tls/ca.pem" pwsh -NoProfile -File ci/pester.ps1 -File LiveModule.Tests.ps1
+      - if: always()
+        run: ci/scratch-fog/down
 
   v1-python:
     name: v1 Python client
