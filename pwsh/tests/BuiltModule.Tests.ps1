@@ -25,20 +25,23 @@ Describe 'The built module' -Skip:(-not $script:Built) {
         $script:Listener.Start()
         $script:Url = "http://localhost:$port/fog"
         $script:Requests = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
-        # The answers to give first, as 'status' or 'status Header value'. With none
-        # left, the stub answers a success.
+        $script:Times = [System.Collections.Concurrent.ConcurrentQueue[datetime]]::new()
+        # The answers to give first, as 'status' or 'status Header value'. The value
+        # date+3 is the time of the answer and 3 s. With no answer left, the stub
+        # answers a success.
         $script:Answers = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
         $script:Done = [System.Threading.ManualResetEventSlim]::new($false)
         $script:Server = [powershell]::Create()
         # It polls: GetContext() can miss a Close() on Windows.
         [void]$script:Server.AddScript({
-            param($Listener, $Requests, $Answers, $Done)
+            param($Listener, $Requests, $Times, $Answers, $Done)
             while ($true) {
                 try {
                     $next = $Listener.GetContextAsync()
                     while (-not $next.Wait(50)) { if ($Done.IsSet) { return } }
                     $context = $next.Result
                     $Requests.Enqueue("$($context.Request.HttpMethod) $($context.Request.RawUrl)")
+                    $Times.Enqueue([datetime]::UtcNow)
                     $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"id":5,"name":"x"}')
                     if ($context.Request.HttpMethod -eq 'POST') { $context.Response.StatusCode = 201 }
                     if ($context.Request.HttpMethod -eq 'PUT') { $context.Response.StatusCode = 202 }
@@ -46,6 +49,7 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                     if ($Answers.TryDequeue([ref]$answer)) {
                         $status, $header, $value = $answer -split ' ', 3
                         $context.Response.StatusCode = [int]$status
+                        if ($value -match '^date([+-]\d+)$') { $value = [datetime]::UtcNow.AddSeconds([int]$Matches[1]).ToString('r') }
                         if ($header) { $context.Response.AddHeader($header, $value) }
                     }
                     $context.Response.ContentType = 'application/json'
@@ -53,7 +57,7 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                     $context.Response.Close()
                 } catch { if ($Done.IsSet) { return } }
             }
-        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Answers).AddArgument($script:Done)
+        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Times).AddArgument($script:Answers).AddArgument($script:Done)
         $script:ServerEnd = $script:Server.BeginInvoke()
 
         # Runs a call in a session of its own and gives the requests it sent. The
@@ -87,7 +91,10 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
             $line = $null
             while ($script:Answers.TryDequeue([ref]$line)) { $null = $line }
             foreach ($one in $Answer) { $script:Answers.Enqueue($one) }
+            $time = [datetime]::MinValue
+            while ($script:Times.TryDequeue([ref]$time)) { $null = $time }
             (Invoke-Caller 'script' '' $Call) -replace ' [^,]*'
+            $script:Wait = if ($script:Times.Count -gt 1) { ($script:Times.ToArray()[1] - $script:Times.ToArray()[0]).TotalSeconds }
         }
     }
 
@@ -156,8 +163,35 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
         $script:Problems | Should -BeNullOrEmpty
     }
 
-    It 'does not send a POST again when the GET after its redirect fails' {
-        Invoke-Answered '302 Location /fog/api/v1/host/5', '502' 'New-FgHost -Name x' | Should -BeExactly 'POST,GET'
+    It 'does not send a <Method> again after a <Redirect> and a <Status>' -ForEach @(
+        foreach ($redirect in '301', '302', '303') {
+            foreach ($status in '502', '503', '429', '429 Retry-After 1') {
+                @{ Method = 'POST'; Redirect = $redirect; Status = $status; Call = 'New-FgHost -Name x'; Then = 'GET' }
+                @{ Method = 'PATCH'; Redirect = $redirect; Status = $status; Call = 'Update-FgHost -Id 5 -Name x'
+                    Then = if ($redirect -eq '303') { 'GET' } else { 'PATCH' } }
+            }
+        }
+    ) {
+        Invoke-Answered "$Redirect Location /fog/api/v1/host/6", $Status $Call | Should -BeExactly "$Method,$Then"
+    }
+
+    It 'waits at least <Seconds> s after <Answer>' -ForEach @(
+        foreach ($status in '503', '429') {
+            @{ Answer = "$status Retry-After 2"; Seconds = 1.9 }
+            # A date has no fraction of a second, so up to one second is lost.
+            @{ Answer = "$status Retry-After date+3"; Seconds = 1.9 }
+            @{ Answer = "$status Retry-After date-60"; Seconds = 0.35 }
+            @{ Answer = $status; Seconds = 0.35 }
+        }
+        @{ Answer = '502'; Seconds = 0.35 }
+    ) {
+        Invoke-Answered $Answer 'Get-FgHost -Id 5' | Should -BeExactly 'GET,GET'
+        $script:Wait | Should -BeGreaterThan $Seconds
+        $script:Wait | Should -BeLessThan 10
+    }
+
+    It 'does not wait for more than 120 s: <_>' -ForEach '503 Retry-After 121', '429 Retry-After 121', '503 Retry-After date+300' {
+        Invoke-Answered $_ 'Get-FgHost -Id 5' | Should -BeExactly 'GET'
     }
 
     It 'follows both retry variables' {

@@ -7,23 +7,25 @@ BeforeAll {
 Describe 'Set-FogApiSafeRetry' {
     BeforeEach {
         $file = Join-Path $TestDrive 'ISendAsync.cs'
-        $loop = 'while (shouldRetryError(response) && count++ < retryCount)'
+        $steps = @(
+            'next = (new SendAsyncFactory(Retry429)).Create(next) ?? next;'
+            '    next = (new SendAsyncFactory(RetryError)).Create(next) ?? next;'
+        ) -join "`n"
     }
 
-    It 'changes the loop once, and a second run changes nothing' {
-        Set-Content -LiteralPath $file -Value "before`n$loop`nafter"
+    It 'changes the steps once, and a second run changes nothing' {
+        Set-Content -LiteralPath $file -Value "before`n$steps`nafter"
         InModuleScope buildFunctions -Parameters @{ File = $file } { Set-FogApiSafeRetry -Path $File }
         $first = Get-Content -Raw -LiteralPath $file
-        $first | Should -Match 'cloneRequest\.Method\.Method != "POST"'
-        $first | Should -Not -Match ([regex]::Escape($loop))
+        $first.Trim() | Should -BeExactly "before`nnext = (new SendAsyncFactory(RetrySafely)).Create(next) ?? next;`nafter"
         InModuleScope buildFunctions -Parameters @{ File = $file } { Set-FogApiSafeRetry -Path $File }
         Get-Content -Raw -LiteralPath $file | Should -BeExactly $first
     }
 
-    It 'stops when the loop is there <_> times' -ForEach 0, 2 {
-        Set-Content -LiteralPath $file -Value "before`n$("$loop`n" * $_)after"
+    It 'stops when the steps are there <_> times' -ForEach 0, 2 {
+        Set-Content -LiteralPath $file -Value "before`n$("$steps`n" * $_)after"
         { InModuleScope buildFunctions -Parameters @{ File = $file } { Set-FogApiSafeRetry -Path $File } } |
-            Should -Throw '*does not have the one retry loop*'
+            Should -Throw '*does not have the two retry steps*'
     }
 }
 
