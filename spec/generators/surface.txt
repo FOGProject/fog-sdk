@@ -216,6 +216,8 @@ Find-FgSystemPathPost -> FogSdk.Models.IUnisearchResult1
     -InputObject*
     -Item*
 Find-FgSystemPost -> FogSdk.Models.IUnisearchResult1
+    -Body*
+    -Limit
     -Q*
 Find-FgTask -> FogSdk.Models.ITaskPage
     -InputObject*
@@ -755,7 +757,7 @@ Get-FgKeysequenceId -> FogSdk.Models.IValueList
     -Filter
 Get-FgKeysequenceName -> FogSdk.Models.INamedIdList
     -Filter
-Get-FgLogfile -> FogSdk.Models.IAny
+Get-FgLogfile -> object
     -Id*
     -InputObject*
 Get-FgMacaddressassociation -> FogSdk.Models.IMacaddressassociation, FogSdk.Models.IMacaddressassociationPage
@@ -1076,7 +1078,7 @@ Get-FgSettingId -> FogSdk.Models.IValueList
     -Filter
 Get-FgSettingName -> FogSdk.Models.INamedIdList
     -Filter
-Get-FgSettingsCache -> FogSdk.Models.IAny
+Get-FgSettingsCache -> object
 Get-FgSite -> FogSdk.Models.ISite, FogSdk.Models.ISitePage
     -Cursor
     -Fields
@@ -1279,7 +1281,7 @@ Get-FgSystemBandwidth -> FogSdk.Models.IPaths44S9DoBandwidthDevGetResponses200Co
     -InputObject*
 Get-FgSystemInfo -> FogSdk.Models.IPaths1Rcxoc7SystemInfoGetResponses200ContentApplicationJsonSchema
 Get-FgSystemMetric -> string
-Get-FgSystemOpenapi -> FogSdk.Models.IAny
+Get-FgSystemOpenapi -> object
 Get-FgSystemPref -> FogSdk.Models.IPaths30Z3PlSystemUserprefKeyGetResponses200ContentApplicationJsonSchema, FogSdk.Models.IPaths98QymjSystemUserprefsGetResponses200ContentApplicationJsonSchema
     -InputObject*
     -Key*
@@ -1640,7 +1642,10 @@ Invoke-FgRotateWebhook -> FogSdk.Models.IWebhookCreated
     -Id*
     -InputObject*
 Invoke-FgTokenOauth -> FogSdk.Models.IPaths1Wyrrg6OauthTokenPostResponses200ContentApplicationJsonSchema
-    -GrantType*
+    -Body*
+    -ClientId
+    -ClientSecret
+    -Scope
 Join-FgAgentwake -> FogSdk.Models.IProblem
     -Body*
     -Detail

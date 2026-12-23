@@ -21,6 +21,11 @@
 // spec/generators/README.md.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using FogSdk.Runtime.Json;
 
 namespace FogSdk
 {
@@ -65,6 +70,12 @@ namespace FogSdk
                     {
                         b.Path = webroot + b.Path.Substring("/fog".Length);
                     }
+                    var isToken = b.Path.EndsWith("/api/v1/oauth/token", StringComparison.Ordinal);
+                    if (request.Content != null
+                        && (isToken || b.Path.EndsWith("/api/v1/unisearch", StringComparison.Ordinal)))
+                    {
+                        request.Content = await AsForm(request.Content);
+                    }
                     request.RequestUri = b.Uri;
 
                     // Bearer goes on the wire RAW. The legacy fog-api-token and
@@ -77,15 +88,25 @@ namespace FogSdk
                     // decides the request and the legacy headers are never
                     // consulted. So nothing else is added here -- sending both
                     // would be dead weight that only widens exposure.
-                    FogConnection.UseToken(token =>
-                        request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token));
+                    // The token route takes the credentials of a client in the
+                    // form, and only when there is no Authorization header.
+                    if (!isToken)
+                    {
+                        FogConnection.UseToken(token =>
+                            request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token));
+                    }
 
                     var response = await next.SendAsync(request, callback);
 
                     // An error of the generated runtime keeps a copy of this
                     // request, and $Error shows it. So the token does not stay
-                    // on it.
-                    response.RequestMessage?.Headers.Remove("Authorization");
+                    // on it, and the body does not: it can have a password or
+                    // the secret of an OAuth client.
+                    if (response.RequestMessage != null)
+                    {
+                        response.RequestMessage.Headers.Remove("Authorization");
+                        response.RequestMessage.Content = null;
+                    }
 
                     // An error answer is a PowerShell error, never output. The
                     // retries are below this step, so this is the last answer.
@@ -98,6 +119,14 @@ namespace FogSdk
                     }
                     return response;
                 }));
+        }
+
+        // The generator writes JSON only. See spec/generators/autorest-readme.md.
+        private static async Task<HttpContent> AsForm(HttpContent json)
+        {
+            var body = (JsonObject)JsonNode.Parse(await json.ReadAsStringAsync());
+            return new FormUrlEncodedContent(
+                body.Keys.Select(key => new KeyValuePair<string, string>(key, body[key].ToString())));
         }
     }
 }

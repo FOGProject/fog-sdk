@@ -9,8 +9,9 @@
 // - The wait and its limits are the ones of the v2 clients (RT-2 and RT-3 in
 //   docs/v2-client-contract.md).
 //
-// Every other method keeps the statuses and the counts of the generated steps,
-// and so do PS_HTTP_MAX_RETRIES and PS_HTTP_MAX_RETRIES_FOR_429.
+// Every other method keeps the statuses of the generated steps. The counts are
+// theirs too, but a 429 with a Retry-After has a limit here and had none there.
+// PS_HTTP_MAX_RETRIES and PS_HTTP_MAX_RETRIES_FOR_429 change the counts.
 
 using System;
 using System.Net;
@@ -28,9 +29,10 @@ namespace FogSdk.Runtime
 
         public async Task<HttpResponseMessage> RetrySafely(HttpRequestMessage request, IEventListener callback, ISendAsync next)
         {
-            // A 429 with a Retry-After has a count of its own, and no limit by default.
-            var throttledLeft = RetryCount("PS_HTTP_MAX_RETRIES_FOR_429", int.MaxValue);
+            // A 429 with a Retry-After has a count of its own. Without the variable
+            // it is the same number as the other one.
             var othersLeft = RetryCount("PS_HTTP_MAX_RETRIES", DefaultMaxRetry);
+            var throttledLeft = RetryCount("PS_HTTP_MAX_RETRIES_FOR_429", othersLeft);
 
             // A redirect changes the request itself, so its method and address are
             // kept before it is sent.
