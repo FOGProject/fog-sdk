@@ -1,0 +1,137 @@
+// MIT License
+// Copyright (c) 2026 FOG Project
+
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import * as ps from '../emit-ps.mjs';
+import { generate } from '../generate.mjs';
+import { read } from '../reader.mjs';
+
+const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const config = await json('../../v2.config.json');
+const { rules } = config;
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const answer = (name) => ({ content: { 'application/json': { schema: ref(name) } } });
+const body = (name) => ({ required: true, ...answer(name) });
+const id = { $ref: '#/components/parameters/Id' };
+const cursor = { $ref: '#/components/parameters/Cursor' };
+const once = { $ref: '#/components/parameters/Key' };
+const match = { $ref: '#/components/parameters/Match' };
+const object = (properties, required) => ({ type: 'object', properties, ...(required ? { required } : {}) });
+const text = { type: 'string' };
+
+const probe = () => ({
+  openapi: '3.1.0',
+  info: { title: 'Probe', 'x-fog-stability': 'preview' },
+  servers: [{ url: '/fog/api/v2' }],
+  security: [{ bearerAuth: [] }],
+  paths: {
+    '/widget-kinds': {
+      get: { operationId: 'WidgetKind_List', summary: 'Lists #> them.', parameters: [cursor],
+        responses: { 200: answer('WidgetList') } },
+      post: { operationId: 'WidgetKind_Create', parameters: [once], requestBody: body('WidgetCreate'),
+        responses: { 201: answer('Widget') } },
+    },
+    '/widget-kinds/{id}': {
+      get: { operationId: 'WidgetKind_Get', parameters: [id], responses: { 200: answer('Widget'), 304: {} } },
+      patch: { operationId: 'WidgetKind_Patch', parameters: [id, match], requestBody: body('WidgetPatch'),
+        responses: { 200: answer('Widget') } },
+      delete: { operationId: 'WidgetKind_Delete', parameters: [id, match], responses: { 204: {} } },
+    },
+    '/widget-kinds/{id}/actions/spin-up': {
+      post: { operationId: 'WidgetKind_SpinUp', parameters: [id, once], responses: { 204: {} } },
+    },
+  },
+  components: {
+    parameters: {
+      Id: { name: 'id', in: 'path', schema: { type: 'integer' } },
+      Cursor: { name: 'cursor', in: 'query', schema: text },
+      Key: { name: 'Idempotency-Key', in: 'header', schema: text },
+      Match: { name: 'If-Match', in: 'header', schema: text },
+    },
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+    schemas: {
+      Problem: object({ code: ref('ProblemCode') }),
+      ProblemCode: { type: 'string', enum: [...rules.auth.refreshCodes, ...rules.delete.notGoneCodes,
+        ...rules.retry.neverRetryCodes, ...rules.retry.retryCodes.map(({ code }) => code)] },
+      Page: object({ total: { type: 'integer' }, nextCursor: { type: ['string', 'null'] },
+        prevCursor: { type: ['string', 'null'] } }),
+      Kind: { type: 'string', enum: ['a', "b'c"] },
+      Widget: object({ id: { type: 'integer', readOnly: true }, kind: ref('Kind') }, ['id']),
+      WidgetCreate: object({ name: { ...text, description: 'Its name.' }, kind: ref('Kind'), debug: text,
+        kindId: { type: ['integer', 'null'] }, tags: { type: 'array', items: text } }, ['name']),
+      WidgetPatch: object({ kind: ref('Kind') }),
+      WidgetList: object({ data: { type: 'array', items: ref('Widget') }, page: ref('Page') }),
+    },
+  },
+});
+
+const emitted = (change = () => {}) => {
+  const document = probe();
+  change(document, document.components.schemas);
+  return ps.emit(read(document, config));
+};
+const part = (files, name) => {
+  const all = files.get('Cmdlets.ps1');
+  const start = all.indexOf(`function ${name} {`);
+  assert.notEqual(start, -1, name);
+  return all.slice(start, all.indexOf('\n}\n', start));
+};
+const fails = (change, what) => assert.throws(() => emitted(change), what);
+
+test('one function for each operation, and the manifest names them', () => {
+  const files = emitted();
+  const manifest = files.get('../FogSdk.V2.psd1');
+  for (const name of ['Get-FgV2Widget', 'New-FgV2Widget', 'Update-FgV2Widget', 'Edit-FgV2Widget', 'Remove-FgV2Widget',
+    'Invoke-FgV2WidgetSpinUp']) {
+    assert.ok(part(files, name));
+    assert.ok(manifest.includes(`'${name}'`), name);
+  }
+  assert.ok(manifest.includes("'Connect-FgV2Server'"));
+});
+
+test('a field: its parameter, its name on the wire, and how its value is read', () => {
+  const create = part(emitted(), 'New-FgV2Widget');
+  assert.match(create, /^ {8}\[Parameter\(Mandatory\)\] \[AllowNull\(\)\] \$Name,$/m);
+  assert.match(create, /^ {8}\$DebugField,$/m);
+  assert.match(create, /^ {8}\[object\[\]\] \$Tags,$/m);
+  assert.match(create, /'name:string kind:string debug:string=DebugField kindId:integer tags:string'/);
+  assert.match(create, /\.PARAMETER Name\n {4}Its name\./);
+  // An open enum: any value can be given.
+  assert.doesNotMatch(create, /ValidateSet/);
+});
+
+test('what changes something asks, and a delete has a high impact', () => {
+  const files = emitted();
+  for (const name of ['New-FgV2Widget', 'Edit-FgV2Widget', 'Invoke-FgV2WidgetSpinUp']) {
+    assert.match(part(files, name), /SupportsShouldProcess\)\]/);
+  }
+  assert.match(part(files, 'Remove-FgV2Widget'), /SupportsShouldProcess, ConfirmImpact = 'High'/);
+  assert.doesNotMatch(part(files, 'Get-FgV2Widget'), /ShouldProcess/);
+});
+
+test('the text of the document cannot end the help, and values are quoted', () => {
+  const files = emitted();
+  assert.match(part(files, 'Get-FgV2Widget'), /Lists # > them\./);
+  assert.match(files.get('Completions.ps1'), /Kind = @\('a', 'b''c'\)/);
+});
+
+test('what PowerShell cannot take fails', () => {
+  fails((d, s) => { s.WidgetCreate.properties.kind_id = text; }, /two parameters KindId/);
+  fails((d, s) => { s.WidgetCreate.properties.name.description = 'caf\u00e9'; }, /not ASCII/);
+});
+
+test('rules come from the configuration', () => {
+  assert.match(emitted().get('Rules.ps1'), /maxRetries = 2$/m);
+  const changed = structuredClone(config);
+  changed.rules.retry.maxRetries = 7;
+  assert.match(ps.emit(read(probe(), changed)).get('Rules.ps1'), /maxRetries = 7$/m);
+});
+
+test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
+  const document = await json('../../../openapi/fog-v2.json');
+  const directory = new URL('../../../../pwsh-v2/generated/', import.meta.url).pathname;
+  assert.deepEqual(await generate({ document, config, directory, emitter: ps, check: true }), []);
+  assert.deepEqual([...ps.emit(read(document, config))], [...ps.emit(read(document, config))]);
+});

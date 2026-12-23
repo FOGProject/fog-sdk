@@ -2,16 +2,17 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 //
-// node spec/generators/v2/generate.mjs [--lang ts|py] [--check]
+// node spec/generators/v2/generate.mjs [--lang ts|py|ps] [--check]
 
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as ps from './emit-ps.mjs';
 import * as py from './emit-py.mjs';
 import * as ts from './emit-ts.mjs';
 import { read } from './reader.mjs';
 
-export const emitters = { ts, py };
+export const emitters = { ts, py, ps };
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 // Every file of the directory and below it. Python leaves its __pycache__ here.
