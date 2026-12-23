@@ -84,8 +84,6 @@ Describe 'The built module' -Skip:(-not $script:Built) {
 param($Manifest, $Url, $Scope, $File)
 Import-Module $Manifest -ErrorAction Stop
 Connect-FgServer -Server $Url -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force) -NoSave
-# Without secret-tool, the search for it leaves an entry here.
-$Error.Clear()
 if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) } else { & $File }
 '@)
             [void]$shell.AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($Scope).AddArgument($file)
@@ -377,6 +375,119 @@ $record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
         $want = $Body | ConvertFrom-Json -AsHashtable
         ($sent.GetEnumerator() | Sort-Object Key | ConvertTo-Json -Compress) |
             Should -BeExactly ($want.GetEnumerator() | Sort-Object Key | ConvertTo-Json -Compress)
+    }
+
+    Context 'a value with no type in the document' {
+        AfterEach { $script:Reply.Text = $null }
+
+        It 'keeps <Name>' -ForEach @(
+            @{ Name = 'a number'; Json = '7'; Look = '$v -is [int]; $v -gt 5; $v + 1'; Want = $true, $true, 8 }
+            @{ Name = 'a large number'; Json = '4294967296'; Look = '$v -is [long]; $v'; Want = $true, 4294967296 }
+            @{ Name = 'a fraction'; Json = '1.5'; Look = '$v -is [double]; $v'; Want = $true, 1.5 }
+            @{ Name = 'a text'; Json = '"a text"'; Look = '$v -is [string]; $v'; Want = $true, 'a text' }
+            @{ Name = 'a text that is a number'; Json = '"07"'; Look = '$v -is [string]; $v'; Want = $true, '07' }
+            @{ Name = 'true'; Json = 'true'; Look = '$v -is [bool]; $v'; Want = $true, $true }
+            @{ Name = 'false'; Json = 'false'; Look = '$v -is [bool]; $v'; Want = $true, $false }
+            @{ Name = 'a list'; Json = '[3,"b",null]'; Look = '$v.Count; $v[0]; $v[1]; $null -eq $v[2]'; Want = 3, 3, 'b', $true }
+            @{ Name = 'a list of one'; Json = '[3]'; Look = '$v -is [array]; $v.Count'; Want = $true, 1 }
+            @{ Name = 'an empty list'; Json = '[]'; Look = '$v -is [array]; $v.Count'; Want = $true, 0 }
+            @{ Name = 'an object'; Json = '{"id":3,"name":"b"}'; Look = '$v.id; $v.name'; Want = 3, 'b' }
+            @{ Name = 'an object in an object'; Json = '{"a":{"b":[{"c":true}]}}'; Look = '$v.a.b[0].c'; Want = , $true }
+            @{ Name = 'an object with names that differ in case'; Json = '{"a":1,"A":2,"":3}'; Look = '$v["a"]; $v["A"]; $v[""]'; Want = 1, 2, 3 }
+            @{ Name = 'null'; Json = 'null'; Look = '$null -eq $v'; Want = , $true }
+        ) {
+            $script:Reply.Text = '{"id":5,"hostcount":' + $Json + '}'
+            $null = Invoke-Answered '200' "`$g = Get-FgGroup -Id 5; `$v = `$g.Hostcount; $Look; `$g | ConvertTo-Json -Depth 9; `$g.ToJsonString()"
+            $script:Problems | Should -BeNullOrEmpty
+            $script:Output[0..($Want.Count - 1)] | Should -Be $Want
+            if ($Name -match 'case') { return }
+            $sent = $Json | ConvertFrom-Json -NoEnumerate | ConvertTo-Json -Depth 9 -Compress
+            ($script:Output[-2] | ConvertFrom-Json).Hostcount | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly $sent
+            if ($Json -ne 'null') {
+                ($script:Output[-1] | ConvertFrom-Json).hostcount | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly $sent
+            }
+        }
+
+        It 'is null when the server does not send it' {
+            $script:Reply.Text = '{"id":5}'
+            $null = Invoke-Answered '200' '$null -eq (Get-FgGroup -Id 5).Hostcount'
+            $script:Output | Should -Be $true
+        }
+
+        It 'shows in the default view' {
+            $script:Reply.Text = '{"id":5,"hostcount":7,"grants_list":"a text"}'
+            $null = Invoke-Answered '200' 'Get-FgGroup -Id 5 | Out-String'
+            $script:Output[0] | Should -Match '(?m)^Hostcount +: 7\s*$'
+            $script:Output[0] | Should -Match '(?m)^GrantsList +: a text\s*$'
+        }
+
+        It 'is not in what <Call> sends' -ForEach @(
+            @{ Call = 'Join-FgGroup -Body $g' }
+            @{ Call = '$g | Join-FgGroup' }
+            @{ Call = '$g | New-FgGroup' }
+            @{ Call = 'Update-FgGroup -Id 5 -Name x -Description $g.Description' }
+        ) {
+            $script:Reply.Text = '{"id":5,"name":"x","description":"d","hostcount":7,"members":[1],"grants":{"a":1}}'
+            $null = Invoke-Answered '200' "`$g = Get-FgGroup -Id 5; $Call"
+            $sent = $script:Bodies.ToArray()[1] | ConvertFrom-Json -AsHashtable
+            ($sent.Keys | Sort-Object) -join ',' | Should -BeExactly 'description,name'
+        }
+
+        It 'a list of them is the output of Get-FgGroupId: <Json>' -ForEach @(
+            @{ Json = '[3,4]'; Want = 3, 4 }
+            @{ Json = '[3]'; Want = , 3 }
+            @{ Json = '["a",null,"b"]'; Want = 'a', $null, 'b' }
+        ) {
+            $script:Reply.Text = '{"data":' + $Json + '}'
+            $null = Invoke-Answered '200' 'Get-FgGroupId'
+            $script:Problems | Should -BeNullOrEmpty
+            $script:Output | Should -Be $Want
+        }
+
+        It 'a list of objects has the members of each one' {
+            $script:Reply.Text = '{"data":[{"id":3,"name":"a"},{"id":4,"name":"b"}]}'
+            $null = Invoke-Answered '200' '(Get-FgGroupId).name -join ","'
+            $script:Output | Should -Be 'a,b'
+        }
+
+        It 'a whole answer with no type has its members' {
+            $script:Reply.Text = '{"openapi":"3.0.3","paths":{"/a":{"get":1}}}'
+            $null = Invoke-Answered '200' '$d = Get-FgSystemOpenapi; $d.openapi; $d.paths."/a".get'
+            $script:Output | Should -Be '3.0.3', 1
+        }
+    }
+
+    It 'a connect and a sign-out leave nothing in $Error, <Name>' -Skip:(-not $IsLinux) -ForEach @(
+        @{ Name = 'without secret-tool'; Tool = $false }
+        @{ Name = 'with secret-tool and no saved token'; Tool = $true }
+    ) {
+        # The PATH has only what the file store uses, and the token goes there too.
+        $bin = (New-Item -ItemType Directory -Path (Join-Path $TestDrive "bin-$Tool")).FullName
+        foreach ($name in 'chmod', 'stat') {
+            $null = New-Item -ItemType SymbolicLink -Path (Join-Path $bin $name) -Target (Get-Command $name -CommandType Application)[0].Source
+        }
+        if ($Tool) {
+            Set-Content -LiteralPath (Join-Path $bin 'secret-tool') -Value "#!/bin/sh`necho none >&2`n[ `"`$1`" = store ]"
+            chmod 755 (Join-Path $bin 'secret-tool')
+        }
+        $file = Join-Path $bin 'call.ps1'
+        Set-Content -LiteralPath $file -Value @'
+param($Manifest, $Bin, $Tool)
+Import-Module $Manifest -ErrorAction Stop
+$Error.Clear()
+$ConfirmPreference = 'None'
+$PSNativeCommandUseErrorActionPreference = $true
+$env:PATH = $Bin
+$env:XDG_STATE_HOME = $Bin
+if ($Tool) { $env:DBUS_SESSION_BUS_ADDRESS = 'unix:path=/none' }
+Connect-FgServer -Server fog.invalid -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force)
+"$((Get-FgConnection).Tier) $($Error.Count)"
+Disconnect-FgServer -Forget -WarningAction Ignore
+Disconnect-FgServer -Forget -Server fog.invalid -WarningAction Ignore
+"$($Error.Count)"
+'@
+        $seen = & ([Environment]::ProcessPath) -NoProfile -NonInteractive -Command "& '$file' '$($script:Manifest)' '$bin' `$$Tool"
+        $seen | Should -Be $(if ($Tool) { 'SecretService 0' } else { 'File 0' }), '0'
     }
 
     It 'no exported command has a parameter that can hold no value' {

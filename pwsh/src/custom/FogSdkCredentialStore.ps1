@@ -44,7 +44,7 @@ function Test-FogSdkCommand {
     [FogSdk.DoNotExport()]
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Name)
-    process { $null -ne (Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue) }
+    process { $null -ne (Get-Command $Name -CommandType Application -ErrorAction Ignore) }
 }
 
 <#
@@ -285,6 +285,8 @@ function Get-FogSdkSecret {
         [string]$Tier
     )
     process {
+        # No token in the store is an exit code of the tool, and not an error.
+        $PSNativeCommandUseErrorActionPreference = $false
         if (-not $Tier) { $Tier = (Get-FogSdkStoreTier).Tier }
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Load($Target) }
@@ -322,6 +324,8 @@ function Clear-FogSdkSecret {
         [string]$Tier
     )
     process {
+        # No token in the store is an exit code of the tool, and not an error.
+        $PSNativeCommandUseErrorActionPreference = $false
         if (-not $Tier) { $Tier = (Get-FogSdkStoreTier).Tier }
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Clear($Target) }
