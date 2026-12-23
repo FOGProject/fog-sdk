@@ -21,8 +21,13 @@ script or a setup that used an earlier build from source.
 - Requests go to `<web root>/api/v1`.
 - The client does not follow a redirect. It sent the token to the new address.
   A 3xx answer raises `fogsdk.ApiException`.
+- The saved token of a server with a long IPv6 address or an international name
+  has a new store name: the short form of the address, or the ASCII form of the
+  name. A token saved under the old name is not found. Connect again.
 
 ### Fixed
+
+- Python and PowerShell use the same store name for those servers.
 
 - On Windows, a failed save keeps the old token.
 - A web root other than `/fog` works.

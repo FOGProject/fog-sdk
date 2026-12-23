@@ -19,8 +19,13 @@ script or a setup that used an earlier build from source.
   cmdlet names changed. `spec/generators/surface.txt` in the repository lists
   the names.
 - Requests go to `<web root>/api/v1`.
+- The saved token of a server with an IPv6 address or an international name has
+  a new store name: the short form of the address, or the ASCII form of the
+  name. A token saved under the old name is not found. Connect again.
 
 ### Fixed
+
+- PowerShell and Python use the same store name for those servers.
 
 - On Windows, a failed save keeps the old token.
 - A web root other than `/fog` works.
