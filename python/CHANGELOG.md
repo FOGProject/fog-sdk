@@ -1,6 +1,6 @@
 # Changelog: fogsdk (Python, API v1)
 
-## 0.2.0 (not published yet)
+## 0.2.0
 
 No version of this package was published before. The changes below break a
 script or a setup that used an earlier build from source.

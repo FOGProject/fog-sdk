@@ -1,0 +1,88 @@
+# Publishes one Python package to PyPI. A person starts it, and a reviewer of
+# the environment approves it. PyPI trusts this file and that environment
+# (Trusted Publishing), so there is no token. See docs/publishing.md.
+#
+# It builds nothing: it publishes the file that ci built and checked for the
+# same commit of main.
+name: publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish
+        required: true
+        type: choice
+        options:
+          - fogsdk
+          - fogsdk-v2
+
+permissions: {}
+
+concurrency:
+  group: publish-${{ inputs.package }}
+
+jobs:
+  files:
+    name: take the checked files
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACKAGE: ${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the packages of the green ci run
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+            --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::error::No green ci run on main for $GITHUB_SHA. Wait for it, then start again."
+            exit 1
+          fi
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n packages -D dist
+          python3 ci/check-packages.py dist
+      - name: Keep the files of this package
+        run: |
+          mkdir upload
+          mv dist/"${PACKAGE//-/_}"-[0-9]* upload/
+          ls -l upload
+          test "$(find upload -name '*.whl' | wc -l)" = 1
+          test "$(find upload -name '*.tar.gz' | wc -l)" = 1
+          test "$(find upload -type f | wc -l)" = 2
+          {
+            echo "### Ready to publish"
+            (cd upload && sha256sum -- *) | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upload
+          path: upload/
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One environment for each package: PyPI allows one pending publisher for
+    # each combination of repository, workflow and environment.
+    environment:
+      name: pypi-${{ inputs.package }}
+      url: https://pypi.org/project/${{ inputs.package }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upload
+          path: upload
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: upload/
