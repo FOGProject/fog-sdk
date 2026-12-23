@@ -331,3 +331,21 @@ def test_cl_11_a_token_with_a_quote_is_redacted_in_the_text_of_a_broken_answer(
     seen = "".join(traceback.format_exception(caught.value)) + str(caught.value)
     for piece in ("a'b", "a\\'b", "b\\\\c", 'b"c'):
         assert piece not in seen
+
+
+@pytest.mark.parametrize(
+    "secret, character",
+    [("p\u00e4ssw\u00f6rd-x", "\u00f6"), ("p\u00e4ssw\U0001f511rd-x", "\U0001f511")],
+    ids=["2-bytes", "4-bytes"],
+)
+def test_cl_11_a_secret_cut_inside_a_character_is_redacted(secret: str, character: str) -> None:
+    # Half of the bytes of the character arrive.
+    encoded = character.encode()
+    part = f"saw {secret.partition(character)[0]}".encode() + encoded[: len(encoded) // 2]
+    server = Raw(lambda sent: short(401, part.decode("latin-1")))
+    try:
+        with pytest.raises(FogApiError) as caught:
+            over(server, ClientCredentials("a", secret)).hosts.get(1)
+        assert caught.value.body == "saw [redacted]"
+    finally:
+        server.close()

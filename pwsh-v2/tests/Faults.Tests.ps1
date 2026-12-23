@@ -133,6 +133,30 @@ Describe 'answers that are cut off' {
     }
 }
 
+Describe 'a secret that is cut inside a character' {
+    It 'CL-11 a secret cut inside a character of <Bytes> bytes is redacted' -ForEach @(
+        @{ Bytes = 2; Point = 0xF6 }
+        @{ Bytes = 4; Point = 0x1F511 }
+    ) {
+        # By number: Windows PowerShell reads this file as ANSI.
+        $character = [char]::ConvertFromUtf32($Point)
+        $start = "p$([char]0xE4)ssw"
+        $utf8 = [System.Text.Encoding]::UTF8
+        # Half of the bytes of the character arrive. The server writes Latin-1, one byte for each.
+        $part = $utf8.GetBytes("saw $start") + $utf8.GetBytes($character)[0..($Bytes / 2 - 1)]
+        $text = [System.Text.Encoding]::GetEncoding(28591).GetString([byte[]]$part)
+        $raw = New-RawServer -Answer "HTTP/1.1 401 X`r`nContent-Length: 500`r`nConnection: close`r`n`r`n$text"
+        try {
+            $secret = ConvertTo-Secret "$start${character}rd-x"
+            $null = Connect-Raw $raw @{ ClientId = 'a'; ClientSecret = $secret }
+            $body = [string](Get-Raised { Get-FgV2Host -Id 1 }).Exception.Body
+            $body.Contains($start) | Should -BeFalse
+            # Windows PowerShell can drop the text of a short body.
+            if ($PSVersionTable.PSEdition -eq 'Core') { $body | Should -Be 'saw [redacted]' }
+        } finally { Remove-RawServer $raw }
+    }
+}
+
 Describe 'faults' {
     BeforeEach { Start-Case }
     AfterEach { Stop-Case }

@@ -81,23 +81,25 @@ function Protect-FgCutEnd {
         $text = [string]$Source.Text
         # Shorter than this, the start of a secret says nothing.
         $shortest = 4
-        $start = $text.Length
+        # A cut inside a character of several bytes leaves U+FFFD after the start of the secret.
+        $whole = $text.TrimEnd([char]0xFFFD)
+        $start = $whole.Length
         foreach ($secret in $Vault.Secrets) {
             if (-not $secret -or $secret.Length -lt $shortest) { continue }
             $json = ConvertTo-FgJson @{ Value = [string]$secret }
             $json = $json.Substring(1, $json.Length - 2)
             $percent = -join $(foreach ($byte in [System.Text.Encoding]::UTF8.GetBytes([string]$secret)) { '%{0:x2}' -f $byte })
             foreach ($form in [string]$secret, $json, $json.Replace('/', '\/'), [uri]::EscapeDataString($secret), $percent) {
-                $from = [Math]::Max(0, $text.Length - $form.Length)
+                $from = [Math]::Max(0, $whole.Length - $form.Length)
                 $head = $form.Substring(0, $shortest)
-                $at = $text.IndexOf($head, $from, [StringComparison]::OrdinalIgnoreCase)
-                while ($at -ge 0 -and -not $form.StartsWith($text.Substring($at), [StringComparison]::OrdinalIgnoreCase)) {
-                    $at = $text.IndexOf($head, $at + 1, [StringComparison]::OrdinalIgnoreCase)
+                $at = $whole.IndexOf($head, $from, [StringComparison]::OrdinalIgnoreCase)
+                while ($at -ge 0 -and -not $form.StartsWith($whole.Substring($at), [StringComparison]::OrdinalIgnoreCase)) {
+                    $at = $whole.IndexOf($head, $at + 1, [StringComparison]::OrdinalIgnoreCase)
                 }
                 if ($at -ge 0) { $start = [Math]::Min($start, $at) }
             }
         }
-        if ($start -lt $text.Length) { $text.Substring(0, $start) + '[redacted]' } else { $text }
+        if ($start -lt $whole.Length) { $whole.Substring(0, $start) + '[redacted]' } else { $text }
     } catch { '[redacted]' }
 }
 

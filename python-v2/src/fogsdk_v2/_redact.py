@@ -56,18 +56,20 @@ def redact_cut_end(text: str, secrets: Iterable[str]) -> str:
     So an end that is the start of one goes too.
     """
     try:
-        start = len(text)
+        # A cut inside a character of several bytes leaves U+FFFD after the start of the secret.
+        whole = text.rstrip("\ufffd")
+        start = len(whole)
         for secret in filter(None, secrets):
             escaped = json.dumps(secret)[1:-1]
             percent = "".join(f"%{byte:02x}" for byte in secret.encode("utf-8", "surrogatepass"))
             for form in (secret, escaped, escaped.replace("/", r"\/"), quote(secret, ""), percent):
-                tail, wanted = text[-len(form) :].lower(), form.lower()
+                tail, wanted = whole[-len(form) :].lower(), form.lower()
                 at = tail.find(wanted[:_SHORTEST_CUT])
                 while at >= 0 and not wanted.startswith(tail[at:]):
                     at = tail.find(wanted[:_SHORTEST_CUT], at + 1)
                 if at >= 0:
-                    start = min(start, len(text) - len(tail) + at)
-        return text[:start] + REDACTED if start < len(text) else text
+                    start = min(start, len(whole) - len(tail) + at)
+        return whole[:start] + REDACTED if start < len(whole) else text
     except Exception:
         return REDACTED
 

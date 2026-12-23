@@ -103,21 +103,23 @@ const SHORTEST_CUT = 4;
  */
 export const redactCutEnd = (text: string, secrets: readonly string[]): string => {
   try {
-    let from = text.length;
+    // A cut inside a character of several bytes leaves U+FFFD after the start of the secret.
+    const whole = text.replace(/\uFFFD+$/, '');
+    let from = whole.length;
     for (const secret of secrets.filter(Boolean)) {
       const json = JSON.stringify(secret).slice(1, -1);
       const percent = [...Buffer.from(secret)].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join('');
       for (const form of [secret, json, json.replaceAll('/', '\\/'), encodeURIComponent(secret), percent]) {
-        const tail = text.slice(-form.length).toLowerCase();
+        const tail = whole.slice(-form.length).toLowerCase();
         const [wanted, start] = [form.toLowerCase(), form.slice(0, SHORTEST_CUT).toLowerCase()];
         for (let at = tail.indexOf(start); at >= 0; at = tail.indexOf(start, at + 1)) {
           if (!wanted.startsWith(tail.slice(at))) continue;
-          from = Math.min(from, text.length - tail.length + at);
+          from = Math.min(from, whole.length - tail.length + at);
           break;
         }
       }
     }
-    return from < text.length ? `${text.slice(0, from)}[redacted]` : text;
+    return from < whole.length ? `${whole.slice(0, from)}[redacted]` : text;
   } catch {
     return '[redacted]';
   }

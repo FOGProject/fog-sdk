@@ -290,3 +290,15 @@ test('DT-3 an ifMatch that is null raises, and nothing is sent', async (t) => {
   await fog.hosts.delete(5, { ifMatch: undefined });
   assert.equal(server.requests[0].headers['if-match'], undefined);
 });
+
+for (const [bytes, secret, character] of [[2, 'p\u00e4ssw\u00f6rd-x', '\u00f6'], [4, 'p\u00e4ssw\u{1f511}rd-x', '\u{1f511}']]) {
+  test(`CL-11 a secret cut inside a character of ${bytes} bytes is redacted`, async (t) => {
+    // Half of the bytes of the character arrive.
+    const part = Buffer.concat([Buffer.from(`saw ${secret.slice(0, secret.indexOf(character))}`),
+      Buffer.from(character).subarray(0, bytes / 2)]);
+    const server = await cutting(t,
+      Buffer.concat([Buffer.from('HTTP/1.1 401 X\r\nContent-Length: 500\r\nConnection: close\r\n\r\n'), part]));
+    const error = await caught(client(server, { credential: new ClientCredentials('a', secret) }).hosts.get(1));
+    assert.equal(error.body, 'saw [redacted]');
+  });
+}
