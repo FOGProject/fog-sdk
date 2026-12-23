@@ -214,6 +214,7 @@ function Invoke-FogApiCompile {
     }
 
     Set-FogApiSafeRetry -Path (Join-Path $Scaffold 'generated/runtime/ISendAsync.cs')
+    Set-FogApiErrorRecord -Path (Join-Path $Scaffold 'generated/runtime/AsyncCommandRuntime.cs')
 
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-compile-$PID.log"
     & pwsh -NoProfile -NonInteractive -File $buildScript *>&1 |
@@ -281,6 +282,34 @@ function Set-FogApiSafeRetry {
         [System.IO.File]::WriteAllText($Path, [regex]::Replace($text, $old, $new))
     }
     Write-Host '  a POST or a PATCH is sent again only on 429 and 503' -ForegroundColor DarkGray
+}
+
+function Set-FogApiErrorRecord {
+    <#
+    .SYNOPSIS
+        Gives the error of a server answer the server's code as its id, and a
+        category.
+    .DESCRIPTION
+        Every generated command writes the error itself, with the name of the
+        status as the id and the category InvalidOperation. AutoRest has no
+        option for it. All of them write through this one method of the runtime,
+        so the change is there and not in each command. The code it calls is in
+        src/custom/FogApiException.cs.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $old = '(public void WriteError\(ErrorRecord errorRecord\)\s*\{)(\s*)'
+    $new = 'errorRecord = FogSdk.FogApiException.Describe(errorRecord);'
+    $text = [System.IO.File]::ReadAllText($Path)
+    # A second compile of the same generation finds the change in place.
+    if (-not $text.Contains($new)) {
+        if ([regex]::Matches($text, $old).Count -ne 1) {
+            throw "$Path does not have the one WriteError that the build changes, so an error would have no code."
+        }
+        [System.IO.File]::WriteAllText($Path, [regex]::Replace($text, $old, "`$1`$2$new`$2"))
+    }
+    Write-Host '  an error of the server has its code as the error id' -ForegroundColor DarkGray
 }
 
 function Add-FogApiCallerPreference {

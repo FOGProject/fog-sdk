@@ -151,6 +151,38 @@ directive:
       { value: '', name: 'UseSetting' }, { value: 'off', name: 'Off' },
       { value: 'required', name: 'Required' }, { value: 'none', name: 'None' } ] };
       return $;
+  # A value of two types, such as a string or an integer, becomes AutoRest's
+  # Any, which holds nothing: -TaskTypeId 1 did not bind, and -Body
+  # @{ taskTypeID = 1 } sent {}. So each one gets the type that FOG acts on. A
+  # string or boolean becomes a boolean, and a number wins over both.
+  # BuiltModule.Tests.ps1 fails when a parameter has the type Any again.
+  - from: openapi-document
+    where: $.components.schemas.TaskRequest.properties
+    transform: >-
+      for (const field of Object.values($)) {
+        if (!field.oneOf) { continue; }
+        const types = field.oneOf.map(one => one.type);
+        field.type = types.includes('integer') ? 'integer' : 'boolean';
+        delete field.oneOf;
+      }
+      return $;
+  # The id of the image, as a string. A read of one session puts the image
+  # itself here, and its id is then in imageID.
+  - from: openapi-document
+    where: $.components.schemas
+    transform: >-
+      for (const name of ['Multicastsession', 'MulticastsessionUpdate']) {
+        const image = $[name].properties.image;
+        image.type = 'string';
+        delete image.oneOf;
+      }
+      return $;
+  # An object with no described fields is an Any too.
+  - from: openapi-document
+    where: $.paths['/agent/v1/enroll'].post.requestBody.content['application/json'].schema.properties.identity
+    transform: >-
+      $.additionalProperties = true; return $;
+
   - from: openapi-document
     where: $.components.schemas.HardwaremodelUpdate.properties.firmwarePolicy
     transform: >-

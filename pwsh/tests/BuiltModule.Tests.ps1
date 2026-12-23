@@ -30,11 +30,14 @@ Describe 'The built module' -Skip:(-not $script:Built) {
         # date+3 is the time of the answer and 3 s. With no answer left, the stub
         # answers a success.
         $script:Answers = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
+        # The body of those answers, when a test sets Text.
+        $script:Reply = [hashtable]::Synchronized(@{ Text = $null; Type = 'application/json' })
+        $script:Bodies = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
         $script:Done = [System.Threading.ManualResetEventSlim]::new($false)
         $script:Server = [powershell]::Create()
         # It polls: GetContext() can miss a Close() on Windows.
         [void]$script:Server.AddScript({
-            param($Listener, $Requests, $Times, $Answers, $Done)
+            param($Listener, $Requests, $Times, $Answers, $Reply, $Bodies, $Done)
             while ($true) {
                 try {
                     $next = $Listener.GetContextAsync()
@@ -42,6 +45,8 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                     $context = $next.Result
                     $Requests.Enqueue("$($context.Request.HttpMethod) $($context.Request.RawUrl)")
                     $Times.Enqueue([datetime]::UtcNow)
+                    $Bodies.Enqueue([System.IO.StreamReader]::new($context.Request.InputStream).ReadToEnd())
+                    $context.Response.ContentType = 'application/json'
                     $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"id":5,"name":"x"}')
                     if ($context.Request.HttpMethod -eq 'POST') { $context.Response.StatusCode = 201 }
                     if ($context.Request.HttpMethod -eq 'PUT') { $context.Response.StatusCode = 202 }
@@ -51,13 +56,18 @@ Describe 'The built module' -Skip:(-not $script:Built) {
                         $context.Response.StatusCode = [int]$status
                         if ($value -match '^date([+-]\d+)$') { $value = [datetime]::UtcNow.AddSeconds([int]$Matches[1]).ToString('r') }
                         if ($header) { $context.Response.AddHeader($header, $value) }
+                        if ($null -ne $Reply.Text) {
+                            $context.Response.ContentType = $Reply.Type
+                            $bytes = [System.Text.Encoding]::UTF8.GetBytes($Reply.Text)
+                        }
                     }
-                    $context.Response.ContentType = 'application/json'
+                    # HttpListener refuses a body with a 304.
+                    if ($context.Response.StatusCode -eq 304) { $bytes = [byte[]]::new(0) }
                     $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                     $context.Response.Close()
                 } catch { if ($Done.IsSet) { return } }
             }
-        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Times).AddArgument($script:Answers).AddArgument($script:Done)
+        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Times).AddArgument($script:Answers).AddArgument($script:Reply).AddArgument($script:Bodies).AddArgument($script:Done)
         $script:ServerEnd = $script:Server.BeginInvoke()
 
         # Runs a call in a session of its own and gives the requests it sent. The
@@ -65,6 +75,7 @@ Describe 'The built module' -Skip:(-not $script:Built) {
         function script:Invoke-Caller([string]$Scope, [string]$Before, [string]$Call) {
             $line = $null
             while ($script:Requests.TryDequeue([ref]$line)) { $null = $line }
+            while ($script:Bodies.TryDequeue([ref]$line)) { $null = $line }
             $file = Join-Path $TestDrive 'caller.ps1'
             $text = if ($Scope -eq 'function') { "function Invoke-Own { $Before; $Call }`nInvoke-Own" } else { "$Before`n$Call" }
             Set-Content -LiteralPath $file -Value $text
@@ -78,8 +89,9 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
             [void]$shell.AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($Scope).AddArgument($file)
             $handle = $shell.BeginInvoke()
             if (-not $handle.AsyncWaitHandle.WaitOne(60000)) { throw 'the caller did not end in 60 s' }
+            $script:Output = @()
             $script:Problems = @(
-                try { [void]$shell.EndInvoke($handle) } catch { "$_" }
+                try { $script:Output = @($shell.EndInvoke($handle)) } catch { "$_" }
                 foreach ($one in $shell.Streams.Error) { "$one" }
             )
             $shell.Dispose()
@@ -204,6 +216,180 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
         } finally {
             Remove-Item Env:PS_HTTP_MAX_RETRIES, Env:PS_HTTP_MAX_RETRIES_FOR_429 -ErrorAction Ignore
         }
+    }
+
+    Context 'an error answer of the server' {
+        BeforeAll {
+            $env:PS_HTTP_MAX_RETRIES = '0'
+            $script:Reply.Type = 'application/problem+json'
+            # What a script sees after the call.
+            $script:Look = @'
+
+; $record = $Error[0]
+[pscustomobject]@{
+    Out = @($out).Count; Errors = $Error.Count; Id = $record.FullyQualifiedErrorId; Text = "$record"
+    Category = "$($record.CategoryInfo.Category)"; Type = $record.Exception.GetType().Name
+    Status = $record.Exception.Status; Code = $record.Exception.Code; Detail = $record.Exception.Detail
+    RequestId = $record.Exception.RequestId; Fields = $record.Exception.Errors
+}
+'@
+        }
+
+        AfterEach { $script:Reply.Text = $null }
+
+        AfterAll {
+            Remove-Item Env:PS_HTTP_MAX_RETRIES -ErrorAction Ignore
+            $script:Reply.Type = 'application/json'
+        }
+
+        Context 'to <Name>' -ForEach @(
+            @{ Name = 'Get'; Call = 'Get-FgHost -Id 5' }
+            @{ Name = 'New'; Call = 'New-FgHost -Name x' }
+            @{ Name = 'Update'; Call = 'Update-FgHost -Id 5 -Name x' }
+            @{ Name = 'Remove'; Call = 'Remove-FgHost -Id 5' }
+            @{ Name = 'a task start'; Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeID = 1 }' }
+        ) {
+            It '<Status> is an error with <Category>, and no output' -ForEach @(
+                @{ Status = 400; Category = 'InvalidData' }
+                @{ Status = 401; Category = 'AuthenticationError' }
+                @{ Status = 403; Category = 'PermissionDenied' }
+                @{ Status = 404; Category = 'ObjectNotFound' }
+                @{ Status = 409; Category = 'ResourceExists' }
+                @{ Status = 412; Category = 'ResourceExists' }
+                @{ Status = 418; Category = 'InvalidOperation' }
+                @{ Status = 422; Category = 'InvalidData' }
+                @{ Status = 429; Category = 'LimitsExceeded' }
+                @{ Status = 500; Category = 'InvalidOperation' }
+                @{ Status = 503; Category = 'ResourceUnavailable' }
+            ) {
+                $script:Reply.Text = '{"type":"about:blank","title":"T","status":' + $Status + ',"code":"test.code","detail":"What went wrong.",' +
+                    '"instance":"urn:fog:request:r1","error":"What went wrong.","errors":[{"field":"name","code":"validation.required","message":"Give a name."}]}'
+                $null = Invoke-Answered "$Status FOG-Request-Id r1" "`$out = $Call$($script:Look)"
+                $seen = $script:Output[0]
+                $seen.Out | Should -Be 0
+                $seen.Errors | Should -Be 1
+                $seen.Type | Should -BeExactly 'FogApiException'
+                $seen.Id | Should -BeLike 'test.code,*'
+                $seen.Category | Should -BeExactly $Category
+                $seen.Status | Should -Be $Status
+                $seen.Code | Should -BeExactly 'test.code'
+                $seen.Detail | Should -BeExactly 'What went wrong.'
+                $seen.RequestId | Should -BeExactly 'r1'
+                $seen.Fields[0].Field | Should -BeExactly 'name'
+                $seen.Fields[0].Message | Should -BeExactly 'Give a name.'
+                $seen.Text | Should -Match "$Status \(test\.code\): What went wrong\.\s+name: Give a name\."
+            }
+
+            It 'stops the script with -ErrorAction Stop' {
+                $script:Reply.Text = '{"status":404,"code":"host.not_found","detail":"No such host."}'
+                $null = Invoke-Answered '404' "try { $Call -ErrorAction Stop; 'went on' } catch { `"caught `$(`$_.Exception.Status) `$(`$_.FullyQualifiedErrorId)`" }"
+                $script:Output | Should -HaveCount 1
+                $script:Output[0] | Should -BeLike 'caught 404 host.not_found,*'
+            }
+        }
+
+        It 'a pipeline goes on after an error' {
+            $script:Reply.Text = '{"status":404,"code":"host.not_found","detail":"No such host."}'
+            Invoke-Answered '404' '@{ Id = 4 }, @{ Id = 5 } | Remove-FgHost' | Should -BeExactly 'DELETE,DELETE'
+            $script:Problems | Should -HaveCount 1
+        }
+
+        It 'a body with <Name> is an error' -ForEach @(
+            @{ Name = 'nothing in it'; Body = ''; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'a page of a proxy'; Body = '<html>not here</html>'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'a list'; Body = '[1]'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'broken JSON'; Body = '{"code":'; Id = 'NotFound'; Detail = $null }
+            @{ Name = 'only the legacy key'; Body = '{"error":"Old text."}'; Id = 'NotFound'; Detail = 'Old text.' }
+            @{ Name = 'the reason of an agent route'; Body = '{"status":"blocked","reason":"no_match"}'; Id = 'NotFound'; Detail = 'no_match' }
+            @{ Name = 'an unknown charset'; Body = '{}'; Id = 'NotFound'; Detail = $null; Type = 'text/html; charset=none' }
+        ) {
+            $script:Reply.Text = $Body
+            if ($Type) { $script:Reply.Type = $Type }
+            try {
+                $null = Invoke-Answered '404' "`$out = Get-FgHost -Id 5$($script:Look)"
+            } finally { $script:Reply.Type = 'application/problem+json' }
+            $script:Output[0].Out | Should -Be 0
+            $script:Output[0].Errors | Should -Be 1
+            $script:Output[0].Status | Should -Be 404
+            $script:Output[0].Id | Should -BeLike "$Id,*"
+            $script:Output[0].Detail | Should -Be $Detail
+            $script:Output[0].Text | Should -Not -Match 'html'
+        }
+
+        # 206 is an answer that no route describes, so the generated code writes that error.
+        It 'the error of a <_> holds no token, no cookie and no request body' -ForEach '401', '500', '206' {
+            $script:Reply.Text = '{"code":"test.code","detail":"What went wrong."}'
+            $null = Invoke-Answered "$_ Set-Cookie PHPSESSID=cookie_stub" @'
+Update-FgHost -Id 5 -AdPass 'password_stub'
+$record = $Error[0]
+"errors: $($Error.Count)"
+$record | Format-List * -Force | Out-String -Width 4000
+$record.Exception | Format-List * -Force | Out-String -Width 4000
+$record.TargetObject | Format-List * -Force | Out-String -Width 4000
+$record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
+"$($record.Exception)"
+'@
+            $script:Bodies.ToArray()[0] | Should -Match 'password_stub'
+            $script:Output[0] | Should -BeExactly 'errors: 1'
+            $script:Output -join "`n" | Should -Match 'RequestMessage'
+            $script:Output -join "`n" | Should -Not -Match 'fog_stub|Bearer|password_stub'
+            if ($_ -ne '206') { $script:Output -join "`n" | Should -Not -Match 'cookie_stub' }
+        }
+
+        It 'a <Status> is not an error' -ForEach @(
+            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch x'; Out = 0 }
+            @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x'; Out = 0 }
+            @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x -PassThru'; Out = 1 }
+        ) {
+            $null = Invoke-Answered $Status "@($Call).Count; `$Error.Count"
+            $script:Output | Should -Be @($Out, 0)
+        }
+    }
+
+    It 'a task start takes <Name>' -ForEach @(
+        @{ Name = 'parameters'; Call = 'New-FgHostTask -Id 5 -TaskTypeId 1 -Shutdown -Wol:$false -DeploySnapins -1 -ImageId 7' }
+        @{ Name = 'text, as from a file'; Call = 'New-FgHostTask -Id 5 -TaskTypeId "1" -Shutdown -Wol:$false -DeploySnapins "-1" -ImageId "7"' }
+        @{ Name = 'a table'; Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeID = 1; shutdown = $true; wol = $false; deploySnapins = -1; imageID = 7 }' }
+        @{ Name = 'JSON'; Call = 'New-FgHostTask -Id 5 -Body ''{"taskTypeID":1,"shutdown":true,"wol":false,"deploySnapins":-1,"imageID":7}''' }
+    ) {
+        Invoke-Answered @() $Call | Should -BeExactly 'POST'
+        $script:Problems | Should -BeNullOrEmpty
+        $sent = $script:Bodies.ToArray()[0] | ConvertFrom-Json
+        @($sent.PSObject.Properties).Count | Should -Be 5
+        $sent.taskTypeID | Should -Be 1
+        $sent.shutdown | Should -BeExactly $true
+        $sent.wol | Should -BeExactly $false
+        $sent.deploySnapins | Should -Be -1
+        $sent.imageID | Should -Be 7
+    }
+
+    It '<Call> sends its value' -ForEach @(
+        @{ Call = 'New-FgMulticastsession -Name x -Image 5'; Body = '{"image":"5","name":"x"}' }
+        @{ Call = 'Update-FgMulticastsession -Id 5 -Image 6'; Body = '{"image":"6"}' }
+        @{ Call = 'Join-FgMulticastsession -Ids 5 -Image 6'; Body = '{"ids":[5],"image":"6"}' }
+    ) {
+        $null = Invoke-Answered @() $Call
+        $script:Problems | Should -BeNullOrEmpty
+        $sent = $script:Bodies.ToArray()[0] | ConvertFrom-Json -AsHashtable
+        $want = $Body | ConvertFrom-Json -AsHashtable
+        ($sent.GetEnumerator() | Sort-Object Key | ConvertTo-Json -Compress) |
+            Should -BeExactly ($want.GetEnumerator() | Sort-Object Key | ConvertTo-Json -Compress)
+    }
+
+    It 'no exported command has a parameter that can hold no value' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest)
+Import-Module $Manifest -ErrorAction Stop
+foreach ($command in Get-Command -Module FogSdk) {
+    foreach ($parameter in $command.Parameters.Values) {
+        if ($parameter.ParameterType.FullName -match '^FogSdk\.Models\.IAny\b') { "$($command.Name) -$($parameter.Name)" }
+    }
+}
+'@).AddArgument($script:Manifest)
+        $found = @($shell.Invoke())
+        $shell.Dispose()
+        $found | Should -BeNullOrEmpty
     }
 
     It 'every exported command with -WhatIf reads the preferences before it calls the command inside' {

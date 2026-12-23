@@ -31,7 +31,7 @@ namespace FogSdk
             ref FogSdk.Runtime.HttpPipeline pipeline)
         {
             pipeline.Prepend(new FogSdk.Runtime.SendAsyncStep(
-                (request, callback, next) =>
+                async (request, callback, next) =>
                 {
                     if (!FogConnection.IsConnected)
                     {
@@ -80,7 +80,23 @@ namespace FogSdk
                     FogConnection.UseToken(token =>
                         request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token));
 
-                    return next.SendAsync(request, callback);
+                    var response = await next.SendAsync(request, callback);
+
+                    // An error of the generated runtime keeps a copy of this
+                    // request, and $Error shows it. So the token does not stay
+                    // on it.
+                    response.RequestMessage?.Headers.Remove("Authorization");
+
+                    // An error answer is a PowerShell error, never output. The
+                    // retries are below this step, so this is the last answer.
+                    if ((int)response.StatusCode >= 400)
+                    {
+                        using (response)
+                        {
+                            throw await FogApiException.From(response);
+                        }
+                    }
+                    return response;
                 }));
         }
     }
