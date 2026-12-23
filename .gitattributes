@@ -10,6 +10,8 @@
 *.sh    text eol=lf
 spec/tools/check-pins text eol=lf
 spec/tools/check-spec text eol=lf
+spec/tools/update-pins text eol=lf
+spec/tools/propose-pins text eol=lf
 ci/scratch-fog/up text eol=lf
 ci/scratch-fog/down text eol=lf
 

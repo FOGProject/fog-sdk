@@ -7,49 +7,20 @@
 # Usage: check-pins [fogproject clone or URL]
 #        Default: the repo that PROVENANCE.json names. Needs git and php.
 set -eu
+. "$(dirname "$0")/pins.sh"
 
-spec=$(cd "$(dirname "$0")/.." && pwd)
-provenance=$spec/openapi/PROVENANCE.json
-
-# One value from PROVENANCE.json; "documents" prints one line per document.
-field() {
-    php -r '
-        $p = json_decode(file_get_contents($argv[1]), true);
-        if ("documents" === $argv[2]) {
-            foreach ($p["documents"] as $d) {
-                echo $d["api"], " ", $d["file"], " ", $d["sha256"], "\n";
-            }
-        } else {
-            echo $p[$argv[2]], "\n";
-        }
-    ' "$provenance" "$1"
-}
-
-source=${1:-$(field repo)}
-if [ -d "$source" ]; then
-    source=$(cd "$source" && pwd)
-fi
+source=$(fogproject "${1:-}")
 commit=$(field commit)
 version=$(field fogVersion)
-
-mkdir -p "$spec/build"
-work=$(mktemp -d "$spec/build/check-pins.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+start
 
 git init -q "$work/src"
 git -C "$work/src" fetch -q --depth 1 "$source" "$commit"
 git -C "$work/src" checkout -q FETCH_HEAD
 
-field documents > "$work/documents"
-if [ ! -s "$work/documents" ]; then
-    echo "FAIL: PROVENANCE.json lists no document"
-    exit 1
-fi
 status=0
 while read -r api file sha; do
-    php "$spec/tools/dump-openapi.php" --web "$work/src/packages/web" \
-        --api "$api" --version "$version" --out "$work/$file" </dev/null 2>"$work/log" \
-        || { cat "$work/log" >&2; exit 1; }
+    dump "$api" "$version" "$work/$file" || exit 1
     if ! cmp "$work/$file" "$spec/openapi/$file"; then
         echo "FAIL: $file differs from the dump of $commit"
         status=1
