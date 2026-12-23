@@ -336,7 +336,7 @@ export function emit(model) {
       if (op.multipart) args.push('-Multipart');
       if (op.requestSchema) args.push('-Field', listed(fields.map((f) => f.spec)));
       const body = [
-        `if ($PSCmdlet.ShouldProcess(${target}, ${quote(op.method)})) {`,
+        `if (${call('Confirm-FgWrite', target, quote(op.method))}) {`,
         `    ${call('Write-FgResource', ...args)}`,
         '}',
       ];
@@ -366,7 +366,7 @@ export function emit(model) {
           example: `${own} -Id 1 -Change { param($current) @{ ${resource.writable[0]} = ${
             example(properties[0].type)} } }`,
           body: each(resource.path, [
-            `if ($PSCmdlet.ShouldProcess(${target}, 'PATCH')) {`,
+            `if (${call('Confirm-FgWrite', target, "'PATCH'")}) {`,
             `    ${call('Edit-FgResource', quote(op.path))} -Writable ${listed(resource.writable)}${
               resource.masked?.length ? ` -Masked ${listed(resource.masked)}` : ''}`,
             '}',

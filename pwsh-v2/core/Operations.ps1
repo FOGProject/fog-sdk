@@ -437,7 +437,8 @@ function Invoke-FgV2Request {
         $MaxRetries,
         $Connection
     )
-    if ($Method -notin 'GET', 'HEAD', 'OPTIONS' -and -not $PSCmdlet.ShouldProcess($Path, $Method)) { return }
+    if ($Method -notin 'GET', 'HEAD', 'OPTIONS' -and
+        -not (Confirm-FgWrite $PSCmdlet $PSBoundParameters $Path $Method)) { return }
     try {
         $state = Resolve-FgConnection $PSBoundParameters
         $call = @{ Method = $Method; Path = $Path; Option = Get-FgOption $PSBoundParameters }
@@ -556,7 +557,9 @@ function New-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess($Path, 'POST')) { Write-FgResource $PSCmdlet $PSBoundParameters 'POST' $Path }
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters $Path 'POST') {
+        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' $Path
+    }
 }
 
 function Set-FgV2Resource {
@@ -603,7 +606,7 @@ function Set-FgV2Resource {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
-        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PUT')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "$Path/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' "$Path/{id}"
         }
     }
@@ -653,7 +656,7 @@ function Update-FgV2Resource {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
-        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "$Path/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' "$Path/{id}"
         }
     }
@@ -702,7 +705,7 @@ function Edit-FgV2Resource {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
-        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "$Path/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters "$Path/{id}"
         }
     }
@@ -749,7 +752,7 @@ function Remove-FgV2Resource {
     }
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
-        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'DELETE')) {
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "$Path/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' "$Path/{id}"
         }
     }
