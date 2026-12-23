@@ -133,13 +133,13 @@ $script:RawLoop = {
     while ($true) {
         try { $client = $Raw.Listener.AcceptTcpClient() } catch { return }
         $Raw.Accepted += 1
+        $started = $false
         try {
             $stream = $client.GetStream()
             if ($Raw.Certificate) {
                 $stream = [System.Net.Security.SslStream]::new($stream)
                 $stream.AuthenticateAsServer($Raw.Certificate, $false, [System.Security.Authentication.SslProtocols]::Tls12, $false)
             }
-            if ($Raw.Delay) { [void]$Raw.Go.Wait(20000) }
             $all = [System.IO.MemoryStream]::new()
             $buffer = [byte[]]::new(65536)
             $need = $null
@@ -149,6 +149,12 @@ $script:RawLoop = {
                 if ($read -le 0) { break }
                 $all.Write($buffer, 0, $read)
                 $Raw.Bytes = $all.Length
+                if (-not $started) {
+                    # Windows PowerShell opens a connection first that sends nothing.
+                    $started = $true
+                    $Raw.Started += 1
+                    if ($Raw.Delay) { [void]$Raw.Go.Wait(20000) }
+                }
                 if ($null -eq $need) {
                     $text = [System.Text.Encoding]::ASCII.GetString($all.ToArray())
                     $end = $text.IndexOf("`r`n`r`n")
@@ -172,7 +178,7 @@ $script:RawLoop = {
             }
         } catch { $Raw.Error = "$_" } finally {
             $client.Close()
-            $Raw.Finished += 1
+            if ($started) { $Raw.Finished += 1 }
         }
     }
 }
@@ -186,7 +192,7 @@ function New-RawServer {
     $raw = [hashtable]::Synchronized(@{
             Listener = $listener; Certificate = $Certificate; Delay = [bool]$Delay
             Go = [System.Threading.ManualResetEventSlim]::new($false)
-            Port = $listener.LocalEndpoint.Port; Accepted = 0; Finished = 0; Served = 0
+            Port = $listener.LocalEndpoint.Port; Accepted = 0; Started = 0; Finished = 0; Served = 0
             Complete = $null; Head = $null; Error = $null; Bytes = 0; Answer = $Answer
         })
     $raw.Shell = [powershell]::Create()

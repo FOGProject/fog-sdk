@@ -156,11 +156,11 @@ Describe 'the client' {
             $big = @{ name = 'big.bin'; data = [byte[]]::new(30MB) }
             $failure = (Get-Raised { Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $big -TimeoutSeconds 1 -MaxRetries 0 }).Exception
             $failure | Should -BeOfType ([FogTimeoutError])
-            $raw.Accepted | Should -Be 1 -Because 'the request must have reached the server before the timeout'
+            $raw.Started | Should -Be 1 -Because 'the request must have reached the server before the timeout'
             $raw.Go.Set()
             Wait-Until { $raw.Finished -ge 1 }
             $raw.Complete | Should -BeFalse -Because "$($raw.Bytes) bytes arrived"
-            $raw.Accepted | Should -Be 1
+            $raw.Started | Should -Be 1
         } finally { Remove-RawServer $raw }
     }
 
@@ -275,7 +275,7 @@ Describe 'the client' {
                 $big = @{ name = 'big.bin'; data = [byte[]]::new(30MB) }
                 Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $big -Connection $Fog
             } $other
-            Wait-Until { $raw.Accepted -eq 1 }
+            Wait-Until { $raw.Started -eq 1 }
             $job.Shell.Stop()
             $raw.Go.Set()
             Wait-Until { $raw.Finished -ge 1 }
