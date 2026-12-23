@@ -118,7 +118,6 @@ function Connect-FgServer {
 
         $target  = Get-FogSdkStoreTarget -Server $uri.AbsoluteUri
         $tierRec = Get-FogSdkStoreTier
-        $account = if ($User) { $User } else { 'fog-sdk' }
 
         $supplied = $PSBoundParameters.ContainsKey('Token')
 
@@ -131,9 +130,10 @@ function Connect-FgServer {
         }
         elseif (-not $supplied) {
             # Reconnect from the store before considering a prompt.
-            $stored = Get-FogSdkSecret -Target $target -Account $account -Tier $tierRec.Tier
-            if ($stored) {
-                $payload = ConvertFrom-FogSdkPayload -Payload $stored
+            $stored = Get-FogSdkSecret -Target $target -Tier $tierRec.Tier
+            $payload = if ($stored) { ConvertFrom-FogSdkPayload -Payload $stored }
+            # The store holds one token for each server. It may be another user's.
+            if ($payload -and (-not $User -or -not $payload.user -or $payload.user -ceq $User)) {
                 $Token = ConvertTo-SecureString $payload.token -AsPlainText -Force
                 if (-not $User -and $payload.user) { $User = $payload.user }
             }
@@ -166,7 +166,7 @@ saved by another account is not readable here and cannot be copied across.
                 $plain = [System.Net.NetworkCredential]::new('', $Token).Password
                 try {
                     $payload = New-FogSdkPayload -Server $uri.AbsoluteUri -Token $plain -User $User
-                    Save-FogSdkSecret -Target $target -Account $account -Payload $payload -Tier $tierRec.Tier
+                    Save-FogSdkSecret -Target $target -Payload $payload -Tier $tierRec.Tier
                 }
                 finally {
                     # Not a strong guarantee, but it keeps the plaintext out of

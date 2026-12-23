@@ -279,13 +279,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04, windows-2025, macos-15]
     defaults:
       run:
         shell: pwsh
     env:
       FOG_SDK_TESTS_NEED_PYTHON: '1'
-      FOG_SDK_TESTS_NEED_TIER: ${{ startsWith(matrix.os, 'windows') && 'CredentialManager' || 'SecretService' }}
+      FOG_SDK_TESTS_NEED_TIER: ${{ startsWith(matrix.os, 'windows') && 'CredentialManager' || startsWith(matrix.os, 'macos') && 'Keychain' || 'SecretService' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -300,7 +300,7 @@ jobs:
           ./make.ps1 -Client python -Target Restore
       - run: Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
       - name: Test
-        if: runner.os == 'Windows'
+        if: runner.os != 'Linux'
         run: ./ci/pester.ps1
       # The store that a Linux desktop has, unlocked with a new password.
       - name: Test with a keyring

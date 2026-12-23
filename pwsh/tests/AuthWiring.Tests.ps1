@@ -51,6 +51,7 @@ namespace FogSdk {
     }
     . (Join-Path $script:Custom 'FogSdkCredentialStore.ps1')
     . (Join-Path $script:Custom 'Connect-FgServer.ps1')
+    . (Join-Path $script:Custom 'Disconnect-FgServer.ps1')
     . (Join-Path $script:Custom 'Get-FgConnection.ps1')
 
     $script:Server = 'wiring.invalid'
@@ -207,6 +208,31 @@ print(c.configuration.access_token, end='')
         (Py "import fogsdk_auth as a; print(a.load_secret('$target'), end='')").Trim() | Should -BeExactly 'from-powershell'
         (Py "import fogsdk_auth as a; a.clear_secret('$target')") | Should -BeNullOrEmpty
         Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
+
+        # Two saves, then one removal: no older token may come back.
+        Save-FogSdkSecret -Target $target -Account 'fog-sdk' -Payload 'old'
+        (Py "import fogsdk_auth as a; a.save_secret('$target', 'new')") | Should -BeNullOrEmpty
+        Clear-FogSdkSecret -Target $target | Should -BeTrue
+        (Py "import fogsdk_auth as a; print(a.load_secret('$target'), end='')").Trim() | Should -BeExactly 'None'
+        Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
+    }
+
+    It 'Removes a token that was saved for a named user' {
+        (Py "from fogsdk_auth.client import connect, disconnect; connect('wiring.invalid', token='t', user='bob'); print(disconnect('wiring.invalid', forget=True), end='')").Trim() | Should -BeExactly 'True'
+        (Py "import fogsdk_auth as a; print(a.load_secret('$($script:Target)', account='bob'), a.load_secret('$($script:Target)'), end='')").Trim() | Should -BeExactly 'None None'
+
+        Connect-FgServer 'wiring.invalid' -Token (ConvertTo-SecureString 't' -AsPlainText -Force) -User bob
+        Disconnect-FgServer
+        Disconnect-FgServer -Server 'wiring.invalid' -Forget -WarningAction SilentlyContinue
+        Get-FogSdkSecret -Target $script:Target | Should -BeNullOrEmpty
+        Get-FogSdkSecret -Target $script:Target -Account bob | Should -BeNullOrEmpty
+    }
+
+    It 'Never uses the token of another user' {
+        Connect-FgServer 'wiring.invalid' -Token (ConvertTo-SecureString 't' -AsPlainText -Force) -User bob
+        Mock Test-FogSdkInteractive { $false }
+        { Connect-FgServer 'wiring.invalid' -User alice } | Should -Throw 'No stored credential*'
+        (Py "from fogsdk_auth.client import connect`ntry: connect('wiring.invalid', user='alice'); print('connected', end='')`nexcept Exception as e: print(type(e).__name__, end='')").Trim() | Should -BeExactly 'CredentialError'
     }
 
     It 'get_connection() reports the store without ever revealing the token' {
