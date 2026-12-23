@@ -3,7 +3,7 @@
     "info": {
         "title": "FOG Project API",
         "version": "1.2.0",
-        "x-fog-version": "1.9.0-beta.1213",
+        "x-fog-version": "1.9.0-beta.1489",
         "description": "Generated from this server's own routing and model metadata,\nso it describes the classes and routes THIS server exposes,\nincluding any a plugin has added.\n\nEnable under FOG Configuration > FOG Settings > API System.\nPreferred: issue an API token from the API tab and send it\nas `Authorization: Bearer <token>`, which needs nothing\nelse. These are `fog_` prefixed, hashed at rest and shown\nonce; a user may hold several, each revocable on its own.\nThey are a separate credential from the per-user token that\n`fog-user-token` carries, which Bearer does not accept.\nOtherwise the `fog-api-token` (server-wide) header is\nrequired, plus one caller identity -- either the\n`fog-user-token` header or HTTP basic auth. Basic auth does\nnot replace the `fog-api-token` header.\n\nHTTPS: send credentials over HTTPS. The unversioned routes\nstill answer over plain HTTP, and every such response\ncarries a `Deprecation` header (RFC 9745) and a `Link` to\nthe migration page. `<base>/api/v1` refuses every API\ncredential over plain HTTP (a Bearer token, Basic auth, the\n`fog-api-token` or `fog-user-token` header) or a session\ncookie with 403\n`auth.tls_required`, and its token endpoint refuses plain\nHTTP outright.\n\nField names: the REST API reads and writes property names\nonly. A request body key spelled as a database column name\nis ignored, and the response carries a `Deprecation` header\nso the script that sends it can be found. `x-fog-column` on\na property names its column and is informational, for\ntooling.\n\nVersions: `<base>/api/v1` is version 1 of this contract. It\nserves its own document at `<base>/api/v1/system/openapi`.\nThe unversioned routes under `<base>` are frozen: they keep\ntoday's status codes and body keys. They are also\ndeprecated: every answer carries a `Deprecation` header and\na `Link` with `rel=\"successor-version\"` to the same path\nunder `<base>/api/v1`. No removal date is set, so there is\nno `Sunset`. Version 1 differs from\nthem in its errors and in its data layer. A validation\nfailure is 422 where the unversioned route answers 400. An\nobject outside the caller's sites is 404, the same answer\nas a missing object. A request is never refused with 406.\nEvery v1 error is `application/problem+json`.\n`info.version` is the contract\nversion and `info.x-fog-version` is the FOG release.\nA deprecated item is announced with a `Deprecation` header\n(RFC 9745), a `Sunset` header (RFC 8594) when a removal date\nis decided, and a `Link` header with `rel=\"deprecation\"` to\nthe migration page. The FOG server logs each use.\n\nErrors: every 4xx and 5xx body is a problem document (RFC\n9457) that also keeps the legacy `error` key. Branch on\n`code`, a stable key such as `host.not_found`, never on\n`title` or `detail`, which are translated. `errors[]` lists\nthe fields of a validation failure. `instance` carries the\nrequest id, which every response also returns in the\n`FOG-Request-Id` header. A 5xx never carries the cause:\nquote the request id to the administrator, who finds the\ncause in the PHP error log. To join your own traces, send\na W3C `traceparent` or an `X-Request-Id`: a valid one comes\nback in `FOG-Trace-Id` and `traceId`, and the log writes it\nbeside the request id. It never replaces the request id.\nThe body is\n`application/problem+json` when the request sends that in\n`Accept`, else `application/json`.\n\nWrite safety: a single GET carries an `ETag`. Send it as\n`If-Match` on the PUT or the DELETE of that object and a\nchange made by someone else in between answers 412\n`request.precondition_failed` and nothing changes; send it\nas `If-None-Match` on a GET to get a 304. A create or a\ntask create with an `Idempotency-Key` header runs once: a\nrepeat gets the stored answer with `Idempotent-Replayed:\ntrue`. Every list is ordered by the primary key as its last\nsort key, so paging with start and length repeats and\nskips no row. Rate limits answer 429 with `Retry-After` and\nthe `RateLimit` and `RateLimit-Policy` headers; the\nfog-agent channel and the web interface are not limited.\nOnly a presented credential that is refused counts as a\nfailed sign-in. FOG_API_AUTH_FAIL_LIMIT=0 disables the\nfailed sign-in limit; the window is at least 1 second.\n\nData layer (v1 only): v1 shapes entity lists and entity\nbodies. A datetime is an RFC 3339 instant in UTC with a Z,\nor null. A tinyint(1) column is true or false. An empty\ndate, id or nullable string is null. A list, a search, a\ncurrent list and pendingmacs answer `{data, page, links}`.\nFollow `links.next` until it is null. A create answers 201\nwith a `Location` header. A request or filter datetime with\nno zone answers 422. Names, ids, unisearch and saved filters\ntype their stored values as a list does, and keep their keys\nand envelopes. Count, status and the other system routes\nkeep the unversioned bodies.\n\nWebhooks (v1 only): this document lists the events FOG sends\nin its top-level `webhooks`. A delivery is a POST with a JSON\nbody and the headers `X-FOG-Event`, `X-FOG-Delivery`,\n`X-FOG-Timestamp` and `X-FOG-Signature`. The signature is\n`v1=` and the lowercase hex HMAC-SHA256, keyed with the\nendpoint secret, of the string\n`{X-FOG-Timestamp}.{X-FOG-Delivery}.{raw body}`. During the 24\nhours after a rotation the header holds two `v1=` values,\ncomma separated, and one of them matches. Compare in constant\ntime, reject a timestamp more than 300 seconds from your\nclock, and dedupe on `X-FOG-Delivery`. FOG does not follow\nredirects.",
         "license": {
             "name": "GPL-3.0",
@@ -1740,6 +1740,166 @@
                                                     "type": "array",
                                                     "items": {
                                                         "type": "string"
+                                                    }
+                                                },
+                                                "task": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "The imaging or other task that needs the host to boot for it, with the taskreboot capability. Null when none waits.",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "type": {
+                                                            "type": "string"
+                                                        },
+                                                        "force": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "winpe": {
+                                                            "type": "object",
+                                                            "description": "The WinPE media the agent may stage for a WIM imaging task on a Windows seat, when a storage node can serve the task over HTTPS. Absent in every other case; the agent then uses PXE.",
+                                                            "required": [
+                                                                "id",
+                                                                "files",
+                                                                "config"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "files": {
+                                                                    "type": "object",
+                                                                    "description": "The wim, sdi and bcd files, and the FOG script and winpeshl.ini that PXE injects. Each path is relative to the FOG web root.",
+                                                                    "required": [
+                                                                        "wim",
+                                                                        "sdi",
+                                                                        "bcd",
+                                                                        "script",
+                                                                        "shell"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "wim": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "path",
+                                                                                "sha256",
+                                                                                "size"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "path": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "sha256": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "size": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "sdi": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "path",
+                                                                                "sha256",
+                                                                                "size"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "path": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "sha256": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "size": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "bcd": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "path",
+                                                                                "sha256",
+                                                                                "size"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "path": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "sha256": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "size": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "script": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "path",
+                                                                                "sha256",
+                                                                                "size"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "path": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "sha256": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "size": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "shell": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "path",
+                                                                                "sha256",
+                                                                                "size"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "path": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "sha256": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "size": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "config": {
+                                                                    "type": "object",
+                                                                    "description": "The fog.ini values service/winpe/config.php serves, without ip.",
+                                                                    "required": [
+                                                                        "web",
+                                                                        "pin",
+                                                                        "protocol"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "web": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "pin": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "protocol": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             },
@@ -12258,7 +12418,7 @@
                         }
                     },
                     "409": {
-                        "description": "A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
+                        "description": "A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12711,7 +12871,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12919,7 +13079,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -70761,7 +70921,7 @@
                         }
                     },
                     "409": {
-                        "description": "A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
+                        "description": "A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -71357,7 +71517,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -71565,7 +71725,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -81826,6 +81986,7 @@
                         }
                     }
                 },
+                "description": "The pending MAC addresses of the hosts in the caller's sites, and those with no host.",
                 "x-fog-permission": "host.view"
             }
         },
@@ -113824,7 +113985,7 @@
                         }
                     },
                     "409": {
-                        "description": "A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
+                        "description": "A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -114277,7 +114438,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -114485,7 +114646,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -116028,7 +116189,7 @@
                         }
                     },
                     "409": {
-                        "description": "A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
+                        "description": "A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -116481,7 +116642,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -116689,7 +116850,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -132346,7 +132507,7 @@
                         }
                     },
                     "409": {
-                        "description": "A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
+                        "description": "A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. Create a new task instead. An edit to canceled changes the task only: it does not end the snapin job or the multicast session of the task. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. The bulk update runs in one transaction. A clash rolls back every object, so nothing is changed.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -132942,7 +133103,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. Create a new task instead. An edit to canceled changes the task only: it does not end the snapin job or the multicast session of the task. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -133150,7 +133311,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. A `stateID` that would move an object out of an end state (complete, canceled, failed or no report) answers this too, and nothing is written. The same `stateID`, or a body without it, is not refused. Create a new task instead. An edit to canceled changes the task only: it does not end the snapin job or the multicast session of the task. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -147635,7 +147796,7 @@
                         ]
                     },
                     "firmwareFirst": {
-                        "description": "Deploy only. 1 installs the approved firmware before the image. Needs the Firmware Update permission, tasktype.30, or the answer is 403. Any value other than 0 or 1 answers 400, as does a task type other than Deploy.",
+                        "description": "Deploy only. 1 installs the approved firmware before the image. Needs the Firmware Update permission, tasktype.30, or the answer is 403. Any value other than 0 or 1 answers 400, as does a task type other than Deploy. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit. A 1 waits.",
                         "type": [
                             "string",
                             "integer",
@@ -147838,7 +147999,7 @@
                         ]
                     },
                     "firmwareFirst": {
-                        "description": "Deploy only. 1 installs the approved firmware before the image. Needs the Firmware Update permission, tasktype.30, or the answer is 403. Any value other than 0 or 1 answers 400, as does a task type other than Deploy.",
+                        "description": "Deploy only. 1 installs the approved firmware before the image. Needs the Firmware Update permission, tasktype.30, or the answer is 403. Any value other than 0 or 1 answers 400, as does a task type other than Deploy. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit. A 1 waits.",
                         "type": [
                             "string",
                             "integer",
@@ -164291,6 +164452,15 @@
                         "x-fog-server-owned": true,
                         "readOnly": true
                     },
+                    "firmwareBySetting": {
+                        "type": "boolean",
+                        "default": false,
+                        "x-fog-column": "taskFirmwareBySetting",
+                        "x-fog-sensitive": "always",
+                        "description": "Maintained by the server. It may be sent back unchanged, but a request that would change it is refused.",
+                        "x-fog-server-owned": true,
+                        "readOnly": true
+                    },
                     "mainlink": {
                         "type": "string",
                         "readOnly": true,
@@ -164741,6 +164911,15 @@
                             "null"
                         ],
                         "x-fog-column": "taskArchiveGeneration",
+                        "x-fog-sensitive": "always",
+                        "description": "Maintained by the server. It may be sent back unchanged, but a request that would change it is refused.",
+                        "x-fog-server-owned": true,
+                        "readOnly": true
+                    },
+                    "firmwareBySetting": {
+                        "type": "boolean",
+                        "default": false,
+                        "x-fog-column": "taskFirmwareBySetting",
                         "x-fog-sensitive": "always",
                         "description": "Maintained by the server. It may be sent back unchanged, but a request that would change it is refused.",
                         "x-fog-server-owned": true,
