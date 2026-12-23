@@ -41,6 +41,9 @@ namespace FogSdk
         /// <summary>The fields that a validation error names.</summary>
         public FogFieldError[] Errors { get; private set; } = new FogFieldError[0];
 
+        /// <summary>The fields of the answer that the document does not name.</summary>
+        public IDictionary<string, object> AdditionalProperties { get; private set; } = new Dictionary<string, object>();
+
         /// <summary>The Retry-After header, or null.</summary>
         public string RetryAfter { get; private set; }
 
@@ -98,6 +101,7 @@ namespace FogSdk
                 error.Detail = body.StringProperty("detail") ?? body.StringProperty("error_description")
                     ?? body.StringProperty("error") ?? body.StringProperty("reason") ?? body.StringProperty("title");
                 error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"));
+                error.AdditionalProperties = ((FogSdk.Runtime.IAssociativeArray<object>)FogSdk.Models.Problem.FromJson(body)).AdditionalProperties;
             }
 
             var text = new StringBuilder($"The FOG server answered {error.Status} ({error.Code})");

@@ -724,6 +724,160 @@ Update-FgHostsoftware -Id 5 -Body @{ installDate = '2026-03-08' }
         $sentDates[5..6] | Should -BeExactly '2026-03-08', '2026-03-08'
     }
 
+    It '<Call> gives the matches' -ForEach @(
+        @{ Call = 'Find-FgSystem -Q x' }
+        @{ Call = 'Find-FgSystemPost -Q x' }
+        @{ Call = 'Find-FgSystemPath -Item x' }
+        @{ Call = 'Find-FgSystemPathPost -Item x' }
+    ) {
+        $script:Reply.Text = '{"_query":"x","_lang":{"host":"Host"},"_results":{"host":2,"image":1},"host":[{"id":7,"name":"pc7"},{"id":8,"name":null}],"image":[{"id":9,"name":"w11"}],"zz-plugin":[]}'
+        try {
+            $null = Invoke-Answered '200' @"
+`$found = $Call
+`$found.host[0].id; `$found.Host[0].Name; `$found.host.Count; `$found.Image[0].Id; `$found.'zz-plugin'.Count; `$found.Query; `$found.Results['host']
+`$found | Format-List | Out-String
+`$found | ConvertTo-Json -Depth 5 -Compress
+`$found.ToJsonString()
+"@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[0..6] | Should -Be 7, 'pc7', 2, 9, 0, 'x', 2
+        $script:Output[7] | Should -Match '(?m)^host\s+: \{'
+        $script:Output[7] | Should -Match '(?m)^image\s+: \{'
+        foreach ($text in $script:Output[8..9]) {
+            $json = $text | ConvertFrom-Json
+            $json.host.id | Should -Be 7, 8
+            $json.host[0].name | Should -BeExactly 'pc7'
+            $json.image.id | Should -Be 9
+        }
+    }
+
+    # The document says for each of these schemas that an answer can have more fields.
+    It 'a field that the document does not name arrives in every object that can have one' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest, $Url, $Document, $Answers, $Reply)
+Import-Module $Manifest -ErrorAction Stop
+Connect-FgServer -Server $Url -Token (ConvertTo-SecureString 'fog_stub' -AsPlainText -Force) -NoSave
+# A schema with fields of its own that takes more of them, at any depth.
+function Find-Open($Node, [string]$At) {
+    if ($Node -is [System.Collections.IDictionary]) {
+        if ($Node.properties -is [System.Collections.IDictionary] -and $Node.additionalProperties) { $At }
+        foreach ($key in $Node.Keys) { Find-Open $Node[$key] "$At/$key" }
+    } elseif ($Node -is [array]) {
+        for ($i = 0; $i -lt $Node.Count; $i++) { Find-Open $Node[$i] "$At/$i" }
+    }
+}
+# The answer of the stub, and how to get the object from it.
+$special = @{
+    '/components/schemas/Problem' = '404', '{0}', { try { Get-FgHost -Id 5 -ErrorAction Stop } catch { $_.Exception } }
+    '/components/schemas/UnisearchResult' = '200', '{0}', { Find-FgSystem -Q x }
+    '/paths//agent/v1/poll/post/responses/200/content/application/json/schema/properties/state' = '200', '{{"state":{0}}}', { (Invoke-FgAgentpollSystem -Body @{}).State }
+}
+$commands = @{}
+foreach ($command in Get-Command -Module FogSdk -Verb Get | Where-Object { $_.Parameters.ContainsKey('Id') }) {
+    foreach ($type in $command.OutputType.Name) { if ($type -notlike '*IProblem') { $commands[$type] = $command.Name } }
+}
+$plain = '{"id":5,"zz_new":{"a":1.5,"b":[{"c":null}]}}'
+$matches7 = '{"id":5,"zz_new":[{"id":7,"name":"n"}]}'
+foreach ($at in Find-Open (Get-Content -Raw -LiteralPath $Document | ConvertFrom-Json -AsHashtable) '') {
+    $name = $at -replace '.*/'
+    $class = "FogSdk.Models.$name" -as [type]
+    $text = if ($name -eq 'UnisearchResult') { $matches7 } else { $plain }
+    $problem = $null
+    $kind = 'answer'
+    try {
+        if ($special[$at] -or $commands["FogSdk.Models.I$name"]) {
+            $status, $format, $call = if ($special[$at]) { $special[$at] } else { '200', '{0}', { & $commands["FogSdk.Models.I$name"] -Id 5 -ErrorAction Stop } }
+            $Reply.Text = $format -f $text
+            $Answers.Enqueue($status)
+            $got = & $call
+        } else {
+            # A body, which no command gives. It can also be written as JSON.
+            $kind = 'body'
+            $got = $class::FromJsonString($text)
+        }
+        $new = if ($name -eq 'Problem') { $got.AdditionalProperties['zz_new'] } else { $got.zz_new }
+        if ($text -eq $matches7) { if ($new[0].Id -ne 7) { $problem = 'has no match' } }
+        elseif ($new.a -ne 1.5 -or $new.b.Count -ne 1) { $problem = 'has no value' }
+        if ($name -ne 'Problem' -and -not $problem) {
+            if ("$($got.ToJsonString())" -notmatch '"zz_new":\s*[\[{]') { $problem = 'is not in ToJsonString' }
+            elseif (($got | ConvertTo-Json -Depth 9) -notmatch '"zz_new"') { $problem = 'is not in ConvertTo-Json' }
+            elseif (($got | Format-List | Out-String) -notmatch '(?m)^zz_new\s') { $problem = 'is not in Format-List' }
+        }
+    } catch { $problem = "$_" }
+    [pscustomobject]@{ At = $at; Kind = $kind; Problem = $problem }
+}
+# The generator makes a second class for the body of a Join command.
+foreach ($class in [FogSdk.Module].Assembly.GetTypes().Where({ $_.IsClass -and $_.Namespace -eq 'FogSdk.Models' -and $_.Name -like '*Join' })) {
+    if (-not $class.GetInterfaces().Where({ $_.Name -eq 'IAssociativeArray`1' })) { continue }
+    $got = $class::FromJsonString($plain)
+    [pscustomobject]@{ At = $class.Name; Kind = 'join'; Problem = $(if ($got.zz_new.a -ne 1.5 -or $got.ToJsonString() -notmatch '"zz_new":\s*\{') { 'has no value' }) }
+}
+'@).AddArgument($script:Manifest).AddArgument($script:Url).AddArgument($script:Document).AddArgument($script:Answers).AddArgument($script:Reply)
+        $line = $null
+        while ($script:Answers.TryDequeue([ref]$line)) { $null = $line }
+        try { $found = @($shell.Invoke()) } finally { $script:Reply.Text = $null }
+        $failed = "$($shell.Streams.Error)"
+        $shell.Dispose()
+        $failed | Should -BeNullOrEmpty
+        ($found | Where-Object Problem | ForEach-Object { "$($_.At) ($($_.Kind)): $($_.Problem)" }) | Should -BeNullOrEmpty
+        @($found | Where-Object Kind -EQ 'answer').Count | Should -BeGreaterThan 75
+        @($found | Where-Object Kind -EQ 'body').At | Should -Match '^/components/schemas/\w+Update$'
+        @($found | Where-Object Kind -EQ 'join').Count | Should -BeGreaterThan 70
+    }
+
+    It 'an error with fields of other types is still the error' {
+        $script:Reply.Text = '{"status":"x","code":7,"errors":["a",5],"error":{"a":1},"zz_new":2}'
+        try {
+            $null = Invoke-Answered '404' 'try { Get-FgHost -Id 5 -ErrorAction Stop } catch { $_.Exception.Status }'
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output | Should -Be 404
+    }
+
+    It 'a field that the document does not name can be changed and sent: <Call>' -ForEach @(
+        @{ Call = '$h.plugin = "new"; Update-FgHost -Id 5 -Body $h'; Sent = '{"name":"x","plugin":"new"}' }
+        @{ Call = '$c = $h | Select-Object *; $c.plugin = "new"; Update-FgHost -Id 5 -Body $c'; Sent = '{"name":"x","plugin":"new"}' }
+        @{ Call = '$c = $h | Select-Object *; Update-FgHost -Id 5 -Body $c'; Sent = '{"name":"x","plugin":{"a":1.5}}' }
+    ) {
+        $script:Reply.Text = '{"id":5,"name":"x","plugin":{"a":1.5}}'
+        try { $null = Invoke-Answered '200' "`$h = Get-FgHost -Id 5; $Call" } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        Get-Sorted $script:Bodies.ToArray()[1] | Should -BeExactly (Get-Sorted $Sent)
+    }
+
+    It 'the culture <_> does not change a value of a field that the document does not name' -ForEach 'de-DE', 'ar-SA', '' {
+        $script:Reply.Text = '{"id":5,"plugin":1234.5}'
+        try {
+            $null = Invoke-Answered '200' @"
+[cultureinfo]::CurrentCulture = [cultureinfo]::GetCultureInfo('$_')
+(Get-FgHost -Id 5).plugin -eq 1234.5
+Update-FgHost -Id 5 -Body @{
+    offset = [datetimeoffset]::new(2026, 1, 2, 3, 4, 5, [timespan]::FromHours(9)); date = [datetime]::new(2026, 1, 2, 3, 4, 5, [System.DateTimeKind]::Utc)
+    day = [dateonly]::new(2026, 1, 2); clock = [timeonly]::new(3, 4, 5); span = [timespan]::new(1, 2, 3, 4, 500)
+    guid = [guid]'0F8FAD5B-D9CB-469F-A165-70867728950E'; version = [version]'1.9.0.4'; enum = [System.DayOfWeek]::Friday
+    decimal = -1234.50d; double = -1234.5; single = [single]0.25; large = -12345678901234567890n; list = @(1.5d, [datetimeoffset]::new(2026, 1, 2, 3, 4, 5, [timespan]::Zero))
+}
+"@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[0] | Should -BeTrue
+        $body = $script:Bodies.ToArray()[1]
+        foreach ($part in @(
+            '"offset":"2026-01-02T03:04:05.0000000+09:00"', '"date":"2026-01-02T03:04:05.0000000Z"', '"day":"2026-01-02"', '"clock":"03:04:05.0000000"'
+            '"span":"1.02:03:04.5000000"', '"guid":"0f8fad5b-d9cb-469f-a165-70867728950e"', '"version":"1.9.0.4"', '"enum":"Friday"'
+            '"decimal":-1234.50', '"double":-1234.5', '"single":0.25', '"large":-12345678901234567890', '"list":[1.5,"2026-01-02T03:04:05.0000000+00:00"]'
+        )) { $body.Replace(' ', '') | Should -BeLike "*$([WildcardPattern]::Escape($part))*" }
+    }
+
+    It 'a date with an offset in a field of the document keeps its moment' {
+        $null = Invoke-Answered @() 'Update-FgHost -Id 5 -Body @{ deployed = [datetimeoffset]::new(2026, 1, 2, 3, 4, 5, [timespan]::FromHours(9)) }'
+        $script:Problems | Should -BeNullOrEmpty
+        $sent = ($script:Bodies.ToArray()[0] | ConvertFrom-Json -AsHashtable -DateKind String).deployed
+        [datetimeoffset]::Parse($sent, [cultureinfo]::InvariantCulture).UtcDateTime | Should -Be ([datetime]::new(2026, 1, 1, 18, 4, 5, [System.DateTimeKind]::Utc))
+    }
+
     It 'every body parameter keeps its value out of an error, and every dictionary shows its names' {
         $shell = [powershell]::Create()
         [void]$shell.AddScript(@'

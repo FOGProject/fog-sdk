@@ -216,6 +216,44 @@ Describe 'Set-FogApiDictionary' {
     }
 }
 
+Describe 'Set-FogApiOtherField' {
+    BeforeEach {
+        $path = Join-Path $TestDrive ([guid]::NewGuid())
+        $null = New-Item -ItemType Directory -Path "$path/runtime/Customizations", "$path/api/Models"
+        Set-Content -LiteralPath "$path/runtime/Customizations/IJsonSerializable.cs" -Value 'container.Add(key, (V)value.ToValue());'
+        Set-Content -LiteralPath "$path/runtime/Customizations/JsonNumber.cs" -Value "internal override object ToValue()`n{ }"
+        Set-Content -LiteralPath "$path/api/Models/Host.dictionary.cs" -Value 'public partial class Host : FogSdk.Runtime.IAssociativeArray<object> { }'
+        Set-Content -LiteralPath "$path/api/Models/Host.json.cs" -Value "partial void AfterFromJson(JsonObject json);`n    AfterFromJson(json);"
+        Set-Content -LiteralPath "$path/api/Models/Lang.dictionary.cs" -Value 'public partial class Lang : FogSdk.FogDictionary { }'
+        Set-Content -LiteralPath "$path/api/Models/Lang.json.cs" -Value '    AfterFromJson(json);'
+        function Invoke-Step { InModuleScope buildFunctions -Parameters @{ Path = $path } { Set-FogApiOtherField -Path $Path } }
+        function Get-All { (Get-ChildItem -LiteralPath $path -Recurse -File | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join '' }
+    }
+
+    It 'changes each place once, and a second run changes nothing' {
+        Invoke-Step
+        $first = Get-All
+        $first | Should -Match ([regex]::Escape('container.Add(key, FogSdk.FogValue.ReadOther<V>(value));'))
+        $first | Should -Match 'ToValue\(\) => FogSdk\.FogValue\.ReadNumber\(this\.value\);'
+        # Not in a class that is a dictionary.
+        [regex]::Matches($first, 'FogSdk\.FogValue\.Show\(this\);\s+AfterFromJson\(json\);').Count | Should -Be 1
+        Invoke-Step
+        Get-All | Should -BeExactly $first
+    }
+
+    It 'stops, and changes nothing, when <Name>' -ForEach @(
+        @{ Name = 'the runtime has another shape'; File = 'runtime/Customizations/IJsonSerializable.cs'; Text = '// nothing'; Message = '*has 0 places of the 1*' }
+        @{ Name = 'a number has another shape'; File = 'runtime/Customizations/JsonNumber.cs'; Text = '// nothing'; Message = '*has 0 places of the 1*' }
+        @{ Name = 'a model has another shape'; File = 'api/Models/Host.json.cs'; Text = '// nothing'; Message = '*has 0 places of the 1*' }
+        @{ Name = 'there is no such object'; File = 'api/Models/Host.dictionary.cs'; Text = '// FogSdk.FogDictionary'; Message = '*has no object that takes other fields*' }
+    ) {
+        Set-Content -LiteralPath "$path/$File" -Value $Text
+        $before = Get-All
+        { Invoke-Step } | Should -Throw $Message
+        Get-All | Should -BeExactly $before
+    }
+}
+
 Describe 'Add-FogApiBodyTransform' {
     BeforeEach {
         $path = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid()))

@@ -100,5 +100,16 @@ script or a setup that used an earlier build from source.
   and `Format-List` show its values: the firmware files, the preferences of a
   user, the image of an image transfer, the target of an agent poll, the counts of
   a search, and the rows of an export. Before, it looked empty.
+- A search gives its matches: `(Find-FgSystem -Q pc7).host[0].Id`. Before,
+  `Find-FgSystem`, `Find-FgSystemPost`, `Find-FgSystemPath` and
+  `Find-FgSystemPathPost` gave the counts only.
+- A field of an answer that the API document does not name, such as one of a
+  plugin, is a member of the object. `Format-List` and `ConvertTo-Json` show it.
+  Before, it was only in `AdditionalProperties`. In an error, it is in
+  `$_.Exception.AdditionalProperties`. Before, it was lost.
+- A number in such a field is read the same in every culture. Before, 1.5 was 15
+  in German, and an update with that object wrote 15 back.
+- A `[datetimeoffset]`, a `[dateonly]` or a `[timeonly]` in such a field goes out
+  in the ISO form. Before, it was a text in the format of the culture.
 - `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
   they succeed. Before, there were entries on a machine without `secret-tool`.

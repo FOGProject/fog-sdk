@@ -51,6 +51,22 @@ try {
   https, connect to the https address. A command that needs the token fails with
   401 on the http address.
 
+## Search
+
+The matches are in one list for each kind of object. A kind with no match has no list:
+
+```powershell
+$found = Find-FgSystem -Q pc7
+$found.host[0].Id
+$found.image | Select-Object Id, Name
+```
+
+## Fields that the API document does not name
+
+A plugin can add a field to an answer. It is a member of the object, such as
+`$h.myField`. When the object has a member with that name already, or is an error,
+the field is in `AdditionalProperties`, as in `$h.AdditionalProperties['myField']`.
+
 ## Dates
 
 A date and time with no zone, such as `-Deployed '2026-01-02 03:04:05'`, is the
