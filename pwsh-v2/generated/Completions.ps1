@@ -5,6 +5,14 @@
 
 # Read at the first completion, not at import.
 $script:CompletedBy = @{
+    'Get-FgV2AgentEnrollment' = @{
+        Fields = 'AgentEnrollmentField'
+        Sort = 'AgentEnrollmentSortField'
+    }
+    'Get-FgV2AgentToken' = @{
+        Fields = 'AgentTokenField'
+        Sort = 'AgentTokenSortField'
+    }
     'Get-FgV2AgentWake' = @{
         Fields = 'AgentWakeField'
         Sort = 'AgentWakeSortField'
@@ -356,6 +364,7 @@ $script:CompletedBy = @{
     'New-FgV2Image' = @{
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
+        WimCompress = 'ImageWimCompress'
     }
     'New-FgV2OperatingSystem' = @{
         Family = 'OperatingSystemFamily'
@@ -389,6 +398,10 @@ $script:CompletedBy = @{
     'New-FgV2TaskType' = @{
         Access = 'TaskTypeAccess'
         Type = 'TaskTypeType'
+    }
+    'New-FgV2Webhook' = @{
+        ApiVersion = 'WebhookApiVersion'
+        Events = 'WebhookSubscription'
     }
     'Set-FgV2AgentWake' = @{
         Status = 'AgentWakeStatus'
@@ -433,6 +446,7 @@ $script:CompletedBy = @{
     'Set-FgV2Image' = @{
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
+        WimCompress = 'ImageWimCompress'
     }
     'Set-FgV2OperatingSystem' = @{
         Family = 'OperatingSystemFamily'
@@ -468,6 +482,7 @@ $script:CompletedBy = @{
         Type = 'TaskTypeType'
     }
     'Set-FgV2Webhook' = @{
+        ApiVersion = 'WebhookApiVersion'
         Events = 'WebhookSubscription'
     }
     'Update-FgV2AgentWake' = @{
@@ -513,6 +528,7 @@ $script:CompletedBy = @{
     'Update-FgV2Image' = @{
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
+        WimCompress = 'ImageWimCompress'
     }
     'Update-FgV2OperatingSystem' = @{
         Family = 'OperatingSystemFamily'
@@ -548,11 +564,16 @@ $script:CompletedBy = @{
         Type = 'TaskTypeType'
     }
     'Update-FgV2Webhook' = @{
+        ApiVersion = 'WebhookApiVersion'
         Events = 'WebhookSubscription'
     }
 }
 
 $script:Enums = @{
+    AgentEnrollmentField = @('id', 'hostId', 'fingerprint', 'identity', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', 'created', 'updated', 'conflictHosts')
+    AgentEnrollmentSortField = @('id', 'fingerprint', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', '-id', '-fingerprint', '-hostname', '-os', '-arch', '-agentVersion', '-remoteIp', '-reason')
+    AgentTokenField = @('id', 'name', 'uses', 'expiresTime', 'createdBy', 'created', 'state')
+    AgentTokenSortField = @('id', 'name', 'createdBy', '-id', '-name', '-createdBy')
     AgentWakeField = @('id', 'targetId', 'senderId', 'requestedAt', 'expiresAt', 'status', 'packets', 'detail', 'reportedAt', 'requestedBy')
     AgentWakeSortField = @('id', 'targetId', 'senderId', 'status', 'packets', 'detail', 'requestedBy', '-id', '-targetId', '-senderId', '-status', '-packets', '-detail', '-requestedBy')
     AgentWakeStatus = @('pending', 'sent', 'failed', 'expired')
@@ -625,7 +646,7 @@ $script:Enums = @{
     ImageAssociationField = @('id', 'imageId', 'storageGroupId', 'primary', 'newest', 'newestSince')
     ImageAssociationSortField = @('id', 'imageId', 'storageGroupId', 'primary', 'newest', '-id', '-imageId', '-storageGroupId', '-primary', '-newest')
     ImageEngine = @('partclone', 'wim')
-    ImageField = @('id', 'name', 'description', 'path', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'generation', 'allowRemotePull', 'archiveKeep', 'engine', 'storageGroupIds')
+    ImageField = @('id', 'name', 'description', 'path', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'generation', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'storageGroupIds')
     ImageFormat = @('partclone-gzip', 'partimage', 'partclone-gzip-split', 'partclone-uncompressed', 'partclone-uncompressed-split', 'partclone-zstd', 'partclone-zstd-split')
     ImageGenerationField = @('id', 'imageId', 'generation', 'nodeId', 'state', 'bytes', 'created', 'protected', 'label')
     ImageGenerationSortField = @('id', 'imageId', 'generation', 'nodeId', 'state', 'bytes', 'created', 'protected', 'label', '-id', '-imageId', '-generation', '-nodeId', '-state', '-bytes', '-created', '-protected', '-label')
@@ -633,11 +654,12 @@ $script:Enums = @{
     ImagePartitionTypeSortField = @('id', 'name', 'type', '-id', '-name', '-type')
     ImageRestoreField = @('id', 'sourceImageId', 'generation', 'newImageId', 'state', 'checked', 'message', 'created')
     ImageRestoreSortField = @('id', 'sourceImageId', 'generation', 'newImageId', 'state', 'checked', 'message', 'created', '-id', '-sourceImageId', '-generation', '-newImageId', '-state', '-checked', '-message', '-created')
-    ImageSortField = @('id', 'name', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'protected', 'isEnabled', 'toReplicate', 'srvSize', 'generation', 'allowRemotePull', 'engine', '-id', '-name', '-createdTime', '-createdBy', '-building', '-size', '-imageTypeId', '-imagePartitionTypeId', '-protected', '-isEnabled', '-toReplicate', '-srvSize', '-generation', '-allowRemotePull', '-engine')
+    ImageSortField = @('id', 'name', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'protected', 'isEnabled', 'toReplicate', 'srvSize', 'generation', 'allowRemotePull', 'engine', 'wimCompress', '-id', '-name', '-createdTime', '-createdBy', '-building', '-size', '-imageTypeId', '-imagePartitionTypeId', '-protected', '-isEnabled', '-toReplicate', '-srvSize', '-generation', '-allowRemotePull', '-engine', '-wimCompress')
     ImageTypeField = @('id', 'name', 'type')
     ImageTypeSortField = @('id', 'name', 'type', '-id', '-name', '-type')
     ImageVerificationField = @('id', 'imageId', 'nodeId', 'generation', 'state', 'requestedAt', 'lastAttempt', 'lastSuccess', 'lastSuccessGeneration', 'readAt', 'repairAt', 'repairAttempts', 'duration', 'failures', 'message')
     ImageVerificationSortField = @('id', 'imageId', 'nodeId', 'generation', 'lastSuccessGeneration', 'repairAttempts', 'duration', 'message', '-id', '-imageId', '-nodeId', '-generation', '-lastSuccessGeneration', '-repairAttempts', '-duration', '-message')
+    ImageWimCompress = @('none', 'fast', 'max')
     InventoryField = @('id', 'hostId', 'primaryUser', 'other1', 'other2', 'createdTime', 'deleteDate', 'sysMan', 'sysProduct', 'sysVersion', 'sysSerial', 'sysUuid', 'sysType', 'biosVersion', 'biosVendor', 'biosDate', 'mbMan', 'mbProductName', 'mbVersion', 'mbSerial', 'mbAsset', 'cpuMan', 'cpuVersion', 'cpuCurrent', 'cpuMax', 'mem', 'hdModel', 'hdSerial', 'hdFirmware', 'caseMan', 'caseVer', 'caseSerial', 'caseAsset', 'memSerials', 'gpuVendors', 'gpuProducts')
     InventorySortField = @('id', 'hostId', 'primaryUser', 'other1', 'other2', 'createdTime', 'sysMan', 'sysProduct', 'sysVersion', 'sysSerial', 'sysUuid', 'sysType', 'biosVersion', 'biosVendor', 'biosDate', 'mbMan', 'mbProductName', 'mbVersion', 'mbSerial', 'mbAsset', 'cpuMan', 'cpuVersion', 'cpuCurrent', 'cpuMax', 'mem', 'hdModel', 'hdSerial', 'hdFirmware', 'caseMan', 'caseVer', 'caseSerial', 'caseAsset', 'memSerials', 'gpuVendors', 'gpuProducts', '-id', '-hostId', '-primaryUser', '-other1', '-other2', '-createdTime', '-sysMan', '-sysProduct', '-sysVersion', '-sysSerial', '-sysUuid', '-sysType', '-biosVersion', '-biosVendor', '-biosDate', '-mbMan', '-mbProductName', '-mbVersion', '-mbSerial', '-mbAsset', '-cpuMan', '-cpuVersion', '-cpuCurrent', '-cpuMax', '-mem', '-hdModel', '-hdSerial', '-hdFirmware', '-caseMan', '-caseVer', '-caseSerial', '-caseAsset', '-memSerials', '-gpuVendors', '-gpuProducts')
     IpxeEntryField = @('id', 'product', 'manufacturer', 'mac', 'success', 'failure', 'file', 'version')
@@ -733,13 +755,14 @@ $script:Enums = @{
     UserSortField = @('id', 'createdTime', 'type', 'display', 'api', 'authSource', 'apiOnly', 'disabled', '-id', '-createdTime', '-type', '-display', '-api', '-authSource', '-apiOnly', '-disabled')
     UserTrackingEntryField = @('id', 'hostId', 'username', 'action', 'createdTime', 'description', 'date', 'anon3', 'createdBy', 'ip', 'subjectLabel')
     UserTrackingEntrySortField = @('id', 'hostId', 'username', 'action', 'createdTime', 'description', 'anon3', 'createdBy', 'ip', 'subjectLabel', '-id', '-hostId', '-username', '-action', '-createdTime', '-description', '-anon3', '-createdBy', '-ip', '-subjectLabel')
+    WebhookApiVersion = @('v1', 'v2')
     WebhookAttemptField = @('id', 'deliveryId', 'time', 'status', 'durationMs', 'response', 'error')
     WebhookAttemptSortField = @('id', 'deliveryId', 'time', 'durationMs', '-id', '-deliveryId', '-time', '-durationMs')
     WebhookDeliveryField = @('id', 'eventId', 'endpointId', 'state', 'attempts', 'nextAttempt', 'createdTime')
     WebhookDeliverySortField = @('id', 'eventId', 'endpointId', 'state', 'attempts', 'createdTime', '-id', '-eventId', '-endpointId', '-state', '-attempts', '-createdTime')
     WebhookEventField = @('id', 'uuid', 'taskId', 'wireName', 'occurredAt')
     WebhookEventSortField = @('id', 'uuid', 'wireName', 'occurredAt', '-id', '-uuid', '-wireName', '-occurredAt')
-    WebhookField = @('id', 'ownerId', 'name', 'url', 'events', 'enabled', 'paused', 'deadCount', 'prevSecretExpires', 'createdTime', 'createdBy')
-    WebhookSortField = @('id', 'ownerId', 'name', 'url', 'enabled', 'paused', 'deadCount', 'createdTime', 'createdBy', '-id', '-ownerId', '-name', '-url', '-enabled', '-paused', '-deadCount', '-createdTime', '-createdBy')
+    WebhookField = @('id', 'ownerId', 'name', 'url', 'events', 'enabled', 'paused', 'deadCount', 'prevSecretExpires', 'createdTime', 'createdBy', 'apiVersion')
+    WebhookSortField = @('id', 'ownerId', 'name', 'url', 'enabled', 'paused', 'deadCount', 'createdTime', 'createdBy', 'apiVersion', '-id', '-ownerId', '-name', '-url', '-enabled', '-paused', '-deadCount', '-createdTime', '-createdBy', '-apiVersion')
     WebhookSubscription = @('task.completed', 'task.failed', 'task.canceled', 'host.created', 'host.updated', 'host.deleted', 'image.created', 'image.updated', 'image.deleted', 'snapin.created', 'snapin.updated', 'snapin.deleted', 'task.*')
 }

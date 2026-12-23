@@ -12,6 +12,7 @@ import contextlib
 import os
 import uuid
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -138,3 +139,26 @@ def test_without_the_ca_the_certificate_is_refused(env: dict[str, str], connect:
     with pytest.raises(FogError) as caught:
         connect(StaticToken(env["FOG_TOKEN"]), ca=None, max_retries=0).hosts.get(1)
     assert isinstance(caught.value, FogConnectionError)
+
+
+def test_a_webhook_is_made_its_secret_rotated_and_deleted(fog: FogClient) -> None:
+    made = fog.webhooks.create({"name": named("pw"), "url": "https://example.com/in"})
+    hook, secret = made.data["id"], made.data["secret"]
+    try:
+        assert made.status == 201
+        assert made.data["apiVersion"] == "v2"
+        assert secret and secret not in repr(made)
+        rotated = fog.webhooks.rotate_secret(hook)
+        assert rotated.data["secret"] not in ("", secret)
+    finally:
+        fog.webhooks.delete(hook)
+    with pytest.raises(FogNotFoundError):
+        fog.webhooks.get(hook)
+
+
+def test_an_agent_token_is_made_and_deleted(fog: FogClient) -> None:
+    expires = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    made = fog.agent_tokens.create({"name": named("pa"), "expiresTime": expires})
+    assert made.data["token"]
+    fog.agent_tokens.delete(made.data["id"])
+    assert made.data["id"] not in [row["id"] for row in fog.agent_tokens.list()]

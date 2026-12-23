@@ -40,7 +40,7 @@ export function deliveries(event: FogEvent): void {
   if (!isKnownEvent(event)) return;
   switch (event.type) {
     case 'host.created': {
-      const id: number = event.data.hostID;
+      const id: number = event.data.hostId;
       void id;
       break;
     }
@@ -48,7 +48,7 @@ export function deliveries(event: FogEvent): void {
 }
 
 export const known = (event: KnownFogEvent): string | undefined =>
-  event.type === 'task.completed' ? String(event.data.taskID) : undefined;
+  event.type === 'task.completed' ? String(event.data.taskId) : undefined;
 
 // DT-1: a value the package does not know still types.
 export const unknownCode: ProblemCode = 'ext.something_new';
@@ -66,3 +66,10 @@ export const severalFiles: SnapinFilesUpload = { 'snapinFiles[]': [new Blob([])]
 export const bothNames: SnapinFilesUpload = { snapinFiles: new Blob([]), 'snapinFiles[]': [new Blob([])] };
 // @ts-expect-error a list goes under snapinFiles[]
 export const listUnderOne: SnapinFilesUpload = { snapinFiles: [new Blob([])] };
+
+// A boot PIN and an agent token have no version to compare.
+export const noMatch = async (fog: FogClient): Promise<void> => {
+  await fog.bootPins.delete(1);
+  // @ts-expect-error no If-Match on this delete
+  await fog.agentTokens.delete(1, { ifMatch: '"a"' });
+};

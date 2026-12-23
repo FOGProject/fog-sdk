@@ -75,7 +75,8 @@ printf 'X-Fog-Install-Token: %s\n' "$install_token" >"$work/install-header"
     writeFogConfig "$work/web/commons/config.class.php" "$install_token"
 ) || { cat "$work/config.log" >&2; die "writeFogConfig failed"; }
 php -l "$work/web/commons/config.class.php" >/dev/null || die "the config is not valid PHP"
-printf "<?php\ndefine('FOG_BASE_DIR', '/var/fog');\n" >"$work/web/commons/fogpaths.php"
+printf "<?php\ndefine('FOG_BASE_DIR', '/var/fog');\ndefine('FOG_PKI_DIR', '/etc/fog/pki');\n" \
+    >"$work/web/commons/fogpaths.php"
 chmod 644 "$work/web/commons/config.class.php" "$work/web/commons/fogpaths.php"
 
 # --- throwaway CA and server certificate ---------------------------------
@@ -110,6 +111,10 @@ chmod 644 "$work/web/commons/config.class.php" "$work/web/commons/fogpaths.php"
 "$CT" cp "$work/tls/server.key" "$name-web:/etc/ssl/fog-server.key"
 "$CT" cp "$here/seed.php" "$name-web:/usr/local/share/seed.php"
 "$CT" start "$name-web" >/dev/null
+# The key that seals webhook secrets, which an install makes under the PKI root.
+"$CT" exec "$name-web" sh -c 'umask 027 && mkdir -p /etc/fog/pki/secrets &&
+    openssl rand -hex 32 >/etc/fog/pki/secrets/webhook.key &&
+    chgrp -R www-data /etc/fog/pki && chmod 750 /etc/fog/pki /etc/fog/pki/secrets && chmod 755 /etc/fog'
 
 ready=
 for _ in $(seq 1 90); do

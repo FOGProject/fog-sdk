@@ -4,6 +4,159 @@
 // Copyright (c) 2026 FOG Project
 
 /** Without the `fields` parameter the answer holds every property. */
+export interface AgentEnrollment {
+  id: number;
+  hostId: number | null;
+  fingerprint: string;
+  /** What the agent says about its computer. The agent chooses the members, so nothing here is proved. */
+  identity: Record<string, unknown>;
+  hostname: string;
+  os: string;
+  arch: string;
+  agentVersion: string;
+  remoteIp: string;
+  reason: string;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  created: string | null;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  updated: string | null;
+  /** The other hosts that have a MAC address of this computer, when that is why the request waits. A host you may not see is not here, so the list can be empty. */
+  conflictHosts: AgentEnrollmentConflictHost[];
+}
+
+export interface AgentEnrollmentConflictHost {
+  id: number;
+  name: string;
+}
+
+export interface AgentEnrollmentDecision {
+  /** The id of the request. */
+  id: number;
+  /** The host of the agent. */
+  hostId: number | null;
+  /** `issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more. */
+  state: string;
+}
+
+export type AgentEnrollmentField =
+  | 'id'
+  | 'hostId'
+  | 'fingerprint'
+  | 'identity'
+  | 'hostname'
+  | 'os'
+  | 'arch'
+  | 'agentVersion'
+  | 'remoteIp'
+  | 'reason'
+  | 'created'
+  | 'updated'
+  | 'conflictHosts'
+  | (string & {});
+
+export interface AgentEnrollmentList {
+  data: AgentEnrollment[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type AgentEnrollmentSortField =
+  | 'id'
+  | 'fingerprint'
+  | 'hostname'
+  | 'os'
+  | 'arch'
+  | 'agentVersion'
+  | 'remoteIp'
+  | 'reason'
+  | '-id'
+  | '-fingerprint'
+  | '-hostname'
+  | '-os'
+  | '-arch'
+  | '-agentVersion'
+  | '-remoteIp'
+  | '-reason'
+  | (string & {});
+
+export interface AgentSeatRemoval {
+  /** The operating system of the agent, as the agent reported it. An agent that reported none has an empty text. */
+  os: string;
+}
+
+/** Without the `fields` parameter the answer holds every property. */
+export interface AgentToken {
+  id: number;
+  name: string;
+  /** How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token for one agent. */
+  uses: number | null;
+  /** When the token ends. A create takes a time in the future only. */
+  expiresTime: string | null;
+  createdBy: string;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  created: string | null;
+  /** Whether the token still approves a sign-up. */
+  state: AgentTokenState;
+}
+
+export interface AgentTokenCreate {
+  name: string;
+  /** How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token for one agent. */
+  uses?: number | null;
+  /** When the token ends. A create takes a time in the future only. */
+  expiresTime: string;
+}
+
+export type AgentTokenField =
+  | 'id'
+  | 'name'
+  | 'uses'
+  | 'expiresTime'
+  | 'createdBy'
+  | 'created'
+  | 'state'
+  | (string & {});
+
+/** This answer holds every property. */
+export interface AgentTokenIssued {
+  id: number;
+  name: string;
+  /** How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token for one agent. */
+  uses: number | null;
+  /** When the token ends. A create takes a time in the future only. */
+  expiresTime: string | null;
+  createdBy: string;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  created: string | null;
+  /** Whether the token still approves a sign-up. */
+  state: AgentTokenState;
+  /** The token. It is shown once, in this answer only. */
+  token: string;
+}
+
+export interface AgentTokenList {
+  data: AgentToken[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type AgentTokenSortField =
+  | 'id'
+  | 'name'
+  | 'createdBy'
+  | '-id'
+  | '-name'
+  | '-createdBy'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AgentTokenState =
+  | 'active'
+  | 'spent'
+  | 'expired'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface AgentWake {
   id: number;
   targetId: number;
@@ -167,6 +320,27 @@ export type BooleanFilter = boolean | BooleanFilterOperators;
 
 export interface BooleanFilterOperators {
   ne?: boolean;
+}
+
+/** Exactly one of `imageId` and `multicastSessionId` is there. */
+export interface BootPinCreate {
+  /** The image the PIN deploys. Send this or `multicastSessionId`. */
+  imageId?: number;
+  /** The multicast session the PIN joins. Send this or `imageId`. */
+  multicastSessionId?: number;
+  /** How many minutes the PIN works, up to the FOG_BOOT_PIN_MAX_MINUTES setting (1440 on a new server). A body without it uses the FOG_BOOT_PIN_MINUTES setting. */
+  minutes?: number;
+  /** With `imageId` only: true starts the deploy with no question at the computer. */
+  unattended?: boolean;
+}
+
+/** This answer holds every property. */
+export interface BootPinIssued {
+  id: number;
+  /** When the PIN ends. */
+  expiresTime: string | null;
+  /** The PIN. It is shown once, in this answer only. */
+  pin: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -369,243 +543,270 @@ export interface DayFilterOperators {
   ne?: string;
 }
 
-/** The body of any delivery. `type` names the event, and `data` is the schema of that event (Event<Name>Data). A consumer must ignore a member it does not know. */
+/** The body of any delivery. `type` names the event, and `data` is the schema of that event (Event<Name>Data). A consumer must ignore a member it does not know. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface UnknownFogEvent {
   /** The event id. Dedupe on it. */
   id: string;
   type: WebhookEventType;
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: Record<string, unknown>;
 }
 
-/** The body of a `host.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `host.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventHostCreated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'host.created';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventHostCreatedData;
 }
 
-/** The id of the host, and `restored` when the host came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the host, and `restored` when the host came back from Recently Deleted. Nothing else is sent. */
 export interface EventHostCreatedData {
   /** The id of the host. */
-  hostID: number;
+  hostId: number;
   /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
   restored?: boolean;
 }
 
-/** The body of a `host.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `host.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventHostDeleted {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'host.deleted';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventHostDeletedData;
 }
 
-/** The id of the host. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the host. Nothing else is sent. */
 export interface EventHostDeletedData {
   /** The id of the host. */
-  hostID: number;
+  hostId: number;
 }
 
-/** The body of a `host.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `host.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventHostUpdated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'host.updated';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventHostUpdatedData;
 }
 
-/** The id of the host and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the host and the changed property names. Nothing else is sent. */
 export interface EventHostUpdatedData {
   /** The id of the host. */
-  hostID: number;
-  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  hostId: number;
+  /** The names version 2 has for the properties that changed, sorted. Never their values. A property that version 2 does not have is left out, so the list can be empty. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
   fields: string[];
 }
 
-/** The body of a `image.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `image.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventImageCreated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'image.created';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventImageCreatedData;
 }
 
-/** The id of the image, and `restored` when the image came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the image, and `restored` when the image came back from Recently Deleted. Nothing else is sent. */
 export interface EventImageCreatedData {
   /** The id of the image. */
-  imageID: number;
+  imageId: number;
   /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
   restored?: boolean;
 }
 
-/** The body of a `image.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `image.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventImageDeleted {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'image.deleted';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventImageDeletedData;
 }
 
-/** The id of the image. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the image. Nothing else is sent. */
 export interface EventImageDeletedData {
   /** The id of the image. */
-  imageID: number;
+  imageId: number;
 }
 
-/** The body of a `image.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `image.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventImageUpdated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'image.updated';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventImageUpdatedData;
 }
 
-/** The id of the image and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the image and the changed property names. Nothing else is sent. */
 export interface EventImageUpdatedData {
   /** The id of the image. */
-  imageID: number;
-  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  imageId: number;
+  /** The names version 2 has for the properties that changed, sorted. Never their values. A property that version 2 does not have is left out, so the list can be empty. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
   fields: string[];
 }
 
-/** The body of a `snapin.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `snapin.created` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventSnapinCreated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'snapin.created';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventSnapinCreatedData;
 }
 
-/** The id of the snapin, and `restored` when the snapin came back from Recently Deleted. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the snapin, and `restored` when the snapin came back from Recently Deleted. Nothing else is sent. */
 export interface EventSnapinCreatedData {
   /** The id of the snapin. */
-  snapinID: number;
+  snapinId: number;
   /** True when the object was restored from Recently Deleted with its original id. Absent for a new object. */
   restored?: boolean;
 }
 
-/** The body of a `snapin.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `snapin.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventSnapinDeleted {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'snapin.deleted';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventSnapinDeletedData;
 }
 
-/** The id of the snapin. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the snapin. Nothing else is sent. */
 export interface EventSnapinDeletedData {
   /** The id of the snapin. */
-  snapinID: number;
+  snapinId: number;
 }
 
-/** The body of a `snapin.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `snapin.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventSnapinUpdated {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'snapin.updated';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventSnapinUpdatedData;
 }
 
-/** The id of the snapin and the changed property names. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The id of the snapin and the changed property names. Nothing else is sent. */
 export interface EventSnapinUpdatedData {
   /** The id of the snapin. */
-  snapinID: number;
-  /** The names of the properties that changed, sorted. Never their values. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
+  snapinId: number;
+  /** The names version 2 has for the properties that changed, sorted. Never their values. A property that version 2 does not have is left out, so the list can be empty. The properties that the server writes itself (for example a ping or a check-in time) are not listed, and a change to only those sends no event. */
   fields: string[];
 }
 
-/** The body of a `task.canceled` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `task.canceled` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventTaskCanceled {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'task.canceled';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventTaskCanceledData;
 }
 
-/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The ids of the task. Nothing else is sent. */
 export interface EventTaskCanceledData {
-  taskID: number;
+  taskId: number;
   /** Null for a task that has no host. */
-  hostID: number | null;
-  taskTypeID: number;
-  stateID: number;
+  hostId: number | null;
+  typeId: number;
+  stateId: number;
 }
 
-/** The body of a `task.completed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `task.completed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventTaskCompleted {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'task.completed';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventTaskCompletedData;
 }
 
-/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The ids of the task. Nothing else is sent. */
 export interface EventTaskCompletedData {
-  taskID: number;
+  taskId: number;
   /** Null for a task that has no host. */
-  hostID: number | null;
-  taskTypeID: number;
-  stateID: number;
+  hostId: number | null;
+  typeId: number;
+  stateId: number;
 }
 
-/** The body of a `task.failed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `task.failed` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventTaskFailed {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'task.failed';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventTaskFailedData;
 }
 
-/** The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the event is sent. */
+/** The ids of the task. Nothing else is sent. */
 export interface EventTaskFailedData {
-  taskID: number;
+  taskId: number;
   /** Null for a task that has no host. */
-  hostID: number | null;
-  taskTypeID: number;
-  stateID: number;
+  hostId: number | null;
+  typeId: number;
+  stateId: number;
 }
 
-/** The body of a `webhook.test` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. */
+/** The body of a `webhook.test` delivery (ADR 0051 Decision 1). A consumer must ignore a member it does not know: a later release can add keys. This is the body for a webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document describes. */
 export interface EventWebhookTest {
   /** The event id. Dedupe on it. */
   id: string;
   type: 'webhook.test';
+  /** The version of this body. */
+  apiVersion: 'v2';
   /** UTC, with a Z. */
   occurredAt: string;
   data: EventWebhookTestData;
 }
 
-/** The names are the ones version 1 uses, as the event is sent. */
 export interface EventWebhookTestData {
-  /** The id of the endpoint the test is for. */
-  endpoint: number;
+  /** The id of the webhook the test is for. */
+  webhookId: number;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -2399,6 +2600,8 @@ export interface HostTaskStart {
   passReset?: string;
   /** Multicast only: join the queued session that `taskName` names, instead of starting one. */
   sessionJoin?: boolean;
+  /** Host unicast only. Select an archived generation of the assigned image. Omit for Current. */
+  generation?: number;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -2561,6 +2764,8 @@ export interface Image {
   archiveKeep: number | null;
   /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine: ImageEngine;
+  /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
+  wimCompress: ImageWimCompress;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -2636,6 +2841,8 @@ export interface ImageCreate {
   archiveKeep?: number | null;
   /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine?: ImageEngine;
+  /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
+  wimCompress?: ImageWimCompress;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -2671,6 +2878,7 @@ export type ImageField =
   | 'allowRemotePull'
   | 'archiveKeep'
   | 'engine'
+  | 'wimCompress'
   | 'storageGroupIds'
   | (string & {});
 
@@ -2829,6 +3037,8 @@ export interface ImagePatch {
   archiveKeep?: number | null;
   /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine?: ImageEngine;
+  /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
+  wimCompress?: ImageWimCompress;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -2857,6 +3067,8 @@ export interface ImageReplace {
   archiveKeep: number | null;
   /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine: ImageEngine;
+  /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
+  wimCompress: ImageWimCompress;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -2947,6 +3159,7 @@ export type ImageSortField =
   | 'generation'
   | 'allowRemotePull'
   | 'engine'
+  | 'wimCompress'
   | '-id'
   | '-name'
   | '-createdTime'
@@ -2962,6 +3175,7 @@ export type ImageSortField =
   | '-generation'
   | '-allowRemotePull'
   | '-engine'
+  | '-wimCompress'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3101,6 +3315,12 @@ export type ImageVerificationState =
   | 'unavailable'
   | 'stale'
   | 'expired'
+  | (string & {});
+
+export type ImageWimCompress =
+  | 'none'
+  | 'fast'
+  | 'max'
   | (string & {});
 
 export type IntegerFilter = number | IntegerFilterOperators;
@@ -4085,7 +4305,8 @@ export interface Plugin {
   state: boolean;
   installed: boolean;
   version: string;
-  icon: string;
+  /** The icon the plugin declares: Font Awesome classes, such as `fas fa-plug fa-fw`, or the address of an image. It is null when there is none. */
+  icon: string | null;
   runFile: string;
   location: string;
   description: string;
@@ -4096,7 +4317,6 @@ export interface PluginCreate {
   name: string;
   state?: boolean;
   version?: string;
-  icon?: string;
   runFile?: string;
   location?: string;
   description?: string;
@@ -4125,7 +4345,6 @@ export interface PluginPatch {
   name?: string;
   state?: boolean;
   version?: string;
-  icon?: string;
   runFile?: string;
   location?: string;
   description?: string;
@@ -4135,7 +4354,6 @@ export interface PluginReplace {
   name: string;
   state: boolean;
   version: string;
-  icon: string;
   runFile: string;
   location: string;
   description: string;
@@ -4409,6 +4627,8 @@ export interface Problem {
 
 /** The code of a problem. The list is open: a newer server or a plugin can answer a code that is not here, so a client must accept it. */
 export type ProblemCode =
+  | 'agent_enrollment.not_found'
+  | 'agent_token.not_found'
   | 'agent_wake.not_found'
   | 'architecture.not_found'
   | 'auth.bearer_required'
@@ -4422,6 +4642,7 @@ export type ProblemCode =
   | 'auth.token_invalid'
   | 'auth.token_revoked'
   | 'auth.unauthenticated'
+  | 'boot_pin.not_found'
   | 'bundle.not_found'
   | 'bundle_association.not_found'
   | 'bundle_item.not_found'
@@ -4448,6 +4669,7 @@ export type ProblemCode =
   | 'host_user_session.not_found'
   | 'idempotency.in_progress'
   | 'idempotency.key_invalid'
+  | 'idempotency.key_refused'
   | 'idempotency.key_reused'
   | 'image.not_found'
   | 'image_association.not_found'
@@ -4480,6 +4702,7 @@ export type ProblemCode =
   | 'registration_profile.not_found'
   | 'request.body_not_object'
   | 'request.conflict'
+  | 'request.if_match_refused'
   | 'request.invalid'
   | 'request.method_not_allowed'
   | 'request.precondition_failed'
@@ -6953,7 +7176,15 @@ export interface Webhook {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
+  /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
+  apiVersion: WebhookApiVersion;
 }
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type WebhookApiVersion =
+  | 'v1'
+  | 'v2'
+  | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
 export interface WebhookAttempt {
@@ -6993,6 +7224,16 @@ export type WebhookAttemptSortField =
   | '-time'
   | '-durationMs'
   | (string & {});
+
+export interface WebhookCreate {
+  name?: string;
+  url: string;
+  /** The events to send. An empty list is every event. */
+  events?: WebhookSubscription[];
+  enabled?: boolean;
+  /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
+  apiVersion?: WebhookApiVersion;
+}
 
 /** Without the `fields` parameter the answer holds every property. */
 export interface WebhookDelivery {
@@ -7109,7 +7350,30 @@ export type WebhookField =
   | 'prevSecretExpires'
   | 'createdTime'
   | 'createdBy'
+  | 'apiVersion'
   | (string & {});
+
+/** This answer holds every property. */
+export interface WebhookIssued {
+  id: number;
+  ownerId: number;
+  name: string;
+  url: string;
+  /** The events to send. An empty list is every event. */
+  events: WebhookSubscription[];
+  enabled: boolean;
+  paused: boolean;
+  deadCount: number;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  prevSecretExpires: string | null;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  createdTime: string | null;
+  createdBy: string;
+  /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
+  apiVersion: WebhookApiVersion;
+  /** The signing secret of the webhook. It is shown once, in this answer only. */
+  secret: string;
+}
 
 export interface WebhookList {
   data: Webhook[];
@@ -7124,6 +7388,8 @@ export interface WebhookPatch {
   events?: WebhookSubscription[];
   enabled?: boolean;
   paused?: boolean;
+  /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
+  apiVersion?: WebhookApiVersion;
 }
 
 export interface WebhookReplace {
@@ -7133,6 +7399,8 @@ export interface WebhookReplace {
   events: WebhookSubscription[];
   enabled: boolean;
   paused: boolean;
+  /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
+  apiVersion: WebhookApiVersion;
 }
 
 export type WebhookSortField =
@@ -7145,6 +7413,7 @@ export type WebhookSortField =
   | 'deadCount'
   | 'createdTime'
   | 'createdBy'
+  | 'apiVersion'
   | '-id'
   | '-ownerId'
   | '-name'
@@ -7154,6 +7423,7 @@ export type WebhookSortField =
   | '-deadCount'
   | '-createdTime'
   | '-createdBy'
+  | '-apiVersion'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -7590,6 +7860,7 @@ export interface ImageFilter {
   allowRemotePull?: BooleanFilter;
   archiveKeep?: IntegerFilter;
   engine?: TextFilter;
+  wimCompress?: TextFilter;
 }
 
 export interface ImageAssociationFilter {
@@ -8025,7 +8296,6 @@ export interface PluginFilter {
   state?: BooleanFilter;
   installed?: BooleanFilter;
   version?: TextFilter;
-  icon?: TextFilter;
   runFile?: TextFilter;
   location?: TextFilter;
   description?: TextFilter;
@@ -8070,6 +8340,7 @@ export interface WebhookFilter {
   deadCount?: IntegerFilter;
   createdTime?: DateFilter;
   createdBy?: TextFilter;
+  apiVersion?: TextFilter;
 }
 
 export interface WebhookDeliveryFilter {
@@ -8134,6 +8405,28 @@ export interface ImageVerificationFilter {
   repairAttempts?: IntegerFilter;
   duration?: IntegerFilter;
   message?: TextFilter;
+}
+
+export interface AgentTokenFilter {
+  id?: IntegerFilter;
+  name?: TextFilter;
+  expiresTime?: DateFilter;
+  createdBy?: TextFilter;
+  created?: DateFilter;
+}
+
+export interface AgentEnrollmentFilter {
+  id?: IntegerFilter;
+  hostId?: IntegerFilter;
+  fingerprint?: TextFilter;
+  hostname?: TextFilter;
+  os?: TextFilter;
+  arch?: TextFilter;
+  agentVersion?: TextFilter;
+  remoteIp?: TextFilter;
+  reason?: TextFilter;
+  created?: DateFilter;
+  updated?: DateFilter;
 }
 
 /** A delivery. Its `type` may be one this package does not know. */

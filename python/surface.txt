@@ -176,6 +176,7 @@ export HookeventUpdate
 export Host
 export HostJoin
 export HostPage
+export HostTaskRequest
 export HostUpdate
 export Hostautologout
 export HostautologoutJoin
@@ -233,6 +234,8 @@ export Imagepartitiontype
 export ImagepartitiontypeJoin
 export ImagepartitiontypePage
 export ImagepartitiontypeUpdate
+export ImagetransferGetFirmwareCache200Response
+export ImagetransferGetFirmwareCache200ResponseFilesValue
 export ImagetransferGetSharedSettings200Response
 export ImagetransferGetSharedSettings200ResponseSettingsInner
 export ImagetransferGetVersions200Response
@@ -884,6 +887,7 @@ api.ImagepartitiontypeApi
     imagepartitiontype_search(item*: Annotated[StrictStr], start: Annotated[Optional[Annotated[int, Field(strict=True, ge=0)]]], length: Annotated[Optional[StrictInt]]) -> ImagepartitiontypePage
     imagepartitiontype_update(id*: StrictInt, imagepartitiontype_update*: Annotated[ImagepartitiontypeUpdate], if_match: Annotated[Optional[StrictStr]]) -> Imagepartitiontype
 api.ImagetransferApi
+    imagetransfer_get_firmware_cache(file: Optional[StrictStr]) -> ImagetransferGetFirmwareCache200Response
     imagetransfer_get_shared_settings() -> ImagetransferGetSharedSettings200Response
     imagetransfer_get_versions() -> ImagetransferGetVersions200Response
     imagetransfer_grant(id*: StrictInt) -> ImagetransferGrant201Response
@@ -2276,6 +2280,7 @@ models.HostPage
     data: Optional[List[Host]]
     page: Optional[ImagetransferList200ResponsePage]
     links: Optional[ImagetransferList200ResponseLinks]
+models.HostTaskRequest
 models.HostUpdate
     id: Optional[StrictInt]
     name: Optional[Annotated[str, Field(strict=True, max_length=15)]]
@@ -2747,6 +2752,7 @@ models.Image
     allow_remote_pull: Optional[StrictBool] as allowRemotePull
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
+    wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2761,6 +2767,7 @@ models.Image
     arch: Optional[Any]
     additional_properties: Dict[str, Any]
     engine in ['partclone', 'wim']
+    wim_compress in ['none', 'fast', 'max']
 models.ImageDeleteGeneration202Response
     title: Optional[StrictStr]
     msg: Optional[StrictStr]
@@ -2825,6 +2832,7 @@ models.ImageJoin
     allow_remote_pull: Optional[StrictBool] as allowRemotePull
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
+    wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2839,6 +2847,7 @@ models.ImageJoin
     arch: Optional[Any]
     ids: List[StrictInt]*
     engine in ['partclone', 'wim']
+    wim_compress in ['none', 'fast', 'max']
 models.ImageListGenerations200Response
     generations: Optional[List[ImageListGenerations200ResponseGenerationsInner]]
     restores: Optional[List[ImageListGenerations200ResponseRestoresInner]]
@@ -2896,6 +2905,7 @@ models.ImageUpdate
     allow_remote_pull: Optional[StrictBool] as allowRemotePull
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
+    wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2910,6 +2920,7 @@ models.ImageUpdate
     arch: Optional[Any]
     additional_properties: Dict[str, Any]
     engine in ['partclone', 'wim']
+    wim_compress in ['none', 'fast', 'max']
 models.ImageUpdateGeneration200Response
     id: Optional[StrictInt]
     generation: Optional[StrictInt]
@@ -2984,6 +2995,12 @@ models.ImagepartitiontypeUpdate
     type: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
+models.ImagetransferGetFirmwareCache200Response
+    files: Dict[str, ImagetransferGetFirmwareCache200ResponseFilesValue]*
+models.ImagetransferGetFirmwareCache200ResponseFilesValue
+    size: StrictInt*
+    mtime: StrictInt*
+    sha256: StrictStr*
 models.ImagetransferGetSharedSettings200Response
     format: StrictInt*
     fog_version: StrictStr* as fogVersion
@@ -5283,6 +5300,7 @@ models.Task
     boot_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as bootIP
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
+    archive_generation: Optional[StrictInt] as archiveGeneration
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5336,6 +5354,7 @@ models.TaskJoin
     boot_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as bootIP
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
+    archive_generation: Optional[StrictInt] as archiveGeneration
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5367,6 +5386,7 @@ models.TaskRequest
     image_id: Optional[TaskRequestTaskTypeID] as imageID
     conflicts: Optional[StrictStr]
     split_by_storage_group: Optional[TaskRequestSplitByStorageGroup] as splitByStorageGroup
+    generation: Optional[Annotated[int, Field(le=2147483647, strict=True, ge=0)]]
     conflicts in ['exclude', 'replace']
 models.task_request_deploy_snapins: TASKREQUESTDEPLOYSNAPINS_ONE_OF_SCHEMAS = ['bool', 'int', 'str']
 models.TaskRequestDeploySnapins
@@ -5441,6 +5461,7 @@ models.TaskUpdate
     boot_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as bootIP
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
+    archive_generation: Optional[StrictInt] as archiveGeneration
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink

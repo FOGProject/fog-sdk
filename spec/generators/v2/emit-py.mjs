@@ -271,7 +271,7 @@ export function emit(model) {
           generic('ModifyMethods', named(op.requestSchema), named(op.responseSchema));
         }
       } else if (op.kind === 'delete') {
-        bases.push(fromCore('DeleteMethods'));
+        bases.push(fromCore(op.ifMatch ? 'DeleteMethods' : 'PlainDeleteMethods'));
       } else {
         const method = snake(op.name);
         if (KEYWORDS.has(method)) throw new ReadError(where, `${method} is not usable as a Python method name`);
@@ -394,6 +394,12 @@ export function emit(model) {
       `    (${quote(entry.match)}, ${value(entry.status)}, ${quote(entry.class)}),\n`).join(''),
     ')\n\nERROR_STATUSES = {\n',
     Object.entries(model.errorStatuses).map(([status, name]) => `    ${quote(status)}: ${quote(name)},\n`).join(''),
+    '}\n\n',
+    '# The POSTs that refuse an Idempotency-Key, and the secret fields of answers.\n',
+    `${tuple('', 'KEYLESS_POSTS = ', model.posts.keyless.map(quote))}\n`,
+    'SECRET_ANSWERS = {\n',
+    Object.entries(model.posts.secrets).map(([path, fields]) =>
+      `${tuple('    ', `${quote(path)}: `, fields.map(quote))},\n`).join(''),
     '}\n',
   ].join('');
 

@@ -153,7 +153,7 @@ export function emit(model) {
             `ModifyMethods<${use(find('get').responseSchema)}, ${op.requestSchema}, ${op.responseSchema}>`);
         }
       } else if (op.kind === 'delete') {
-        member(op, 'delete', 'DeleteMethods');
+        member(op, 'delete', op.ifMatch ? 'DeleteMethods' : 'PlainDeleteMethods');
       } else {
         const args = [];
         if (op.hasId) args.push('id: number');
@@ -205,7 +205,9 @@ export function emit(model) {
     `export const paging = ${literal(model.paging)} as const;\n\n`,
     `export const rules = ${literal(model.rules)} as const;\n\n`,
     `export const errorFamilies = ${literal(model.errorFamilies)} as const;\n\n`,
-    `export const errorStatuses = ${literal(model.errorStatuses)} as const;\n`,
+    `export const errorStatuses = ${literal(model.errorStatuses)} as const;\n\n`,
+    '// The POSTs that refuse an Idempotency-Key, and the secret fields of answers.\n',
+    `export const posts = ${literal(model.posts)} as const;\n`,
   ].join('');
 
   const guard = [
