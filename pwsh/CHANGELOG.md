@@ -2,8 +2,26 @@
 
 ## 0.2.0 (not published yet)
 
+No version of this module was published before. The changes below break a
+script or a setup that used an earlier build from source.
+
 ### Breaks
 
+- One saved token per server. A token for a second user replaces the first.
+  PowerShell and Python share it, on Windows and macOS too.
+- A named user (`-User`) needs a token that was saved for that user. A token
+  saved for another user, or with no user, is not used.
+- Sign-out removes every copy of the token: for a server name with a port or a
+  path, and also a token that was saved to the file.
+- On macOS, the module uses `/usr/bin/security` for the login keychain, and
+  checks the token after it saves it.
+- The client is generated from the v1 document of FOG 1.9, not 1.6, so some
+  cmdlet names changed. `spec/generators/surface.txt` in the repository lists
+  the names.
+- Requests go to `<web root>/api/v1`.
+- The saved token of a server with an IPv6 address or an international name has
+  a new store name: the short form of the address, or the ASCII form of the
+  name. A token saved under the old name is not found. Connect again.
 - `$WhatIfPreference` and `$ConfirmPreference` that a script or a function sets
   now count for every command that has `-WhatIf` and `-Confirm`. Before, only
   the global ones did. A script that sets `$WhatIfPreference = $true` now sends
@@ -20,3 +38,7 @@
   120 s. Above that, the command gives the answer and does not wait. Without
   it, the wait before a retry grows from 0.5 s to 8 s. Before, a 503 was
   repeated at once, and a 429 with a date was not repeated.
+- PowerShell and Python use the same store name for those servers.
+
+- On Windows, a failed save keeps the old token.
+- A web root other than `/fog` works.
