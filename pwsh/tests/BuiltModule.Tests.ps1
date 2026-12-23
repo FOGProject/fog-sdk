@@ -778,6 +778,11 @@ foreach ($command in Get-Command -Module FogSdk | Where-Object Definition -NotLi
             }
         }
         $missing | Sort-Object | Should -BeExactly ($without.Keys | Sort-Object)
+
+        # A script can call these by hand, so PACKAGE.md names each one. The PUT has
+        # a command that does the same.
+        $package = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..' 'PACKAGE.md')
+        @($without.Keys | Where-Object { $_ -ne 'PUT /system/userpref/{key}' -and -not $package.Contains("``$_``") }) | Should -BeNullOrEmpty
     }
 
     It '-Generation is on the task command of a host only' {
@@ -794,13 +799,40 @@ Import-Module $Manifest -ErrorAction Stop
         $found -like '* True' | Should -BeExactly 'New-FgHostTask True'
     }
 
-    It 'the list of firmware files has the name and the size of each one' {
-        $script:Reply.Text = '{"files":{"a.cab":{"size":7,"mtime":1,"sha256":"x"}}}'
+    It 'an object with names of its own shows them: <Name>' -ForEach @(
+        @{ Name = 'the firmware files'; Call = '(Get-FgImagetransferFirmwareCache).Files'; Key = 'a.cab'; Look = '$v["a.cab"].Size'; Want = 7
+            Text = '{"files":{"a.cab":{"size":7,"mtime":1,"sha256":"x"}}}'; Json = '"a.cab":{"Mtime":1,"Sha256":"x","Size":7}' }
+        @{ Name = 'the preferences of a user'; Call = '(Get-FgSystemPref).Prefs'; Key = 'a.b'; Look = '$v["a.b"]'; Want = 'c'
+            Text = '{"prefs":{"a.b":"c"}}'; Json = '"a.b":"c"' }
+        @{ Name = 'the target of an agent poll'; Call = '(Invoke-FgAgentpollSystem -Body @{}).DirectoryRejoinTarget'; Key = 'ou'; Look = '$v.ou'; Want = 'x'
+            Text = '{"directory_rejoin":{"target":{"ou":"x","n":null}}}'; Json = '"n":null,"ou":"x"' }
+        @{ Name = 'the image of an image transfer'; Call = '(Grant-FgImagetransfer -Id 5).Image'; Key = 'name'; Look = '$v["name"]'; Want = 'x'; Status = '201'
+            Text = '{"image":{"name":"x","size":[1,2]}}'; Json = '"name":"x","size":[1,2]' }
+        @{ Name = 'a row of an export'; Call = '(Export-FgGroup).Rows[0]'; Key = 'name'; Look = '$v["name"]'; Want = 'x'
+            Text = '{"rows":[{"name":"x"}]}'; Json = '"name":"x"' }
+    ) {
+        $script:Reply.Text = $Text
         try {
-            $null = Invoke-Answered '200' '$files = (Get-FgImagetransferFirmwareCache).Files.AdditionalProperties; "$($files.Keys)"; $files["a.cab"].Size'
+            $null = Invoke-Answered $(if ($Status) { $Status } else { '200' }) @"
+`$v = $Call
+"`$(`$v.Keys | Sort-Object)"; $Look; `$v.Count
+`$sorted = [ordered]@{}; foreach (`$one in (`$v | ConvertTo-Json -Depth 5 | ConvertFrom-Json -AsHashtable).GetEnumerator() | Sort-Object Key) {
+    `$sorted[`$one.Key] = if (`$one.Value -is [System.Collections.IDictionary]) {
+        `$inner = [ordered]@{}; foreach (`$key in `$one.Value.Keys | Sort-Object) { `$inner[`$key] = `$one.Value[`$key] }; `$inner
+    } else { `$one.Value }
+}
+`$sorted | ConvertTo-Json -Depth 5 -Compress
+`$v | Format-List | Out-String
+[pscustomobject]@{ Parent = `$v } | ConvertTo-Json -Depth 5
+"@
         } finally { $script:Reply.Text = $null }
         $script:Problems | Should -BeNullOrEmpty
-        $script:Output | Should -Be 'a.cab', 7
+        $script:Output[0] -split ' ' | Should -Contain $Key
+        $script:Output[1] | Should -Be $Want
+        $script:Output[2] | Should -BeGreaterThan 0
+        $script:Output[3] | Should -BeExactly "{$Json}"
+        $script:Output[4] | Should -Match ([regex]::Escape($Key))
+        $script:Output[5] | Should -Match ([regex]::Escape($Key))
     }
 
     Context 'a value with no type in the document' {

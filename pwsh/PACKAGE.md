@@ -69,7 +69,7 @@ These routes send or give a file, and the module has no command for them:
 
 - `POST /snapin/createwithfile` and `POST /storagegroup/{id}/uploadsnapinfiles`
 - `GET /imagetransfer/firmware?file=<name>`. The names of the files are in
-  `(Get-FgImagetransferFirmwareCache).Files.AdditionalProperties.Keys`.
+  `(Get-FgImagetransferFirmwareCache).Files.Keys`.
 - `GET /agent/v1/payload/{capability}/{id}`, which only the FOG agent calls
 
 Call one with `Invoke-WebRequest` and your token. In PowerShell 7:

@@ -65,9 +65,10 @@ The count is the pass/fail gate for a generation run and must be zero.
 the local machine or to settings, never to FOG) or *workflow* (it composes
 several API calls, or reconciles state).
 
-**Escape hatch** — `Invoke-FogApi`, the only way to reach a route the shipped
-document does not describe, such as a plugin installed after generation.
-Hand-written, because no generator emits a raw-path cmdlet.
+**Escape hatch** — `Invoke-WebRequest` with the token of the user, the only way
+to reach a route with no command. That is a route the shipped document does not
+describe, such as a plugin installed after generation, and the few that
+`pwsh/PACKAGE.md` lists. The module has no raw-path cmdlet.
 
 **Reconciliation** — a helper that computes the difference between what FOG has
 and what the caller asked for, rather than issuing a fixed call. `Set-FogSnapins`

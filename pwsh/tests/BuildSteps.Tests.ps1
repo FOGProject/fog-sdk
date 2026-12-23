@@ -182,6 +182,30 @@ Describe 'Set-FogApiEmptyValue' {
     }
 }
 
+Describe 'Set-FogApiDictionary' {
+    BeforeEach {
+        $path = Join-Path $TestDrive ([guid]::NewGuid())
+        $null = New-Item -ItemType Directory -Path "$path/api/Models"
+        $file = "$path/api/Models/DictionaryOfany.dictionary.cs"
+        function Invoke-Step { InModuleScope buildFunctions -Parameters @{ Path = $path } { Set-FogApiDictionary -Path $Path } }
+    }
+
+    It 'changes a class once, and a second run changes nothing' {
+        Set-Content -LiteralPath $file -Value "public partial class DictionaryOfany :`n    FogSdk.Runtime.IAssociativeArray<global::System.Object>`n{`n}"
+        Invoke-Step
+        $first = Get-Content -Raw -LiteralPath $file
+        $first | Should -Match 'class DictionaryOfany :\s+FogSdk\.FogDictionary, FogSdk\.Runtime\.IAssociativeArray<global::System\.Object>\s+\{\s+protected override'
+        Invoke-Step
+        Get-Content -Raw -LiteralPath $file | Should -BeExactly $first
+    }
+
+    It 'stops when a class has another shape, and when there is none' {
+        { Invoke-Step } | Should -Throw '*has no dictionary*'
+        Set-Content -LiteralPath $file -Value 'public class Other { }'
+        { Invoke-Step } | Should -Throw '*has 0 places of the 1*'
+    }
+}
+
 Describe 'Add-FogApiBodyTransform' {
     BeforeEach {
         $path = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid()))

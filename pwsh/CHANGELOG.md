@@ -94,5 +94,9 @@ script or a setup that used an earlier build from source.
   refuses a start of any other task that has it.
 - `Get-FgImagetransferFirmwareCache` lists the firmware files that a paired
   server shares. The readme says how a script gets one of the files.
+- An object with names of its own is a dictionary, so `.Keys`, `ConvertTo-Json`
+  and `Format-List` show its values: the firmware files, the preferences of a
+  user, the image of an image transfer, the target of an agent poll, and the rows
+  of an export. Before, it looked empty.
 - `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
   they succeed. Before, there were entries on a machine without `secret-tool`.

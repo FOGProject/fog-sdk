@@ -222,6 +222,7 @@ function Invoke-FogApiCompile {
     Set-FogApiUntypedValue -Path (Join-Path $Scaffold 'generated')
     Set-FogApiStrictBody -Path (Join-Path $Scaffold 'generated')
     Set-FogApiEmptyValue -Path (Join-Path $Scaffold 'generated')
+    Set-FogApiDictionary -Path (Join-Path $Scaffold 'generated')
 
     # The build keeps the GUID of a manifest that is there and makes a new one
     # when there is none. A module keeps one GUID in all its versions, so this
@@ -509,6 +510,34 @@ function Set-FogApiEmptyValue {
     }
     foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
     Write-Host "  a null stays a null in $others models, and $dates date fields take the empty text" -ForegroundColor DarkGray
+}
+
+function Set-FogApiDictionary {
+    <#
+    .SYNOPSIS
+        Makes each object with names that the document does not state a
+        dictionary for PowerShell.
+    .DESCRIPTION
+        The generated class shows no name of its values, so ConvertTo-Json gave
+        an empty object. AutoRest has no option for it. So this gives each of
+        these classes the base in src/custom/FogDictionary.cs, before the compile.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Path 'api/Models') -Filter 'DictionaryOf*.dictionary.cs' -File)
+    if ($files.Count -eq 0) { throw "$Path has no dictionary, so its names could be lost." }
+    $changed = @{}
+    foreach ($file in $files) {
+        # A second compile of the same generation finds the change in place.
+        if ([System.IO.File]::ReadAllText($file.FullName).Contains('FogSdk.FogDictionary')) { continue }
+        $changed[$file.FullName] = Edit-Place $file.FullName @{
+            Old = '(public partial class \w+ :\s*)(FogSdk\.Runtime\.IAssociativeArray<[^\r\n]+>)(\s*\{)'; Count = 1
+            New = "`$1FogSdk.FogDictionary, `$2`$3`n        protected override global::System.Collections.IDictionary Pairs => __additionalProperties;`n"
+        }
+    }
+    foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
+    Write-Host "  $($files.Count) dictionaries show their names" -ForegroundColor DarkGray
 }
 
 function Add-FogApiBodyTransform {
