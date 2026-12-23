@@ -56,12 +56,6 @@ changed_tree() {
 	)
 }
 
-builder() {
-	pwsh -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'
-		Import-Module ./pwsh/builders/buildFunctions.psm1
-		$1"
-}
-
 case "${1:-}" in
 key)
 	key "$(tools)"
@@ -97,10 +91,7 @@ build)
 	mkdir -p "$work"
 	inputs | cut -f2 | xargs -d '\n' git archive HEAD | tar -x -C "$work"
 	cd "$work"
-	builder '$document = Get-FogApiDocument
-		Invoke-FogApiGeneration -Document $document
-		$built = Invoke-FogApiCompile -Package
-		"  $($built.SizeMB) MB, $($built.Proxies) proxies"'
+	./make.sh --client pwsh --target Release
 	# What a package loads, and the source: the surface check and the notices read it.
 	tar -czf "$out" -C pwsh/src FogSdk.psd1 FogSdk.psm1 FogSdk.format.ps1xml \
 		bin/FogSdk.private.dll exports internal custom/FogSdk.custom.psm1 generated
@@ -109,12 +100,12 @@ unpack)
 	tar -xzf "$2" -C pwsh/src
 	;;
 check)
-	builder 'Merge-FogApiCustomCode
-		Update-FogApiSurface -Check
-		Test-FogApiModule'
+	./make.sh --client pwsh --target Merge
+	./make.sh --client pwsh --target Surface --check-surface
+	./make.sh --client pwsh --target Test
 	;;
 package)
-	builder 'New-FogSdkModulePackage'
+	./make.sh --client pwsh --target Pack
 	;;
 *)
 	sed -n '4,15p' "$0" >&2
