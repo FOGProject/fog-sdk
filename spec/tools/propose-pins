@@ -3,8 +3,9 @@
 # Copyright (c) 2026 FOG Project
 #
 # Opens the one pull request with new pins, or updates it. It never merges.
+# With no folder, the API is the same as in $BASE: then it closes the pull request.
 #
-# Usage: propose-pins <folder with the changed files>
+# Usage: propose-pins [folder with the changed files]
 #        Runs in a clean checkout of $BASE with its history, in the workflow
 #        spec-update.yml. Needs BASE, BRANCH, GH_TOKEN and GITHUB_REPOSITORY.
 #
@@ -12,7 +13,8 @@
 # here: each one must have an expected path, and nothing of them runs.
 set -euo pipefail
 
-files="$(cd "$1" && pwd)"
+files=
+[ "$#" -eq 0 ] || files="$(cd "$1" && pwd)"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 api="repos/$GITHUB_REPOSITORY"
 work="$(mktemp -d)"
@@ -22,6 +24,51 @@ fail() {
 	echo "::error::$*"
 	exit 1
 }
+
+# The pull requests of a fork can have the same branch name.
+pulls() {
+	gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" --state "$1" \
+		--json number,state,headRefOid,isCrossRepository --jq ".[] | select(.isCrossRepository | not) | $2"
+}
+
+# comment_once <mark> <line>...: a comment that the pull request gets one time.
+comment_once() {
+	local mark="<!-- spec-update: $1 -->" found
+	shift
+	found="$(gh api --paginate "$api/issues/$number/comments" \
+		--jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id")"
+	[ -z "$found" ] || return 0
+	printf '%s\n' "$mark" "$@" >"$work/comment.md"
+	gh api "$api/issues/$number/comments" -F "body=@$work/comment.md" --jq .html_url
+}
+
+# Each read goes into a variable first, so that a failed read stops the run.
+number="$(pulls open .number)"
+tip="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
+person=
+if [ -n "$tip" ]; then
+	git fetch -q origin "$tip"
+	authors="$(git log --format='%ae%n%ce' "origin/$BASE..$tip")"
+	while IFS= read -r author; do
+		[ -z "$author" ] || [ "$author" = "$GIT_AUTHOR_EMAIL" ] || person=1
+	done <<<"$authors"
+fi
+
+if [ -z "$files" ]; then
+	if [ -z "$number" ]; then
+		echo 'There is no difference and no open pull request.'
+	elif [ -n "$person" ]; then
+		comment_once 'no difference, not closed' 'The FOG API is the same as dev again.' \
+			'This branch has a commit of a person, so the nightly job does not close the pull request.'
+		echo "#$number has a commit of a person. It stays as it is."
+	else
+		comment_once 'no difference' 'The FOG API is the same as dev again.'
+		# Refused when a person pushed after the check.
+		git push -q --force-with-lease="refs/heads/$BRANCH:$tip" origin ":refs/heads/$BRANCH"
+		gh api -X PATCH "$api/pulls/$number" -f state=closed --jq '"Closed " + .html_url'
+	fi
+	exit 0
+fi
 
 # The pins, and what is written from them: the v2 code and the FogApi spec.
 places=(spec/openapi spec/fog-api-spec.json typescript/src/generated python-v2/src/fogsdk_v2/_generated
@@ -57,14 +104,6 @@ if git diff --cached --quiet; then
 fi
 git commit -q -m "$title"
 
-# The pull requests of a fork can have the same branch name.
-pulls() {
-	gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" --state "$1" \
-		--json number,headRefOid,isCrossRepository --jq ".[] | select(.isCrossRepository | not) | $2"
-}
-number="$(pulls open .number)"
-tip="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
-
 # True when the branch on GitHub has the same content. The commit and the version
 # of FOG do not count, or the pull request would change each night.
 same_content() {
@@ -81,31 +120,30 @@ same_content() {
 	done < <(git diff --name-only "$tip" HEAD -- "${places[@]}")
 }
 
-if [ -n "$tip" ]; then
-	git fetch -q origin "$tip"
-	if git log --format='%ae%n%ce' "origin/$BASE..$tip" | grep -vxF "$GIT_AUTHOR_EMAIL" >/dev/null; then
-		[ -n "$number" ] || fail "$BRANCH has a commit of a person and no open pull request. Open one, or delete the branch."
-		mark='<!-- spec-update: a commit of a person -->'
-		if [ -z "$(gh api --paginate "$api/issues/$number/comments" \
-			--jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id")" ]; then
-			printf '%s\n' "$mark" \
-				"This branch has a commit of a person, so the nightly job leaves it as it is from now on." \
-				"Merge this pull request. The job opens the next one when the API differs again." \
-				>"$work/comment.md"
-			gh api "$api/issues/$number/comments" -F "body=@$work/comment.md" --jq .html_url
-		fi
-		echo "#$number has a commit of a person. It stays as it is."
+# How the pull request with this commit ended: MERGED, CLOSED, or empty.
+ended=
+if [ -n "$tip" ] && [ -z "$number" ]; then
+	ended="$(pulls all "select(.headRefOid == \"$tip\") | .state")"
+	ended="${ended%%$'\n'*}"
+fi
+
+# After its pull request ended, the branch starts again from BASE.
+if [ -n "$person" ] && [ -z "$ended" ]; then
+	[ -n "$number" ] || fail "$BRANCH has a commit of a person that no pull request has. Open one, or delete the branch."
+	comment_once 'a commit of a person' \
+		'This branch has a commit of a person, so the nightly job leaves it as it is from now on.' \
+		'Merge this pull request. The job opens the next one when the API differs again.'
+	echo "#$number has a commit of a person. It stays as it is."
+	exit 0
+fi
+if [ -n "$tip" ] && same_content; then
+	if [ -n "$number" ]; then
+		echo "#$number has this content already."
 		exit 0
 	fi
-	if same_content; then
-		if [ -n "$number" ]; then
-			echo "#$number has this content already."
-			exit 0
-		fi
-		if [ -n "$(pulls all "select(.headRefOid == \"$tip\") | .number")" ]; then
-			echo "A person closed the pull request with this content. Delete $BRANCH to get it again."
-			exit 0
-		fi
+	if [ "$ended" = CLOSED ]; then
+		echo "A person closed the pull request with this content. Delete $BRANCH to get it again."
+		exit 0
 	fi
 fi
 
