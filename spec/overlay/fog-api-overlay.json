@@ -235,7 +235,7 @@
       "operations": ["list", "indiv", "create", "update", "delete", "search", "task", "cancel", "active"],
       "classes": [
         "host", "group", "image", "snapin", "task", "scheduledtask", "user",
-        "storagenode", "storagegroup", "printer", "os", "module",
+        "storagenode", "storagegroup", "os", "module",
         "multicastsession", "powermanagement", "setting", "site",
         "bundle", "hardwaremanufacturer", "hardwaremanufactureralias",
         "hardwaremodel", "hardwaremodelrule", "regprofile", "software",
