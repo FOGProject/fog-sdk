@@ -37,7 +37,7 @@ the type of that event.
 FOG. Send `ifMatch`, or use `modify()`, when another write can follow.
 
 The rules every FOG v2 client follows are in
-[`docs/v2-client-contract.md`](../docs/v2-client-contract.md).
+[`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
 
 ## A custom CA or a connect timeout
 

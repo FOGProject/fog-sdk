@@ -39,7 +39,7 @@ test('PK-2 the first import warns once, and can be silenced', () => {
 
 test('PK-3 the package ships its types', () => {
   assert.equal(manifest.types, './dist/index.d.ts');
-  assert.deepEqual(manifest.files, ['dist']);
+  assert.deepEqual(manifest.files, ['dist', 'CHANGELOG.md']);
   for (const file of ['dist/index.d.ts', 'dist/generated/types.d.ts', 'dist/generated/resources.d.ts']) {
     assert.ok(existsSync(new URL(file, root)), file);
   }

@@ -8,6 +8,33 @@ hand-written layer they need: PowerShell and Python for API v1, and TypeScript
 
 > **Status: under construction.** Nothing here is published yet.
 
+## The clients
+
+| Client | Language | API | State | Install (not published yet) |
+|---|---|---|---|---|
+| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.2.0 | `Install-PSResource FogSdk` (not published yet) |
+| [`fogsdk`](python/PACKAGE.md) | Python | v1 | 0.2.0 | `pip install fogsdk` (not published yet) |
+| [`FogSdk.V2`](pwsh-v2/README.md) | PowerShell | v2 | preview | `Install-PSResource FogSdk.V2 -Prerelease` (not published yet) |
+| [`fogsdk-v2`](python-v2/README.md) | Python | v2 | preview | `pip install --pre fogsdk-v2` (not published yet) |
+| [`@fogproject/sdk`](typescript/README.md) | TypeScript | v2 | preview | `npm install @fogproject/sdk@preview` (not published yet) |
+
+`./make.sh --client <name> --target Package` writes the package of a client into
+`dist/`. The names are `pwsh`, `python`, `pwsh-v2`, `python-v2` and
+`typescript`. It does not publish. See [`docs/publishing.md`](docs/publishing.md).
+
+## Reference designs
+
+The v2 clients follow the conventions of commercial SDKs.
+[ADR 0001](docs/adr/0001-v2-clients-follow-commercial-sdk-conventions.md) says
+which, and why:
+
+- [Azure SDK guidelines](https://azure.github.io/azure-sdk/general_introduction.html)
+- [Google API Improvement Proposals](https://google.aip.dev/general)
+- [Stainless](https://www.stainless.com) and
+  [Speakeasy](https://www.speakeasy.com/docs), studied through the SDKs they
+  generate
+- [Kiota](https://learn.microsoft.com/en-us/openapi/kiota/overview)
+
 ## What this is
 
 FOG serves its own OpenAPI document from `/fog/api/v1/system/openapi`,

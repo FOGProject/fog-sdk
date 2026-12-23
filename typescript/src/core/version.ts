@@ -1,8 +1,10 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 
-/** The SDK's own version. A test holds it equal to package.json. */
-export const VERSION = '0.1.0-preview.1';
+import { VERSION } from './version.gen.js';
+
+/** The SDK's own version, from package.json. */
+export { VERSION };
 
 export const userAgent = (appId?: string): string =>
   `${appId ? `${appId} ` : ''}fog-sdk-typescript/${VERSION} node/${process.versions.node} ` +

@@ -316,12 +316,85 @@ jobs:
             openssl rand -hex 16 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
             pwsh -NoProfile -File ci/pester.ps1'
 
+  # Builds the file of each client that a person would publish, and checks it.
+  # Nothing here can publish: no registry token and no id-token permission.
+  packages:
+    name: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fog-sdk
+          key: openapi-generator-${{ hashFiles('python/builders/Invoke-FogSdkPythonGeneration.ps1') }}
+      - name: Install the module tools
+        shell: pwsh
+        run: Install-Module Microsoft.PowerShell.PSResourceGet -RequiredVersion 1.2.0 -Force -Scope CurrentUser
+      - name: Build the v2 packages
+        run: |
+          for client in pwsh-v2 python-v2 typescript; do
+            ./make.sh --client "$client" --target Package
+          done
+      - name: Build the v1 PowerShell package
+        run: ./make.sh --client pwsh --target Package
+      # The generator is a download from Maven Central; see v1-python.
+      - name: Build the v1 Python package
+        run: |
+          for wait in 60 180 0; do
+            ./make.sh --client python --target Package && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Check the files
+        run: python3 ci/check-packages.py
+      - name: Install and import the Python and npm packages
+        run: ci/install-packages.sh
+      - name: Install and import the modules
+        shell: pwsh
+        run: ./ci/install-modules.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: dist/*
+          if-no-files-found: error
+
+  packages-windows:
+    name: packages (Windows PowerShell 5.1)
+    needs: packages
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: Install and import the modules
+        shell: powershell
+        run: |
+          Install-Module Microsoft.PowerShell.PSResourceGet -RequiredVersion 1.2.0 -Force -Scope CurrentUser
+          ./ci/install-modules.ps1
+
   # The one name for a branch rule to require. A skipped or cancelled job
   # counts as a failure.
   ci:
     name: ci
     if: always()
-    needs: [spec, typescript, python, powershell, live, v1-powershell, v1-python, v1-credentials]
+    needs: [spec, typescript, python, powershell, live, v1-powershell, v1-python, v1-credentials, packages, packages-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

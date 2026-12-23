@@ -1,0 +1,26 @@
+# Changelog: FogSdk (PowerShell, API v1)
+
+## 0.2.0 (not published yet)
+
+No version of this module was published before. The changes below break a
+script or a setup that used an earlier build from source.
+
+### Breaks
+
+- One saved token per server. A token for a second user replaces the first.
+  PowerShell and Python share it, on Windows and macOS too.
+- A named user (`-User`) needs a token that was saved for that user. A token
+  saved for another user, or with no user, is not used.
+- Sign-out removes every copy of the token: for a server name with a port or a
+  path, and also a token that was saved to the file.
+- On macOS, the module uses `/usr/bin/security` for the login keychain, and
+  checks the token after it saves it.
+- The client is generated from the v1 document of FOG 1.9, not 1.6, so some
+  cmdlet names changed. `spec/generators/surface.txt` in the repository lists
+  the names.
+- Requests go to `<web root>/api/v1`.
+
+### Fixed
+
+- On Windows, a failed save keeps the old token.
+- A web root other than `/fog` works.

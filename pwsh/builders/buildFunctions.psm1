@@ -202,7 +202,10 @@ function Invoke-FogApiCompile {
     #>
     [CmdletBinding()]
     param(
-        [string]$Scaffold
+        [string]$Scaffold,
+        # For a package: a release build with no debug data, so that the
+        # assembly does not hold the path of the build machine.
+        [switch]$Package
     )
     Test-FogApiPrerequisite -Stage Compile
     $p = Get-FogApiBuildPath
@@ -214,8 +217,18 @@ function Invoke-FogApiCompile {
     }
 
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-compile-$PID.log"
-    & pwsh -NoProfile -NonInteractive -File $buildScript *>&1 |
-        Tee-Object -FilePath $log | Out-Null
+    $buildArgs = @('-NoProfile', '-NonInteractive', '-File', $buildScript)
+    $debugType = $env:DebugType
+    if ($Package) {
+        $buildArgs += '-Release'
+        # MSBuild reads an environment variable as a property.
+        $env:DebugType = 'none'
+    }
+    try {
+        & pwsh @buildArgs *>&1 | Tee-Object -FilePath $log | Out-Null
+    } finally {
+        $env:DebugType = $debugType
+    }
 
     # Strip ANSI before matching. Whether colour escapes reach the log depends
     # on how pwsh was invoked, and a pattern that spans a coloured boundary
@@ -429,7 +442,38 @@ Write-Host '  every command is Verb-Fg*' -ForegroundColor Green
     if ($LASTEXITCODE -ne 0) { throw 'Imported module failed its surface check.' }
 }
 
+function New-FogSdkModulePackage {
+    <#
+    .SYNOPSIS
+        Writes the built module into dist/ as a .nupkg. It does not publish.
+    .DESCRIPTION
+        Takes only the files the module loads, by name, from the build folder.
+        license.txt is the license the generator writes for its runtime code.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $p = Get-FogApiBuildPath
+    Import-Module (Join-Path $p.RepoRoot 'ci/Package.psm1') -Force
+    $stage = New-Stage
+    try {
+        $module = Join-Path $stage 'FogSdk'
+        Copy-Into $p.Scaffold $module FogSdk.psd1, FogSdk.psm1, FogSdk.format.ps1xml,
+            bin/FogSdk.private.dll, exports, internal/FogSdk.internal.psm1, custom, license.txt
+        # The C# source is compiled into the assembly.
+        Get-ChildItem -LiteralPath (Join-Path $module 'custom') -Recurse -File |
+            Where-Object { $_.Extension -eq '.cs' -or $_.Name -eq 'README.md' } | Remove-Item -Force
+        Get-ChildItem -LiteralPath (Join-Path $module 'exports') -Recurse -File -Filter README.md | Remove-Item -Force
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'PACKAGE.md') -Destination (Join-Path $module 'README.md')
+        Copy-Item -LiteralPath (Join-Path $p.ClientRoot 'CHANGELOG.md') -Destination $module
+        New-Nupkg $module
+    } finally {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}
+
 Export-ModuleMember -Function @(
+    'New-FogSdkModulePackage'
     'Get-FogApiBuildPath'
     'Test-FogApiPrerequisite'
     'Get-FogApiDocument'
