@@ -12,7 +12,8 @@
 # The cross-language contract, which the Python client must match exactly:
 #
 #   target  : fog-sdk:<server-host>
-#   account : the FOG username, or 'fog-sdk' when unknown
+#   account : 'fog-sdk'. A store holds one token for each server; the payload
+#             names its user
 #   payload : {"v":1,"server":...,"authKind":"bearer","token":...,"user":...}
 #
 # Bearer only. The SDK is generated from the v1 document and cannot describe a
@@ -234,7 +235,7 @@ function Save-FogSdkSecret {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Target,
-        [Parameter(Mandatory)][string]$Account,
+        [string]$Account = 'fog-sdk',
         [Parameter(Mandatory)][string]$Payload,
         [string]$Tier
     )
@@ -243,7 +244,9 @@ function Save-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { [FogSdk.FogCredentialManager]::Save($Target, $Account, $Payload); return }
             'Keychain' {
-                & security add-generic-password -U -a $Account -s $Target -w $Payload 2>$null
+                # On stdin, because every local user can read process arguments.
+                $hex = -join ([System.Text.Encoding]::UTF8.GetBytes($Payload) | ForEach-Object { $_.ToString('x2') })
+                "add-generic-password -U -a `"$Account`" -s `"$Target`" -X $hex" | & security -i 2>$null | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "security add-generic-password failed (exit $LASTEXITCODE)" }
                 return
             }

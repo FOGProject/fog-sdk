@@ -112,15 +112,15 @@ def connect(
     tier_name = tier or select_tier().tier
 
     if token is None:
-        stored = load_secret(target, account=user or "fog-sdk", tier=tier_name)
-        if stored:
-            payload = parse_payload(stored)
-            token = payload["token"]
-            if user is None:
-                user = payload.get("user")
-        else:
+        stored = load_secret(target, tier=tier_name)
+        payload = parse_payload(stored) if stored else {}
+        # The store holds one token for each server. It may be another user's.
+        if not user or payload.get("user") in (None, user):
+            token = payload.get("token")
+            user = user or payload.get("user")
+        if token is None:
             raise CredentialError(
-                f"No token for {server}. Nothing is stored in the {tier_name} store "
+                f"No token for {server}{f' and user {user}' if user else ''}. Nothing is stored in the {tier_name} store "
                 f"({select_tier().scope}), {ENV_TOKEN} is not set, and no token= was passed.\n"
                 "This does not prompt: a library has no business doing that, and in a "
                 "scheduled task a prompt hangs rather than fails.\n"
@@ -128,7 +128,7 @@ def connect(
             )
 
     if supplied_token and save:
-        save_secret(target, build_payload(server, token, user), account=user or "fog-sdk", tier=tier_name)
+        save_secret(target, build_payload(server, token, user), tier=tier_name)
 
     # urllib3's default of 3 retries, but no redirect: it would send the token
     # to the new address. A 3xx answer raises fogsdk.ApiException.

@@ -87,7 +87,7 @@ passes only when all the others do, so a branch rule needs that one name.
 | TypeScript | A test on Linux or Windows, or an operation that the Prism mock refuses |
 | Live test | A client that does not work against the scratch FOG in `ci/scratch-fog` |
 | v1 PowerShell, v1 Python | A generation or compile error, or a public name that differs from `spec/generators/surface.txt` or `python/surface.txt` |
-| v1 credential layer | A test on Linux or Windows, with the keyring of that system. PowerShell and Python must read each other's token |
+| v1 credential layer | A test on Linux, Windows or macOS, with the keyring of that system. PowerShell and Python must read each other's token |
 
 It publishes nothing and has no secret. A new v2 client adds its own job and
 its own live test.

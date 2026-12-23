@@ -62,10 +62,9 @@ function Disconnect-FgServer {
             }
             $target  = Get-FogSdkStoreTarget -Server $host_
             $tierRec = Get-FogSdkStoreTier
-            $account = if ([FogSdk.FogConnection]::User) { [FogSdk.FogConnection]::User } else { 'fog-sdk' }
 
             if ($PSCmdlet.ShouldProcess($host_, 'Remove the stored credential')) {
-                $removed = Clear-FogSdkSecret -Target $target -Account $account -Tier $tierRec.Tier
+                $removed = Clear-FogSdkSecret -Target $target -Tier $tierRec.Tier
                 if ($removed) {
                     Write-Verbose "Removed the stored credential for $host_ from the $($tierRec.Tier) store."
                 } else {

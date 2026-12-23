@@ -200,11 +200,14 @@ def save_secret(target: str, payload: str, account: str = _DEFAULT_ACCOUNT,
     if tier == "File":
         _write_file(target, payload)
         return
-    if sys.platform == "win32":
-        # keyring would keep the old token under a second name, where a
-        # sign-out from PowerShell does not find it.
-        clear_secret(target, account, tier)
-    _backend().set_password(target, account, payload)
+    backend = _backend()
+    try:
+        backend.set_password(target, account, payload)
+    finally:
+        if sys.platform == "win32":
+            # keyring copies the old token to "<account>@<target>", where a
+            # sign-out from PowerShell does not find it.
+            clear_secret(f"{account}@{target}", account, tier)
 
 
 def load_secret(target: str, account: str = _DEFAULT_ACCOUNT,
