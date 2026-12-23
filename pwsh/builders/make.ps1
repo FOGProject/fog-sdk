@@ -18,9 +18,11 @@
       Test       import the module and check its surface
       All        every stage above, in order
 
-      Package    Document, Generate, Compile (release, no debug path), then
-                 write the .nupkg into dist/. Not part of All. It does not
-                 publish.
+      Release    Document, Generate, Compile (release, no debug path)
+      Pack       write the .nupkg of the built module into dist/
+      Package    Release and Pack. It does not publish.
+
+    The last three are not part of All.
 
     What this does NOT build is the hand-written module. That is a different
     module with a different toolchain (PlatyPS, psm1 concatenation) and it
@@ -58,7 +60,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All', 'Package')]
+    [ValidateSet('Document', 'Generate', 'Compile', 'Surface', 'Merge', 'Help', 'Test', 'All', 'Release', 'Pack', 'Package')]
     [string]$Target = 'All',
     [string]$Web,
     [string]$Live,
@@ -79,23 +81,23 @@ function Write-Stage($name) {
 $all = $Target -eq 'All'
 $document = $null
 # A package is always built again, so that no stale build goes out.
-$package = $Target -eq 'Package'
+$release = $Target -in 'Release', 'Package'
 
-if ($all -or $package -or $Target -eq 'Document') {
+if ($all -or $release -or $Target -eq 'Document') {
     Write-Stage 'Document'
     $document = Get-FogApiDocument -Web $Web -Live $Live
     Write-Host "  $document" -ForegroundColor DarkGray
 }
 
-if ($all -or $package -or $Target -eq 'Generate') {
+if ($all -or $release -or $Target -eq 'Generate') {
     Write-Stage 'Generate'
     if (-not $document) { $document = Get-FogApiDocument -Web $Web -Live $Live }
     Invoke-FogApiGeneration -Document $document
 }
 
-if ($all -or $package -or $Target -eq 'Compile') {
+if ($all -or $release -or $Target -eq 'Compile') {
     Write-Stage 'Compile'
-    $built = Invoke-FogApiCompile -Package:$package
+    $built = Invoke-FogApiCompile -Package:$release
     Write-Host "  0 compile errors, assembly $($built.SizeMB) MB, $($built.Proxies) proxies" -ForegroundColor Green
 }
 
@@ -119,7 +121,7 @@ if ($all -or $Target -eq 'Test') {
     Test-FogApiModule
 }
 
-if ($package) {
+if ($Target -in 'Pack', 'Package') {
     Write-Stage 'Package'
     New-FogSdkModulePackage
 }
