@@ -140,8 +140,8 @@ save_secret('$($script:Target)', build_payload('$($script:Server)', '$($script:T
 print(store_file('$($script:Target)'), end='')
 "@
         $f = (Get-FogSdkStoreFile -Target $script:Target)
-        (& stat -c '%a' $f.Path)      | Should -BeExactly '600'
-        (& stat -c '%a' $f.Directory) | Should -BeExactly '700'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Path), 8)      | Should -BeExactly '600'
+        [Convert]::ToString([int][System.IO.File]::GetUnixFileMode($f.Directory), 8) | Should -BeExactly '700'
         Clear-FogSdkSecret -Target $script:Target -Tier File | Out-Null
     }
 }

@@ -101,7 +101,7 @@ function Get-FogSdkStoreTier {
             }
         }
         if ($IsMacOS) {
-            if (Test-FogSdkCommand 'security') {
+            if (Test-FogSdkCommand '/usr/bin/security') {
                 return [pscustomobject]@{ Tier = 'Keychain'; Scope = 'current user login keychain'; Note = $null }
             }
             return [pscustomobject]@{ Tier = 'File'; Scope = 'current user on this machine'; Note = 'security(1) not found' }
@@ -246,8 +246,10 @@ function Save-FogSdkSecret {
             'Keychain' {
                 # On stdin, because every local user can read process arguments.
                 $hex = -join ([System.Text.Encoding]::UTF8.GetBytes($Payload) | ForEach-Object { $_.ToString('x2') })
-                "add-generic-password -U -a `"$Account`" -s `"$Target`" -X $hex" | & security -i 2>$null | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "security add-generic-password failed (exit $LASTEXITCODE)" }
+                "add-generic-password -U -a `"$Account`" -s `"$Target`" -X $hex" | & /usr/bin/security -i 2>$null | Out-Null
+                if ((Get-FogSdkSecret -Target $Target -Account $Account -Tier Keychain) -cne $Payload) {
+                    throw 'security(1) did not save the token in the login keychain.'
+                }
                 return
             }
             'SecretService' {
@@ -284,8 +286,13 @@ function Get-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Load($Target) }
             'Keychain' {
-                $v = & security find-generic-password -a $Account -s $Target -w 2>$null
+                $v = & /usr/bin/security find-generic-password -a $Account -s $Target -w 2>$null
                 if ($LASTEXITCODE -ne 0) { return $null }
+                # security(1) prints hexadecimal when the text is not all ASCII.
+                if ($v -cmatch '^([0-9a-f]{2})+$') {
+                    $bytes = [byte[]]@(for ($i = 0; $i -lt $v.Length; $i += 2) { [Convert]::ToByte($v.Substring($i, 2), 16) })
+                    $v = [System.Text.Encoding]::UTF8.GetString($bytes)
+                }
                 return $v
             }
             'SecretService' {
@@ -316,7 +323,7 @@ function Clear-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Clear($Target) }
             'Keychain' {
-                & security delete-generic-password -a $Account -s $Target 2>$null | Out-Null
+                & /usr/bin/security delete-generic-password -a $Account -s $Target 2>$null | Out-Null
                 return ($LASTEXITCODE -eq 0)
             }
             'SecretService' {

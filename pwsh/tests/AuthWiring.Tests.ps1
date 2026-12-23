@@ -217,6 +217,13 @@ print(c.configuration.access_token, end='')
         Get-FogSdkSecret -Target $target | Should -BeNullOrEmpty
     }
 
+    It 'Keeps a user name that is not ASCII' {
+        $name = "J$([char]0xF6)rg"
+        Save-FogSdkSecret -Target $script:Target -Payload (New-FogSdkPayload -Server 'https://wiring.invalid' -Token 't' -User $name)
+        (ConvertFrom-FogSdkPayload (Get-FogSdkSecret -Target $script:Target)).user | Should -BeExactly $name
+        (Py "import fogsdk_auth as a; print(ascii(a.parse_payload(a.load_secret('$($script:Target)'))['user']), end='')").Trim() | Should -BeExactly "'J\xf6rg'"
+    }
+
     It 'Removes a token that was saved for a named user' {
         (Py "from fogsdk_auth.client import connect, disconnect; connect('wiring.invalid', token='t', user='bob'); print(disconnect('wiring.invalid', forget=True), end='')").Trim() | Should -BeExactly 'True'
         (Py "import fogsdk_auth as a; print(a.load_secret('$($script:Target)', account='bob'), a.load_secret('$($script:Target)'), end='')").Trim() | Should -BeExactly 'None None'
@@ -233,6 +240,31 @@ print(c.configuration.access_token, end='')
         Mock Test-FogSdkInteractive { $false }
         { Connect-FgServer 'wiring.invalid' -User alice } | Should -Throw 'No stored credential*'
         (Py "from fogsdk_auth.client import connect`ntry: connect('wiring.invalid', user='alice'); print('connected', end='')`nexcept Exception as e: print(type(e).__name__, end='')").Trim() | Should -BeExactly 'CredentialError'
+    }
+
+    It 'Never uses a token with no user for a named user' {
+        Connect-FgServer 'wiring.invalid' -Token (ConvertTo-SecureString 't' -AsPlainText -Force)
+        Mock Test-FogSdkInteractive { $false }
+        { Connect-FgServer 'wiring.invalid' -User alice } | Should -Throw 'No stored credential*'
+        (Py "from fogsdk_auth.client import connect`ntry: connect('wiring.invalid', user='alice'); print('connected', end='')`nexcept Exception as e: print(type(e).__name__, end='')").Trim() | Should -Be 'CredentialError'
+        Disconnect-FgServer -Server 'wiring.invalid' -Forget -WarningAction SilentlyContinue
+    }
+
+    It 'Forgets <_>, a server in the form that Connect-FgServer takes' -ForEach 'zz.invalid:8443', 'zz.invalid/fog', 'https://ZZ.invalid/fog' {
+        Connect-FgServer $_ -Token (ConvertTo-SecureString 't' -AsPlainText -Force)
+        Disconnect-FgServer -Server $_ -Forget -WarningAction SilentlyContinue
+        Get-FogSdkSecret -Target (Get-FogSdkStoreTarget -Server 'https://zz.invalid') | Should -BeNullOrEmpty
+    }
+
+    It 'Forgets a token that a session with no key store saved to the file' {
+        $target = Get-FogSdkStoreTarget -Server 'https://zz.invalid'
+        $payload = New-FogSdkPayload -Server 'https://zz.invalid' -Token 't'
+        Save-FogSdkSecret -Target $target -Payload $payload -Tier File
+        Disconnect-FgServer -Server 'zz.invalid' -Forget -WarningAction SilentlyContinue
+        Get-FogSdkSecret -Target $target -Tier File | Should -BeNullOrEmpty
+        Save-FogSdkSecret -Target $target -Payload $payload -Tier File
+        (Py "from fogsdk_auth.client import disconnect; print(disconnect('zz.invalid', forget=True), end='')").Trim() | Should -Be 'True'
+        Get-FogSdkSecret -Target $target -Tier File | Should -BeNullOrEmpty
     }
 
     It 'get_connection() reports the store without ever revealing the token' {
