@@ -103,6 +103,33 @@ test('a field: its parameter, its name on the wire, and how its value is read', 
   assert.doesNotMatch(create, /ValidateSet/);
 });
 
+test('every parameter has help: the text of the document, or what it takes', () => {
+  const files = emitted();
+  for (const [text] of files.get('Cmdlets.ps1').matchAll(/^function [\s\S]*?^\}$/gm)) {
+    const block = text.slice(text.indexOf('    param(\n'), text.indexOf('\n    )\n'));
+    const names = [...block.matchAll(/\$(\w+),?$/gm)].map((match) => match[1]);
+    assert.ok(names.length);
+    assert.deepEqual([...text.matchAll(/^ {4}\.PARAMETER (\w+)\n {4}\S/gm)].map((match) => match[1]), names);
+  }
+  const create = part(files, 'New-FgV2Widget');
+  assert.match(create, /The field kindId: a whole number or \$null\./);
+  assert.match(create, /The field tags: a list of values, each text\./);
+  assert.match(create, /The field kind: text that Tab can complete\./);
+});
+
+test('a function with an id takes objects of its own kind from the pipeline', () => {
+  const files = emitted();
+  for (const name of ['Get-FgV2Widget', 'Update-FgV2Widget', 'Edit-FgV2Widget', 'Remove-FgV2Widget',
+    'Invoke-FgV2WidgetSpinUp']) {
+    const text = part(files, name);
+    assert.match(text, /ValueFromPipelineByPropertyName.*\$Id,$/m);
+    assert.match(text, /^ {4}process \{\n {8}Assert-FgPiped .* '\/widget-kinds'$/m);
+  }
+  assert.match(part(files, 'Remove-FgV2Widget'), /ValueFromPipelineByPropertyName\)\] \[Alias\('ETag'\)\] \$IfMatch,$/m);
+  assert.doesNotMatch(part(files, 'New-FgV2Widget'), /Pipe/);
+  assert.match(files.get('Rules.ps1'), /'\/widget-kinds' = 'Widget'/);
+});
+
 test('what changes something asks, and a delete has a high impact', () => {
   const files = emitted();
   for (const name of ['New-FgV2Widget', 'Edit-FgV2Widget', 'Invoke-FgV2WidgetSpinUp']) {

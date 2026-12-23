@@ -5,7 +5,7 @@
 // module manifest, which must name every function. Behavior lives in the
 // hand-written core.
 
-import { ReadError, words } from './reader.mjs';
+import { ReadError, pascal } from './reader.mjs';
 
 export const outputDirectory = 'pwsh-v2/generated';
 
@@ -35,7 +35,7 @@ const WIDTH = 120;
 // short names, and its automatic variables: a parameter $Error would hide one.
 // A field of that name gets "Field" behind it.
 const TAKEN = new Set([
-  'Id', 'IfMatch', 'IfNoneMatch', 'IdempotencyKey', 'NoIdempotencyKey', 'Header', 'TimeoutSeconds', 'MaxRetries',
+  'Id', 'IfMatch', 'ETag', 'IfNoneMatch', 'IdempotencyKey', 'NoIdempotencyKey', 'Header', 'TimeoutSeconds', 'MaxRetries',
   'Connection', 'Verbose', 'Debug', 'ErrorAction', 'WarningAction', 'InformationAction', 'ProgressAction',
   'ErrorVariable', 'WarningVariable', 'InformationVariable', 'OutVariable', 'OutBuffer', 'PipelineVariable', 'WhatIf',
   'Confirm', 'UseTransaction', 'vb', 'db', 'ea', 'wa', 'infa', 'proga', 'ev', 'wv', 'iv', 'ov', 'ob', 'pv', 'wi', 'cf',
@@ -46,7 +46,31 @@ const TAKEN = new Set([
   'PSSenderInfo', 'PSUICulture', 'PSVersionTable', 'PWD', 'Sender', 'ShellId', 'StackTrace', 'Switch', 'This', 'True',
 ].map((name) => name.toLowerCase()));
 
-const pascal = (name) => words(name).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+// The help of the parameters that are no field of an object.
+const HELP = {
+  Id: 'The id of the object. A piped object of the same kind gives its own.',
+  IfNoneMatch: 'An ETag. When the object still has it, the function writes an object with NotModified = $true.',
+  Filter: "A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.",
+  Sort: "The fields to sort by. A minus sign turns the order around, such as '-name'.",
+  Limit: 'The number of objects the server gives in one page.',
+  Cursor: 'The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.',
+  First: 'The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.',
+  ByPage: 'Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.',
+  Fields: 'The fields to get, and not all of them.',
+  IfMatch: 'The ETag of the version to change. If the object has changed, the function raises ' +
+    'FogPreconditionFailedError and changes nothing. A piped object that has an ETag gives its own.',
+  IdempotencyKey: 'The key of the request, in place of a new one. With the key of a call that failed, the server does ' +
+    'the work once. It is for one object.',
+  NoIdempotencyKey: 'Sends no key. A call that gets no answer is then not sent again.',
+  Change: 'Gets the object, and returns a hashtable of only the fields to change.',
+  PreconditionRetries: 'How often -Change is called again when the object changed meanwhile.',
+  Header: 'A hashtable of more headers to send.',
+  TimeoutSeconds: 'The time for one attempt, its answer included, in place of the one of the connection.',
+  MaxRetries: 'How often the request is sent again, in place of the number of the connection.',
+  Connection: 'The connection to use, in place of the last one that Connect-FgV2Server made.',
+};
+const option = (name, ...attributes) => ({ name, attributes, help: HELP[name] });
+
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
 
 // The parameter of a field. "files[]" takes a list beside "files".
@@ -75,6 +99,16 @@ const wrap = (text, indent) => {
     }
   }
   return [...lines, indent + line];
+};
+
+// A PowerShell list of names, as many on a line as the width takes.
+const listed = (names) => {
+  const lines = [];
+  for (const name of names) {
+    if (lines.length && lines.at(-1).length + name.length < WIDTH - 20) lines.push(`${lines.pop()} ${name}`);
+    else lines.push(name);
+  }
+  return `@(\n${lines.map((line) => `            ${quote(line)}`).join(',\n')}\n        )`;
 };
 
 const about = (op) => [op.summary, op.description].filter(Boolean).join(' ');
@@ -128,10 +162,37 @@ export function emit(model) {
     }
   };
 
+  // What a field takes: the help of a field the document does not describe.
+  const takes = (type) => {
+    switch (type.kind) {
+      case 'integer':
+        return 'a whole number';
+      case 'number':
+        return 'a number';
+      case 'boolean':
+        return '$true or $false';
+      case 'binary':
+        return 'a file';
+      case 'null':
+        return '$null';
+      case 'array':
+        return `a list of values, each ${takes(type.items)}`;
+      case 'union':
+        return type.of.map(takes).join(' or ');
+      case 'ref':
+        return schemas.get(type.name).kind === 'enum' ? 'text that Tab can complete' : 'a hashtable';
+      case 'map':
+        return 'a hashtable';
+      default:
+        return 'text';
+    }
+  };
+
   const add = (where, name, { ops, synopsis, attributes = [], parameters, example: sample, body }) => {
     if (functions.has(name) || HAND_WRITTEN.includes(name)) throw new ReadError(where, `two functions ${name}`);
     const seen = new Set();
-    for (const { name: own } of parameters) {
+    for (const { name: own, help: text } of parameters) {
+      if (!text) throw new ReadError(where, `${own} has no help`);
       if (!/^[A-Z][A-Za-z0-9]*$/.test(own)) throw new ReadError(where, `${own} is not usable as a parameter`);
       if (seen.has(own.toLowerCase())) throw new ReadError(where, `two parameters ${own}`);
       seen.add(own.toLowerCase());
@@ -142,7 +203,7 @@ export function emit(model) {
       ...wrap(synopsis ?? about(ops[0]), '    '),
       '    .DESCRIPTION',
       ...ops.flatMap((op) => wrap(`${op.method} ${op.path}. ${about(op)}`, '    ')),
-      ...parameters.filter((p) => p.help).flatMap((p) => [`    .PARAMETER ${p.name}`, ...wrap(p.help, '    ')]),
+      ...parameters.flatMap((p) => [`    .PARAMETER ${p.name}`, ...wrap(p.help, '    ')]),
       '    .EXAMPLE',
       `    ${sample}`,
       '    #>',
@@ -162,13 +223,21 @@ export function emit(model) {
   };
 
   const shared = [
-    { name: 'Header', attributes: ['[System.Collections.IDictionary]'] },
-    { name: 'TimeoutSeconds' },
-    { name: 'MaxRetries' },
-    { name: 'Connection' },
+    option('Header', '[System.Collections.IDictionary]'),
+    option('TimeoutSeconds'),
+    option('MaxRetries'),
+    option('Connection'),
   ];
   // $null is allowed here so that the core refuses it, with a FogError.
-  const oneId = { name: 'Id', attributes: ['[Parameter(Mandatory, Position = 0)]', '[AllowNull()]'] };
+  const oneId = option('Id', '[Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)]', '[AllowNull()]');
+  // The body of a function that takes objects from the pipeline.
+  const each = (path, lines) => [
+    'begin { $pipe = New-FgPipe $PSBoundParameters }',
+    'process {',
+    `    Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } ${quote(path)}`,
+    ...lines.map((line) => `    ${line}`),
+    '}',
+  ];
   const onlyIn = (set, ...more) => [`[Parameter(ParameterSetName = '${set}')]`, ...more];
   const call = (command, ...args) => [command, '$PSCmdlet', '$PSBoundParameters', ...args].join(' ');
 
@@ -192,25 +261,24 @@ export function emit(model) {
         attributes: list ? ["DefaultParameterSetName = 'List'"] : [],
         parameters: [
           ...(get ? [
-            {
-              name: 'Id',
-              attributes: ["[Parameter(Mandatory, Position = 0, ParameterSetName = 'Get')]", '[AllowNull()]'],
-            },
-            { name: 'IfNoneMatch', attributes: onlyIn('Get') },
+            option('Id', "[Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName, ParameterSetName = 'Get')]",
+              '[AllowNull()]'),
+            option('IfNoneMatch', ...onlyIn('Get')),
           ] : []),
           ...(list ? [
-            { name: 'Filter', attributes: onlyIn('List', '[System.Collections.IDictionary]') },
-            { name: 'Sort', attributes: onlyIn('List', '[object[]]') },
-            { name: 'Limit', attributes: onlyIn('List') },
-            { name: 'Cursor', attributes: onlyIn('List') },
-            { name: 'First', attributes: onlyIn('List') },
-            { name: 'ByPage', attributes: onlyIn('List', '[switch]') },
+            option('Filter', ...onlyIn('List', '[System.Collections.IDictionary]')),
+            option('Sort', ...onlyIn('List', '[object[]]')),
+            option('Limit', ...onlyIn('List')),
+            option('Cursor', ...onlyIn('List')),
+            option('First', ...onlyIn('List')),
+            option('ByPage', ...onlyIn('List', '[switch]')),
           ] : []),
-          ...(query.fields ? [{ name: 'Fields', attributes: ['[object[]]'] }] : []),
+          ...(query.fields ? [option('Fields', '[object[]]')] : []),
           ...shared,
         ],
         example: list && get ? `${name} -First 10` : list ? name : `${name} -Id 1`,
-        body: [call('Read-FgResource', quote(resource.path))],
+        body: get ? each(resource.path, [call('Read-FgResource', quote(resource.path))])
+          : [call('Read-FgResource', quote(resource.path))],
       });
     }
 
@@ -242,7 +310,8 @@ export function emit(model) {
         const renamed = own.toLowerCase() === property.name.toLowerCase() ? '' : `=${own}`;
         if (/[\s:=]/.test(property.name)) throw new ReadError(at, `${property.name} is not usable as a field`);
         return {
-          name: own, attributes, help: property.description, required: property.required, type: property.type,
+          name: own, attributes, required: property.required, type: property.type,
+          help: property.description ?? `The field ${property.name}: ${takes(property.type)}.`,
           spec: `${property.name}${conversionOf}${renamed}`,
         };
       });
@@ -251,26 +320,22 @@ export function emit(model) {
         ...(op.hasId ? [oneId] : []),
         ...fields.filter((f) => f.required),
         ...fields.filter((f) => !f.required),
-        ...(conditional ? [{ name: 'IfMatch' }] : []),
-        ...(op.method === 'POST' ? [
-          { name: 'IdempotencyKey' }, { name: 'NoIdempotencyKey', attributes: ['[switch]'] },
+        ...(conditional ? [
+          option('IfMatch', '[Parameter(ValueFromPipelineByPropertyName)]', "[Alias('ETag')]"),
         ] : []),
+        ...(op.method === 'POST' ? [option('IdempotencyKey'), option('NoIdempotencyKey', '[switch]')] : []),
         ...shared,
       ];
       const attributes = ['SupportsShouldProcess', ...(op.kind === 'delete' ? ["ConfirmImpact = 'High'"] : [])];
       const target = `"${op.path.replace('{id}', '$Id')}"`;
-      const specs = fields.map((f) => f.spec);
-      const lines = [];
-      for (const spec of specs) {
-        if (lines.length && lines.at(-1).length + spec.length < WIDTH - 20) lines.push(`${lines.pop()} ${spec}`);
-        else lines.push(spec);
-      }
-      const fieldText = lines.map((line) => `            ${quote(line)}`).join(',\n');
       const args = [quote(op.method), quote(op.path)];
       if (op.multipart) args.push('-Multipart');
-      const write = op.requestSchema
-        ? `    ${call('Write-FgResource', ...args)} -Field @(\n${fieldText}\n        )`
-        : `    ${call('Write-FgResource', ...args)}`;
+      if (op.requestSchema) args.push('-Field', listed(fields.map((f) => f.spec)));
+      const body = [
+        `if ($PSCmdlet.ShouldProcess(${target}, ${quote(op.method)})) {`,
+        `    ${call('Write-FgResource', ...args)}`,
+        '}',
+      ];
       const required = fields.filter((f) => f.required);
       const shown = required.length || op.kind === 'delete' || !fields.length ? required : fields.slice(0, 1);
       add(at, name, {
@@ -278,17 +343,11 @@ export function emit(model) {
         attributes,
         parameters,
         example: [name, ...(op.hasId ? ['-Id 1'] : []), ...shown.map((f) => `-${f.name} ${example(f.type)}`)].join(' '),
-        body: [`if ($PSCmdlet.ShouldProcess(${target}, ${quote(op.method)})) {`, write, '}'],
+        body: op.hasId ? each(resource.path, body) : body,
       });
 
       if (op.kind === 'patch' && get) {
         if (get.responseSchema !== op.responseSchema) throw new ReadError(at, 'a get and a patch answer differently');
-        const wrapped = (names) => `@(\n${names.map((one) => `            ${quote(one)}`).join(',\n')}\n        )`;
-        const group = (names) => names.reduce((all, one) => {
-          if (all.length && all.at(-1).length + one.length < WIDTH - 20) all.push(`${all.pop()} ${one}`);
-          else all.push(one);
-          return all;
-        }, []);
         const own = `Edit-FgV2${resource.noun}`;
         add(at, own, {
           ops: [get, op],
@@ -296,19 +355,18 @@ export function emit(model) {
           attributes: ['SupportsShouldProcess'],
           parameters: [
             oneId,
-            { name: 'Change', attributes: ['[Parameter(Mandatory)]', '[scriptblock]'],
-              help: 'Gets the object, and returns a hashtable of only the fields to change.' },
-            { name: 'PreconditionRetries', help: 'How often -Change is called again when the object changed meanwhile.' },
+            option('Change', '[Parameter(Mandatory)]', '[scriptblock]'),
+            option('PreconditionRetries'),
             ...shared,
           ],
           example: `${own} -Id 1 -Change { param($current) @{ ${resource.writable[0]} = ${
             example(properties[0].type)} } }`,
-          body: [
+          body: each(resource.path, [
             `if ($PSCmdlet.ShouldProcess(${target}, 'PATCH')) {`,
-            `    ${call('Edit-FgResource', quote(op.path))} -Writable ${wrapped(group(resource.writable))}${
-              resource.masked?.length ? ` -Masked ${wrapped(group(resource.masked))}` : ''}`,
+            `    ${call('Edit-FgResource', quote(op.path))} -Writable ${listed(resource.writable)}${
+              resource.masked?.length ? ` -Masked ${listed(resource.masked)}` : ''}`,
             '}',
-          ],
+          ]),
         });
       }
     }
@@ -330,6 +388,13 @@ export function emit(model) {
       `${inner}${/^[A-Za-z]\w*$/.test(key) ? key : quote(key)} = ${literal(entry, inner)}`).join('\n')}\n${indent}}`;
   };
 
+  // The kind of the object that a path answers. A page holds the one of its path.
+  const kinds = {};
+  for (const { path, noun, operations } of model.resources) {
+    kinds[path] = noun;
+    for (const op of operations) if (op.kind === 'action' && op.responseSchema) kinds[op.path] = op.responseSchema;
+  }
+
   const { known } = model.events;
   const commands = {};
   for (const parameter of [...completed.keys()].sort()) {
@@ -341,6 +406,7 @@ export function emit(model) {
       version: `${VERSION}-${PRERELEASE}`, preview: model.preview, paging: model.paging, ...model.rules,
       errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses,
       eventTypes: known.map((event) => event.type),
+      kinds,
     })}\n\n`,
     '# The parameters whose values can be completed, and the functions that have them.\n',
     '$script:Completed = @{\n',

@@ -5,7 +5,7 @@
 // lives in the hand-written core. The text is written the way "ruff format"
 // writes it: one line when it fits, else one entry on each line.
 
-import { ReadError, words } from './reader.mjs';
+import { ReadError, pascal, words } from './reader.mjs';
 
 export const outputDirectory = 'python-v2/src/fogsdk_v2/_generated';
 
@@ -30,7 +30,6 @@ const BUILTINS = new Set(['bool', 'dict', 'float', 'int', 'list', 'str']);
 const RESERVED_ACCESSORS = ['close', 'request', 'resource'];
 const RESERVED_TYPES = ['Any', 'File', 'FogEvent', 'KnownFogEvent', 'Literal', 'TypeAlias', 'TypedDict'];
 
-const pascal = (name) => words(name).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const snake = (name) => words(name).join('_');
 const constant = (name) => snake(name).toUpperCase();
 const quote = (value) => {

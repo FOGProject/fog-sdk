@@ -95,7 +95,23 @@ Describe 'the package' {
         (Get-Help New-FgV2Host).examples.example.code | Should -Match '^New-FgV2Host '
     }
 
-    It 'every function that changes something has -WhatIf, and Remove asks' {
+    It 'every parameter of every function has help' {
+        $common = [System.Management.Automation.Cmdlet]::CommonParameters + [System.Management.Automation.Cmdlet]::OptionalCommonParameters
+        $missing = foreach ($function in $Functions) {
+            $help = $function.ScriptBlock.Ast.GetHelpContent().Parameters
+            foreach ($name in $function.Parameters.Keys) {
+                if ($name -in $common) { continue }
+                if (-not $help.ContainsKey($name.ToUpperInvariant()) -or -not $help[$name.ToUpperInvariant()].Trim()) { "$function -$name" }
+            }
+            # Help of a parameter that does not exist shows nowhere.
+            foreach ($name in $help.Keys) { if (-not $function.Parameters.ContainsKey($name)) { "$function has no -$name" } }
+        }
+        $missing | Should -BeNullOrEmpty
+        (Get-Help Remove-FgV2Host -Parameter IfMatch).description.Text | Should -Match 'ETag'
+        (Get-Help Remove-FgV2Host -Parameter Id).pipelineInput | Should -Match 'ByPropertyName'
+    }
+
+    It 'every function that changes something on the server has -WhatIf, and Remove asks' {
         foreach ($function in $Functions) {
             $changes = $function.Verb -notin 'Get', 'Test', 'Connect', 'Disconnect'
             if ($changes) { $function.Parameters.ContainsKey('WhatIf') | Should -BeTrue -Because $function.Name }
