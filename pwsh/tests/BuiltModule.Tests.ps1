@@ -675,7 +675,7 @@ foreach ($one in $record, $record.Exception, $record.TargetObject, $record.Excep
         # These two routes do not answer with a 201, the default of the stub.
         $null = Invoke-Answered @(if ($Call -match '^(Import|Invoke)') { '202' }) $Call
         $script:Problems | Should -BeNullOrEmpty
-        $zone = [datetime]::new(2026, 1, 2, 3, 4, 5, 'Local').ToString('zzz')
+        $zone = [datetime]::new(2026, 1, 2, 3, 4, 5, [System.DateTimeKind]::Local).ToString('zzz')
         Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Body.Replace('{zone}', $zone))
     }
 
