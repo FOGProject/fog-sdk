@@ -598,6 +598,24 @@ Describe 'CL-11 secrets' {
         $stub.Requests.Count | Should -Be 3
     }
 
+    It 'no one of many calls gets the end of an old token request' {
+        $gate = [System.Threading.ManualResetEventSlim]::new($false)
+        $other = Connect-Client @{ MaxRetries = 0 }
+        Add-Step $stub ((Get-Problem 503 'server.unavailable') + @{ Gate = $gate })
+        $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
+        Wait-Until { $stub.Requests.Count -ge 1 }
+        $job.Shell.Stop()
+        $gate.Set()
+        Start-Sleep -Milliseconds 700
+        Add-Step $stub (Get-TokenAnswer 'fresh')
+        1..10 | ForEach-Object { Add-Step $stub @{ Body = @{ id = 1 } } }
+        $jobs = 1..10 | ForEach-Object {
+            Start-Background { param($Fog) try { (Get-FgV2Host -Id 1 -Connection $Fog).id } catch { $_.Exception.Message } } $other
+        }
+        @($jobs | ForEach-Object { Receive-Background $_ }) -join ',' | Should -Be (@(1) * 10 -join ',')
+        $stub.Requests.Count | Should -Be 12
+    }
+
     It 'an error hides the token in every spelling, in every part' {
         $secret = "a/b`"\ $([char]0xe9)"
         $null = Connect-Client @{ ClientSecret = ConvertTo-Secret $secret }

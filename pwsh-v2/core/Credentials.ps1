@@ -117,8 +117,12 @@ function Get-FgClientToken {
             }
             $request = $own.Pending
             # Its caller can have stopped, and nobody read how it ended.
-            $ended = -not $mine -and (Test-FgTokenRequestEnded $State $request)
-            $attempt = $request.Attempt
+            # Under its lock: another caller can be reading the end just now.
+            [System.Threading.Monitor]::Enter($request)
+            try {
+                $ended = -not $mine -and (Test-FgTokenRequestEnded $State $request)
+                $attempt = $request.Attempt
+            } finally { [System.Threading.Monitor]::Exit($request) }
         } finally { [System.Threading.Monitor]::Exit($own) }
         Wait-FgTokenRequest $State $request
         Complete-FgClientToken $State $request
@@ -142,8 +146,11 @@ function Test-FgTokenRequestEnded {
     param($State, [hashtable] $Request)
     $running = $Request.Running
     if ($Request.Done -or -not $running) { return $Request.Done }
-    if ($running.Probe) { return $running.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout }
-    $running.Failure -or $running.Cancel.IsCancellationRequested -or $running.Task.IsCompleted
+    if ($running.Failure -or $running.Cancel.IsCancellationRequested) { return $true }
+    if (-not $running.Probe) { return $running.Task.IsCompleted }
+    # A connection that is open goes on to send the request.
+    if ($running.Task.IsCompleted) { return $running.Task.Status -ne 'RanToCompletion' }
+    $running.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout
 }
 
 # Keeps what a token request of ClientCredentials gave. The first caller that
