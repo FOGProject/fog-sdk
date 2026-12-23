@@ -1,0 +1,86 @@
+# Each night: when the API documents of the newest FOG development branch differ
+# from the pins, one pull request to dev has the new pins. It never merges and
+# never publishes. GitHub runs the schedule from the default branch.
+name: spec update
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: spec-update
+
+env:
+  BASE: dev
+  BRANCH: bot/spec-update
+
+jobs:
+  # Runs code of fogproject, so it can only read.
+  update:
+    name: new pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.files.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: spec/tools/update-pins
+      - id: files
+        run: |
+          mkdir "$RUNNER_TEMP/files"
+          git ls-files -z --modified --others --exclude-standard |
+            xargs -0 --no-run-if-empty cp --parents --target-directory="$RUNNER_TEMP/files"
+          problems=spec/build/fog-api-spec.problems
+          [ ! -e "$problems" ] || cp --parents "$problems" "$RUNNER_TEMP/files"
+          [ -z "$(ls -A "$RUNNER_TEMP/files")" ] || echo changed=true >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.files.outputs.changed == 'true'
+        with:
+          name: new-pins
+          path: ${{ runner.temp }}/files
+          if-no-files-found: error
+          retention-days: 7
+
+  # Can write, so it runs only the scripts of BASE.
+  propose:
+    name: pull request
+    needs: update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push BRANCH
+      pull-requests: write # open, update and comment
+      actions: write # start ci.yml on BRANCH
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.update.outputs.changed == 'true'
+        with:
+          name: new-pins
+          path: ${{ runner.temp }}/files
+      # With no difference there is no folder, and an open pull request closes.
+      - run: spec/tools/propose-pins ${CHANGED:+"$RUNNER_TEMP/files"}
+        env:
+          CHANGED: ${{ needs.update.outputs.changed }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
