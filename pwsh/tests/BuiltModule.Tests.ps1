@@ -1,4 +1,5 @@
-# The preferences of the caller, on the BUILT module and against a stub server.
+# The preferences of the caller and the retries, on the BUILT module and against a
+# stub server.
 #
 # The generated proxies exist only after a build, so these tests are skipped
 # where there is none. CI builds the module and sets FOG_SDK_TESTS_NEED_MODULE,
@@ -10,7 +11,7 @@
 $script:Built = Test-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'src' 'FogSdk.psd1')
 if ($env:FOG_SDK_TESTS_NEED_MODULE -and -not $script:Built) { throw 'The tests need the built module.' }
 
-Describe 'The built module follows the preferences of the caller' -Skip:(-not $script:Built) {
+Describe 'The built module' -Skip:(-not $script:Built) {
     BeforeAll {
         $script:Manifest = Join-Path $PSScriptRoot '..' 'src' 'FogSdk.psd1' | Resolve-Path | Select-Object -ExpandProperty Path
 
@@ -24,11 +25,14 @@ Describe 'The built module follows the preferences of the caller' -Skip:(-not $s
         $script:Listener.Start()
         $script:Url = "http://localhost:$port/fog"
         $script:Requests = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
+        # The answers to give first, as 'status' or 'status Header value'. With none
+        # left, the stub answers a success.
+        $script:Answers = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
         $script:Done = [System.Threading.ManualResetEventSlim]::new($false)
         $script:Server = [powershell]::Create()
         # It polls: GetContext() can miss a Close() on Windows.
         [void]$script:Server.AddScript({
-            param($Listener, $Requests, $Done)
+            param($Listener, $Requests, $Answers, $Done)
             while ($true) {
                 try {
                     $next = $Listener.GetContextAsync()
@@ -37,12 +41,19 @@ Describe 'The built module follows the preferences of the caller' -Skip:(-not $s
                     $Requests.Enqueue("$($context.Request.HttpMethod) $($context.Request.RawUrl)")
                     $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"id":5,"name":"x"}')
                     if ($context.Request.HttpMethod -eq 'POST') { $context.Response.StatusCode = 201 }
+                    if ($context.Request.HttpMethod -eq 'PUT') { $context.Response.StatusCode = 202 }
+                    $answer = $null
+                    if ($Answers.TryDequeue([ref]$answer)) {
+                        $status, $header, $value = $answer -split ' ', 3
+                        $context.Response.StatusCode = [int]$status
+                        if ($header) { $context.Response.AddHeader($header, $value) }
+                    }
                     $context.Response.ContentType = 'application/json'
                     $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
                     $context.Response.Close()
                 } catch { if ($Done.IsSet) { return } }
             }
-        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Done)
+        }).AddArgument($script:Listener).AddArgument($script:Requests).AddArgument($script:Answers).AddArgument($script:Done)
         $script:ServerEnd = $script:Server.BeginInvoke()
 
         # Runs a call in a session of its own and gives the requests it sent. The
@@ -69,6 +80,14 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
             )
             $shell.Dispose()
             $script:Requests.ToArray() -join ','
+        }
+
+        # Runs a call against these answers and gives the methods that arrived.
+        function script:Invoke-Answered([string[]]$Answer, [string]$Call) {
+            $line = $null
+            while ($script:Answers.TryDequeue([ref]$line)) { $null = $line }
+            foreach ($one in $Answer) { $script:Answers.Enqueue($one) }
+            (Invoke-Caller 'script' '' $Call) -replace ' [^,]*'
         }
     }
 
@@ -108,6 +127,48 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
             $script:Problems | Should -BeNullOrEmpty
             Invoke-Caller 'script' '' "$Call -Confirm" | Should -BeNullOrEmpty
             $script:Problems | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    Context 'the retries of <Name>' -ForEach @(
+        @{ Name = 'a create'; Method = 'POST'; Call = 'New-FgHost -Name x' }
+        @{ Name = 'a task start'; Method = 'POST'; Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeId = 1 }' }
+        @{ Name = 'a PATCH'; Method = 'PATCH'; Call = 'Update-FgHost -Id 5 -Name x' }
+    ) {
+        It 'sends one request on <_>' -ForEach '408', '500', '502', '504' {
+            Invoke-Answered $_ $Call | Should -BeExactly $Method
+        }
+
+        It 'sends it again on <_>' -ForEach '503', '429', '429 Retry-After 1' {
+            Invoke-Answered $_ $Call | Should -BeExactly "$Method,$Method"
+            $script:Problems | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'sends <Method> again on <Status>' -ForEach @(
+        foreach ($status in '408', '500', '502', '503', '504', '429') {
+            @{ Method = 'GET'; Status = $status; Call = 'Get-FgHost -Id 5' }
+            @{ Method = 'DELETE'; Status = $status; Call = 'Remove-FgHost -Id 5' }
+            @{ Method = 'PUT'; Status = $status; Call = 'Join-FgHost -Ids 5 -Description x' }
+        }
+    ) {
+        Invoke-Answered $Status $Call | Should -BeExactly "$Method,$Method"
+        $script:Problems | Should -BeNullOrEmpty
+    }
+
+    It 'does not send a POST again when the GET after its redirect fails' {
+        Invoke-Answered '302 Location /fog/api/v1/host/5', '502' 'New-FgHost -Name x' | Should -BeExactly 'POST,GET'
+    }
+
+    It 'follows both retry variables' {
+        try {
+            $env:PS_HTTP_MAX_RETRIES = '1'
+            Invoke-Answered '502', '502', '502' 'Get-FgHost -Id 5' | Should -BeExactly 'GET,GET'
+            Invoke-Answered '503', '503', '503' 'New-FgHost -Name x' | Should -BeExactly 'POST,POST'
+            $env:PS_HTTP_MAX_RETRIES_FOR_429 = '0'
+            Invoke-Answered '429 Retry-After 1' 'New-FgHost -Name x' | Should -BeExactly 'POST'
+        } finally {
+            Remove-Item Env:PS_HTTP_MAX_RETRIES, Env:PS_HTTP_MAX_RETRIES_FOR_429 -ErrorAction Ignore
         }
     }
 

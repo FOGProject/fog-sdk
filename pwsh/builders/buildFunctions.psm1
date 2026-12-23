@@ -213,6 +213,8 @@ function Invoke-FogApiCompile {
         throw "No build-module.ps1 in $Scaffold. AutoRest emits it; run the generate stage first."
     }
 
+    Set-FogApiSafeRetry -Path (Join-Path $Scaffold 'generated/runtime/ISendAsync.cs')
+
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-compile-$PID.log"
     & pwsh -NoProfile -NonInteractive -File $buildScript *>&1 |
         Tee-Object -FilePath $log | Out-Null
@@ -249,6 +251,43 @@ function Invoke-FogApiCompile {
         Proxies  = @(Get-ChildItem (Join-Path $Scaffold 'exports') -Filter *.ps1 -EA SilentlyContinue).Count
         Log      = $log
     }
+}
+
+function Set-FogApiSafeRetry {
+    <#
+    .SYNOPSIS
+        Makes the module send a POST or a PATCH again only on 429 and 503.
+    .DESCRIPTION
+        The generated runtime sends every request again on 408 and on each 5xx.
+        A 502 or a 504 can arrive after FOG did the work, so a create or a task
+        start could run twice. FOG answers 503 when a retry is safe (ADR 0001).
+
+        AutoRest has no option for it, and the runtime is written again by every
+        generation. So this changes the one loop, before the compile. The method
+        comes from the clone, which is what the loop sends: a redirect changes
+        the method of the request itself.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $old = 'while (shouldRetryError(response) && count++ < retryCount)'
+    $new = @(
+        '// Changed by the build: a POST or a PATCH only on 429 and 503.'
+        'while (shouldRetryError(response) &&'
+        '    ((cloneRequest.Method.Method != "POST" && cloneRequest.Method.Method != "PATCH") ||'
+        '        response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable ||'
+        '        response.StatusCode == (System.Net.HttpStatusCode)429) &&'
+        '    count++ < retryCount)'
+    ) -join "`n            "
+    $text = [System.IO.File]::ReadAllText($Path)
+    # A second compile of the same generation finds the change in place.
+    if (-not $text.Contains($new)) {
+        if ([regex]::Matches($text, [regex]::Escape($old)).Count -ne 1) {
+            throw "$Path does not have the one retry loop that the build changes, so a POST could be sent twice."
+        }
+        [System.IO.File]::WriteAllText($Path, $text.Replace($old, $new))
+    }
+    Write-Host '  a POST or a PATCH is sent again only on 429 and 503' -ForegroundColor DarkGray
 }
 
 function Add-FogApiCallerPreference {
@@ -298,6 +337,7 @@ function Add-FogApiCallerPreference {
         }
         [System.IO.File]::WriteAllText($file.FullName, $text)
     }
+    if ($count -eq 0) { throw "No proxy in $Path takes the caller's preferences." }
     Write-Host "  the caller's preferences added to $count proxies" -ForegroundColor DarkGray
 }
 
