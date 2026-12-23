@@ -37,19 +37,24 @@ namespace FogSdk
 
         private static object ReadObject(JsonObject members)
         {
-            // PowerShell takes no empty member name, and no two that differ only
-            // in case. A dictionary holds both.
-            if (members.Keys.Any(string.IsNullOrEmpty)
-                || members.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != members.Keys.Count)
+            var values = members.Keys.ToDictionary(name => name, name => Read(members[name]));
+            // PowerShell takes no empty member name, no two that differ only in case,
+            // and none that it keeps for itself, such as psobject. A dictionary holds
+            // them all.
+            if (values.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != values.Count) { return values; }
+            try
             {
-                return members.Keys.ToDictionary(name => name, name => Read(members[name]));
+                var result = new PSObject();
+                foreach (var one in values)
+                {
+                    result.Properties.Add(new PSNoteProperty(one.Key, one.Value));
+                }
+                return result;
             }
-            var result = new PSObject();
-            foreach (var name in members.Keys)
+            catch (Exception)
             {
-                result.Properties.Add(new PSNoteProperty(name, Read(members[name])));
+                return values;
             }
-            return result;
         }
 
         internal static object ReadNumber(string text)
@@ -92,7 +97,12 @@ namespace FogSdk
                 {
                     continue;
                 }
-                members.Add(new OtherField<T>(name, others));
+                try { members.Add(new OtherField<T>(name, others)); }
+                catch (Exception)
+                {
+                    // PowerShell keeps some names for itself, such as psobject. That
+                    // must not lose the answer, so this field is no member either.
+                }
             }
         }
 

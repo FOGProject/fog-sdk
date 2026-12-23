@@ -827,6 +827,45 @@ foreach ($class in [FogSdk.Module].Assembly.GetTypes().Where({ $_.IsClass -and $
         @($found | Where-Object Kind -EQ 'join').Count | Should -BeGreaterThan 70
     }
 
+    It 'a field with the name "<_>" does not lose the answer or the error' -ForEach @(
+        'psobject', 'PSBase', 'psadapted', 'psextended', 'pstypenames', '', ' ', '*', 'ToString'
+    ) {
+        $script:Reply.Text = '{"id":5,"code":"test.code","name":"x","inventory":{"@":1},"@":"v","next":2}'.Replace('@', $_)
+        try {
+            $null = Invoke-Answered '200', '409' @"
+`$h = Get-FgHost -Id 5
+`$h.Name; `$h.next; `$h.AdditionalProperties['$_']; `$h.ToJsonString(); `$null -ne `$h.Inventory
+try { Get-FgHost -Id 5 -ErrorAction Stop } catch { `$_.Exception.Status; `$_.Exception.Code; `$_.Exception.AdditionalProperties['$_'] }
+"@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[0..2] | Should -Be 'x', 2, 'v'
+        ($script:Output[3] | ConvertFrom-Json -AsHashtable)[$_] | Should -BeExactly 'v'
+        $script:Output[5..7] | Should -Be 409, 'test.code', 'v'
+    }
+
+    It 'a field of an error that the document does not name shows no secret' {
+        $script:Reply.Text = '{"code":"test.code","request":{"adPass":"other_secret","body":"pw=pass\"word/stub","list":["Bearer fog_stub",4711]},"client_secret":"new_secret","fog_stub":"k","hint":"see page 3"}'
+        try {
+            $null = Invoke-Answered '500' @'
+# Get-Error shows the line of the call, so the secrets are on another one.
+$body = @{ adPass = 'pass"word/stub'; pin = 4711 }
+try { Update-FgHost -Id 5 -Body $body -ErrorAction Stop } catch { $record = $_ }
+$record.Exception.Status
+$record.Exception.AdditionalProperties['hint']
+$record.Exception.AdditionalProperties['request']['list'].Count
+Get-Error -InputObject $record | Out-String -Width 4000
+$record.Exception | Format-List * -Force | Out-String -Width 4000
+$record.Exception.AdditionalProperties | ConvertTo-Json -Depth 9
+'@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Bodies.ToArray()[0] | Should -Match '4711'
+        $script:Output[0..2] | Should -Be 500, 'see page 3', 2
+        $script:Output[5] | Should -Match '\[redacted\]'
+        $script:Output -join "`n" | Should -Not -Match 'other_secret|new_secret|word/stub|fog_stub|4711'
+    }
+
     It 'an error with fields of other types is still the error' {
         $script:Reply.Text = '{"status":"x","code":7,"errors":["a",5],"error":{"a":1},"zz_new":2}'
         try {

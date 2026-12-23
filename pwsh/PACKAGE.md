@@ -66,6 +66,15 @@ $found.image | Select-Object Id, Name
 A plugin can add a field to an answer. It is a member of the object, such as
 `$h.myField`. When the object has a member with that name already, or is an error,
 the field is in `AdditionalProperties`, as in `$h.AdditionalProperties['myField']`.
+The same is true for a name that PowerShell keeps for itself, such as `psobject`.
+In an error, a secret in these fields is `[redacted]`.
+
+Objects of one list can have different fields of this kind, so name the columns
+before `Export-Csv -Append`, or use `-Force` with it:
+
+```powershell
+Get-FgHost -Id 5 | Select-Object Id, Name, myField | Export-Csv hosts.csv -Append
+```
 
 ## Dates
 
