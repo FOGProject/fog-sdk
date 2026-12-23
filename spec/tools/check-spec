@@ -1,0 +1,54 @@
+#!/bin/sh
+# Builds spec/fog-api-spec.json again and compares the bytes. Exits 1 on a
+# difference. The builder checks function names against the FogApi commit that
+# the overlay pins (fogApi.commit).
+#
+# MIT License. Copyright (c) FOG Project.
+#
+# Usage: check-spec [--write] [FogApi clone or URL]
+#        --write replaces fog-api-spec.json instead of comparing it.
+#        Default: the repo that the overlay names. Needs git, php and pwsh.
+set -eu
+
+spec=$(cd "$(dirname "$0")/.." && pwd)
+
+write=
+if [ "${1:-}" = --write ]; then
+    write=1
+    shift
+fi
+
+# One value from the fogApi block of the overlay.
+field() {
+    php -r '
+        $o = json_decode(file_get_contents($argv[1]), true);
+        echo $o["fogApi"][$argv[2]], "\n";
+    ' "$spec/overlay/fog-api-overlay.json" "$1"
+}
+
+source=${1:-$(field repo)}
+if [ -d "$source" ]; then
+    source=$(cd "$source" && pwd)
+fi
+commit=$(field commit)
+
+mkdir -p "$spec/build"
+work=$(mktemp -d "$spec/build/check-spec.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+git init -q "$work/src"
+git -C "$work/src" fetch -q --depth 1 "$source" "$commit"
+git -C "$work/src" checkout -q FETCH_HEAD
+
+pwsh -NoProfile -File "$spec/tools/Build-FogApiSpec.ps1" \
+    -ModuleRoot "$work/src/FogApi" -OutFile "$work/fog-api-spec.json"
+
+if [ -n "$write" ]; then
+    cp "$work/fog-api-spec.json" "$spec/fog-api-spec.json"
+    exit 0
+fi
+if ! cmp "$work/fog-api-spec.json" "$spec/fog-api-spec.json"; then
+    echo "FAIL: spec/fog-api-spec.json is out of date. Run spec/tools/check-spec --write."
+    exit 1
+fi
+echo "ok: fog-api-spec.json (FogApi $commit)"

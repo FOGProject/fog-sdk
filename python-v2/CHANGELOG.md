@@ -2,7 +2,7 @@
 
 This package is a preview. FOG API v2 can change, and so can this package.
 
-## 0.1.0a1 (not published yet)
+## 0.1.0a1
 
 First version. It follows
 [the v2 client contract](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).

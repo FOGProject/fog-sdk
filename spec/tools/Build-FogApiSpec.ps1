@@ -33,6 +33,7 @@ one rename away from doing so:
   - Every operationId an overlay entry claims exists in the snapshot.
   - Every tiered class exists in the snapshot, appears in exactly one tier, and
     every snapshot class is tiered.
+  - Every tag that is not a class is in the overlay's fixedRouteTags.
 
 A failure is a non-zero exit and no output file. A spec that builds but is wrong
 is the failure mode worth spending strictness on: it becomes 300 wrong cmdlets.
@@ -42,6 +43,7 @@ The spec directory. Defaults to the one containing this script's parent.
 
 .PARAMETER ModuleRoot
 The FogApi module directory, used to confirm the registered functions exist.
+Outside the FogApi repo, spec/tools/check-spec gives it from a pinned commit.
 
 .PARAMETER OutFile
 Where to write the resolved spec. Defaults to spec/fog-api-spec.json.
@@ -182,11 +184,36 @@ $fixedRouteOpId = @{
     settingsCacheRefresh = 'SettingsCache_Refresh'
     snapinCreateWithFile = 'Snapin_CreateWithFile'
     uploadSnapinFiles = 'Storagegroup_UploadSnapinFile'
+    webhookRotate = 'Webhook_Rotate'; webhookTest = 'Webhook_Test'
+    webhookDeliveries = 'Webhook_ListDelivery'; webhookRedeliver = 'Webhook_Redeliver'
 }
 
-# Every tag except 'system' is a route class. Read before the loop below, which
-# needs it to tell a generic operation from a fixed route filed under a tag.
-$snapshotClasses = @($oas.tags | Where-Object { $_.name -ne 'system' } | ForEach-Object { $_.name } | Sort-Object)
+# Every tag is a route class, except 'system' and the ones the overlay declares
+# in fixedRouteTags. Read before the loop below, which needs it to tell a generic
+# operation from a fixed route filed under a tag.
+$fixedRouteTags = @(Get-OverlayKeys $overlay.fixedRouteTags)
+$snapshotTags = @($oas.tags | ForEach-Object { $_.name })
+foreach ($tag in $fixedRouteTags) {
+    if ($snapshotTags -notcontains $tag) {
+        Add-Problem "fixedRouteTags lists '$tag', which is not a tag of the snapshot"
+    }
+    if (@($oas.components.schemas.PSObject.Properties.Name) -contains $tag) {
+        Add-Problem "fixedRouteTags lists '$tag', but the snapshot has an object schema for it, so it is a route class and needs a tier"
+    }
+}
+$snapshotClasses = @($snapshotTags | Where-Object { $_ -ne 'system' -and $fixedRouteTags -notcontains $_ } | Sort-Object)
+
+$canonicalPathsOnly = @($overlay.canonicalPathsOnly.classes)
+foreach ($class in $canonicalPathsOnly) {
+    if ($snapshotClasses -notcontains $class) {
+        Add-Problem "canonicalPathsOnly lists class '$class', which the snapshot does not have"
+    }
+}
+foreach ($class in @($overlay.retiredClasses.classes)) {
+    if ($snapshotClasses -contains $class) {
+        Add-Problem "retiredClasses lists class '$class', which the snapshot has. Put it in a tier instead."
+    }
+}
 
 # operationId -> { path, method, class, routeName, operation }
 # Ordinal, so 'Macaddressassociation_List' does not match 'MACAddressAssociation_List'.
@@ -240,6 +267,7 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
             routeName   = $routeName
             literalRoute = $literalRoute
             summary     = $op.summary
+            description = $(if ($op.PSObject.Properties.Name -contains 'description') { $op.description } else { $null })
             permission  = $(if ($op.PSObject.Properties.Name -contains 'x-fog-permission') { $op.'x-fog-permission' } else { $null })
         }
         if ($class -ne 'system' -and -not $literalRoute) {
@@ -257,6 +285,25 @@ foreach ($pathProp in $oas.paths.PSObject.Properties) {
 # parameters possible at all: property name, JSON type, the raw column name it
 # maps to, length, enum values, whether the server sets it, whether it is
 # required on create.
+
+function Get-Key {
+    # The value of one key of a schema, or null. Strict mode throws on a missing one.
+    param($Object, [string]$Name)
+    if ($null -ne $Object -and $Object.PSObject.Properties.Name -contains $Name) { return $Object.$Name }
+    return $null
+}
+
+function Get-RequestFields {
+    # The fields of the inline request body of an operation, name -> schema. Null
+    # when the body is an object schema or there is no body.
+    param([string]$Class, [string]$Route)
+    if (-not ($classOperations.ContainsKey($Class) -and $classOperations[$Class].ContainsKey($Route))) { return $null }
+    $record = $operations[$classOperations[$Class][$Route]]
+    $operation = $oas.paths.($record.path).($record.method.ToLowerInvariant())
+    $body = Get-Key (Get-Key (Get-Key (Get-Key $operation 'requestBody') 'content') 'application/json') 'schema'
+    return (Get-Key $body 'properties')
+}
+
 # Ordered, and populated in sorted class order, because ConvertTo-Json emits a
 # plain hashtable in whatever order it enumerates. That makes the output differ
 # run to run, which turns the staleness test into a coin flip and every rebuild
@@ -275,21 +322,52 @@ foreach ($class in $snapshotClasses) {
     $schema = $oas.components.schemas.$schemaName
     $required = @()
     if ($schema.PSObject.Properties.Name -contains 'required') { $required = @($schema.required) }
+    # The schema of a model marks what a client cannot write. A hand-built class
+    # (no x-fog-table, for example webhook) has a schema for the answer only, so
+    # there the request bodies say what can be written, and their limits.
+    $createFields = $null
+    $updateFields = $null
+    $handBuilt = $null -eq (Get-Key $schema 'x-fog-table')
+    if ($handBuilt) {
+        $createFields = Get-RequestFields -Class $class -Route 'create'
+        $updateFields = Get-RequestFields -Class $class -Route 'update'
+        if ($null -eq $createFields -and $null -eq $updateFields) {
+            Add-Problem "class '$class' has no x-fog-table and no request body, so nothing says which fields can be written"
+        }
+        if ($classOperations[$class].ContainsKey('create')) {
+            $createOp = $operations[$classOperations[$class]['create']]
+            $required = @($oas.paths.($createOp.path).post.requestBody.content.'application/json'.schema.required)
+        }
+    }
     $fields = foreach ($prop in $schema.properties.PSObject.Properties) {
         $f = $prop.Value
+        $onCreate = Get-Key $createFields $prop.Name
+        $onUpdate = Get-Key $updateFields $prop.Name
+        $readOnly = [bool](Get-Key $f 'readOnly')
+        if ($handBuilt) {
+            $readOnly = $null -eq $onCreate -and $null -eq $onUpdate
+            if ($null -ne $onCreate) { $f = $onCreate } elseif ($null -ne $onUpdate) { $f = $onUpdate }
+        }
+        # OpenAPI 3.1 writes a nullable field as type [x, 'null'].
+        $types = @(Get-Key $f 'type')
+        $enumOf = if ($types -contains 'array') { Get-Key $f 'items' } else { $f }
+        $enum = Get-Key $enumOf 'enum'
         [pscustomobject][ordered]@{
             name     = $prop.Name
-            type     = $(if ($f.PSObject.Properties.Name -contains 'type') { $f.type } else { 'string' })
+            type     = $(if ($null -ne $types[0]) { @($types | Where-Object { $_ -ne 'null' })[0] } else { 'string' })
             column   = $(if ($f.PSObject.Properties.Name -contains 'x-fog-column') { $f.'x-fog-column' } else { $null })
-            nullable = [bool]($f.PSObject.Properties.Name -contains 'nullable' -and $f.nullable)
-            readOnly = [bool]($f.PSObject.Properties.Name -contains 'readOnly' -and $f.readOnly)
+            nullable = [bool]($types -contains 'null')
+            readOnly = $readOnly
+            updateOnly = [bool]($handBuilt -and $null -eq $onCreate -and $null -ne $onUpdate)
+            sensitive = [bool](Get-Key $f 'x-fog-sensitive')
             maxLength = $(if ($f.PSObject.Properties.Name -contains 'maxLength') { $f.maxLength } else { $null })
             # A model constraint the column type does not carry -- host.name is
             # varchar(16) but Host::isHostnameSafe() allows 15 and a charset.
             # The emitter turns it into ValidatePattern, so a caller is told
             # before the request rather than by a 406 that names no field.
             pattern  = $(if ($f.PSObject.Properties.Name -contains 'pattern') { $f.pattern } else { $null })
-            enum     = $(if ($f.PSObject.Properties.Name -contains 'enum') { @($f.enum) } else { $null })
+            # The comma keeps a list of one value a list.
+            enum     = $(if ($null -ne $enum) { , @($enum) } else { $null })
             required = ($required -contains $prop.Name)
             aliases  = @()
         }
@@ -612,6 +690,10 @@ foreach ($class in $snapshotClasses) {
             permission    = $op.permission
             summary       = $op.summary
             l1Function    = $(if ($l1For.ContainsKey($routeName)) { $l1For[$routeName] } else { $null })
+            canonicalPathOnly = ($canonicalPathsOnly -contains $class)
+            # A route of its own has rules that the generic help cannot know.
+            description   = $(if ($canonicalPathsOnly -contains $class) { $op.description } else { $null })
+            foldedRoutes  = @(Get-OverlayKeys $overlay.naming.foldedOperations | Where-Object { $classOperations[$class].ContainsKey($_) })
             coreObject    = $class
             schema        = $(if ($schemaByClass.Contains($class)) { $schemaByClass[$class].schemaName } else { $null })
             onFogFifteen  = $onFifteen
@@ -669,6 +751,16 @@ $generatedNameSet = @{}
 foreach ($fn in $generated) {
     if ($fn.status -in @('generate', 'replaces-thin-wrapper')) { $generatedNameSet[$fn.functionName] = $true }
 }
+# The same holds for a hand-written function or a thin wrapper. Both must exist
+# as files in Public (checked above), so an alias with that name always collides
+# with a real function. Nine such pairs reached dev: Get-FogImage claimed
+# Get-FogImages while the hand-written Get-FogImages was still exported. The
+# alias wins at call time, so Set-FogSetting ran Update-FogSetting and refused
+# its own -settingName, and PlatyPS stopped the release build because
+# Get-Command returned two commands for one name. Which of each pair should
+# survive is recorded in FogApi's docs/adr/0001-thin-wrappers-and-generated-cmdlets.md.
+foreach ($name in $handWritten.Keys) { $generatedNameSet[$name] = $true }
+foreach ($name in $thinWrappers.Keys) { $generatedNameSet[$name] = $true }
 foreach ($fn in $generated) {
     if (-not $fn.aliases -or $fn.aliases.Count -eq 0) { continue }
     $kept = @()
@@ -759,6 +851,7 @@ $spec = [ordered]@{
     schemas      = $schemaByClass
     folded       = $overlay.naming.foldedOperations
     parameterAliases = $overlay.parameterAliases
+    retiredClasses = @($overlay.retiredClasses.classes)
 }
 
 $json = $spec | ConvertTo-Json -Depth 12
