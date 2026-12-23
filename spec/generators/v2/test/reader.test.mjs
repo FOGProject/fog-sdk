@@ -454,15 +454,42 @@ test('a parameter the clients do not handle, lack or cannot leave out stops the 
   }
   stops((d) => { op(d, 'patch', '/hosts/{id}').parameters.push(
     op(d, 'get', '/hosts').parameters.find((p) => p.name === 'fields')); }, /do not handle/);
-  for (const method of ['put', 'patch', 'delete']) {
+  for (const method of ['put', 'patch']) {
     stops((d) => without(op(d, method, '/hosts/{id}'), named(d.components.parameters, 'If-Match')), /If-Match/);
   }
-  stops((d) => without(op(d, 'post', '/hosts'), named(d.components.parameters, 'Idempotency-Key')), /Idempotency-Key/);
   stops((d) => without(op(d, 'get', '/hosts'), named(d.components.parameters, 'cursor')), /cursor/);
   for (const name of ['If-Match', 'Idempotency-Key', 'cursor']) {
     stops((d, s, p) => { p[named(p, name)].required = true; }, /required/);
   }
   stops((d) => { op(d, 'get', '/hosts').parameters.find((p) => p.name === 'filter').required = true; }, /required/);
+});
+
+test('a POST that lists no Idempotency-Key is one the clients send none on', () => {
+  const document = JSON.parse(pinned);
+  const listed = read(document, config).posts.keyless;
+  assert.ok(listed.includes('/webhooks') && !listed.includes('/hosts'), `${listed}`);
+  without(document.paths['/hosts'].post, named(document.components.parameters, 'Idempotency-Key'));
+  assert.ok(read(document, config).posts.keyless.includes('/hosts'));
+});
+
+test('the mark format: password says which fields of an answer are secret', () => {
+  const stored = (d, path) => d.paths[path].post.responses['201'];
+  assert.deepEqual(read(JSON.parse(pinned), config).posts.secrets['/webhooks'], ['secret']);
+  // Cache-Control with no marked field, and a marked field where none is hidden.
+  stops((d) => { stored(d, '/hosts').headers['Cache-Control'] = {}; }, /format: password/);
+  stops((d) => { d.paths['/hosts/{id}'].get.responses['200'].headers['Cache-Control'] = {}; }, /format: password/);
+  stops((d, s) => { delete s.WebhookIssued.properties.secret.format; }, /format: password/);
+  stops((d, s) => { s.Host.properties.name.format = 'password'; }, /format: password/);
+});
+
+test('a delete with no If-Match offers none', () => {
+  const deletes = read(JSON.parse(pinned), config).resources.flatMap((r) => r.operations)
+    .filter((op) => op.kind === 'delete' && !op.ifMatch).map((op) => op.path).sort();
+  assert.deepEqual(deletes, ['/agent-tokens/{id}', '/boot-pins/{id}']);
+});
+
+test('a free-form object may say that it takes any member, and nothing else', () => {
+  stops((d, s) => { s.AgentEnrollment.properties.identity.additionalProperties = false; }, /only true/);
 });
 
 test('a binary format in a union with another type stops the generator', () => {

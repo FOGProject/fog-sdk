@@ -19,7 +19,8 @@
       "maxRetryAfterSeconds": 120,
       "statuses": [429, 503],
       "retryCodes": [{ "status": 409, "code": "idempotency.in_progress" }],
-      "neverRetryCodes": ["rate_limit.auth_failures"]
+      "neverRetryCodes": ["rate_limit.auth_failures"],
+      "keyless": { "statuses": [429], "statusesWithRetryAfter": [503] }
     },
     "delete": {
       "goneCodeSuffix": ".not_found",

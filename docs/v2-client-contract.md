@@ -171,12 +171,22 @@ sent" means that no request leaves the client.
   same key and the same bytes. The caller can give the key, as the option or as
   a header (the option wins). A given key is 1 to 255 printable ASCII
   characters, with no space at either end. Anything else raises and nothing is sent.
-  Turning the option off is the only way to send no key.
+  Turning the option off, and RT-9, are the only ways to send no key.
 - **RT-5** A POST without a key is never retried.
 - **RT-6** 409 `idempotency.in_progress` is retried: the first attempt still
   runs.
 - **RT-7** 429 `rate_limit.auth_failures` is never retried.
 - **RT-8** The caller can set the retry count to 0.
+- **RT-9** A POST that the document lists no `Idempotency-Key` header on refuses
+  one (422 `idempotency.key_refused`). The answer of each such operation holds a
+  secret. The generator writes the list of their paths into each client, and it
+  applies to `request()` and `resource()` too. On such a path:
+  - the client makes no key;
+  - a key the caller gives, as the option or as a header, raises and nothing is
+    sent. Turning the option off raises nothing;
+  - a lost connection, a timeout and a 5xx are not retried. A 429 is, and a 503
+    only when it has a `Retry-After` the client can read: the server then did
+    nothing. RT-7 still applies.
 
 ## Lists
 
@@ -313,6 +323,14 @@ sent" means that no request leaves the client.
   takes a list. The document allows one of the two in a call. The typed bodies
   say so, and the client does not check it at run time.
 
+- **DT-8** A field of an answer that holds a secret (`format: password` in the
+  document) stays a field of the data, and the text form of the data does not show
+  it. The client never writes it to a log. An answer that is not JSON on such a
+  path keeps no body in its error. A serializer such as `JSON.stringify`,
+  `json.dumps` or `ConvertTo-Json` holds the secret. So does a copy in Python
+  and PowerShell. In TypeScript the field is not enumerable, so a spread copy
+  does not hold it.
+
 A typed object has every property: the server sends them all. A list or a get
 with `fields` gives a type whose properties, `id` apart, may be missing.
 
@@ -340,6 +358,10 @@ with `fields` gives a type whose properties, `id` apart, may be missing.
 - **WH-6** `isKnownEvent(event)` is true when the document names the event's
   `type`. It narrows the type where the language can. The generator writes its
   list.
+
+The event types describe the bodies of a webhook with `apiVersion: v2`, which is
+what `create` makes. A webhook with `apiVersion: v1` gets the bodies of the v1
+document, and `verifyWebhook` checks its signature the same way.
 
 ## Packages
 
