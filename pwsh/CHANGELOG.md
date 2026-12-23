@@ -74,3 +74,8 @@ script or a setup that used an earlier build from source.
 - `Invoke-FgTokenOauth`, `Find-FgSystemPost`, `Export-FgSystem` and
   `Get-FgSystemMetric` work. Before, each one ended with a null reference, and
   the first two sent nothing.
+- A computed field, such as `Hostcount` of a group, has the value that the
+  server sent: a number, a text, a boolean, a list or an object. Before, 298 of
+  these fields were an empty object.
+- `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
+  they succeed. Before, there were entries on a machine without `secret-tool`.

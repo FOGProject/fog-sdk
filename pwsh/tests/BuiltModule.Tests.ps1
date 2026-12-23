@@ -638,9 +638,9 @@ foreach ($command in Get-Command -Module FogSdk | Where-Object Definition -NotLi
             $script:Output[0..($Want.Count - 1)] | Should -Be $Want
             if ($Name -match 'case') { return }
             $sent = $Json | ConvertFrom-Json -NoEnumerate | ConvertTo-Json -Depth 9 -Compress
-            ($script:Output[-2] | ConvertFrom-Json).Hostcount | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly $sent
+            ConvertTo-Json -InputObject ($script:Output[-2] | ConvertFrom-Json).Hostcount -Depth 9 -Compress | Should -BeExactly $sent
             if ($Json -ne 'null') {
-                ($script:Output[-1] | ConvertFrom-Json).hostcount | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly $sent
+                ConvertTo-Json -InputObject ($script:Output[-1] | ConvertFrom-Json).hostcount -Depth 9 -Compress | Should -BeExactly $sent
             }
         }
 
