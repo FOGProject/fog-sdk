@@ -217,6 +217,8 @@ function Invoke-FogApiCompile {
         throw "No build-module.ps1 in $Scaffold. AutoRest emits it; run the generate stage first."
     }
 
+    Set-FogApiSafeRetry -Path (Join-Path $Scaffold 'generated/runtime/ISendAsync.cs')
+
     # The build keeps the GUID of a manifest that is there and makes a new one
     # when there is none. A module keeps one GUID in all its versions, so this
     # line is there first. The build then writes the whole manifest.
@@ -271,6 +273,36 @@ function Invoke-FogApiCompile {
     }
 }
 
+function Set-FogApiSafeRetry {
+    <#
+    .SYNOPSIS
+        Puts the retry step of src/custom/HttpPipelineRetry.cs in the place of
+        the two generated ones.
+    .DESCRIPTION
+        The generated steps send every request again on 408 and on each 5xx, so
+        a create or a task start could run twice. The new step has the rules.
+
+        AutoRest has no option for it, and the runtime is written again by every
+        generation. So this changes the two lines that add the steps, before the
+        compile.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $old = 'next = \(new SendAsyncFactory\(Retry429\)\)\.Create\(next\) \?\? next;\s*' +
+        'next = \(new SendAsyncFactory\(RetryError\)\)\.Create\(next\) \?\? next;'
+    $new = 'next = (new SendAsyncFactory(RetrySafely)).Create(next) ?? next;'
+    $text = [System.IO.File]::ReadAllText($Path)
+    # A second compile of the same generation finds the change in place.
+    if (-not $text.Contains($new)) {
+        if ([regex]::Matches($text, $old).Count -ne 1) {
+            throw "$Path does not have the two retry steps that the build changes, so a POST could be sent twice."
+        }
+        [System.IO.File]::WriteAllText($Path, [regex]::Replace($text, $old, $new))
+    }
+    Write-Host '  a POST or a PATCH is sent again only on 429 and 503' -ForegroundColor DarkGray
+}
+
 function Add-FogApiCallerPreference {
     <#
     .SYNOPSIS
@@ -318,6 +350,7 @@ function Add-FogApiCallerPreference {
         }
         [System.IO.File]::WriteAllText($file.FullName, $text)
     }
+    if ($count -eq 0) { throw "No proxy in $Path takes the caller's preferences." }
     Write-Host "  the caller's preferences added to $count proxies" -ForegroundColor DarkGray
 }
 
