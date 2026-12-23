@@ -1,0 +1,214 @@
+# Checks the pins, regenerates the clients from them, and tests every client.
+# It publishes nothing and has no secret.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SCARF_ANALYTICS: 'false'
+  POWERSHELL_TELEMETRY_OPTOUT: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  FOG_SDK_SILENCE_PREVIEW: '1'
+
+jobs:
+  spec:
+    name: pins and generated v2 code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: The pinned documents are what the pinned FOG commit serves
+        run: spec/tools/check-pins
+      - name: The generated v2 code is what the generator writes
+        run: node spec/generators/v2/generate.mjs --check
+
+  typescript:
+    name: typescript (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        # The oldest the package allows, and the newest LTS.
+        node: ['20.18.1', '24']
+        include:
+          - os: windows-2025
+            node: '24'
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      # The mock server needs Node 24.
+      - name: Every operation against the Prism mock
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '24'
+        run: |
+          (cd ../spec/tools/prism && npm ci)
+          npm run test:prism
+      - name: Build the package
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '24'
+        run: npm pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == '24'
+        with:
+          name: npm-package
+          path: typescript/*.tgz
+          if-no-files-found: error
+
+  live:
+    name: live test on a scratch FOG
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CT: docker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: ci/scratch-fog/up
+      - run: ci/scratch-fog/smoke.py
+      - name: The TypeScript client
+        working-directory: typescript
+        run: |
+          npm ci
+          npm run test:live
+      - name: Web server log
+        if: failure()
+        run: docker logs "$(cat ci/scratch-fog/.work/name)-web" 2>&1 | tail -n 100
+      - if: always()
+        run: ci/scratch-fog/down
+
+  v1-powershell:
+    name: v1 PowerShell client
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Generate, compile and compare the public surface
+        run: ./make.sh --client pwsh --check-surface
+
+  v1-python:
+    name: v1 Python client
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The generator is a download from Maven Central, which limits the
+      # shared addresses of the runners. So keep it, and try three times.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fog-sdk
+          key: openapi-generator-${{ hashFiles('python/builders/Invoke-FogSdkPythonGeneration.ps1') }}
+      - name: Generate
+        run: |
+          for wait in 60 180 0; do
+            ./make.sh --client python --target Generate && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Install and import
+        run: |
+          ./make.sh --client python --target Restore
+          ./make.sh --client python --target Verify
+      - name: Compare the public surface
+        run: python python/builders/surface.py --check
+      - run: python/.venv/bin/python -m unittest discover -s python/tests
+      # The credential tests use it, on Linux and on Windows.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: v1-python-client
+          path: python/src
+          retention-days: 1
+
+  v1-credentials:
+    name: v1 credential layer (${{ matrix.os }})
+    needs: v1-python
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      FOG_SDK_TESTS_NEED_PYTHON: '1'
+      FOG_SDK_TESTS_NEED_TIER: ${{ startsWith(matrix.os, 'windows') && 'CredentialManager' || startsWith(matrix.os, 'macos') && 'Keychain' || 'SecretService' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: v1-python-client
+          path: python/src
+      - run: |
+          python -m pip install --disable-pip-version-check -r python/fogsdk_auth/requirements.txt
+          ./make.ps1 -Client python -Target Restore
+      - run: Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
+      - name: Test
+        if: runner.os != 'Linux'
+        # A store that asks a question would wait for ever.
+        timeout-minutes: 8
+        run: ./ci/pester.ps1
+      # The store that a Linux desktop has, unlocked with a new password.
+      - name: Test with a keyring
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y gnome-keyring libsecret-tools
+          dbus-run-session -- bash -ec '
+            openssl rand -hex 16 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            pwsh -NoProfile -File ci/pester.ps1'
+
+  # The one name for a branch rule to require. A skipped or cancelled job
+  # counts as a failure.
+  ci:
+    name: ci
+    if: always()
+    needs: [spec, typescript, live, v1-powershell, v1-python, v1-credentials]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

@@ -20,25 +20,18 @@
     Where to write the client. Defaults to python/src, which is gitignored.
 
 .PARAMETER GeneratorVersion
-    The openapi-generator version, pinned. 7.25.0 is what the generator
-    comparison on FogApi's spike/generator-comparison branch was measured
-    against, so its recorded findings apply to this output.
+    The openapi-generator version, pinned. Change it together with
+    -GeneratorSha256.
 
-    NOTE this is NOT the npm package version. @openapitools/openapi-generator-cli
-    is a thin wrapper versioned separately (2.x) that downloads the generator
-    JAR itself; pinning the npm package to 7.25.0 fails with ETARGET because no
-    such npm version exists. The generator version is selected with the
-    OPENAPI_GENERATOR_VERSION environment variable.
-
-.PARAMETER CliVersion
-    The npm wrapper version, pinned for the same reason the generator is.
+.PARAMETER GeneratorSha256
+    The SHA-256 of the generator JAR. The build stops on another file.
 #>
 [CmdletBinding()]
 param(
     [string]$Document,
     [string]$OutputFolder,
-    [string]$GeneratorVersion = '7.25.0',
-    [string]$CliVersion = '2.41.0'
+    [string]$GeneratorVersion = '7.28.0',
+    [string]$GeneratorSha256 = '5790e99b92fb0d3c423aebe524222fbb7b835e7088bafcc4f241f93f73845b00'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,15 +44,11 @@ $config = Join-Path $repoRoot 'spec/generators/openapi-generator-config.json'
 foreach ($p in @($Document, $config)) {
     if (-not (Test-Path -LiteralPath $p)) { throw "Missing: $p" }
 }
-if (-not (Get-Command npx -CommandType Application -ErrorAction SilentlyContinue)) {
-    throw 'npx not found. Node is required to run openapi-generator.'
-}
-# openapi-generator is a Java program; the npm package only wraps it.
 if (-not (Get-Command java -CommandType Application -ErrorAction SilentlyContinue)) {
     throw 'java not found. openapi-generator is a JAR, so a JRE is required -- this is the one hard prerequisite the PowerShell client does not share.'
 }
 
-Write-Host "openapi-generator $GeneratorVersion (cli $CliVersion)" -ForegroundColor DarkGray
+Write-Host "openapi-generator $GeneratorVersion" -ForegroundColor DarkGray
 Write-Host "  document : $Document" -ForegroundColor DarkGray
 Write-Host "  output   : $OutputFolder" -ForegroundColor DarkGray
 
@@ -71,20 +60,38 @@ $keep = if (Test-Path -LiteralPath $readme) { Get-Content -Raw -LiteralPath $rea
 
 $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogsdk-python-generate.log"
 
-$env:OPENAPI_GENERATOR_VERSION = $GeneratorVersion
-& npx -y "@openapitools/openapi-generator-cli@$CliVersion" generate `
+# Kept between builds, because Maven Central limits how often a shared address
+# may download. FOG_SDK_CACHE moves the folder.
+$cache = if ($env:FOG_SDK_CACHE) { $env:FOG_SDK_CACHE } else { Join-Path $HOME '.cache/fog-sdk' }
+$jar = Join-Path $cache "openapi-generator-cli-$GeneratorVersion.jar"
+if (-not (Test-Path -LiteralPath $jar)) {
+    $null = New-Item -ItemType Directory -Path $cache -Force
+    $ProgressPreference = 'SilentlyContinue'
+    Invoke-WebRequest -OutFile "$jar.part" -Uri "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$GeneratorVersion/openapi-generator-cli-$GeneratorVersion.jar"
+    # A bad download is not kept, so the next build downloads it again.
+    if ((Get-FileHash -LiteralPath "$jar.part" -Algorithm SHA256).Hash -ne $GeneratorSha256) {
+        Remove-Item -LiteralPath "$jar.part"
+        throw "The download of openapi-generator $GeneratorVersion does not match the pinned SHA-256."
+    }
+    Move-Item -LiteralPath "$jar.part" -Destination $jar -Force
+}
+if ((Get-FileHash -LiteralPath $jar -Algorithm SHA256).Hash -ne $GeneratorSha256) {
+    throw "$jar does not match the pinned SHA-256. Remove it, or change -GeneratorSha256 with the version."
+}
+
+& java -jar $jar generate `
     -i $Document `
     -g python `
     -o $OutputFolder `
     -c $config `
     *>&1 | Tee-Object -FilePath $log
+if ($LASTEXITCODE -ne 0) { throw "openapi-generator failed (exit $LASTEXITCODE). Log: $log" }
 
-# openapi-generator DOES set a useful exit code, unlike AutoRest's
-# build-module.ps1 -- but check for the artifact anyway. A generator that
+# Check for the artifact too. A generator that
 # reports success and produced nothing has happened in this repo before.
 $pkg = Join-Path $OutputFolder 'fogsdk/__init__.py'
 if (-not (Test-Path -LiteralPath $pkg)) {
-    throw "No package at $pkg. Generation reported exit $LASTEXITCODE but produced nothing usable. Log: $log"
+    throw "No package at $pkg. The generator reported success but produced nothing usable. Log: $log"
 }
 
 if ($keep) { Set-Content -LiteralPath $readme -Value $keep -NoNewline }

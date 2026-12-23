@@ -83,7 +83,8 @@ def connect(
 
     :param server: hostname or URL. A bare hostname is assumed https.
     :param token: bearer token. Omit to resolve from the environment or store.
-    :param user: the FOG username the token belongs to, recorded alongside it.
+    :param user: the FOG username the token belongs to. It is saved with the token.
+        A stored token is used only if it was saved for this user.
     :param save: persist the token when it was supplied explicitly. Set False
         for CI, where nothing should touch disk.
     :param tier: force a storage tier. Mostly for tests.
@@ -112,15 +113,15 @@ def connect(
     tier_name = tier or select_tier().tier
 
     if token is None:
-        stored = load_secret(target, account=user or "fog-sdk", tier=tier_name)
-        if stored:
-            payload = parse_payload(stored)
-            token = payload["token"]
-            if user is None:
-                user = payload.get("user")
-        else:
+        stored = load_secret(target, tier=tier_name)
+        payload = parse_payload(stored) if stored else {}
+        # The store holds one token for each server. It may be another user's.
+        if not user or payload.get("user") == user:
+            token = payload.get("token")
+            user = user or payload.get("user")
+        if token is None:
             raise CredentialError(
-                f"No token for {server}. Nothing is stored in the {tier_name} store "
+                f"No token for {server}{f' and user {user}' if user else ''}. Nothing is stored in the {tier_name} store "
                 f"({select_tier().scope}), {ENV_TOKEN} is not set, and no token= was passed.\n"
                 "This does not prompt: a library has no business doing that, and in a "
                 "scheduled task a prompt hangs rather than fails.\n"
@@ -128,7 +129,7 @@ def connect(
             )
 
     if supplied_token and save:
-        save_secret(target, build_payload(server, token, user), account=user or "fog-sdk", tier=tier_name)
+        save_secret(target, build_payload(server, token, user), tier=tier_name)
 
     # urllib3's default of 3 retries, but no redirect: it would send the token
     # to the new address. A 3xx answer raises fogsdk.ApiException.
@@ -183,4 +184,7 @@ def disconnect(server: str, forget: bool = False, tier: Optional[str] = None) ->
     if not forget:
         return False
     server = _normalise(server)
-    return clear_secret(store_target(server), tier=tier or select_tier().tier)
+    target = store_target(server)
+    # A session with no key store, over SSH for example, saves to the file.
+    tiers = [tier] if tier else dict.fromkeys([select_tier().tier, "File"])
+    return any([clear_secret(target, tier=name) for name in tiers])

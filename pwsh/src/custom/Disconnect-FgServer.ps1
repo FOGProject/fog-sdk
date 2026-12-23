@@ -51,9 +51,15 @@ function Disconnect-FgServer {
     )
 
     process {
-        $host_ = $Server
+        # Read the server in the same way as Connect-FgServer.
+        $url = $Server
+        $host_ = if ($Server) {
+            if ($Server -notmatch '^[a-z][a-z0-9+.-]*://') { $url = "https://$Server" }
+            ([uri]$url).IdnHost
+        }
+        if ($Server -and -not $host_) { throw "Could not read a hostname from -Server '$Server'." }
         if (-not $host_ -and [FogSdk.FogConnection]::IsConnected) {
-            $host_ = [FogSdk.FogConnection]::Server.Host
+            $host_ = [FogSdk.FogConnection]::Server.IdnHost
         }
 
         if ($Forget) {
@@ -62,14 +68,15 @@ function Disconnect-FgServer {
             }
             $target  = Get-FogSdkStoreTarget -Server $host_
             $tierRec = Get-FogSdkStoreTier
-            $account = if ([FogSdk.FogConnection]::User) { [FogSdk.FogConnection]::User } else { 'fog-sdk' }
 
             if ($PSCmdlet.ShouldProcess($host_, 'Remove the stored credential')) {
-                $removed = Clear-FogSdkSecret -Target $target -Account $account -Tier $tierRec.Tier
-                if ($removed) {
-                    Write-Verbose "Removed the stored credential for $host_ from the $($tierRec.Tier) store."
-                } else {
-                    Write-Verbose "No stored credential for $host_ in the $($tierRec.Tier) store."
+                # A session with no key store, over SSH for example, saves to the file.
+                foreach ($tier in @($tierRec.Tier, 'File') | Select-Object -Unique) {
+                    if (Clear-FogSdkSecret -Target $target -Tier $tier) {
+                        Write-Verbose "Removed the stored credential for $host_ from the $tier store."
+                    } else {
+                        Write-Verbose "No stored credential for $host_ in the $tier store."
+                    }
                 }
                 Write-Warning "The token is still valid on $host_. Revoke it in the FOG UI, under the owning user's API tab -- there is no REST route that can."
             }

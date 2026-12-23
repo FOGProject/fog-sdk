@@ -12,7 +12,8 @@
 # The cross-language contract, which the Python client must match exactly:
 #
 #   target  : fog-sdk:<server-host>
-#   account : the FOG username, or 'fog-sdk' when unknown
+#   account : 'fog-sdk'. A store holds one token for each server; the payload
+#             names its user
 #   payload : {"v":1,"server":...,"authKind":"bearer","token":...,"user":...}
 #
 # Bearer only. The SDK is generated from the v1 document and cannot describe a
@@ -31,7 +32,10 @@ function Get-FogSdkStoreTarget {
     param([Parameter(Mandatory)][string]$Server)
     process {
         $h = $Server
-        if ($h -match '^[a-z][a-z0-9+.-]*://') { $h = ([uri]$Server).Host }
+        # The ASCII form of the name, and an IPv6 address without brackets. The
+        # Python SDK writes the same.
+        if ($h -match '^[a-z][a-z0-9+.-]*://') { $h = ([uri]$Server).IdnHost }
+        elseif ($h -match '[^\x00-\x7f]') { $h = [System.Globalization.IdnMapping]::new().GetAscii($h) }
         "fog-sdk:$($h.ToLowerInvariant())"
     }
 }
@@ -100,7 +104,7 @@ function Get-FogSdkStoreTier {
             }
         }
         if ($IsMacOS) {
-            if (Test-FogSdkCommand 'security') {
+            if (Test-FogSdkCommand '/usr/bin/security') {
                 return [pscustomobject]@{ Tier = 'Keychain'; Scope = 'current user login keychain'; Note = $null }
             }
             return [pscustomobject]@{ Tier = 'File'; Scope = 'current user on this machine'; Note = 'security(1) not found' }
@@ -234,7 +238,7 @@ function Save-FogSdkSecret {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Target,
-        [Parameter(Mandatory)][string]$Account,
+        [string]$Account = 'fog-sdk',
         [Parameter(Mandatory)][string]$Payload,
         [string]$Tier
     )
@@ -243,12 +247,17 @@ function Save-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { [FogSdk.FogCredentialManager]::Save($Target, $Account, $Payload); return }
             'Keychain' {
-                & security add-generic-password -U -a $Account -s $Target -w $Payload 2>$null
-                if ($LASTEXITCODE -ne 0) { throw "security add-generic-password failed (exit $LASTEXITCODE)" }
+                # On stdin, because every local user can read process arguments.
+                $hex = -join ([System.Text.Encoding]::UTF8.GetBytes($Payload) | ForEach-Object { $_.ToString('x2') })
+                "add-generic-password -U -a `"$Account`" -s `"$Target`" -X $hex" | & /usr/bin/security -i 2>$null | Out-Null
+                if ((Get-FogSdkSecret -Target $Target -Account $Account -Tier Keychain) -cne $Payload) {
+                    throw 'security(1) did not save the token in the login keychain.'
+                }
                 return
             }
             'SecretService' {
-                $Payload | & secret-tool store --label="fog-sdk" service $Target account $Account
+                # These names are the ones Python's keyring writes and looks for.
+                $Payload | & secret-tool store --label="fog-sdk" service $Target username $Account application 'Python keyring library'
                 if ($LASTEXITCODE -ne 0) { throw "secret-tool store failed (exit $LASTEXITCODE)" }
                 return
             }
@@ -280,12 +289,17 @@ function Get-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Load($Target) }
             'Keychain' {
-                $v = & security find-generic-password -a $Account -s $Target -w 2>$null
+                $v = & /usr/bin/security find-generic-password -a $Account -s $Target -w 2>$null
                 if ($LASTEXITCODE -ne 0) { return $null }
+                # security(1) prints hexadecimal when the text is not all ASCII.
+                if ($v -cmatch '^([0-9a-f]{2})+$') {
+                    $bytes = [byte[]]@(for ($i = 0; $i -lt $v.Length; $i += 2) { [Convert]::ToByte($v.Substring($i, 2), 16) })
+                    $v = [System.Text.Encoding]::UTF8.GetString($bytes)
+                }
                 return $v
             }
             'SecretService' {
-                $v = & secret-tool lookup service $Target account $Account 2>$null
+                $v = & secret-tool lookup service $Target username $Account 2>$null
                 if ($LASTEXITCODE -ne 0 -or -not $v) { return $null }
                 return $v
             }
@@ -312,11 +326,11 @@ function Clear-FogSdkSecret {
         switch ($Tier) {
             'CredentialManager' { return [FogSdk.FogCredentialManager]::Clear($Target) }
             'Keychain' {
-                & security delete-generic-password -a $Account -s $Target 2>$null | Out-Null
+                & /usr/bin/security delete-generic-password -a $Account -s $Target 2>$null | Out-Null
                 return ($LASTEXITCODE -eq 0)
             }
             'SecretService' {
-                & secret-tool clear service $Target account $Account 2>$null | Out-Null
+                & secret-tool clear service $Target username $Account 2>$null | Out-Null
                 return ($LASTEXITCODE -eq 0)
             }
             'File' {

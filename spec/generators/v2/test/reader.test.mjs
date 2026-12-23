@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as ts from '../emit-ts.mjs';
 import { generate } from '../generate.mjs';
 import { read } from '../reader.mjs';
@@ -281,7 +282,7 @@ test('--check names the files that differ and writes nothing', async (t) => {
 
 test('the committed output matches the pinned document, and two runs give the same bytes', async () => {
   const document = JSON.parse(await readFile(new URL('../../../openapi/fog-v2.json', import.meta.url), 'utf8'));
-  const directory = new URL('../../../../typescript/src/generated/', import.meta.url).pathname;
+  const directory = fileURLToPath(new URL('../../../../typescript/src/generated/', import.meta.url));
   assert.deepEqual(await generate({ document, config, directory, emitter: ts, check: true }), []);
   assert.deepEqual([...ts.emit(read(document, config))], [...ts.emit(read(document, config))]);
 });
