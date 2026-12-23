@@ -150,7 +150,7 @@ function New-Stub {
     $stub.Pool.Open()
     $stub.Loop = [powershell]::Create()
     [void]$stub.Loop.AddScript($script:StubLoop).AddArgument($stub).AddArgument($script:StubHandler).AddArgument($stub.Pool)
-    [void]$stub.Loop.BeginInvoke()
+    $stub.LoopEnd = $stub.Loop.BeginInvoke()
     $stub
 }
 
@@ -159,7 +159,9 @@ function Remove-Stub {
     param($Stub)
     $Stub.Released.Set()
     Invoke-Limited 'closing the listener of the stub' { param($Listener) $Listener.Close() } $Stub.Listener
-    Stop-Shell $Stub.Loop 'the loop of the stub'
+    # Its loop ends by itself. PowerShell can crash when a script that is just
+    # ending is stopped.
+    $null = Receive-Shell $Stub.Loop $Stub.LoopEnd 'the loop of the stub'
     $Stub.Loop.Dispose()
     # A pool that closes under a running script can end the process.
     foreach ($worker in $Stub.Workers) { [void]$worker.AsyncWaitHandle.WaitOne(5000) }
@@ -238,7 +240,7 @@ function New-RawServer {
         })
     $raw.Shell = [powershell]::Create()
     [void]$raw.Shell.AddScript($script:RawLoop).AddArgument($raw)
-    [void]$raw.Shell.BeginInvoke()
+    $raw.LoopEnd = $raw.Shell.BeginInvoke()
     $raw
 }
 
@@ -247,6 +249,7 @@ function Remove-RawServer {
     param($Raw)
     $Raw.Go.Set()
     $Raw.Listener.Stop()
-    Stop-Shell $Raw.Shell 'the loop of the raw server'
+    # As in Remove-Stub, it ends by itself.
+    $null = Receive-Shell $Raw.Shell $Raw.LoopEnd 'the loop of the raw server'
     $Raw.Shell.Dispose()
 }
