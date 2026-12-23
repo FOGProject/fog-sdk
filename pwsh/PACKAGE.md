@@ -40,7 +40,28 @@ try {
 - A 202 (FOG took the work, which is not done yet) and a 304 (nothing changed,
   only with `-IfNoneMatch`) are not errors.
 - A `-Body` with a value that the module cannot send is an error too, before the
-  request. The module cannot send a `$null`.
+  request. The module cannot send a `$null` for a field of the API. The message
+  does not show the value. For a body in the pipeline, PowerShell keeps the piped
+  object in the error, so give a body with a password as `-Body`.
+- A redirect is followed only on the same server name and port, and never from
+  https to http. From http to https on the default ports is the same server. Any
+  other one is an error that names the other server. Nothing is sent there.
+  `Connect-FgServer` to it if you trust it.
+- The token is not sent again after a redirect. When the server moves http to
+  https, connect to the https address. A command that needs the token fails with
+  401 on the http address.
+
+## Clear a value
+
+| Field | Value | Example |
+|---|---|---|
+| A text | `''` | `Update-FgHost -Id 5 -Description ''` |
+| The id of another object | `0` | `Update-FgHost -Id 5 -ImageId 0` |
+| A date with no time | `''`, in a `-Body` | `Update-FgHostsoftware -Id 5 -Body @{ installDate = '' }` |
+| A date with a time | none | |
+
+The API v1 cannot clear a date with a time, such as `deployed` of a host. It
+refuses the empty text, and a null changes nothing.
 
 ## Other modules
 

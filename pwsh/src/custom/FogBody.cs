@@ -4,8 +4,7 @@
 // The generated converters drop a value that they cannot use, such as the text
 // "x" for a field that holds a number, and the request then goes out without it.
 // Set-FogApiStrictBody in the builders makes them call these methods.
-// These messages do not have the value, because it can be a password. PowerShell
-// puts a text that it could not convert before them, so JSON text can be there.
+// These messages do not have the value, because it can be a password.
 
 using System;
 using System.Collections;
@@ -22,6 +21,42 @@ namespace FogSdk
     public class FogBodyException : ArgumentException
     {
         internal FogBodyException(string message) : base(message) { }
+    }
+
+    /// <summary>
+    /// Converts the value of a parameter that takes a request body. PowerShell does it
+    /// too, but its error repeats the value, which can hold a password. This error has
+    /// only the message of FogBody, and no inner error. Add-FogApiBodyTransform in the
+    /// builders puts it on the parameters of the exported commands. For a body from the
+    /// pipeline, PowerShell keeps the piped object as the target of the error.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
+    public sealed class FogBodyTransformAttribute : ArgumentTransformationAttribute
+    {
+        private readonly Type model;
+
+        public FogBodyTransformAttribute(Type model)
+        {
+            this.model = model;
+        }
+
+        public override object Transform(EngineIntrinsics engineIntrinsics, object inputData)
+        {
+            string message = null;
+            try
+            {
+                return LanguagePrimitives.ConvertTo(inputData, model, CultureInfo.InvariantCulture);
+            }
+            catch (Exception problem)
+            {
+                for (var one = problem; one != null; one = one.InnerException)
+                {
+                    message = (one as FogBodyException)?.Message ?? message;
+                }
+            }
+            throw new ArgumentTransformationMetadataException(
+                message ?? "The value is not a JSON object, a table or an object that this command takes.");
+        }
     }
 
     internal static class FogBody
@@ -60,6 +95,11 @@ namespace FogSdk
                 {
                     throw new FogBodyException($"The field '{one.Key}' is set by the server and cannot be sent.");
                 }
+                // The generated code cannot send a null for a field of the document.
+                if (one.Value == null && (name != null || !typeof(IAssociativeArray<object>).IsAssignableFrom(model)))
+                {
+                    throw new FogBodyException($"The field '{one.Key}' is null, and this module cannot send a null.");
+                }
                 name = name ?? one.Key;
                 if (result.ContainsKey(name))
                 {
@@ -76,10 +116,6 @@ namespace FogSdk
             {
                 foreach (var key in table.Keys)
                 {
-                    if (table[key] == null)
-                    {
-                        throw new FogBodyException($"The field '{key}' is null, and this module cannot send a null.");
-                    }
                     yield return new KeyValuePair<string, object>(key.ToString(), table[key]);
                 }
                 yield break;
@@ -131,9 +167,9 @@ namespace FogSdk
             {
                 // The generated code reads a date in the XML format only, and FOG
                 // writes a date with a space.
-                result = plain is string text && typeof(T) == typeof(DateTime?)
-                    ? DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
-                    : (object)converter(value);
+                result = !(plain is string text && typeof(T) == typeof(DateTime?)) ? converter(value)
+                    : text.Length == 0 ? NoDate
+                    : (object)DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
             }
             catch (Exception problem) when (!(problem is FogBodyException))
             {
@@ -144,6 +180,27 @@ namespace FogSdk
                 throw new FogBodyException($"{field} does not take this value of the type {plain.GetType().Name}.");
             }
             return result;
+        }
+
+        // Stands for the empty text, because the type of a date field cannot hold one.
+        // FOG has no fraction of a second, so no answer has this date.
+        private static readonly DateTime NoDate = new DateTime(1);
+
+        /// <summary>
+        /// A date as the text of the body. FOG clears a date on the empty text. It
+        /// refuses that for a date with a time, and takes no other value to clear one.
+        /// </summary>
+        internal static string Date(string name, DateTime? value, string format)
+        {
+            if (value != NoDate)
+            {
+                return value?.ToString(format, CultureInfo.InvariantCulture);
+            }
+            if (format.Contains("HH"))
+            {
+                throw new FogBodyException($"The FOG API v1 cannot clear the date and time in '{name}'.");
+            }
+            return "";
         }
 
         // The converters of .NET round 1.5 to 2 for a whole number, make every number

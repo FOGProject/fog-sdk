@@ -31,6 +31,16 @@ namespace FogSdk
 {
     public partial class Module
     {
+        // Runs one time, when the module loads and before the first request. The
+        // generated pipelines follow a redirect to any host. FogRedirect.cs does it
+        // for both of them, on the same host only.
+        partial void CustomInit()
+        {
+            _handler.AllowAutoRedirect = false;
+            _pipeline = new FogSdk.Runtime.HttpPipeline(new FogSdk.Runtime.HttpClientFactory(
+                new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })));
+        }
+
         partial void AfterCreatePipeline(
             System.Management.Automation.InvocationInfo invocationInfo,
             ref FogSdk.Runtime.HttpPipeline pipeline)

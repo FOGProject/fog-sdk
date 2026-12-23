@@ -41,7 +41,7 @@ namespace FogSdk.Runtime
 
             for (var attempt = 0; ; attempt++)
             {
-                var response = await next.SendAsync(request, callback);
+                var response = await FogRedirect.Send(request, callback, next);
                 var status = (int)response.StatusCode;
                 if (!(status == 408 || status == 429 || (status >= 500 && status != 501 && status != 505)))
                 {
