@@ -31,6 +31,7 @@ namespace FogSdk {
     }
 
     . (Join-Path $script:Custom 'FogSdkCredentialStore.ps1')
+    . (Join-Path $script:Custom 'Confirm-FogSdkChange.ps1')
     . (Join-Path $script:Custom 'Connect-FgServer.ps1')
     . (Join-Path $script:Custom 'Disconnect-FgServer.ps1')
     . (Join-Path $script:Custom 'Get-FgConnection.ps1')
@@ -120,6 +121,7 @@ namespace FogSdk {
 }
 '@
 . '$($script:Custom)\FogSdkCredentialStore.ps1'
+. '$($script:Custom)\Confirm-FogSdkChange.ps1'
 . '$($script:Custom)\Connect-FgServer.ps1'
 . '$($script:Custom)\Get-FgConnection.ps1'
 try { Connect-FgServer -Server 'nothing-stored-here.invalid' ; 'NO-THROW' }
@@ -200,5 +202,99 @@ Describe 'Disconnect-FgServer' {
 
     It 'refuses -Forget when disconnected and given no server to forget' {
         { Disconnect-FgServer -Forget -ErrorAction Stop } | Should -Throw -ExpectedMessage '*nothing to forget*'
+    }
+}
+
+Describe 'The preferences of the caller count, <Shape>' -ForEach @(
+    @{ Shape = 'called directly in a module'; Proxy = $false }
+    # The build exports a generated proxy for each command, so the user is two
+    # calls away.
+    @{ Shape = 'called through the proxy of the built module'; Proxy = $true }
+) {
+    BeforeAll {
+        $script:Target = Get-FogSdkStoreTarget -Server $script:Server
+        # The commands in modules, as in the build, and a caller in a script file
+        # or in a function there. The session has no user interface, so a question
+        # is an error. It gives the errors.
+        function script:Invoke-Caller([string]$Scope, [string]$Before, [string]$Call) {
+            $file = Join-Path $TestDrive 'caller.ps1'
+            $text = if ($Scope -eq 'function') { "function Invoke-Own { $Before; $Call }`nInvoke-Own" } else { "$Before`n$Call" }
+            Set-Content -LiteralPath $file -Value "param(`$Secure)`n$text"
+            $shell = [powershell]::Create()
+            [void]$shell.AddScript(@'
+param($Custom, $File, $Secure, $Proxy)
+New-Module -Name FgTest.custom -ArgumentList $Custom {
+    param($Custom)
+    foreach ($name in 'FogSdkCredentialStore', 'Confirm-FogSdkChange', 'Connect-FgServer', 'Disconnect-FgServer') {
+        . (Join-Path $Custom "$name.ps1")
+    }
+    # Not the store of the person who runs the tests.
+    function Get-FogSdkStoreTier { [pscustomobject]@{ Tier = 'File'; Scope = 'test' } }
+    Export-ModuleMember -Function Connect-FgServer, Disconnect-FgServer
+} | Import-Module
+if ($Proxy) {
+    New-Module -Name FgTest {
+        foreach ($name in 'Connect-FgServer', 'Disconnect-FgServer') {
+            $body = [System.Management.Automation.ProxyCommand]::Create((Get-Command "FgTest.custom\$name"))
+            $body = $body.Replace("GetCommand('$name'", "GetCommand('FgTest.custom\$name'")
+            # Defined here, or it would not run in the scope of this module.
+            . ([scriptblock]::Create("function $name { $body }"))
+        }
+        Export-ModuleMember -Function Connect-FgServer, Disconnect-FgServer
+    } | Import-Module
+}
+& $File $Secure
+'@)
+            [void]$shell.AddArgument($script:Custom).AddArgument($file).AddArgument($script:Secure).AddArgument($Proxy)
+            $handle = $shell.BeginInvoke()
+            if (-not $handle.AsyncWaitHandle.WaitOne(30000)) { throw 'the caller did not end in 30 s' }
+            try { [void]$shell.EndInvoke($handle) } catch { "$_" }
+            foreach ($one in $shell.Streams.Error) { "$one" }
+            $shell.Dispose()
+        }
+    }
+
+    BeforeEach {
+        [FogSdk.FogConnection]::Clear()
+        Save-FogSdkSecret -Target $script:Target -Payload 'stored' -Tier File
+    }
+
+    AfterEach {
+        [FogSdk.FogConnection]::Clear()
+        Clear-FogSdkSecret -Target $script:Target -Tier File | Out-Null
+    }
+
+    It '$WhatIfPreference of a <_>, for Connect' -ForEach 'script', 'function' {
+        $call = 'Connect-FgServer -Server fgtest.invalid -Token $Secure -NoSave'
+        Invoke-Caller $_ '$WhatIfPreference = $true' $call | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeFalse
+        Invoke-Caller $_ '$WhatIfPreference = $true' "$call -WhatIf:`$false" | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeTrue
+    }
+
+    It '$WhatIfPreference of a <_>, for Disconnect -Forget' -ForEach 'script', 'function' {
+        Connect-FgServer -Server $script:Server -Token $script:Secure -NoSave
+        Invoke-Caller $_ '$WhatIfPreference = $true' 'Disconnect-FgServer -Forget' | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeTrue
+        Get-FogSdkSecret -Target $script:Target -Tier File | Should -BeExactly 'stored'
+        Invoke-Caller $_ '$WhatIfPreference = $true' 'Disconnect-FgServer -Forget -WhatIf:$false' | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeFalse
+        Get-FogSdkSecret -Target $script:Target -Tier File | Should -BeNullOrEmpty
+    }
+
+    It '$ConfirmPreference of a <_> asks, and -Confirm:$false does not' -ForEach 'script', 'function' {
+        Connect-FgServer -Server $script:Server -Token $script:Secure -NoSave
+        Invoke-Caller $_ '$ConfirmPreference = "Low"' 'Disconnect-FgServer' | Should -Not -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeTrue
+        Invoke-Caller $_ '$ConfirmPreference = "Low"' 'Disconnect-FgServer -Confirm:$false' | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeFalse
+    }
+
+    It 'an explicit -WhatIf still counts, and no preference changes nothing' {
+        Connect-FgServer -Server $script:Server -Token $script:Secure -NoSave
+        Invoke-Caller 'function' '' 'Disconnect-FgServer -WhatIf' | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeTrue
+        Invoke-Caller 'function' '' 'Disconnect-FgServer' | Should -BeNullOrEmpty
+        [FogSdk.FogConnection]::IsConnected | Should -BeFalse
     }
 }

@@ -50,6 +50,7 @@ namespace FogSdk {
         Add-Type -TypeDefinition (Get-Content -Raw (Join-Path $script:Custom 'FogConnectionState.cs')) -ErrorAction Stop
     }
     . (Join-Path $script:Custom 'FogSdkCredentialStore.ps1')
+    . (Join-Path $script:Custom 'Confirm-FogSdkChange.ps1')
     . (Join-Path $script:Custom 'Connect-FgServer.ps1')
     . (Join-Path $script:Custom 'Disconnect-FgServer.ps1')
     . (Join-Path $script:Custom 'Get-FgConnection.ps1')
