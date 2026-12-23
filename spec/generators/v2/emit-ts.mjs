@@ -4,7 +4,7 @@
 // TypeScript emitter: types and data tables only. Behavior lives in the
 // hand-written core.
 
-import { ReadError, words } from './reader.mjs';
+import { ReadError, pascal } from './reader.mjs';
 
 export const outputDirectory = 'typescript/src/generated';
 
@@ -21,7 +21,6 @@ export const header = [
 const RESERVED_ACCESSORS = ['request', 'resource', 'constructor', 'toJSON'];
 const RESERVED_TYPES = ['Array', 'Blob', 'FogEvent', 'KnownFogEvent', 'Partial', 'Record', 'Result'];
 
-const pascal = (name) => words(name).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const camel = (name) => {
   const out = pascal(name);
   return out[0].toLowerCase() + out.slice(1);

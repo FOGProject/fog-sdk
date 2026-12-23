@@ -116,6 +116,13 @@ function Get-FgClientToken {
                 $mine = $true
             }
             $request = $own.Pending
+            # Its caller can have stopped, and nobody read how it ended.
+            # Under its lock: another caller can be reading the end just now.
+            [System.Threading.Monitor]::Enter($request)
+            try {
+                $ended = -not $mine -and (Test-FgTokenRequestEnded $State $request)
+                $attempt = $request.Attempt
+            } finally { [System.Threading.Monitor]::Exit($request) }
         } finally { [System.Threading.Monitor]::Exit($own) }
         Wait-FgTokenRequest $State $request
         Complete-FgClientToken $State $request
@@ -125,10 +132,25 @@ function Get-FgClientToken {
             if ($mine -or (& $script:Clock.Now) -lt $request.ExpiresAt) { return @{ Token = $request.Token } }
             continue
         }
+        # The end of an old request is not the answer to this call.
+        if ($ended -and $request.Attempt -eq $attempt -and -not $State.Closed) { continue }
         # After an early refresh the held token is used if it is still valid. If
         # not, this caller asks under the full retry rules.
         if (-not $request.Early -or $State.Closed) { return @{ Failure = $request.Failure } }
     }
+}
+
+# Whether the attempt of a token request is over, read by a caller or not.
+function Test-FgTokenRequestEnded {
+    [System.Diagnostics.DebuggerHidden()]
+    param($State, [hashtable] $Request)
+    $running = $Request.Running
+    if ($Request.Done -or -not $running) { return $Request.Done }
+    if ($running.Failure -or $running.Cancel.IsCancellationRequested) { return $true }
+    if (-not $running.Probe) { return $running.Task.IsCompleted }
+    # A connection that is open goes on to send the request.
+    if ($running.Task.IsCompleted) { return $running.Task.Status -ne 'RanToCompletion' }
+    $running.Watch.Elapsed.TotalSeconds -ge $State.ConnectTimeout
 }
 
 # Keeps what a token request of ClientCredentials gave. The first caller that
@@ -360,7 +382,11 @@ function Get-FgTokenContext {
     # Post(url, headers, body) is one POST with the trust, the timeout, the user
     # agent and the retry rules of the connection.
     $context.PSObject.Methods.Add([psscriptmethod]::new('Post', {
-                param([string] $Url, [System.Collections.IDictionary] $Headers, [string] $Body)
+                # No type on $Headers: the error of PowerShell would show the value.
+                param([string] $Url, $Headers, [string] $Body)
+                if ($Headers -isnot [System.Collections.IDictionary]) {
+                    throw (Get-FgError 'The headers of Post() must be a hashtable.')
+                }
                 $own = Get-FgHidden $this
                 Invoke-FgTokenPost $own.State @{ Url = $Url; Headers = $Headers; Body = $Body }
             }))

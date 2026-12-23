@@ -18,6 +18,101 @@ function Resolve-FgPath {
     $Path.Replace('{id}', $id.ToString([cultureinfo]::InvariantCulture))
 }
 
+# The kind of the objects of a path: the name the document has for it, or the
+# path itself for a resource that is not in it.
+function Get-FgKind {
+    param([string] $Path)
+    $own = '/' + ($Path -creplace '/\{id\}\z').Trim('/')
+    if ($script:Rules.kinds.ContainsKey($own)) { $script:Rules.kinds[$own] } else { $own }
+}
+
+# Marks $Source.Object, an object of an answer, with its kind and its server. The
+# address is among the type names, as those also survive Export-Clixml and a job.
+# The connection is beside the object, so nothing shows it or writes it to a file.
+function Add-FgOrigin {
+    param([hashtable] $Source, $State, [string] $Kind)
+    $names = $Source.Object.PSObject.TypeNames
+    $names.Insert(0, "FogSdk.V2.Server:$($State.Root)")
+    $names.Insert(0, "FogSdk.V2.$Kind")
+    $script:Store.Hidden.Add($Source.Object, $State)
+}
+
+# The connection for a piped object: the one it came from. An id is good for one
+# server only, so the last connection is never used in its place.
+function Resolve-FgOrigin {
+    param([hashtable] $Source, [System.Collections.IDictionary] $Bound, [hashtable] $Pipe)
+    $own = $null
+    [void]$script:Store.Hidden.TryGetValue($Source.Object, [ref]$own)
+    if (-not $Pipe.HasConnection) {
+        if (-not $own -or $own.Closed) {
+            throw (Get-FgError ('The connection of the piped object is gone, and its id is good for its own server only. ' +
+                    'Give the connection to that server to -Connection.'))
+        }
+        return $own.Owner
+    }
+    $given = Resolve-FgConnection $Bound
+    $server = if ($own) { $own.Root } else {
+        foreach ($name in $Source.Object.PSObject.TypeNames) {
+            if ($name -cmatch '^(?:Deserialized\.)?FogSdk\.V2\.Server:(.+)\z') { $Matches[1] }
+        }
+    }
+    if ($server -and $server -cne $given.Root) {
+        throw (Get-FgError "The piped object is of $server, and -Connection is to $($given.Root).")
+    }
+    $given.Owner
+}
+
+# What a function keeps between two piped objects. Called in "begin", where only
+# the parameters of the command line are bound.
+function New-FgPipe {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    param($Cmdlet, [System.Collections.IDictionary] $Bound)
+    @{
+        Count         = 0
+        HasIfMatch    = $Bound.ContainsKey('IfMatch')
+        HasConnection = $Bound.ContainsKey('Connection')
+        # PowerShell itself writes the error of an object with no id. It takes the
+        # preference of the function, and the one of this module is Stop. $null
+        # when -ErrorAction was given.
+        Preference    = if (-not $Bound.ContainsKey('ErrorAction')) { $Cmdlet.GetVariableValue('ErrorActionPreference') }
+    }
+}
+
+# Checks a piped object before its id is used, and binds what is its own. Every
+# kind of object has an id, so an image could delete the host that has its number.
+function Assert-FgPiped {
+    param($Cmdlet, [System.Collections.IDictionary] $Bound, [hashtable] $Pipe, [hashtable] $Source, [string] $Path)
+    $ErrorActionPreference = 'Stop'
+    if (-not $Cmdlet.MyInvocation.ExpectingInput) { return }
+    try {
+        $kind = Get-FgKind $Path
+        $names = $Source.Object.PSObject.TypeNames
+        # An object of a job, a remote session or Import-Clixml has the second name.
+        if ($names -notcontains "FogSdk.V2.$kind" -and $names -notcontains "Deserialized.FogSdk.V2.$kind") {
+            throw (Get-FgError ("The piped object did not come from this module as a $kind, so its id can be the one of " +
+                    'something else. If it is right, give it to -Id.'))
+        }
+        $Pipe.Count += 1
+        if ($Pipe.Count -gt 1 -and $Cmdlet.MyInvocation.MyCommand.Parameters.ContainsKey('IdempotencyKey')) {
+            $keyed = $Bound.ContainsKey('IdempotencyKey')
+            if ($Bound['Header']) {
+                foreach ($name in $Bound['Header'].Keys) { if ($name -eq 'Idempotency-Key') { $keyed = $true } }
+            }
+            if ($keyed) {
+                throw (Get-FgError ('An idempotency key is for one request, and more than one object was piped. Leave it ' +
+                        'out, and each object gets its own key.'))
+            }
+        }
+        $Bound['Connection'] = Resolve-FgOrigin $Source $Bound $Pipe
+        # Read from the object: after one with an ETag, PowerShell keeps the
+        # parameter for the next one that has none.
+        if (-not $Pipe.HasIfMatch -and $Cmdlet.MyInvocation.MyCommand.Parameters.ContainsKey('IfMatch')) {
+            $tag = $Source.Object.PSObject.Properties['ETag']
+            if ($tag -and $null -ne $tag.Value) { $Bound['IfMatch'] = $tag.Value } else { [void]$Bound.Remove('IfMatch') }
+        }
+    } catch { Write-FgFailure $Cmdlet $_.Exception }
+}
+
 # The options of a call, from the parameters of the user.
 function Get-FgOption {
     param([System.Collections.IDictionary] $Bound)
@@ -59,9 +154,9 @@ function Get-FgBody {
     , $body
 }
 
-# Writes the object of an answer, with its ETag and RequestId.
+# Writes the object of an answer, with its origin, ETag and RequestId.
 function Write-FgObject {
-    param([hashtable] $Result)
+    param([hashtable] $Result, $State, [string] $Path)
     if ($Result.Status -eq 304) {
         return [pscustomobject]@{ NotModified = $true; ETag = $Result.ETag; RequestId = $Result.RequestId }
     }
@@ -74,6 +169,7 @@ function Write-FgObject {
                 $data.PSObject.Properties.Add([psnoteproperty]::new($name, $Result[$name]))
             }
         }
+        Add-FgOrigin @{ Object = $data } $State (Get-FgKind $Path)
     }
     $data
 }
@@ -81,6 +177,8 @@ function Write-FgObject {
 # One call that is no list. -Field makes the body from the parameters.
 function Write-FgResource {
     param($Cmdlet, $Bound, [string] $Method, [string] $Path, [string[]] $Field, [switch] $Multipart)
+    # The function of the user can have another preference: see New-FgPipe.
+    $ErrorActionPreference = 'Stop'
     try {
         $state = Resolve-FgConnection $Bound
         $call = @{ Method = $Method; Path = Resolve-FgPath $Path $Bound; Option = Get-FgOption $Bound }
@@ -91,12 +189,13 @@ function Write-FgResource {
         }
         $result = Send-FgCall $state $call
     } catch { Write-FgFailure $Cmdlet $_.Exception }
-    Write-FgObject $result
+    Write-FgObject $result $state $Path
 }
 
 # A get when there is an id, else a list.
 function Read-FgResource {
     param($Cmdlet, $Bound, [string] $Path)
+    $ErrorActionPreference = 'Stop'
     if ($Bound.ContainsKey('Id')) {
         try {
             $state = Resolve-FgConnection $Bound
@@ -108,7 +207,7 @@ function Read-FgResource {
                 Option = Get-FgOption $Bound
             }
         } catch { Write-FgFailure $Cmdlet $_.Exception }
-        Write-FgObject $result
+        Write-FgObject $result $state $Path
         return
     }
     try {
@@ -117,10 +216,14 @@ function Read-FgResource {
         $list = Get-FgList $Bound $Path
     } catch { Write-FgFailure $Cmdlet $_.Exception }
     $left = $first
+    $kind = Get-FgKind $Path
     # The objects are written outside the try: it would catch what a later
     # command of the pipeline throws.
     while (-not $list.Ended -and ($null -eq $left -or $left -gt 0)) {
         try { $page = Read-FgPage $list } catch { Write-FgFailure $Cmdlet $_.Exception }
+        foreach ($item in $page.Data) {
+            if ($item -is [System.Management.Automation.PSCustomObject]) { Add-FgOrigin @{ Object = $item } $list.State $kind }
+        }
         if ($Bound['ByPage']) {
             $page
             if ($null -ne $left) { $left -= 1 }
@@ -196,6 +299,7 @@ function Read-FgPage {
 # Without -Writable the client knows no list of fields.
 function Edit-FgResource {
     param($Cmdlet, $Bound, [string] $Path, [string[]] $Writable, [string[]] $Masked)
+    $ErrorActionPreference = 'Stop'
     # An error of the script block is the user's own: it goes on as it is.
     $own = @{ Error = $null }
     try {
@@ -206,7 +310,7 @@ function Edit-FgResource {
         if ($own.Error) { $Cmdlet.ThrowTerminatingError($own.Error) }
         Write-FgFailure $Cmdlet $_.Exception
     }
-    Write-FgObject $result
+    Write-FgObject $result $state $Path
 }
 
 function Invoke-FgEdit {
@@ -236,7 +340,7 @@ function Invoke-FgEdit {
         }
         # Through JSON, so it compares as the server will read it.
         $body = $null
-        [void](Read-FgJson @{ Text = ConvertTo-FgJson $changed[0] } ([ref]$body))
+        [void](Read-FgJson @{ Text = ConvertTo-FgJson @{ Value = $changed[0] } } ([ref]$body))
         $sent = Get-FgMember @{ Value = $body }
         if (-not $sent.Count) { return $current }
         if ($Writable) {
@@ -298,6 +402,23 @@ function Invoke-FgV2Request {
     A hashtable, such as @{ filter = @{ name = 'lab01' }; limit = 5 }.
     .PARAMETER Body
     The value to send as JSON. Names go out as they are written.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing.
+    .PARAMETER IfNoneMatch
+    An ETag. When the object still has it, NotModified is $true and there is no Data.
+    .PARAMETER IdempotencyKey
+    The key of a POST, in place of a new one. With the key of a call that failed, the server does the work once.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A POST that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made.
     .EXAMPLE
     Invoke-FgV2Request GET /hosts -Query @{ limit = 5 }
     #>
@@ -342,15 +463,40 @@ function Get-FgV2Resource {
     For a resource such as the one of a plugin. The rules of the other functions apply.
     .PARAMETER Path
     The path of the resource after /api/v2.
+    .PARAMETER Id
+    The id of the object. A piped object of the same path gives its own.
+    .PARAMETER IfNoneMatch
+    An ETag. When the object still has it, the function writes an object with NotModified = $true.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
     .PARAMETER First
     The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Get-FgV2Resource -Path /ext/widgets -First 10
     #>
     [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
     param(
         [Parameter(Mandatory, Position = 0)] [AllowEmptyString()] [string] $Path,
-        [Parameter(Mandatory, Position = 1, ParameterSetName = 'Get')] [AllowNull()] $Id,
+        [Parameter(Mandatory, Position = 1, ValueFromPipelineByPropertyName, ParameterSetName = 'Get')] [AllowNull()] $Id,
         [Parameter(ParameterSetName = 'Get')] $IfNoneMatch,
         [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
         [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
@@ -364,7 +510,14 @@ function Get-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    Read-FgResource $PSCmdlet $PSBoundParameters $Path
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
+        Read-FgResource $PSCmdlet $PSBoundParameters $Path
+    }
 }
 
 function New-FgV2Resource {
@@ -373,6 +526,22 @@ function New-FgV2Resource {
     Creates an object of a path the module has no function for.
     .DESCRIPTION
     For a resource such as the one of a plugin. -Body holds the fields with their names in the API.
+    .PARAMETER Path
+    The path of the resource after /api/v2.
+    .PARAMETER Body
+    A hashtable of the fields.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made.
     .EXAMPLE
     New-FgV2Resource -Path /ext/widgets -Body @{ name = 'one' }
     #>
@@ -396,21 +565,48 @@ function Set-FgV2Resource {
     Replaces an object of a path the module has no function for.
     .DESCRIPTION
     For a resource such as the one of a plugin. -Body holds the fields with their names in the API.
+    .PARAMETER Path
+    The path of the resource after /api/v2.
+    .PARAMETER Id
+    The id of the object. A piped object of the same path gives its own.
+    .PARAMETER Body
+    A hashtable of the fields.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Set-FgV2Resource -Path /ext/widgets -Id 1 -Body @{ name = 'one' }
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0)] [AllowEmptyString()] [string] $Path,
-        [Parameter(Mandatory, Position = 1)] [AllowNull()] $Id,
+        [Parameter(Mandatory, Position = 1, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
         [Parameter(Mandatory)] [AllowNull()] $Body,
-        $IfMatch,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PUT')) { Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' "$Path/{id}" }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
+        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PUT')) {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' "$Path/{id}"
+        }
+    }
 }
 
 function Update-FgV2Resource {
@@ -419,22 +615,47 @@ function Update-FgV2Resource {
     Changes the fields that -Body holds, of a path the module has no function for.
     .DESCRIPTION
     For a resource such as the one of a plugin. -Body holds the fields with their names in the API.
+    .PARAMETER Path
+    The path of the resource after /api/v2.
+    .PARAMETER Id
+    The id of the object. A piped object of the same path gives its own.
+    .PARAMETER Body
+    A hashtable of the fields to change.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Update-FgV2Resource -Path /ext/widgets -Id 1 -Body @{ name = 'one' }
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0)] [AllowEmptyString()] [string] $Path,
-        [Parameter(Mandatory, Position = 1)] [AllowNull()] $Id,
+        [Parameter(Mandatory, Position = 1, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
         [Parameter(Mandatory)] [AllowNull()] $Body,
-        $IfMatch,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
-        Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' "$Path/{id}"
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
+        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' "$Path/{id}"
+        }
     }
 }
 
@@ -444,17 +665,30 @@ function Edit-FgV2Resource {
     Reads an object, calls -Change, and sends what it returns with If-Match, on a path the module has no function for.
     .DESCRIPTION
     For a resource such as the one of a plugin. The module knows no list of writable or masked fields for it.
+    .PARAMETER Path
+    The path of the resource after /api/v2.
+    .PARAMETER Id
+    The id of the object. A piped object of the same path gives its own.
     .PARAMETER Change
     Gets the object, and returns a hashtable of only the fields to change.
     .PARAMETER PreconditionRetries
     How often -Change is called again when the object changed meanwhile.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Edit-FgV2Resource -Path /ext/widgets -Id 1 -Change { param($current) @{ count = $current.count + 1 } }
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0)] [AllowEmptyString()] [string] $Path,
-        [Parameter(Mandatory, Position = 1)] [AllowNull()] $Id,
+        [Parameter(Mandatory, Position = 1, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
         [Parameter(Mandatory)] [scriptblock] $Change,
         $PreconditionRetries,
         [System.Collections.IDictionary] $Header,
@@ -462,7 +696,16 @@ function Edit-FgV2Resource {
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) { Edit-FgResource $PSCmdlet $PSBoundParameters "$Path/{id}" }
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
+        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'PATCH')) {
+            Edit-FgResource $PSCmdlet $PSBoundParameters "$Path/{id}"
+        }
+    }
 }
 
 function Remove-FgV2Resource {
@@ -471,20 +714,43 @@ function Remove-FgV2Resource {
     Deletes an object of a path the module has no function for.
     .DESCRIPTION
     For a resource such as the one of a plugin.
+    .PARAMETER Path
+    The path of the resource after /api/v2.
+    .PARAMETER Id
+    The id of the object. A piped object of the same path gives its own.
+    .PARAMETER IfMatch
+    The ETag of the version to delete. If the object has changed, the function raises FogPreconditionFailedError and
+    deletes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the
+    connection that it came from.
     .EXAMPLE
     Remove-FgV2Resource -Path /ext/widgets -Id 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [Parameter(Mandatory, Position = 0)] [AllowEmptyString()] [string] $Path,
-        [Parameter(Mandatory, Position = 1)] [AllowNull()] $Id,
-        $IfMatch,
+        [Parameter(Mandatory, Position = 1, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
         $MaxRetries,
         $Connection
     )
-    if ($PSCmdlet.ShouldProcess("$Path/$Id", 'DELETE')) {
-        Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' "$Path/{id}"
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } $Path
+        if ($PSCmdlet.ShouldProcess("$Path/$Id", 'DELETE')) {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' "$Path/{id}"
+        }
     }
 }

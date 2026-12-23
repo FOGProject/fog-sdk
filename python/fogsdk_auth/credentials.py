@@ -26,6 +26,7 @@ otherwise would be worse than saying so.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
@@ -91,6 +92,17 @@ def store_target(server: str) -> str:
         host = parsed.hostname or ""
     if not host:
         raise CredentialError(f"Could not read a hostname from {server!r}.")
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError as error:
+            raise CredentialError(f"Could not read a hostname from {server!r}.") from error
+    elif ":" in host:
+        # The short form of an IPv6 address.
+        try:
+            host = str(ipaddress.ip_address(host))
+        except ValueError:
+            pass
     return f"fog-sdk:{host.lower()}"
 
 

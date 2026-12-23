@@ -159,25 +159,27 @@ function ConvertTo-FgDouble {
 }
 
 # A text, a number or a bool the way JSON writes it, without the quotes.
-# Gives $null for any other value.
+# Gives $null for any other value. $Source.Value can be the secret of a field,
+# so it is no argument of its own.
 function ConvertTo-FgScalar {
     [System.Diagnostics.DebuggerHidden()]
-    param($Value)
+    param([hashtable] $Source)
+    $value = $Source.Value
     if ($Value -is [string]) { return [string]$Value }
     if ($Value -is [bool] -or $Value -is [switch]) { return $(if ($Value) { 'true' } else { 'false' }) }
-    if (Test-FgNumber $Value) {
+    if ($Value -is [valuetype] -and (Test-FgNumber $Value)) {
         $format = if ($Value -is [double] -or $Value -is [single]) { 'R' } else { $null }
         return $Value.ToString($format, [cultureinfo]::InvariantCulture)
     }
 }
 
-# Gives the JSON of a value. What JSON cannot hold raises: nothing is dropped,
-# cut or changed.
+# Gives the JSON of $Source.Value. What JSON cannot hold raises: nothing is
+# dropped, cut or changed.
 function ConvertTo-FgJson {
     [System.Diagnostics.DebuggerHidden()]
-    param($Value)
+    param([hashtable] $Source)
     $out = [System.Text.StringBuilder]::new()
-    Join-FgJson $out @{ Value = $Value } 0
+    Join-FgJson $out $Source 0
     $out.ToString()
 }
 
@@ -197,7 +199,7 @@ function Join-FgJson {
         [void]$Out.Append('"').Append($script:JsonUnsafe.Replace([string]$Value, $script:JsonMakeSafe)).Append('"')
         return
     }
-    $scalar = ConvertTo-FgScalar $Value
+    $scalar = ConvertTo-FgScalar $Source
     if ($null -ne $scalar) {
         [void]$Out.Append($scalar)
         return

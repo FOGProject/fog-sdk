@@ -58,10 +58,10 @@ Invoke-FgV2HostStartTask -Id 5 -TaskTypeId 1
 
 `Set-` replaces an object, `Update-` changes the fields you give, and `Remove-`
 deletes. They take `-IfMatch`. `Get-` with `-Id` takes `-IfNoneMatch`. Every
-function that changes something takes `-WhatIf` and `-Confirm`, and `Remove-`
-asks first. A field that you do not give is not sent, and `$null` is sent as
-null. A secret field, such as `-AdPass`, also takes a SecureString. Dates are
-text, as the API writes them.
+function that changes something on the server takes `-WhatIf` and `-Confirm`, and
+`Remove-` asks first. A field that you do not give is not sent, and `$null` is
+sent as null. A secret field, such as `-AdPass`, also takes a SecureString. Dates
+are text, as the API writes them.
 
 `Get-FgV2Resource /ext/widgets` and its `New-`, `Set-`, `Update-`, `Edit-` and
 `Remove-` functions reach a plugin resource, and `Invoke-FgV2Request` reaches any
@@ -69,6 +69,39 @@ v2 path.
 
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.
+
+## Pipeline
+
+Every function with `-Id` takes objects from the pipeline:
+
+```powershell
+Get-FgV2Host -Filter @{ name = @{ like = 'old*' } } | Remove-FgV2Host -WhatIf
+Get-FgV2Host -Filter @{ name = @{ like = 'lab*' } } | Invoke-FgV2HostStartTask -TaskTypeId 1
+```
+
+- **An object must be of the kind that the function works on.** A host piped to
+  `Remove-FgV2Image` raises an error and sends nothing: the number of the host is
+  the id of some other image. This follows Az PowerShell and Microsoft.Graph, which
+  pipe into a typed `-InputObject` and not into a bare number. An object that this
+  module did not make, or that `Select-Object` cut down, has no kind and is refused
+  too. For one of those, give the id:
+  `Import-Csv hosts.csv | ForEach-Object { Remove-FgV2Host -Id ([int]$_.id) }`.
+- **An object goes to the server it came from**, as in VMware PowerCLI, and not to
+  the server that you connected to last. With a `-Connection` to another server,
+  the call raises an error and sends nothing. Another connection to the same
+  address is fine. An object that lost its connection, by `Export-Clixml`, a job, a
+  remote session or `Disconnect-FgV2Server`, needs `-Connection`.
+- **An error of a call ends the pipeline**, as it is a terminating error. The
+  objects before it are done, and the ones after it are not sent. To go on, call
+  the function in `ForEach-Object` with `try` and `catch`. An object with no id,
+  such as one that `-Fields` left without it, is the exception: PowerShell writes a
+  non-terminating error, and goes on with the next object. With
+  `$ErrorActionPreference = 'Stop'`, that error ends the pipeline too.
+- An object of `Get-` with `-Id` has an `ETag`, and it becomes `-IfMatch`: the
+  write raises an error if somebody changed the object in between. The objects of
+  a list have none, so nothing guards them.
+- Each object gets its own idempotency key. A key that you give is for one object,
+  and a second object raises an error.
 
 ## Errors
 
@@ -90,7 +123,8 @@ before the line with `catch` runs.
 
 A failed POST has `$_.Exception.IdempotencyKey`. Give it again as
 `-IdempotencyKey` to resume the call. PowerShell gives a script no error for
-Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`.
+Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`, or in the
+`LastIdempotencyKey` of the connection that the call used.
 
 ## Webhooks
 

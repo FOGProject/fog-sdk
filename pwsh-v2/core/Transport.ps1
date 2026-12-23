@@ -147,8 +147,8 @@ function Wait-FgAttempt {
         @(([System.IAsyncResult]$Attempt.Task).AsyncWaitHandle, $Attempt.Cancel.Token.WaitHandle), 50)
 }
 
-# Gives up an attempt. A request whose caller has gone must not go on: a PATCH
-# that arrives late could undo a later change.
+# Gives up an attempt. A large upload stops on its way. A small body can have
+# left already, so a change can still arrive late.
 function Clear-FgAttempt {
     param([hashtable] $Attempt)
     $Attempt.Cancel.Cancel()
@@ -297,7 +297,7 @@ function Get-FgApiError {
         # A body can spell a secret so that only parsing shows it.
         $safe = Protect-FgValue $shield @{ Value = $parsed }
         if ($shield.Found) {
-            $body.Text = ConvertTo-FgJson $safe
+            $body.Text = ConvertTo-FgJson @{ Value = $safe }
             [void](Read-FgJson $body ([ref]$parsed))
         }
     }
@@ -416,7 +416,7 @@ function Send-FgCall {
         $message.Content = $upload.Bytes
         $headers['Content-Type'] = $upload.Type
     } elseif ($Call.ContainsKey('Body')) {
-        $message.Content = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-FgJson $Call.Body))
+        $message.Content = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-FgJson @{ Value = $Call.Body }))
         $headers['Content-Type'] = 'application/json'
     }
     $key = $option['IdempotencyKey']

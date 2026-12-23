@@ -122,8 +122,10 @@ function Test-FgV2KnownEvent {
     #>
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([bool])]
-    param([Parameter(Mandatory, Position = 0)] [AllowNull()] $InputObject)
-    $type = $null
-    [void](Get-FgMember @{ Value = $InputObject }).TryGetValue('type', [ref]$type)
-    $type -is [string] -and $script:Rules.eventTypes -ccontains $type
+    param([Parameter(Mandatory, Position = 0, ValueFromPipeline)] [AllowNull()] $InputObject)
+    process {
+        $type = $null
+        [void](Get-FgMember @{ Value = $InputObject }).TryGetValue('type', [ref]$type)
+        $type -is [string] -and $script:Rules.eventTypes -ccontains $type
+    }
 }

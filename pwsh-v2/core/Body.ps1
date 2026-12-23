@@ -8,7 +8,7 @@ $script:LoneSurrogate = '[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])
 function ConvertTo-FgSent {
     # The text of a value in a query or an upload.
     param([string] $Name, $Value)
-    $text = ConvertTo-FgScalar $Value
+    $text = ConvertTo-FgScalar @{ Value = $Value }
     if ($null -eq $text) { throw (Get-FgError "$Name holds a value that cannot be sent.") }
     if ($text -cmatch $script:LoneSurrogate) { throw (Get-FgError "$Name holds text that is not valid Unicode.") }
     $text
