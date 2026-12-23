@@ -6,10 +6,10 @@
 # generator version, and committing it once staged 489 files and 89,374
 # insertions in a single commit in the predecessor repo.
 #
-# That is the v1 output. The v2 output (typescript/src/generated/ and
-# python-v2/src/fogsdk_v2/_generated/) IS committed: our own small generator
-# writes it, and a review should see what a new document changes in the public
-# types. See docs/adr/0001.
+# That is the v1 output. The v2 output (typescript/src/generated/,
+# python-v2/src/fogsdk_v2/_generated/ and pwsh-v2/generated/) IS committed: our
+# own small generator writes it, and a review should see what a new document
+# changes in the public types. See docs/adr/0001.
 # ---------------------------------------------------------------------------
 
 # The AutoRest scaffold, EXCEPT custom/ which is hand-written.

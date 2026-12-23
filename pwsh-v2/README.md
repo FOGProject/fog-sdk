@@ -1,0 +1,132 @@
+# FogSdk.V2 (preview)
+
+PowerShell module for the FOG Project API v2. It is a **preview**: FOG API v2
+can change, and so can this module. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence
+the warning at import.
+
+Windows PowerShell 5.1 (with .NET Framework 4.7.1 or later) or PowerShell 7. It
+is all PowerShell: nothing is compiled, and it needs no other module. Every time
+is in seconds.
+
+The module is not published yet. Import it from a checkout of this repository:
+
+```powershell
+git clone https://github.com/FOGProject/fog-sdk
+Import-Module ./fog-sdk/pwsh-v2/FogSdk.V2.psd1
+```
+
+## Sign in
+
+```powershell
+# A fog_ token from the API tab of a user:
+Connect-FgV2Server https://fog.example.com/fog -Token (Read-Host 'Token' -AsSecureString)
+
+# Or OAuth client credentials:
+Connect-FgV2Server https://fog.example.com/fog -ClientId $id -ClientSecret $secureSecret
+
+# Or from FOG_SDK_SERVER and FOG_SDK_TOKEN:
+Connect-FgV2Server
+```
+
+`Connect-FgV2Server` returns the connection, and the other functions use the
+last one. For several servers, give one of them to `-Connection`. A connection
+also works in other runspaces of the process, such as `ForEach-Object -Parallel`.
+
+`-CredentialProvider` takes a script block that returns the token. It gets an
+object with `TokenUrl`, `GetRejectedToken()` and `Post(url, headers, body)`. Such
+a connection works only in the runspace that made it.
+
+## Use
+
+```powershell
+# List. Pages are read when they are needed.
+Get-FgV2Host -Filter @{ name = @{ like = 'lab*' } } -Sort name | Select-Object -First 5 name
+
+# Get. The object has its fields, and ETag and RequestId.
+$fogHost = Get-FgV2Host -Id 5
+
+# Create.
+New-FgV2Host -Name lab01 -Macs '00:11:22:33:44:55'
+
+# Modify: reads the object, and sends what the script block returns if nobody
+# changed the object in between.
+Edit-FgV2Host -Id 5 -Change { param($current) @{ description = $current.description + '!' } }
+
+# Start a task.
+Invoke-FgV2HostStartTask -Id 5 -TaskTypeId 1
+```
+
+`Set-` replaces an object, `Update-` changes the fields you give, and `Remove-`
+deletes. They take `-IfMatch`. `Get-` with `-Id` takes `-IfNoneMatch`. Every
+function that changes something takes `-WhatIf` and `-Confirm`, and `Remove-`
+asks first. A field that you do not give is not sent, and `$null` is sent as
+null. A secret field, such as `-AdPass`, also takes a SecureString. Dates are
+text, as the API writes them.
+
+`Get-FgV2Resource /ext/widgets` and its `New-`, `Set-`, `Update-`, `Edit-` and
+`Remove-` functions reach a plugin resource, and `Invoke-FgV2Request` reaches any
+v2 path.
+
+A call that gets no answer is sent again, twice by default. A POST has an
+`Idempotency-Key`, so the server does the work once.
+
+## Errors
+
+```powershell
+try {
+    Get-FgV2Host -Id 5
+} catch [FogNotFoundError] {
+    'no such host'
+} catch [FogApiError] {
+    $_.Exception | Select-Object Status, Code, Detail, Errors, RequestId
+} catch [FogConnectionError] {
+    'no answer'
+}
+```
+
+`Import-Module` makes the names of the classes known everywhere in the process,
+so `using module` is not needed. A script that uses them must import the module
+before the line with `catch` runs.
+
+A failed POST has `$_.Exception.IdempotencyKey`. Give it again as
+`-IdempotencyKey` to resume the call. PowerShell gives a script no error for
+Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`.
+
+## Webhooks
+
+```powershell
+# $context is from [System.Net.HttpListener]. $rawBody is the bytes that arrived.
+try {
+    $delivery = Test-FgV2Webhook -RawBody $rawBody -Header $context.Request.Headers -Secret $webhookSecret
+    if ($delivery.type -eq 'host.created') { $delivery.data.hostID }
+} catch [FogWebhookSignatureError] {
+    $context.Response.StatusCode = 400
+}
+```
+
+Pass the bytes as they arrived, not a parsed and printed copy.
+
+## A custom CA and a proxy
+
+`-CaCertificate (Get-Content ca.pem -Raw)` trusts a CA as well as the usual ones.
+No option turns verification off.
+
+The proxy of the system or of the environment is used for https, through a
+tunnel. It is not used with `-AllowHttp`: the proxy would read the token.
+
+The rules every FOG v2 client follows are in
+[`docs/v2-client-contract.md`](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
+
+## Develop
+
+`generated/` and `FogSdk.V2.psd1` come from the generator. `core/` is written by
+hand.
+
+```powershell
+node ../spec/generators/v2/generate.mjs --lang ps
+# Pester 5.5 or later. No mock server, no Node:
+Invoke-Pester ./tests -ExcludeTagFilter Prism
+Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+# After "npm ci" in ../spec/tools/prism (Node 24.18 or later):
+Invoke-Pester ./tests -TagFilter Prism
+```
