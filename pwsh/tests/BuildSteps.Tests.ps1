@@ -139,6 +139,77 @@ Describe 'Set-FogApiStrictBody' {
     }
 }
 
+Describe 'Set-FogApiEmptyValue' {
+    BeforeEach {
+        $path = Join-Path $TestDrive ([guid]::NewGuid())
+        $null = New-Item -ItemType Directory -Path "$path/runtime/Customizations", "$path/api/Models"
+        Set-Content -LiteralPath "$path/runtime/Customizations/JsonNode.cs" -Value 'return this.ToString();'
+        Set-Content -LiteralPath "$path/runtime/Customizations/IJsonSerializable.cs" -Value @(
+            "// skip null values.`n continue;"
+            "// currently, we don't serialize null values.`n if (null != key.Value)"
+        )
+        $model = "$path/api/Models/Group.dictionary.cs"
+        $copy = 'if ((null != property.Key && null != property.Value)) { this.__additionalProperties.Add(property.Key.ToString(), LanguagePrimitives.ConvertTo<global::System.Object>( property.Value)); }'
+        Set-Content -LiteralPath $model -Value $copy, $copy
+        # A dictionary of texts has no place for a null.
+        Set-Content -LiteralPath "$path/api/Models/Text.dictionary.cs" -Value $copy.Replace('global::System.Object', 'string')
+        $date = 'AddIf( null != this._day ? (JsonNode) new FogSdk.Runtime.Json.JsonString(this._day?.ToString(@"yyyy-MM-dd",global::System.Globalization.CultureInfo.InvariantCulture)) : null, "day" ,container.Add );'
+        Set-Content -LiteralPath "$path/api/Models/Group.json.cs" -Value $date
+        function Invoke-Step { InModuleScope buildFunctions -Parameters @{ Path = $path } { Set-FogApiEmptyValue -Path $Path } }
+        function Get-All { (Get-ChildItem -LiteralPath $path -Recurse -File | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join '' }
+    }
+
+    It 'changes each place once, and a second run changes nothing' {
+        Invoke-Step
+        $first = Get-All
+        [regex]::Matches($first, 'null != property\.Key && null != property\.Value').Count | Should -Be 1
+        [regex]::Matches($first, 'XNull\.Instance').Count | Should -Be 1
+        $first | Should -Match ([regex]::Escape('container.Add(key, default(V))'))
+        $first | Should -Match ([regex]::Escape('JsonString(FogSdk.FogBody.Date("day", this._day, @"yyyy-MM-dd")) : null, "day" ,container.Add );'))
+        Invoke-Step
+        Get-All | Should -BeExactly $first
+    }
+
+    It 'stops, and changes nothing, when <Name>' -ForEach @(
+        @{ Name = 'a model has another shape'; File = 'Group.dictionary.cs'; Text = 'ConvertTo<global::System.Object>'; Message = '*has 0 places of the 2*' }
+        @{ Name = 'there is no date'; File = 'Group.json.cs'; Text = '// nothing'; Message = '*has 1 models with other fields and 0 dates*' }
+        @{ Name = 'a date has another shape'; File = 'Group.json.cs'; Text = 'JsonString(this._day?.ToString(@"yyyy"));'; Message = '*has 0 places of the 1*' }
+    ) {
+        Set-Content -LiteralPath "$path/api/Models/$File" -Value $Text
+        $before = Get-All
+        { Invoke-Step } | Should -Throw $Message
+        Get-All | Should -BeExactly $before
+    }
+}
+
+Describe 'Add-FogApiBodyTransform' {
+    BeforeEach {
+        $path = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid()))
+        $file = Join-Path $path 'Update-X.ps1'
+        function Invoke-Step { InModuleScope buildFunctions -Parameters @{ Path = "$path" } { Add-FogApiBodyTransform -Path $Path } }
+    }
+
+    It 'changes each body once, and not the id in the pipeline' {
+        Set-Content -LiteralPath $file -Value @(
+            'FogSdk.Models.IX', '[OutputType([FogSdk.Models.IX])]', '    [FogSdk.Models.IFogProjectApiIdentity]', '    ${InputObject},'
+            '    [FogSdk.Models.IX]', '    ${Body},', '    [FogSdk.Models.INamedId[]]', '    ${Groups}'
+        )
+        foreach ($run in 1, 2) {
+            Invoke-Step
+            Get-Content -LiteralPath $file | Should -BeExactly @(
+                'FogSdk.Models.IX', '[OutputType([FogSdk.Models.IX])]', '    [FogSdk.Models.IFogProjectApiIdentity]', '    ${InputObject},'
+                '    [FogSdk.FogBodyTransform([FogSdk.Models.IX])]', '    [FogSdk.Models.IX]', '    ${Body},'
+                '    [FogSdk.FogBodyTransform([FogSdk.Models.INamedId[]])]', '    [FogSdk.Models.INamedId[]]', '    ${Groups}'
+            )
+        }
+    }
+
+    It 'stops when no command takes a body' {
+        Set-Content -LiteralPath $file -Value '# nothing'
+        { Invoke-Step } | Should -Throw 'No command in *'
+    }
+}
+
 Describe 'Add-FogApiCallerPreference' {
     It 'stops when it finds no proxy' {
         $path = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'exports')

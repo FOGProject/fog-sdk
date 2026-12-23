@@ -221,6 +221,7 @@ function Invoke-FogApiCompile {
     Set-FogApiErrorRecord -Path (Join-Path $Scaffold 'generated/runtime/AsyncCommandRuntime.cs')
     Set-FogApiUntypedValue -Path (Join-Path $Scaffold 'generated')
     Set-FogApiStrictBody -Path (Join-Path $Scaffold 'generated')
+    Set-FogApiEmptyValue -Path (Join-Path $Scaffold 'generated')
 
     # The build keeps the GUID of a manifest that is there and makes a new one
     # when there is none. A module keeps one GUID in all its versions, so this
@@ -263,6 +264,7 @@ function Invoke-FogApiCompile {
     }
 
     Add-FogApiCallerPreference -Path (Join-Path $Scaffold 'exports')
+    Add-FogApiBodyTransform -Path (Join-Path $Scaffold 'exports')
 
     $dll = Join-Path $Scaffold 'bin/FogSdk.private.dll'
     [pscustomobject]@{
@@ -387,6 +389,19 @@ function Set-FogApiUntypedValue {
     Write-Host "  $fields fields with no type hold the value of the server" -ForegroundColor DarkGray
 }
 
+# Changes each place in a file, and stops when it finds another number of them.
+function Edit-Place([string]$File, [object[]]$Place) {
+    $code = [System.IO.File]::ReadAllText($File)
+    foreach ($one in $Place) {
+        $found = [regex]::Matches($code, $one.Old).Count
+        if ($found -ne $one.Count) {
+            throw "$File has $found places of the $($one.Count) that the build changes, so a value of a body could be lost."
+        }
+        $code = [regex]::Replace($code, $one.Old, $one.New)
+    }
+    $code
+}
+
 function Set-FogApiStrictBody {
     <#
     .SYNOPSIS
@@ -398,19 +413,6 @@ function Set-FogApiStrictBody {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path)
-
-    # Changes each place in a file, and stops when it finds another number of them.
-    function Edit-Place([string]$File, [object[]]$Place) {
-        $code = [System.IO.File]::ReadAllText($File)
-        foreach ($one in $Place) {
-            $found = [regex]::Matches($code, $one.Old).Count
-            if ($found -ne $one.Count) {
-                throw "$File has $found places of the $($one.Count) that the build changes, so a value of a body could be lost."
-            }
-            $code = [regex]::Replace($code, $one.Old, $one.New)
-        }
-        $code
-    }
 
     $convert = Join-Path $Path 'runtime/TypeConverterExtensions.cs'
     # A second compile of the same generation finds the change in place.
@@ -450,6 +452,91 @@ function Set-FogApiStrictBody {
     }
     foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
     Write-Host "  a value that cannot be sent is an error in $($converters.Count) bodies" -ForegroundColor DarkGray
+}
+
+function Set-FogApiEmptyValue {
+    <#
+    .SYNOPSIS
+        Keeps a null in a field that the document does not have, and sends the
+        empty text that clears a date.
+    .DESCRIPTION
+        The generated runtime reads a null in a list as the text "null", and
+        leaves out a null of a field. A change then wrote that text back. A date
+        field has no value for the empty text. AutoRest has no option for these.
+        So this changes the generated code before the compile. The date code is
+        in src/custom/FogBody.cs.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $node = Join-Path $Path 'runtime/Customizations/JsonNode.cs'
+    $nodeNew = 'return IsNull ? null : this.ToString();'
+    # A second compile of the same generation finds the change in place.
+    if ([System.IO.File]::ReadAllText($node).Contains($nodeNew)) { return }
+
+    $changed = @{}
+    $changed[$node] = Edit-Place $node @{ Old = 'return this\.ToString\(\);'; Count = 1; New = $nodeNew }
+    $json = Join-Path $Path 'runtime/Customizations/IJsonSerializable.cs'
+    $changed[$json] = Edit-Place $json @(
+        @{ Old = '// skip null values\.(\s*)continue;'; Count = 1
+            New = '// A type that has no null, such as a number, leaves it out.$1if (null == default(V)) { container.Add(key, default(V)); }$1continue;' }
+        @{ Old = '// currently, we don''t serialize null values\.(\s*)(?=if \(null != key\.Value\))'; Count = 1
+            New = 'if (null == key.Value) { container.Add(key.Key, XNull.Instance); }$1' }
+    )
+
+    $models = Join-Path $Path 'api/Models'
+    $others = 0
+    $dates = 0
+    $text = 'new FogSdk\.Runtime\.Json\.JsonString\('
+    foreach ($file in Get-ChildItem -LiteralPath $models -Filter *.cs -File) {
+        $code = [System.IO.File]::ReadAllText($file.FullName)
+        $places = @(
+            if ($file.Name -like '*.dictionary.cs' -and $code.Contains('ConvertTo<global::System.Object>')) {
+                $others++
+                @{ Old = '(?<=\(null != property\.Key) && null != property\.Value(?=\)\)\s*\{\s*this\.\w+\.Add\([^;]*ConvertTo<global::System\.Object>)'; Count = 2; New = '' }
+            }
+            $count = [regex]::Matches($code, 'JsonString\([^;]*\?\.ToString\(@"yyyy').Count
+            if ($count) {
+                $dates += $count
+                @{ Old = "$text(this\.\w+)\?\.ToString\((@""yyyy[^""]*""),global::System\.Globalization\.CultureInfo\.InvariantCulture\)\)( : null, (""[^""]+"") ,)"; Count = $count
+                    New = 'new FogSdk.Runtime.Json.JsonString(FogSdk.FogBody.Date($4, $1, $2))$3' }
+            }
+        )
+        if ($places.Count) { $changed[$file.FullName] = Edit-Place $file.FullName $places }
+    }
+    if ($others -eq 0 -or $dates -eq 0) {
+        throw "$models has $others models with other fields and $dates dates, so a null or an empty date could be lost."
+    }
+    foreach ($name in $changed.Keys) { [System.IO.File]::WriteAllText($name, $changed[$name]) }
+    Write-Host "  a null stays a null in $others models, and $dates date fields take the empty text" -ForegroundColor DarkGray
+}
+
+function Add-FogApiBodyTransform {
+    <#
+    .SYNOPSIS
+        Keeps the value of a body out of the error of an exported command.
+    .DESCRIPTION
+        The error of PowerShell for a value that it cannot convert repeats the
+        value, which can hold a password. The attribute in src/custom/FogBody.cs
+        converts it first, with an error of its own. AutoRest has no option for
+        it, and the exports are written again by every compile.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    # Not the id of an object in the pipeline, which is no body.
+    $type = '(?m)^([ \t]+)\[(FogSdk\.Models\.(?!IFogProjectApiIdentity\b)\w+(?:\[\])?)\](?=\r?$)'
+    $count = 0
+    foreach ($file in Get-ChildItem -LiteralPath $Path -Recurse -Filter *.ps1 -File) {
+        $text = [System.IO.File]::ReadAllText($file.FullName)
+        $found = [regex]::Matches($text, $type).Count
+        if ($found -eq 0) { continue }
+        $count += $found
+        if ($text.Contains('FogBodyTransform')) { continue }
+        [System.IO.File]::WriteAllText($file.FullName, [regex]::Replace($text, $type, "`$1[FogSdk.FogBodyTransform([`$2])]`n`$0"))
+    }
+    if ($count -eq 0) { throw "No command in $Path takes a body." }
+    Write-Host "  the error of $count body parameters has no value in it" -ForegroundColor DarkGray
 }
 
 function Add-FogApiCallerPreference {

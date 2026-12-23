@@ -42,6 +42,12 @@ script or a setup that used an earlier build from source.
   the text of the server. Before, the command gave a `Problem` object as its
   result, `$Error` stayed empty and `-ErrorAction Stop` did nothing. A script
   that looks for a `Problem` must use `try` and `catch`.
+- `Invoke-FgTokenOauth` has no `-GrantType` any more. It had one possible value,
+  and the command now sends that by itself. Remove it from a script.
+- A redirect to another server name or port, or from https to http, is an error
+  that names the target. Before, it was followed, and a 307 or a 308 sent the
+  body there, such as `-ClientSecret` or `-AdPass`. A redirect on the same server
+  is followed as before, and so is one from http to https on the default ports.
 
 ### Fixed
 
@@ -71,6 +77,13 @@ script or a setup that used an earlier build from source.
   cannot be resolved".
 - `New-Fg*` takes `-Body` with a field such as `hostID`. Before, 37 of these
   commands ended with the error "An item with the same key has already been added".
+- The error for a `-Body` that cannot be sent does not show its value, which can
+  hold a password. Before, PowerShell repeated the JSON text or the object.
+- A null in a field that the API document does not have stays a null. Before, it
+  was read as the text "null", and `Update-Fg*` with that object wrote the text
+  back.
+- `''` in a `-Body` clears a date with no time, such as `installDate`.
+  `PACKAGE.md` shows how to clear each kind of field.
 - `Invoke-FgTokenOauth`, `Find-FgSystemPost`, `Export-FgSystem` and
   `Get-FgSystemMetric` work. Before, each one ended with a null reference, and
   the first two sent nothing.

@@ -29,7 +29,7 @@ namespace FogSdk
         public override string ToString() => $"{Field}: {Message ?? Code}";
     }
 
-    /// <summary>An answer of the FOG server with a status of 400 or more.</summary>
+    /// <summary>An answer of the FOG server with a status of 400 or more, or a redirect to another server.</summary>
     public class FogApiException : FogSdk.Runtime.UndeclaredResponseException
     {
         /// <summary>The HTTP status, as a number.</summary>
@@ -51,16 +51,30 @@ namespace FogSdk
             ResponseBody = null;
         }
 
-        internal static async Task<FogApiException> From(HttpResponseMessage response)
-        {
-            // The base class keeps a copy of the request, with its Authorization
-            // header. So it gets one that has only the method and the address.
-            var sent = response.RequestMessage;
-            var error = new FogApiException(new HttpResponseMessage(response.StatusCode)
+        // The base class keeps a copy of the request, with its Authorization header.
+        // So it gets one that has only the method and the address.
+        private static FogApiException Bare(HttpResponseMessage response, HttpRequestMessage sent) =>
+            new FogApiException(new HttpResponseMessage(response.StatusCode)
             {
                 Content = new StringContent("{}"),
                 RequestMessage = new HttpRequestMessage(sent.Method, sent.RequestUri.GetLeftPart(UriPartial.Path)),
             });
+
+        /// <summary>A redirect that FogRedirect does not follow.</summary>
+        internal static FogApiException Redirected(HttpResponseMessage response, HttpRequestMessage sent, Uri target)
+        {
+            // Without the path, the query and a name with a password in the address.
+            var server = target.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
+            var error = Bare(response, sent);
+            error.Code = "RedirectRefused";
+            error.message = $"The FOG server answered {error.Status} with a redirect to {server}, which is another server "
+                + "or not encrypted. Nothing was sent there. To use it, connect to it with Connect-FgServer.";
+            return error;
+        }
+
+        internal static async Task<FogApiException> From(HttpResponseMessage response)
+        {
+            var error = Bare(response, response.RequestMessage);
             error.RetryAfter = response.Headers.RetryAfter?.ToString();
             if (response.Headers.TryGetValues("FOG-Request-Id", out var ids))
             {
