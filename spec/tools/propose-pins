@@ -42,6 +42,11 @@ done < <(LC_ALL=C find "$files" -mindepth 1 ! -type d -printf '%y %P\0')
 cp -r spec/openapi "$work/old"
 for path in "${paths[@]}"; do cp "$files/$path" "$path"; done
 node spec/tools/spec-changes.mjs body "$work/old" spec/openapi "$files/$problems" >"$work/body.md"
+# The checks that this script starts are on the commit, but GitHub does not show
+# them on the page of the pull request.
+printf '%s\n' '### Checks' '' \
+	"[The runs of \`ci\` on this branch](https://github.com/$GITHUB_REPOSITORY/actions/workflows/ci.yml?query=branch%3A${BRANCH//\//%2F})." \
+	'GitHub holds the checks of this page until a person approves them.' >>"$work/body.md"
 title="$(node spec/tools/spec-changes.mjs title spec/openapi)"
 
 git switch -q -C "$BRANCH"
@@ -111,5 +116,5 @@ if [ -n "$number" ]; then
 else
 	gh api "$api/pulls" -f "title=$title" -f "head=$BRANCH" -f "base=$BASE" -F "body=@$work/body.md" --jq .html_url
 fi
-# GitHub starts no workflow for a pull request that this token opens.
+# GitHub holds the workflows of a pull request that this token opens.
 gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH"
