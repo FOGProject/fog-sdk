@@ -431,6 +431,11 @@ export SystemAgentpoll200ResponseDirectoryRejoinAnyOf
 export SystemAgentpoll200ResponseDirectoryRejoinAnyOf1
 export SystemAgentpoll200ResponseHost
 export SystemAgentpoll200ResponseState
+export SystemAgentpoll200ResponseStateTask
+export SystemAgentpoll200ResponseStateTaskWinpe
+export SystemAgentpoll200ResponseStateTaskWinpeConfig
+export SystemAgentpoll200ResponseStateTaskWinpeFiles
+export SystemAgentpoll200ResponseStateTaskWinpeFilesWim
 export SystemAgentpollRequest
 export SystemAgentpollRequestDirectoryAttempt
 export SystemAgentpollRequestDirectoryObservation
@@ -5036,7 +5041,31 @@ models.SystemAgentpoll200ResponseHost
 models.SystemAgentpoll200ResponseState
     revision: Optional[StrictStr]
     capabilities: Optional[List[StrictStr]]
+    task: Optional[SystemAgentpoll200ResponseStateTask]
     additional_properties: Dict[str, Any]
+models.SystemAgentpoll200ResponseStateTask
+    id: Optional[StrictInt]
+    type: Optional[StrictStr]
+    force: Optional[StrictBool]
+    winpe: Optional[SystemAgentpoll200ResponseStateTaskWinpe]
+models.SystemAgentpoll200ResponseStateTaskWinpe
+    id: StrictInt*
+    files: SystemAgentpoll200ResponseStateTaskWinpeFiles*
+    config: SystemAgentpoll200ResponseStateTaskWinpeConfig*
+models.SystemAgentpoll200ResponseStateTaskWinpeConfig
+    web: StrictStr*
+    pin: StrictStr*
+    protocol: StrictStr*
+models.SystemAgentpoll200ResponseStateTaskWinpeFiles
+    wim: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
+    sdi: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
+    bcd: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
+    script: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
+    shell: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
+models.SystemAgentpoll200ResponseStateTaskWinpeFilesWim
+    path: StrictStr*
+    sha256: StrictStr*
+    size: StrictInt*
 models.SystemAgentpollRequest
     agent_version: Optional[StrictStr]
     applied_revision: Optional[StrictStr]
@@ -5301,6 +5330,7 @@ models.Task
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
+    firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5355,6 +5385,7 @@ models.TaskJoin
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
+    firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5462,6 +5493,7 @@ models.TaskUpdate
     boot_time: Optional[StrictInt] as bootTime
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
+    firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
