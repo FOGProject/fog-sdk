@@ -36,8 +36,9 @@ function Connect-FgServer {
     is set, or when a credential is already stored for this server.
 
     .PARAMETER User
-    The FOG username the token belongs to. Recorded alongside the credential so
-    several tokens for one server can be told apart; it is not sent anywhere.
+    The FOG username the token belongs to. It is saved with the token and is not
+    sent anywhere. The store holds one token for each server. When you name a
+    user, a stored token is used only if it was saved for that user.
 
     .PARAMETER NoSave
     Hold the token in memory for this session only and write nothing to disk.
@@ -133,7 +134,7 @@ function Connect-FgServer {
             $stored = Get-FogSdkSecret -Target $target -Tier $tierRec.Tier
             $payload = if ($stored) { ConvertFrom-FogSdkPayload -Payload $stored }
             # The store holds one token for each server. It may be another user's.
-            if ($payload -and (-not $User -or -not $payload.user -or $payload.user -ceq $User)) {
+            if ($payload -and (-not $User -or $payload.user -ceq $User)) {
                 $Token = ConvertTo-SecureString $payload.token -AsPlainText -Force
                 if (-not $User -and $payload.user) { $User = $payload.user }
             }

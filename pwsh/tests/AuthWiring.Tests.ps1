@@ -242,6 +242,31 @@ print(c.configuration.access_token, end='')
         (Py "from fogsdk_auth.client import connect`ntry: connect('wiring.invalid', user='alice'); print('connected', end='')`nexcept Exception as e: print(type(e).__name__, end='')").Trim() | Should -BeExactly 'CredentialError'
     }
 
+    It 'Never uses a token with no user for a named user' {
+        Connect-FgServer 'wiring.invalid' -Token (ConvertTo-SecureString 't' -AsPlainText -Force)
+        Mock Test-FogSdkInteractive { $false }
+        { Connect-FgServer 'wiring.invalid' -User alice } | Should -Throw 'No stored credential*'
+        (Py "from fogsdk_auth.client import connect`ntry: connect('wiring.invalid', user='alice'); print('connected', end='')`nexcept Exception as e: print(type(e).__name__, end='')").Trim() | Should -Be 'CredentialError'
+        Disconnect-FgServer -Server 'wiring.invalid' -Forget -WarningAction SilentlyContinue
+    }
+
+    It 'Forgets <_>, a server in the form that Connect-FgServer takes' -ForEach 'zz.invalid:8443', 'zz.invalid/fog', 'https://ZZ.invalid/fog' {
+        Connect-FgServer $_ -Token (ConvertTo-SecureString 't' -AsPlainText -Force)
+        Disconnect-FgServer -Server $_ -Forget -WarningAction SilentlyContinue
+        Get-FogSdkSecret -Target (Get-FogSdkStoreTarget -Server 'https://zz.invalid') | Should -BeNullOrEmpty
+    }
+
+    It 'Forgets a token that a session with no key store saved to the file' {
+        $target = Get-FogSdkStoreTarget -Server 'https://zz.invalid'
+        $payload = New-FogSdkPayload -Server 'https://zz.invalid' -Token 't'
+        Save-FogSdkSecret -Target $target -Payload $payload -Tier File
+        Disconnect-FgServer -Server 'zz.invalid' -Forget -WarningAction SilentlyContinue
+        Get-FogSdkSecret -Target $target -Tier File | Should -BeNullOrEmpty
+        Save-FogSdkSecret -Target $target -Payload $payload -Tier File
+        (Py "from fogsdk_auth.client import disconnect; print(disconnect('zz.invalid', forget=True), end='')").Trim() | Should -Be 'True'
+        Get-FogSdkSecret -Target $target -Tier File | Should -BeNullOrEmpty
+    }
+
     It 'get_connection() reports the store without ever revealing the token' {
         $secure = ConvertTo-SecureString $script:Token -AsPlainText -Force
         Connect-FgServer -Server $script:Server -Token $secure

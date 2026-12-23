@@ -5,7 +5,7 @@ share no code; they share a pinned format, and the interop test is what keeps
 them honest rather than this docstring.
 
     target  : fog-sdk:<host>, lower-cased
-    account : the FOG username, or 'fog-sdk' when unknown
+    account : always 'fog-sdk', so one token for each server
     payload : {"v":1,"server":...,"authKind":"bearer","token":...,"user":...}
 
 Connect once with either SDK and the other picks the credential up, because
