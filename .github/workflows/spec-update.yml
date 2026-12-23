@@ -16,13 +16,17 @@ concurrency:
 env:
   BASE: dev
   BRANCH: bot/spec-update
+  GIT_AUTHOR_NAME: fog-workflows[bot]
+  GIT_AUTHOR_EMAIL: 178530580+fog-workflows[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: fog-workflows[bot]
+  GIT_COMMITTER_EMAIL: 178530580+fog-workflows[bot]@users.noreply.github.com
 
 jobs:
-  # Runs code of fogproject, so it can only read.
+  # Runs code of fogproject, so it can only read, and never gets the App.
   update:
     name: new pins
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
@@ -44,6 +48,64 @@ jobs:
           problems=spec/build/fog-api-spec.problems
           [ ! -e "$problems" ] || cp --parents "$problems" "$RUNNER_TEMP/files"
           [ -z "$(ls -A "$RUNNER_TEMP/files")" ] || echo changed=true >>"$GITHUB_OUTPUT"
+
+      # From here to the upload: the public names of the v1 clients, only when the
+      # v1 document differs in more than the FOG version. The build reads HEAD, so
+      # the new pins get a commit that stays on this runner.
+      - id: v1
+        run: |
+          git show HEAD:spec/openapi/fog-v1.json >"$RUNNER_TEMP/old-v1.json"
+          status=0
+          node spec/tools/spec-changes.mjs same "$RUNNER_TEMP/old-v1.json" spec/openapi/fog-v1.json || status=$?
+          case $status in
+          0) exit 0 ;;
+          1) ;;
+          *) exit "$status" ;;
+          esac
+          git commit -qam 'New pins'
+          echo "commit=$(jq -r .commit spec/openapi/PROVENANCE.json)" >>"$GITHUB_OUTPUT"
+      - uses: ./ci/v1-build
+        if: steps.v1.outputs.commit
+      # Surface does not fail when it cannot write the file. The check does.
+      - name: The commands of the v1 PowerShell client
+        if: steps.v1.outputs.commit
+        run: |
+          ci/v1-module unpack v1-module.tar.gz
+          ./make.sh --client pwsh --target Merge
+          ./make.sh --client pwsh --target Surface
+          ./make.sh --client pwsh --target Surface --check-surface
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.v1.outputs.commit
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.v1.outputs.commit
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The generator is a download from Maven Central; see v1-python in ci.yml.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.v1.outputs.commit
+        with:
+          path: ~/.cache/fog-sdk
+          key: openapi-generator-${{ hashFiles('python/builders/Invoke-FogSdkPythonGeneration.ps1') }}
+      - name: The names of the v1 Python client
+        if: steps.v1.outputs.commit
+        run: |
+          generated=
+          for wait in 60 180 0; do
+            ./make.sh --client python --target Generate && generated=1 && break
+            sleep "$wait"
+          done
+          [ -n "$generated" ]
+          python python/builders/surface.py
+      - if: steps.v1.outputs.commit
+        run: cp --parents spec/generators/surface.txt python/surface.txt "$RUNNER_TEMP/files"
+      - if: failure() && steps.v1.outputs.commit
+        run: echo "::error::The v1 clients do not build from fogproject commit $COMMIT. There is no new pull request."
+        env:
+          COMMIT: ${{ steps.v1.outputs.commit }}
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.files.outputs.changed == 'true'
         with:
@@ -52,21 +114,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Can write, so it runs only the scripts of BASE.
+  # Can write with the App, so it runs only the scripts of BASE.
   propose:
     name: pull request
     needs: update
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write # push BRANCH
-      pull-requests: write # open, update and comment
-      actions: write # start ci.yml on BRANCH
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.BASE }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -75,12 +136,18 @@ jobs:
         with:
           name: new-pins
           path: ${{ runner.temp }}/files
+      # GitHub starts the checks of a pull request of the App without an approval.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ vars.FOG_WORKFLOWS_APPID }}
+          private-key: ${{ secrets.FOG_WORKFLOWS_PRIVATE_KEY }}
+          owner: FOGProject
+          repositories: fog-sdk
+          permission-contents: write # push BRANCH
+          permission-pull-requests: write # open, update, comment and close
       # With no difference there is no folder, and an open pull request closes.
       - run: spec/tools/propose-pins ${CHANGED:+"$RUNNER_TEMP/files"}
         env:
           CHANGED: ${{ needs.update.outputs.changed }}
-          GH_TOKEN: ${{ github.token }}
-          GIT_AUTHOR_NAME: github-actions[bot]
-          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: github-actions[bot]
-          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
