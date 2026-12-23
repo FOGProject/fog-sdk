@@ -115,7 +115,10 @@ directive:
       const optional = { Filedeletequeue: 'stateID', Image: 'imagePartitionTypeID',
         Multicastsession: 'storagegroupID', Snapintask: 'stateID', Storagenode: 'storagegroupID' };
       for (const name of Object.keys(optional)) {
-        if ($[name] && $[name].required) { $[name].required = $[name].required.filter((f) => f !== optional[name]); }
+        if ($[name] && $[name].required) {
+          $[name].required = $[name].required.filter((f) => f !== optional[name]);
+          if (!$[name].required.length) { delete $[name].required; }
+        }
       }
       if ($.HostTaskRequest) {
         for (const field of Object.keys($.HostTaskRequest.properties)) {
