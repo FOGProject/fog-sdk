@@ -186,22 +186,32 @@ Describe 'Set-FogApiDictionary' {
     BeforeEach {
         $path = Join-Path $TestDrive ([guid]::NewGuid())
         $null = New-Item -ItemType Directory -Path "$path/api/Models"
-        $file = "$path/api/Models/DictionaryOfany.dictionary.cs"
+        $file = "$path/api/Models/Lang.dictionary.cs"
+        Set-Content -LiteralPath "$path/api/Models/Lang.cs" -Value 'public partial class Lang { }'
+        $class = "public partial class Lang :`n    FogSdk.Runtime.IAssociativeArray<string>`n{`n Dictionary<string,string> __additionalProperties = new ();`n}"
         function Invoke-Step { InModuleScope buildFunctions -Parameters @{ Path = $path } { Set-FogApiDictionary -Path $Path } }
     }
 
     It 'changes a class once, and a second run changes nothing' {
-        Set-Content -LiteralPath $file -Value "public partial class DictionaryOfany :`n    FogSdk.Runtime.IAssociativeArray<global::System.Object>`n{`n}"
+        Set-Content -LiteralPath $file -Value $class
+        # A class with a field of the document, and one that holds another object.
+        $other = "$path/api/Models/Host.dictionary.cs"
+        Set-Content -LiteralPath $other -Value $class.Replace('Lang', 'Host')
+        Set-Content -LiteralPath "$path/api/Models/Host.cs" -Value '[FogSdk.Runtime.Info(SerializedName = "id")]'
+        $join = "$path/api/Models/HostJoin.dictionary.cs"
+        Set-Content -LiteralPath $join -Value $class.Replace('Lang', 'HostJoin').Replace('__additionalProperties', '__host')
+        Set-Content -LiteralPath "$path/api/Models/HostJoin.cs" -Value 'public partial class HostJoin { }'
         Invoke-Step
         $first = Get-Content -Raw -LiteralPath $file
-        $first | Should -Match 'class DictionaryOfany :\s+FogSdk\.FogDictionary, FogSdk\.Runtime\.IAssociativeArray<global::System\.Object>\s+\{\s+protected override'
+        $first | Should -Match 'class Lang :\s+FogSdk\.FogDictionary, FogSdk\.Runtime\.IAssociativeArray<string>\s+\{\s+protected override'
+        (Get-Content -Raw -LiteralPath $other, $join) -join '' | Should -Not -Match 'FogDictionary'
         Invoke-Step
         Get-Content -Raw -LiteralPath $file | Should -BeExactly $first
     }
 
     It 'stops when a class has another shape, and when there is none' {
         { Invoke-Step } | Should -Throw '*has no dictionary*'
-        Set-Content -LiteralPath $file -Value 'public class Other { }'
+        Set-Content -LiteralPath $file -Value 'public class Other { int __additionalProperties = 1; }'
         { Invoke-Step } | Should -Throw '*has 0 places of the 1*'
     }
 }

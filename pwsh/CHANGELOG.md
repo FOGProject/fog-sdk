@@ -82,6 +82,8 @@ script or a setup that used an earlier build from source.
 - A null in a field that the API document does not have stays a null. Before, it
   was read as the text "null", and `Update-Fg*` with that object wrote the text
   back.
+- A date and time with no zone, such as `-Deployed '2026-01-02 03:04:05'`, goes
+  out as local time with its offset. Before, it had none, and FOG answered 422.
 - `''` in a `-Body` clears a date with no time, such as `installDate`.
   `PACKAGE.md` shows how to clear each kind of field.
 - `Invoke-FgTokenOauth`, `Find-FgSystemPost`, `Export-FgSystem` and
@@ -96,7 +98,7 @@ script or a setup that used an earlier build from source.
   server shares. The readme says how a script gets one of the files.
 - An object with names of its own is a dictionary, so `.Keys`, `ConvertTo-Json`
   and `Format-List` show its values: the firmware files, the preferences of a
-  user, the image of an image transfer, the target of an agent poll, and the rows
-  of an export. Before, it looked empty.
+  user, the image of an image transfer, the target of an agent poll, the counts of
+  a search, and the rows of an export. Before, it looked empty.
 - `Connect-FgServer` and `Disconnect-FgServer` leave nothing in `$Error` when
   they succeed. Before, there were entries on a machine without `secret-tool`.

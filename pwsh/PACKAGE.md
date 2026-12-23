@@ -51,6 +51,13 @@ try {
   https, connect to the https address. A command that needs the token fails with
   401 on the http address.
 
+## Dates
+
+A date and time with no zone, such as `-Deployed '2026-01-02 03:04:05'`, is the
+local time of your computer, as in PowerShell. The module sends it with the offset
+that your computer has on that date. A value with `Z` or an offset keeps its
+moment. A field that is only a date, such as `-InstallDate 2026-01-02`, has no zone.
+
 ## Clear a value
 
 | Field | Value | Example |

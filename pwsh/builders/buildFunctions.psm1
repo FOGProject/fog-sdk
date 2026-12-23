@@ -525,7 +525,12 @@ function Set-FogApiDictionary {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path)
 
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $Path 'api/Models') -Filter 'DictionaryOf*.dictionary.cs' -File)
+    # A class that has values of its own, and no field of the document. The names of
+    # the classes do not tell: UnisearchResultLang is one.
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Path 'api/Models') -Filter *.dictionary.cs -File | Where-Object {
+        [System.IO.File]::ReadAllText($_.FullName).Contains(' __additionalProperties = ') -and
+        -not [System.IO.File]::ReadAllText(($_.FullName -replace '\.dictionary\.cs$', '.cs')).Contains('FogSdk.Runtime.Info(')
+    })
     if ($files.Count -eq 0) { throw "$Path has no dictionary, so its names could be lost." }
     $changed = @{}
     foreach ($file in $files) {

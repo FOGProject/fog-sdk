@@ -194,7 +194,7 @@ namespace FogSdk
         {
             if (value != NoDate)
             {
-                return value?.ToString(format, CultureInfo.InvariantCulture);
+                return value == null ? null : WithZone(value.Value).ToString(format, CultureInfo.InvariantCulture);
             }
             if (format.Contains("HH"))
             {
@@ -202,6 +202,13 @@ namespace FogSdk
             }
             return "";
         }
+
+        /// <summary>
+        /// FOG refuses a date and time with no zone. In PowerShell that is a local time,
+        /// so the text gets the offset that the computer has on that date.
+        /// </summary>
+        internal static DateTime WithZone(DateTime value) =>
+            value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Local) : value;
 
         // The converters of .NET round 1.5 to 2 for a whole number, make every number
         // but 0 a true, and give the text "True" for a boolean and the name of its

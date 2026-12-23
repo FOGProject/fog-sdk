@@ -669,13 +669,90 @@ foreach ($one in $record, $record.Exception, $record.TargetObject, $record.Excep
         @{ Call = 'Update-FgMulticastsession -Id 5 -Body @{ image = "6" }'; Body = '{"image":"6"}' }
         @{ Call = 'Join-FgMulticastsession -Ids 5 -Image 6'; Body = '{"ids":[5],"image":6}' }
         @{ Call = 'Invoke-FgAgentenrollSystem -CsrPem p -Identity @{ serial = "s" }'; Body = '{"csr_pem":"p","identity":{"serial":"s"},"protocol":1}' }
-        @{ Call = 'Import-FgGroup -Version 1 -Type group -Rows @{ name = "a" } -Exported 2026-01-02'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T00:00:00.0000000"}' }
-        @{ Call = 'Import-FgGroup -Body @{ version = 1; type = "group"; rows = @(@{ name = "a" }); exported = "2026-01-02 03:04:05" }'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T03:04:05.0000000"}' }
+        @{ Call = 'Import-FgGroup -Version 1 -Type group -Rows @{ name = "a" } -Exported 2026-01-02'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T00:00:00.0000000{zone}"}' }
+        @{ Call = 'Import-FgGroup -Body @{ version = 1; type = "group"; rows = @(@{ name = "a" }); exported = "2026-01-02 03:04:05" }'; Body = '{"format":"fog-export","version":1,"type":"group","rows":[{"name":"a"}],"exported":"2026-01-02T03:04:05.0000000{zone}"}' }
     ) {
         # These two routes do not answer with a 201, the default of the stub.
         $null = Invoke-Answered @(if ($Call -match '^(Import|Invoke)') { '202' }) $Call
         $script:Problems | Should -BeNullOrEmpty
-        Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Body)
+        $zone = [datetime]::new(2026, 1, 2, 3, 4, 5, 'Local').ToString('zzz')
+        Get-Sorted $script:Bodies.ToArray()[0] | Should -BeExactly (Get-Sorted $Body.Replace('{zone}', $zone))
+    }
+
+    # .NET does not read TZ on Windows.
+    It 'a date in <Zone>: <Value> goes out as <Sent>' -Skip:(-not $IsLinux) -ForEach @(
+        # The summer time starts on 2026-03-08 in Chicago and on 2026-03-29 in Berlin.
+        @{ Zone = 'America/Chicago'; Value = '2026-03-07 12:00:00'; Sent = '2026-03-07T12:00:00.0000000-06:00' }
+        @{ Zone = 'America/Chicago'; Value = '2026-03-08 12:00:00'; Sent = '2026-03-08T12:00:00.0000000-05:00' }
+        @{ Zone = 'Europe/Berlin'; Value = '2026-03-28 12:00:00'; Sent = '2026-03-28T12:00:00.0000000+01:00' }
+        @{ Zone = 'Europe/Berlin'; Value = '2026-03-29 12:00:00'; Sent = '2026-03-29T12:00:00.0000000+02:00' }
+        @{ Zone = 'Asia/Tokyo'; Value = '2026-01-02'; Sent = '2026-01-02T00:00:00.0000000+09:00' }
+        @{ Zone = 'UTC'; Value = '2026-01-02 03:04:05'; Sent = '2026-01-02T03:04:05.0000000+00:00' }
+        @{ Zone = 'America/Chicago'; Value = '2026-01-02T03:04:05Z'; Sent = '2026-01-02T03:04:05Z' }
+        @{ Zone = 'Asia/Tokyo'; Value = '2026-07-02T03:04:05-04:00'; Sent = '2026-07-02T03:04:05-04:00' }
+        # This hour comes two times in Berlin. The offset says which one it is.
+        @{ Zone = 'Europe/Berlin'; Value = '2026-10-25T00:30:00Z'; Sent = '2026-10-25T00:30:00Z' }
+        @{ Zone = 'Europe/Berlin'; Value = '2026-10-25T01:30:00Z'; Sent = '2026-10-25T01:30:00Z' }
+    ) {
+        $before = $env:TZ
+        try {
+            $env:TZ = $Zone
+            [System.TimeZoneInfo]::ClearCachedData()
+            $null = Invoke-Answered @() @"
+Update-FgHost -Id 5 -Deployed '$Value'
+Update-FgHost -Id 5 -Body @{ deployed = '$Value' }
+Update-FgHost -Id 5 -Body '{"deployed":"$Value"}'
+Update-FgHost -Id 5 -Body @{ deployed = [datetime]'$Value' }
+Update-FgHost -Id 5 -Body @{ plugin = [datetime]'$Value' }
+Update-FgHostsoftware -Id 5 -InstallDate '2026-03-08'
+Update-FgHostsoftware -Id 5 -Body @{ installDate = '2026-03-08' }
+"@
+        } finally {
+            $env:TZ = $before
+            [System.TimeZoneInfo]::ClearCachedData()
+        }
+        $script:Problems | Should -BeNullOrEmpty
+        $sentDates = $script:Bodies.ToArray() | ForEach-Object { ($_ | ConvertFrom-Json -AsHashtable -DateKind String).Values }
+        $sentDates | Should -HaveCount 7
+        foreach ($one in $sentDates[0..4]) {
+            $one | Should -Match '(Z|[+-]\d\d:\d\d)$'
+            # A date that has a zone can go out in another one. It is the same moment.
+            if ($Value -notmatch 'T') { $one | Should -BeExactly $Sent }
+            [datetimeoffset]::Parse($one, [cultureinfo]::InvariantCulture).UtcDateTime |
+                Should -Be ([datetimeoffset]::Parse($Sent, [cultureinfo]::InvariantCulture).UtcDateTime)
+        }
+        $sentDates[5..6] | Should -BeExactly '2026-03-08', '2026-03-08'
+    }
+
+    It 'every body parameter keeps its value out of an error, and every dictionary shows its names' {
+        $shell = [powershell]::Create()
+        [void]$shell.AddScript(@'
+param($Manifest)
+Import-Module $Manifest -ErrorAction Stop
+foreach ($command in Get-Command -Module FogSdk) {
+    foreach ($one in $command.Parameters.Values) {
+        $type = if ($one.ParameterType.IsArray) { $one.ParameterType.GetElementType() } else { $one.ParameterType }
+        # The id of an object in the pipeline is no body.
+        if ($one.Name -ne 'Body' -and ($type.Namespace -ne 'FogSdk.Models' -or $type.Name -eq 'IFogProjectApiIdentity')) { continue }
+        [pscustomobject]@{ Kind = $(if ($one.Name -eq 'Body') { 'Body' } else { 'Part' }); Name = "$($command.Name) -$($one.Name)"
+            Good = [bool]$one.Attributes.Where({ $_ -is [FogSdk.FogBodyTransformAttribute] }) }
+    }
+}
+foreach ($type in [FogSdk.Module].Assembly.GetTypes().Where({ $_.IsClass -and $_.Namespace -eq 'FogSdk.Models' })) {
+    $all = $type.GetInterfaces()
+    if (-not $all.Where({ $_.Name -eq 'IAssociativeArray`1' })) { continue }
+    # With a field of the document, it is an object that takes more fields.
+    if ($all.GetProperties().Where({ $_.GetCustomAttributes([FogSdk.Runtime.InfoAttribute], $true) })) { continue }
+    [pscustomobject]@{ Kind = 'Dictionary'; Name = $type.Name; Good = $type.IsSubclassOf([FogSdk.FogDictionary]) }
+}
+'@).AddArgument($script:Manifest)
+        $found = @($shell.Invoke())
+        $failed = "$($shell.Streams.Error)"
+        $shell.Dispose()
+        $failed | Should -BeNullOrEmpty
+        @($found | Where-Object Kind -EQ 'Body').Count | Should -BeGreaterThan 200
+        @($found | Where-Object Kind -EQ 'Dictionary').Count | Should -BeGreaterThan 25
+        ($found | Where-Object Good -EQ $false).Name | Should -BeNullOrEmpty
     }
 
     It '<_> gives the text of the server' -ForEach 'Export-FgSystem', 'Get-FgSystemMetric' {
@@ -808,6 +885,8 @@ Import-Module $Manifest -ErrorAction Stop
             Text = '{"directory_rejoin":{"target":{"ou":"x","n":null}}}'; Json = '"n":null,"ou":"x"' }
         @{ Name = 'the image of an image transfer'; Call = '(Grant-FgImagetransfer -Id 5).Image'; Key = 'name'; Look = '$v["name"]'; Want = 'x'; Status = '201'
             Text = '{"image":{"name":"x","size":[1,2]}}'; Json = '"name":"x","size":[1,2]' }
+        @{ Name = 'the counts of a search'; Call = '(Find-FgSystem -Q x).Results'; Key = 'host'; Look = '$v["host"]'; Want = 2
+            Text = '{"_query":"x","_lang":{"host":"Host"},"_results":{"host":2}}'; Json = '"host":2' }
         @{ Name = 'a row of an export'; Call = '(Export-FgGroup).Rows[0]'; Key = 'name'; Look = '$v["name"]'; Want = 'x'
             Text = '{"rows":[{"name":"x"}]}'; Json = '"name":"x"' }
     ) {

@@ -85,7 +85,7 @@ namespace FogSdk
                     var list = new XNodeArray();
                     foreach (var item in items) { list.Add(item.ToJson(null, mode) ?? XNull.Instance); }
                     return list;
-                case DateTime time: return new JsonString(time.ToString("o", CultureInfo.InvariantCulture));
+                case DateTime time: return new JsonString(FogBody.WithZone(time).ToString("o", CultureInfo.InvariantCulture));
                 case double number: return new JsonNumber(number.ToString("R", CultureInfo.InvariantCulture));
                 case IFormattable other when value.GetType().IsPrimitive || value is decimal:
                     return new JsonNumber(other.ToString(null, CultureInfo.InvariantCulture));
