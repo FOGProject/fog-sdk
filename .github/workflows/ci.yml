@@ -155,7 +155,7 @@ jobs:
         run: |
           $PSVersionTable
           Install-Module Pester -RequiredVersion 6.1.0 -Force -SkipPublisherCheck -Scope CurrentUser
-          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Force -Scope CurrentUser
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
       - name: Test
         run: |
           Import-Module Pester -RequiredVersion 6.1.0
