@@ -132,7 +132,10 @@ function Start-Background {
 # What it wrote. An error it did not catch is raised.
 function Receive-Background {
     param($Job)
-    try { $Job.Shell.EndInvoke($Job.Handle) } finally { $Job.Shell.Dispose() }
+    try { Receive-Shell $Job.Shell $Job.Handle } finally {
+        Stop-Shell $Job.Shell
+        $Job.Shell.Dispose()
+    }
 }
 
 # What a test has: $stub, $clock and $fog, a connection with a static token.

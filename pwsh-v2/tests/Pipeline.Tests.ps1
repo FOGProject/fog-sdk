@@ -190,9 +190,12 @@ Describe 'the pipeline' {
         try {
             [void]$shell.AddScript('param($Path, $Hosts, $Fog) Import-Module $Path; $Hosts | Remove-FgV2Host -Connection $Fog')
             [void]$shell.AddArgument($ModulePath).AddArgument($hosts).AddArgument($fog)
-            try { $null = $shell.Invoke() } catch { $said = "$_" }
+            try { $null = Receive-Shell $shell } catch { $said = "$_" }
             $said += $shell.Streams.Error -join "`n"
-        } finally { $shell.Dispose() }
+        } finally {
+            Stop-Shell $shell
+            $shell.Dispose()
+        }
         $said | Should -Match '/hosts/3'
         $stub.Requests.Count | Should -Be 1
     }
@@ -230,9 +233,12 @@ Describe 'the pipeline' {
                     function Invoke-Caller { $Before; `$Rows | Remove-FgV2Host -Confirm:`$false $More; 'after' }
                     try { Invoke-Caller } catch { 'caught' }")
                 [void]$shell.AddArgument($ModulePath).AddArgument($rows)
-                $shell.Invoke() -join ','
+                (Receive-Shell $shell) -join ','
                 foreach ($one in $shell.Streams.Error) { $one.FullyQualifiedErrorId }
-            } finally { $shell.Dispose() }
+            } finally {
+                Stop-Shell $shell
+                $shell.Dispose()
+            }
         }
         (& $run '' '') -join ';' | Should -Be 'after;InputObjectNotBound,Remove-FgV2Host'
         ((Get-Call $stub)[1..2]) -join ',' | Should -Be 'DELETE /api/v2/hosts/3,DELETE /api/v2/hosts/4'
@@ -280,9 +286,12 @@ Describe 'the preferences of the caller' {
                     $PSDefaultParameterValues["*-FgV2*:Connection"] = $Fog
                     & $File $Rows')
                 [void]$shell.AddArgument($ModulePath).AddArgument("$TestDrive/caller.ps1").AddArgument($Rows).AddArgument($fog)
-                try { $null = $shell.Invoke() } catch { "$_" }
+                try { $null = Receive-Shell $shell } catch { "$_" }
                 foreach ($one in $shell.Streams.Error) { "$one" }
-            } finally { $shell.Dispose() }
+            } finally {
+                Stop-Shell $shell
+                $shell.Dispose()
+            }
         }
     }
     AfterEach { Stop-Case }

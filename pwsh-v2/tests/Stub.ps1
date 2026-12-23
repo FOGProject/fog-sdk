@@ -9,6 +9,38 @@
 #   Gate = <event>    wait for the event first (Set() of a ManualResetEventSlim)
 #   Drip = <ms>       write the body one byte at a time
 
+# Every wait of the tests has a limit, so a stuck test fails with its name.
+$script:WaitSeconds = 30
+
+# Stops a [powershell]. Stop() and Dispose() wait with no limit, so a script can
+# be disposed only after this.
+function Stop-Shell {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    param($Shell, [string] $What = 'a background script')
+    $end = $Shell.BeginStop($null, $null)
+    if (-not $end.AsyncWaitHandle.WaitOne($script:WaitSeconds * 1000)) { throw "$What did not stop in $script:WaitSeconds s" }
+    $Shell.EndStop($end)
+}
+
+# What a [powershell] writes. Without -Handle it is started first.
+function Receive-Shell {
+    param($Shell, $Handle, [string] $What = 'a background script')
+    if (-not $Handle) { $Handle = $Shell.BeginInvoke() }
+    if (-not $Handle.AsyncWaitHandle.WaitOne($script:WaitSeconds * 1000)) { throw "$What did not end in $script:WaitSeconds s" }
+    $Shell.EndInvoke($Handle)
+}
+
+# Runs a call of .NET that takes no timeout.
+function Invoke-Limited {
+    param([string] $What, [scriptblock] $Script, $With)
+    $shell = [powershell]::Create()
+    [void]$shell.AddScript($Script).AddArgument($With)
+    try { $null = Receive-Shell $shell -What $What } finally {
+        Stop-Shell $shell $What
+        $shell.Dispose()
+    }
+}
+
 $script:StubHandler = {
     param($Stub, $Context)
     $request = $Context.Request
@@ -72,8 +104,14 @@ $script:StubHandler = {
 
 $script:StubLoop = {
     param($Stub, $Handler, $Pool)
-    while ($Stub.Listener.IsListening) {
-        try { $context = $Stub.Listener.GetContext() } catch { return }
+    while ($true) {
+        # Not GetContext(): on Windows it can miss a Close() that comes just as it
+        # starts, and then it waits for ever.
+        try {
+            $next = $Stub.Listener.GetContextAsync()
+            while (-not $next.Wait(50)) { if ($Stub.Released.IsSet) { return } }
+            $context = $next.Result
+        } catch { return }
         $worker = [powershell]::Create()
         $worker.RunspacePool = $Pool
         [void]$worker.AddScript($Handler).AddArgument($Stub).AddArgument($context)
@@ -112,7 +150,7 @@ function New-Stub {
     $stub.Pool.Open()
     $stub.Loop = [powershell]::Create()
     [void]$stub.Loop.AddScript($script:StubLoop).AddArgument($stub).AddArgument($script:StubHandler).AddArgument($stub.Pool)
-    [void]$stub.Loop.BeginInvoke()
+    $stub.LoopEnd = $stub.Loop.BeginInvoke()
     $stub
 }
 
@@ -120,11 +158,14 @@ function Remove-Stub {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     param($Stub)
     $Stub.Released.Set()
-    $Stub.Listener.Close()
+    Invoke-Limited 'closing the listener of the stub' { param($Listener) $Listener.Close() } $Stub.Listener
+    # Its loop ends by itself. PowerShell can crash when a script that is just
+    # ending is stopped.
+    $null = Receive-Shell $Stub.Loop $Stub.LoopEnd 'the loop of the stub'
     $Stub.Loop.Dispose()
     # A pool that closes under a running script can end the process.
     foreach ($worker in $Stub.Workers) { [void]$worker.AsyncWaitHandle.WaitOne(5000) }
-    $Stub.Pool.Close()
+    Invoke-Limited 'closing the runspaces of the stub' { param($Pool) $Pool.Close() } $Stub.Pool
 }
 
 # A server for one raw connection after another: TLS, and what arrives of a body.
@@ -135,6 +176,8 @@ $script:RawLoop = {
         $Raw.Accepted += 1
         $started = $false
         try {
+            # A client can hold a connection open and send nothing.
+            $client.ReceiveTimeout = $client.SendTimeout = 20000
             $stream = $client.GetStream()
             if ($Raw.Certificate) {
                 $stream = [System.Net.Security.SslStream]::new($stream)
@@ -197,7 +240,7 @@ function New-RawServer {
         })
     $raw.Shell = [powershell]::Create()
     [void]$raw.Shell.AddScript($script:RawLoop).AddArgument($raw)
-    [void]$raw.Shell.BeginInvoke()
+    $raw.LoopEnd = $raw.Shell.BeginInvoke()
     $raw
 }
 
@@ -206,5 +249,7 @@ function Remove-RawServer {
     param($Raw)
     $Raw.Go.Set()
     $Raw.Listener.Stop()
+    # As in Remove-Stub, it ends by itself.
+    $null = Receive-Shell $Raw.Shell $Raw.LoopEnd 'the loop of the raw server'
     $Raw.Shell.Dispose()
 }

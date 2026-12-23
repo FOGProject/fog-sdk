@@ -69,7 +69,7 @@ function Disconnect-FgServer {
             $target  = Get-FogSdkStoreTarget -Server $host_
             $tierRec = Get-FogSdkStoreTier
 
-            if ($PSCmdlet.ShouldProcess($host_, 'Remove the stored credential')) {
+            if (Confirm-FogSdkChange $PSCmdlet $PSBoundParameters $host_ 'Remove the stored credential') {
                 # A session with no key store, over SSH for example, saves to the file.
                 foreach ($tier in @($tierRec.Tier, 'File') | Select-Object -Unique) {
                     if (Clear-FogSdkSecret -Target $target -Tier $tier) {
@@ -85,7 +85,7 @@ function Disconnect-FgServer {
         # No ternary: this module supports Windows PowerShell 5.1, where
         # `a ? b : c` is a parse error.
         $what = if ($host_) { $host_ } else { 'this session' }
-        if ($PSCmdlet.ShouldProcess($what, 'Disconnect')) {
+        if (Confirm-FogSdkChange $PSCmdlet $PSBoundParameters $what 'Disconnect') {
             [FogSdk.FogConnection]::Clear()
         }
     }

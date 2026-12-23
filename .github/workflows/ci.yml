@@ -161,10 +161,13 @@ jobs:
           Import-Module Pester -RequiredVersion 6.1.0
           $config = New-PesterConfiguration
           $config.Run.Path = 'tests'
-          $config.Run.Exit = $true
+          $config.Run.PassThru = $true
           $config.Filter.ExcludeTag = 'Prism'
-          $config.Output.Verbosity = 'Normal'
-          Invoke-Pester -Configuration $config
+          # Each test by name, so a hang shows where it is.
+          $config.Output.Verbosity = 'Detailed'
+          $result = Invoke-Pester -Configuration $config
+          # Not Run.Exit: that waits for a script a stuck test left behind.
+          [System.Environment]::Exit([int]($result.Result -ne 'Passed'))
       - name: Lint
         if: matrix.os == 'ubuntu-24.04'
         run: Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit

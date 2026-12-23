@@ -79,7 +79,11 @@ Describe 'the mock' -Tag Prism {
         $start.EnvironmentVariables['NO_COLOR'] = '1'
         $script:Child = [System.Diagnostics.Process]::Start($start)
         $script:Url = $null
-        while ($null -ne ($line = $Child.StandardOutput.ReadLine())) {
+        while ($true) {
+            $next = $Child.StandardOutput.ReadLineAsync()
+            if (-not $next.Wait(60000)) { throw 'Prism said nothing for 60 s' }
+            $line = $next.Result
+            if ($null -eq $line) { break }
             if ($line -match 'listening on (http://127\.0\.0\.1:\d+)') {
                 $script:Url = $Matches[1]
                 break

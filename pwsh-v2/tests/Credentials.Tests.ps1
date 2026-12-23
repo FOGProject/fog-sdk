@@ -192,7 +192,7 @@ Describe 'credentials' {
         Add-Step $stub ((Get-TokenAnswer 'old' @{ expires_in = 60 }) + @{ Gate = $gate }) (Get-TokenAnswer 'new' @{ expires_in = 60 }) $Good
         $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
         Wait-Until { $stub.Requests.Count -eq 1 }
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $job.Shell.Dispose()
         $gate.Set()
         Start-Sleep -Milliseconds 300
@@ -329,7 +329,7 @@ Describe 'credentials' {
         Wait-Until { $stub.Requests.Count -eq 1 }
         $second = Start-Background { param($Fog) (Get-FgV2Host -Id 1 -Connection $Fog).id } $other
         Start-Sleep -Milliseconds 700
-        $first.Shell.Stop()
+        Stop-Shell $first.Shell
         $first.Shell.Dispose()
         $gate.Set()
         Receive-Background $second | Should -Be 1
@@ -357,7 +357,7 @@ Describe 'credentials' {
         $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
         Wait-Until { $stub.Requests.Count -eq 1 }
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $watch.Elapsed.TotalSeconds | Should -BeLessThan 5
         $job.Shell.Dispose()
         $gate.Set()
@@ -590,7 +590,7 @@ Describe 'CL-11 secrets' {
         Add-Step $stub ((Get-Problem 503 'server.unavailable') + @{ Gate = $gate })
         $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
         Wait-Until { $stub.Requests.Count -ge 1 }
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $gate.Set()
         Start-Sleep -Milliseconds 700
         Add-Step $stub (Get-TokenAnswer 'fresh') $Good
@@ -604,7 +604,7 @@ Describe 'CL-11 secrets' {
         Add-Step $stub ((Get-Problem 503 'server.unavailable') + @{ Gate = $gate })
         $job = Start-Background { param($Fog) Get-FgV2Host -Id 1 -Connection $Fog } $other
         Wait-Until { $stub.Requests.Count -ge 1 }
-        $job.Shell.Stop()
+        Stop-Shell $job.Shell
         $gate.Set()
         Start-Sleep -Milliseconds 700
         Add-Step $stub (Get-TokenAnswer 'fresh')
