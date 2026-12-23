@@ -20,7 +20,8 @@ server. The Python package `fogsdk` uses the same store.
 ## Errors
 
 An answer of 400 or more is a PowerShell error, and the command gives no output
-for it. The script goes on, unless you say `-ErrorAction Stop`:
+for it. The script goes on, unless you say `-ErrorAction Stop` or set
+`$ErrorActionPreference = 'Stop'`:
 
 ```powershell
 try {
@@ -38,6 +39,8 @@ try {
 - The error holds no token and no request body.
 - A 202 (FOG took the work, which is not done yet) and a 304 (nothing changed,
   only with `-IfNoneMatch`) are not errors.
+- A `-Body` with a value that the module cannot send is an error too, before the
+  request. The module cannot send a `$null`.
 
 ## Other modules
 

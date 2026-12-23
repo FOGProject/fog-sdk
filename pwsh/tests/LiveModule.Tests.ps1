@@ -67,6 +67,25 @@ Describe 'The built module on a scratch FOG' -Skip:(-not $script:Live) {
         $task | Should -Not -BeNullOrEmpty
     }
 
+    # A form that FOG cannot read is a 400 too, with another text.
+    It 'the OAuth route reads the form' {
+        try {
+            $null = Invoke-FgTokenOauth -ClientId $script:Name -ClientSecret wrong -ErrorAction Stop
+        } catch { $problem = $_ }
+        $problem.Exception.Status | Should -Be 400
+        $problem.Exception.Detail | Should -BeExactly 'Client authentication failed.'
+    }
+
+    It 'the search with a form finds the host' {
+        $found = Find-FgSystemPost -Q $script:Name -ErrorAction Stop
+        $found | ConvertTo-Json -Depth 5 | Should -Match $script:Name
+    }
+
+    It 'an update with a body changes the host' {
+        $null = Update-FgHost -Id $script:HostId -Body @{ description = 'changed' } -ErrorAction Stop
+        (Get-FgHost -Id $script:HostId).Description | Should -BeExactly 'changed'
+    }
+
     It 'a wrong token is an authentication error' {
         try {
             Connect-FgServer @script:Connect -Token (ConvertTo-SecureString 'fog_wrong' -AsPlainText -Force)
