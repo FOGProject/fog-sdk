@@ -6,8 +6,8 @@
   "documentVersion": "1.9.0-beta.1201",
   "classes": {
     "Modeler/MissingType": {
-      "count": 324,
-      "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source. 11 of them are the fields of HostTaskRequest, the body of POST /host/{id}/task: the document gives each one a union (string or integer or boolean), which the 3.0 form cannot state as one type."
+      "count": 313,
+      "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source."
     },
     "PreCheck/SchemaMissingType": {
       "count": 77,

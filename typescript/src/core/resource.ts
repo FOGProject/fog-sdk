@@ -190,12 +190,17 @@ export const queryString = (query: object): URLSearchParams => {
   return out;
 };
 
-// inspect() and console.log() show the data without its secrets. The fields
-// themselves, and JSON.stringify(), still hold them.
+// console.dir() and console.table() skip the inspect hook, so a secret field is
+// not enumerable. data.secret and JSON.stringify() still give it. A spread copy
+// and structuredClone() do not.
 const hide = (data: Record<string, unknown>, fields: readonly string[]): void => {
-  Object.defineProperty(data, Symbol.for('nodejs.util.inspect.custom'), {
-    value: () => Object.fromEntries(Object.entries(data).map(
-      ([name, value]) => [name, fields.includes(name) ? '[redacted]' : value])),
+  const held = fields.filter((name) => Object.hasOwn(data, name));
+  for (const name of held) Object.defineProperty(data, name, { enumerable: false });
+  Object.defineProperties(data, {
+    toJSON: { value: () => ({ ...data, ...Object.fromEntries(held.map((name) => [name, data[name]])) }) },
+    [Symbol.for('nodejs.util.inspect.custom')]: {
+      value: () => ({ ...data, ...Object.fromEntries(held.map((name) => [name, '[redacted]'])) }),
+    },
   });
 };
 

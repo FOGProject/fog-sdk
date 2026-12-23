@@ -86,11 +86,11 @@ A call that gets no answer is sent again, twice by default. A POST has an
 | `New-FgV2BootPin` | `pin` |
 | `New-FgV2AgentToken` | `token` |
 
-The server shows the secret once. These calls take no `Idempotency-Key`, and a
-key you give raises. A lost answer or a 5xx is not sent again: check what the
+The server shows the secret once. These calls take no `Idempotency-Key`. These
+functions have no `-IdempotencyKey`, and `Invoke-FgV2Request` refuses one. A lost answer or a 5xx is not sent again: check what the
 server holds, then decide. The default view and the text of the object leave
-the secret out; `$object.secret` reads it. `ConvertTo-Json`, `Export-*` and
-`Select-Object *` show it.
+the secret out; `$object.secret` reads it. `Format-List *`, `ConvertTo-Json`,
+`Export-*` and `Select-Object *` show it.
 
 The other functions for agents are `Get-` and `Remove-FgV2AgentToken`,
 `Get-FgV2AgentEnrollment`, `Invoke-FgV2AgentEnrollmentApprove` and `Deny`,

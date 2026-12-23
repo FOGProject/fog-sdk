@@ -323,11 +323,13 @@ sent" means that no request leaves the client.
   takes a list. The document allows one of the two in a call. The typed bodies
   say so, and the client does not check it at run time.
 
-- **DT-8** A field of an answer that holds a secret (`secretFields` in the
-  config) stays a field of the data, and the text form of the data does not show
+- **DT-8** A field of an answer that holds a secret (`format: password` in the
+  document, or `secretFields` in the config) stays a field of the data, and the text form of the data does not show
   it. The client never writes it to a log. An answer that is not JSON on such a
-  path keeps no body in its error. A copy of the data, and a serializer such as
-  `JSON.stringify`, `json.dumps` or `ConvertTo-Json`, hold the secret.
+  path keeps no body in its error. A serializer such as `JSON.stringify`,
+  `json.dumps` or `ConvertTo-Json` holds the secret. So does a copy in Python
+  and PowerShell. In TypeScript the field is not enumerable, so a spread copy
+  does not hold it.
 
 A typed object has every property: the server sends them all. A list or a get
 with `fields` gives a type whose properties, `id` apart, may be missing.

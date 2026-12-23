@@ -36,9 +36,21 @@ Describe 'an answer with a secret' {
     }
 
     It 'RT-9 <Path> refuses a key, and sends nothing' -ForEach $Keyless {
-        foreach ($option in @{ IdempotencyKey = 'mine' }, @{ Header = @{ 'Idempotency-Key' = 'mine' } }) {
-            (Get-Raised { & $Call $option }).Exception.Message | Should -BeLike '*takes no Idempotency-Key*'
-        }
+        (Get-Raised { & $Call @{ Header = @{ 'Idempotency-Key' = 'mine' } } }).Exception.Message |
+            Should -BeLike '*takes no Idempotency-Key*'
+        # A function of one operation has no parameter; a generic one refuses it.
+        (Get-Raised { & $Call @{ IdempotencyKey = 'mine' } }).Exception.Message |
+            Should -Match 'takes no Idempotency-Key|parameter cannot be found'
+        $stub.Requests.Count | Should -Be 0
+    }
+
+    It 'RT-9 <_> has no -IdempotencyKey' -ForEach 'New-FgV2Webhook', 'Invoke-FgV2WebhookRotateSecret', 'New-FgV2BootPin', 'New-FgV2AgentToken' {
+        (Get-Command $_).Parameters.Keys | Should -Not -Contain 'IdempotencyKey'
+    }
+
+    It 'RT-9 a path with escapes is read as the server reads it' {
+        $call = { Invoke-FgV2Request POST /%77ebhooks -Body @{ } -IdempotencyKey mine }
+        (Get-Raised $call).Exception.Message | Should -BeLike '*takes no Idempotency-Key*'
         $stub.Requests.Count | Should -Be 0
     }
 

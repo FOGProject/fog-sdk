@@ -23999,9 +23999,6 @@ function New-FgV2Webhook {
     The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks
     gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web
     page or with version 1 has. A change applies from the next pass of the webhook sender.
-    .PARAMETER IdempotencyKey
-    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
-    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -24023,7 +24020,6 @@ function New-FgV2Webhook {
         [object[]] $Events,
         $Enabled,
         $ApiVersion,
-        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -24326,9 +24322,6 @@ function Invoke-FgV2WebhookRotateSecret {
     with one is a 422 and changes nothing.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER IdempotencyKey
-    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
-    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -24346,7 +24339,6 @@ function Invoke-FgV2WebhookRotateSecret {
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -25055,9 +25047,6 @@ function New-FgV2BootPin {
     uses the FOG_BOOT_PIN_MINUTES setting.
     .PARAMETER Unattended
     With `imageId` only: true starts the deploy with no question at the computer.
-    .PARAMETER IdempotencyKey
-    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
-    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -25078,7 +25067,6 @@ function New-FgV2BootPin {
         $MulticastSessionId,
         $Minutes,
         $Unattended,
-        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -25203,9 +25191,6 @@ function New-FgV2AgentToken {
     .PARAMETER Uses
     How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token
     for one agent.
-    .PARAMETER IdempotencyKey
-    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
-    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -25225,7 +25210,6 @@ function New-FgV2AgentToken {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         [Parameter(Mandatory)] [AllowNull()] $ExpiresTime,
         $Uses,
-        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,

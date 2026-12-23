@@ -480,6 +480,13 @@ test('an answer with a secret and no field named for it stops the generator', ()
     s.WebhookIssued.required = s.WebhookIssued.required.filter((r) => r !== 'secret'); }, /not a property/);
 });
 
+test('a property with format password is a secret, with or without the config', () => {
+  const document = JSON.parse(pinned);
+  document.components.schemas.WebhookIssued.properties.url.format = 'password';
+  const model = read(document, config);
+  assert.deepEqual(model.posts.secrets['/webhooks'], ['url', 'secret']);
+});
+
 test('a free-form object may say that it takes any member, and nothing else', () => {
   stops((d, s) => { s.AgentEnrollment.properties.identity.additionalProperties = false; }, /only true/);
 });

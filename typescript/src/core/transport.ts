@@ -266,8 +266,10 @@ export class Transport {
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
     const base = headerSet(entries);
-    // The path under /api/v2 that is sent, with its dots resolved.
-    const sent = target.slice(`${this.root}/api/v2`.length);
+    // The path under /api/v2 that is sent, with its dots resolved and its escapes
+    // decoded, as the server reads it.
+    const sent = target.slice(`${this.root}/api/v2`.length)
+      .replace(/%([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
     const keyless = verb === 'POST' && keylessPosts.some((pattern) => pattern.test(sent));
     const secrets = verb === 'POST' ? secretPosts.find(([pattern]) => pattern.test(sent))?.[1] : undefined;
     let key: string | undefined;

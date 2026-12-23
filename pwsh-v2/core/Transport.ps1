@@ -479,8 +479,9 @@ function Send-FgCall {
     $Call.Keyless = $false
     $Call.Secret = $null
     if ($method -ceq 'POST') {
-        # The path under /api/v2 that is sent, with its dots resolved.
-        $under = $url.Split('?')[0].Substring($State.Root.Length) -creplace '^/api/v2(?=/)', ''
+        # The path under /api/v2 that is sent, with its dots resolved and its
+        # escapes decoded, as the server reads it.
+        $under = [uri]::UnescapeDataString(($url.Split('?')[0].Substring($State.Root.Length) -creplace '^/api/v2(?=/)', ''))
         $posts = $script:Rules.posts
         $Call.Keyless = $null -ne (Find-FgPost $posts.keyless $under)
         $secret = Find-FgPost $posts.secrets.Keys $under

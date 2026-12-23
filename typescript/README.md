@@ -58,8 +58,10 @@ the type of that event. The event types are the bodies of a webhook with
 
 The server shows the secret once. These calls take no `Idempotency-Key`, and a
 key you give raises. A lost answer or a 5xx is not sent again: check what the
-server holds, then decide. `console.log` shows the field as `[redacted]`.
-`JSON.stringify` and a copy of the data hold it.
+server holds, then decide. The field is not enumerable: `console.log` shows it
+as `[redacted]`, and `console.dir` and `console.table` leave it out.
+`data.secret` and `JSON.stringify` give it. A spread copy (`{ ...data }`),
+`Object.keys` and `structuredClone` do not.
 
 The other operations for agents are `fog.agentTokens.list()` and `delete(id)`,
 `fog.agentEnrollments.list()`, `approve(id)` and `deny(id)`,

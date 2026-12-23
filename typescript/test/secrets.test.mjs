@@ -45,6 +45,13 @@ test('RT-9 a key the caller gives is refused, and nothing is sent', async (t) =>
   }
 });
 
+test('RT-9 a path with escapes is read as the server reads it', async (t) => {
+  const server = await stub(t, () => json(201, {}));
+  await assert.rejects(client(server).request('POST', '/%77ebhooks', { body: {}, idempotencyKey: 'mine' }),
+    (error) => error instanceof FogError && /takes no Idempotency-Key/.test(error.message));
+  assert.equal(server.requests.length, 0);
+});
+
 test('RT-9 a lost connection and a 5xx are not retried', async (t) => {
   for (const [path, , call] of keyless) {
     for (const failure of [drop, () => problem(500, 'server.internal'), () => problem(503, 'server.unavailable')]) {
@@ -79,6 +86,9 @@ test('DT-8 inspect() shows no secret, and the field still holds it', async (t) =
     assert.doesNotMatch(inspect(answer, { depth: 9 }), new RegExp(SECRET), path);
     assert.match(inspect(answer.data), /redacted/);
     assert.match(JSON.stringify(answer.data), new RegExp(SECRET));
+    // console.dir() turns the inspect hook off, and console.table() reads keys.
+    assert.doesNotMatch(inspect(answer.data, { customInspect: false, depth: 9 }), new RegExp(SECRET), path);
+    assert.ok(!Object.keys(answer.data).includes(field), path);
   }
 });
 

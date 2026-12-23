@@ -345,10 +345,13 @@ export function read(document, config) {
     return { responseSchema: success, secret };
   };
 
-  // The document does not mark which field is the secret, so the config names it.
+  // A secret field is one that the document marks `format: password`, or one that
+  // the config names, for a document without the mark.
   const secretFields = (name, method, where) => {
-    const fields = config.secretFields?.[name];
-    if (method !== 'post' || !fields?.length) {
+    const marked = Object.entries(document.components.schemas[name]?.properties ?? {})
+      .filter(([, property]) => property.format === 'password').map(([field]) => field);
+    const fields = [...new Set([...marked, ...(config.secretFields?.[name] ?? [])])];
+    if (method !== 'post' || !fields.length) {
       fail(where, `an answer with Cache-Control holds a secret: only a post with fields in secretFields is understood (${name})`);
     }
     for (const field of fields) {

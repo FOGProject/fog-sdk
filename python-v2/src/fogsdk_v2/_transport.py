@@ -19,6 +19,7 @@ from concurrent import futures
 from dataclasses import dataclass
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Generic, Literal, NamedTuple, TypeVar
+from urllib.parse import unquote
 
 import httpx
 
@@ -312,8 +313,9 @@ class Transport:
         if if_none_match is not None:
             sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
 
-        # The path under /api/v2 that is sent, with its dots resolved.
-        under = url.partition("?")[0][len(f"{self.root}/api/v2") :]
+        # The path under /api/v2 that is sent, with its dots resolved and its
+        # escapes decoded, as the server reads it.
+        under = unquote(url.partition("?")[0][len(f"{self.root}/api/v2") :])
         posting = verb == "POST"
         keyless = posting and any(pattern.fullmatch(under) for pattern in _KEYLESS_POSTS)
         secrets = next(

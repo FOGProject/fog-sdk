@@ -59,6 +59,14 @@ def test_rt_9_a_key_the_caller_gives_is_refused(
     assert stub.requests == []
 
 
+def test_rt_9_a_path_with_escapes_is_read_as_the_server_reads_it(
+    fog: FogClient, stub: Stub
+) -> None:
+    with pytest.raises(FogError, match="takes no Idempotency-Key"):
+        fog.request("POST", "/%77ebhooks", body={}, idempotency_key="mine")
+    assert not stub.requests
+
+
 @pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
 def test_rt_9_a_lost_connection_and_a_5xx_are_not_retried(
     fog: FogClient, stub: Stub, path: str, field: str, call: Call

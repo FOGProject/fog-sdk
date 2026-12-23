@@ -327,7 +327,11 @@ export function emit(model) {
         ...(conditional ? [
           option('IfMatch', '[Parameter(ValueFromPipelineByPropertyName)]', "[Alias('ETag')]"),
         ] : []),
-        ...(op.method === 'POST' ? [option('IdempotencyKey'), option('NoIdempotencyKey', '[switch]')] : []),
+        // A POST that takes no key offers none.
+        ...(op.method === 'POST' ? [
+          ...(model.posts.keyless.includes(op.path) ? [] : [option('IdempotencyKey')]),
+          option('NoIdempotencyKey', '[switch]'),
+        ] : []),
         ...shared,
       ];
       const attributes = ['SupportsShouldProcess', ...(op.kind === 'delete' ? ["ConfirmImpact = 'High'"] : [])];
