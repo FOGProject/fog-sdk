@@ -55,11 +55,11 @@ function Disconnect-FgServer {
         $url = $Server
         $host_ = if ($Server) {
             if ($Server -notmatch '^[a-z][a-z0-9+.-]*://') { $url = "https://$Server" }
-            ([uri]$url).Host
+            ([uri]$url).IdnHost
         }
         if ($Server -and -not $host_) { throw "Could not read a hostname from -Server '$Server'." }
         if (-not $host_ -and [FogSdk.FogConnection]::IsConnected) {
-            $host_ = [FogSdk.FogConnection]::Server.Host
+            $host_ = [FogSdk.FogConnection]::Server.IdnHost
         }
 
         if ($Forget) {
