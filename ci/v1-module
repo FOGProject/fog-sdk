@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# MIT License
+# Copyright (c) 2026 FOG Project
+#
+# The v1 PowerShell module, built once and handed on.
+#
+#   ci/v1-module key             the cache key of the build
+#   ci/v1-module test-key        what changes the key, and what does not
+#   ci/v1-module build <file>    build the module and put it into <file>
+#   ci/v1-module unpack <file>   put it into pwsh/src, where the tests and the
+#                                package look for it
+#   ci/v1-module check           the surface, the names and the hand-written code
+#   ci/v1-module package         write the .nupkg into dist/
+#
+# The build is the one that ships: Release, with no debug data.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# Every committed file that the build can read. `build` runs in a folder that has
+# these files only, so a file that is missing here fails the build. It cannot give
+# an old module.
+inputs() {
+	git ls-tree -r "${1:-HEAD}" -- pwsh make.sh make.ps1 ci/v1-module \
+		spec/openapi/PROVENANCE.json spec/openapi/fog-v1.json spec/tools/dump-openapi.php \
+		spec/generators/Invoke-FogApiGeneration.ps1 spec/generators/autorest-readme.md \
+		spec/generators/warning-baseline.json |
+		awk -F'\t' '$2 !~ /^pwsh\/(tests\/|.*\.md$)/'
+}
+
+tools() {
+	uname -sm
+	dotnet --version
+	node --version
+	php -r 'echo PHP_VERSION, "\n";'
+	pwsh --version
+}
+
+# The tools that build, then the mode, the content and the name of each file.
+key() {
+	local files
+	files="$(inputs "${2:-HEAD}")"
+	echo "v1-module-$(printf '%s\n%s\n' "$1" "$files" | sha256sum | cut -d' ' -f1)"
+}
+
+# The tree of HEAD with one more line in the file $1.
+changed_tree() {
+	(
+		GIT_INDEX_FILE="$(mktemp -u)"
+		export GIT_INDEX_FILE
+		git read-tree HEAD
+		blob="$({ git show "HEAD:$1"; echo '# one more line'; } | git hash-object -w --stdin)"
+		mode="$(git ls-tree HEAD -- "$1" | cut -d' ' -f1)"
+		git update-index --cacheinfo "$mode,$blob,$1"
+		git write-tree
+		rm -f "$GIT_INDEX_FILE"
+	)
+}
+
+builder() {
+	pwsh -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'
+		Import-Module ./pwsh/builders/buildFunctions.psm1
+		$1"
+}
+
+case "${1:-}" in
+key)
+	key "$(tools)"
+	;;
+test-key)
+	bad=0
+	before="$(key same)"
+	expect() {
+		local want="$1" file now
+		shift
+		for file; do
+			now="$(key same "$(changed_tree "$file")")"
+			[ "$now" = "$before" ] && now='same key' || now='new key'
+			echo "$now  $file"
+			[ "$now" = "$want" ] || bad=1
+		done
+	}
+	expect 'new key' pwsh/builders/buildFunctions.psm1 pwsh/builders/make.ps1 make.sh ci/v1-module \
+		spec/openapi/PROVENANCE.json spec/openapi/fog-v1.json spec/tools/dump-openapi.php \
+		spec/generators/Invoke-FogApiGeneration.ps1 spec/generators/autorest-readme.md \
+		spec/generators/warning-baseline.json pwsh/src/custom/FogMask.cs
+	expect 'same key' pwsh/tests/BuiltModule.Tests.ps1 pwsh/CHANGELOG.md pwsh/PACKAGE.md \
+		spec/generators/surface.txt spec/openapi/fog-v2.json pwsh-v2/FogSdk.V2.psm1 \
+		python/builders/surface.py README.md
+	[ "$(key other)" != "$before" ] && echo 'new key  another version of a tool' || bad=1
+	[ "$bad" = 0 ] || { echo 'The cache key is wrong.' >&2; exit 1; }
+	;;
+build)
+	out="$(realpath -m "$2")"
+	# Inside the repository: ci/check-packages.py looks for its path in the assembly.
+	work="$PWD/_module_build/v1"
+	[ ! -e "$work" ] || { echo "$work exists. Remove it first." >&2; exit 1; }
+	mkdir -p "$work"
+	inputs | cut -f2 | xargs -d '\n' git archive HEAD | tar -x -C "$work"
+	cd "$work"
+	builder '$document = Get-FogApiDocument
+		Invoke-FogApiGeneration -Document $document
+		$built = Invoke-FogApiCompile -Package
+		"  $($built.SizeMB) MB, $($built.Proxies) proxies"'
+	# What a package loads, and the source: the surface check and the notices read it.
+	tar -czf "$out" -C pwsh/src FogSdk.psd1 FogSdk.psm1 FogSdk.format.ps1xml \
+		bin/FogSdk.private.dll exports internal custom/FogSdk.custom.psm1 generated
+	;;
+unpack)
+	tar -xzf "$2" -C pwsh/src
+	;;
+check)
+	builder 'Merge-FogApiCustomCode
+		Update-FogApiSurface -Check
+		Test-FogApiModule'
+	;;
+package)
+	builder 'New-FogSdkModulePackage'
+	;;
+*)
+	sed -n '4,15p' "$0" >&2
+	exit 1
+	;;
+esac
