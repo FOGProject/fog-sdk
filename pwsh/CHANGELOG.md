@@ -27,6 +27,10 @@ script or a setup that used an earlier build from source.
   the global ones did. A script that sets `$WhatIfPreference = $true` now sends
   no change, as PowerShell documents. An explicit `-WhatIf` or `-Confirm`,
   `-WhatIf:$false` and `-Confirm:$false` included, wins.
+- An answer of 400 or more is a PowerShell error with the status, the code and
+  the text of the server. Before, the command gave a `Problem` object as its
+  result, `$Error` stayed empty and `-ErrorAction Stop` did nothing. A script
+  that looks for a `Problem` must use `try` and `catch`.
 
 ### Fixed
 
@@ -42,3 +46,7 @@ script or a setup that used an earlier build from source.
   120 s. Above that, the command gives the answer and does not wait. Without
   it, the wait before a retry grows from 0.5 s to 8 s. Before, a 503 was
   repeated at once, and a 429 with a date was not repeated.
+- A task can be started. The task type and ten more values of the `New-Fg*Task`
+  commands and of `New-FgTaskQueue` did not bind, such as `-TaskTypeId 1`, and
+  were left out of a `-Body` with no error. The same is fixed for `-Image` of
+  the multicast session commands and `-Identity` of `Invoke-FgAgentenrollSystem`.

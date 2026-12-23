@@ -336,12 +336,13 @@ $record.Exception.RequestMessage | Format-List * -Force | Out-String -Width 4000
             if ($_ -ne '206') { $script:Output -join "`n" | Should -Not -Match 'cookie_stub' }
         }
 
-        It 'a <Status> is not an error' -ForEach @(
-            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch x'; Out = 0 }
+        It 'a <Status> is not an error: <Call>' -ForEach @(
+            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch ''"x"'''; Out = 0 }
+            @{ Status = '304'; Call = 'Get-FgHost -Id 5 -IfNoneMatch ''"x"'' -PassThru'; Out = 1 }
             @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x'; Out = 0 }
             @{ Status = '202'; Call = 'Join-FgHost -Ids 5 -Description x -PassThru'; Out = 1 }
         ) {
-            $null = Invoke-Answered $Status "@($Call).Count; `$Error.Count"
+            Invoke-Answered $Status "@($Call).Count; `$Error.Count" | Should -Not -BeNullOrEmpty
             $script:Output | Should -Be @($Out, 0)
         }
     }
