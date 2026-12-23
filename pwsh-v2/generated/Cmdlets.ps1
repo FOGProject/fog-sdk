@@ -3433,7 +3433,8 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the queued session that `taskName` names, instead of starting one.
+    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
+    the image of the host.
     .PARAMETER ImageId
     The image every host receives.
     .PARAMETER Conflicts
@@ -4285,7 +4286,8 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the queued session that `taskName` names, instead of starting one.
+    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
+    the image of the host.
     .PARAMETER Generation
     Host unicast only. Select an archived generation of the assigned image. Omit for Current.
     .PARAMETER IdempotencyKey

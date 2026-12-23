@@ -1159,7 +1159,7 @@ export interface GroupTaskStart {
   firmwareFirst?: boolean;
   /** Password reset only: the local account name. */
   passReset?: string;
-  /** Multicast only: join the queued session that `taskName` names, instead of starting one. */
+  /** Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have the image of the host. */
   sessionJoin?: boolean;
   /** The image every host receives. */
   imageId?: number;
@@ -2598,7 +2598,7 @@ export interface HostTaskStart {
   firmwareFirst?: boolean;
   /** Password reset only: the local account name. */
   passReset?: string;
-  /** Multicast only: join the queued session that `taskName` names, instead of starting one. */
+  /** Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have the image of the host. */
   sessionJoin?: boolean;
   /** Host unicast only. Select an archived generation of the assigned image. Omit for Current. */
   generation?: number;
