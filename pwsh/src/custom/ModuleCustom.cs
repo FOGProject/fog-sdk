@@ -83,7 +83,7 @@ namespace FogSdk
                     var isToken = b.Path.EndsWith("/api/v1/oauth/token", StringComparison.Ordinal);
                     // For FogMask, when the answer is an error.
                     string sentToken = null;
-                    var sentBody = request.Content == null ? null : await request.Content.ReadAsStringAsync();
+                    var sentBody = await FogMask.BodyOf(request.Content);
                     if (request.Content != null
                         && (isToken || b.Path.EndsWith("/api/v1/unisearch", StringComparison.Ordinal)))
                     {

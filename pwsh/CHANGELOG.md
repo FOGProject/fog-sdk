@@ -103,6 +103,8 @@ script or a setup that used an earlier build from source.
 - A search gives its matches: `(Find-FgSystem -Q pc7).host[0].Id`. Before,
   `Find-FgSystem`, `Find-FgSystemPost`, `Find-FgSystemPath` and
   `Find-FgSystemPathPost` gave the counts only.
+- An error shows `[redacted]` where the server repeats the token, a password or
+  another secret of the request in its text.
 - A field of an answer that the API document does not name, such as one of a
   plugin, is a member of the object. `Format-List` and `ConvertTo-Json` show it.
   Before, it was only in `AdditionalProperties`. In an error, it is in

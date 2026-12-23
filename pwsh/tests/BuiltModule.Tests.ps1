@@ -866,6 +866,85 @@ $record.Exception.AdditionalProperties | ConvertTo-Json -Depth 9
         $script:Output -join "`n" | Should -Not -Match 'other_secret|new_secret|word/stub|fog_stub|4711'
     }
 
+    It 'the text of an error shows no secret of the request: <Name>' -ForEach @(
+        @{ Name = 'a password and the token'; Status = '422'; Secret = 'pass"w/ö rd'; Call = 'Update-FgHost -Id 5 -Body @{ adPass = $secret }'
+            Text = '{"code":"validation.failed","detail":"Not pass\"w/ö rd, pass\\\"w\\/\\u00F6 rd or pass%22w%2f%C3%B6+rd with fog_stub.","errors":[{"field":"adPass","code":"weak","message":"pass\"w/ö rd is weak, fog_stub"}]}'
+            Detail = 'Not [redacted], [redacted] or [redacted] with [redacted].'; Errors = 'adPass|weak|[redacted] is weak, [redacted]' }
+        @{ Name = 'a client secret in a form'; Status = '401'; Secret = 'client+s&cret'; Call = 'Invoke-FgTokenOauth -ClientId ci -ClientSecret $secret'
+            Text = '{"error":"invalid_client","error_description":"ci with client+s&cret (client%2Bs%26cret) is not known."}'
+            Detail = 'ci with [redacted] ([redacted]) is not known.'; Errors = '' }
+        # Hidden where it stands alone. The words stay whole.
+        @{ Name = 'a password of one character'; Status = '422'; Secret = 'a'; Call = 'Update-FgHost -Id 5 -Body @{ adPass = $secret }'
+            Text = '{"code":"validation.failed","detail":"The name was already taken by another host.","errors":[{"field":"adPass","code":"weak","message":"\"a\" is a bad password"}]}'
+            Detail = 'The name was already taken by another host.'; Errors = 'adPass|weak|"[redacted]" is [redacted] bad password' }
+        @{ Name = 'an upload'; Status = '422'; Secret = 'unused'; Call = 'New-FgHost -Name x -HttpPipelinePrepend ([FogTest.Upload]::Step($type))'
+            Text = '{"code":"validation.failed","detail":"The file came with fog_stub.","errors":[{"field":"file","code":"bad","message":"fog_stub"}],"echo":"fog_stub"}'
+            Detail = 'The file came with [redacted].'; Errors = 'file|bad|[redacted]'; Upload = 'multipart/form-data' }
+        @{ Name = 'a form with a password'; Status = '422'; Secret = 'unused'; Call = 'New-FgHost -Name x -HttpPipelinePrepend ([FogTest.Upload]::Step($type))'
+            Text = '{"code":"validation.failed","detail":"form pass&word with fog_stub.","echo":"form pass&word"}'
+            Detail = '[redacted] with [redacted].'; Errors = ''; Upload = 'application/x-www-form-urlencoded' }
+    ) {
+        $script:Reply.Text = $Text
+        try {
+            $null = Invoke-Answered $Status @"
+`$secret = '$Secret'
+`$type = '$Upload'
+if (`$type) {
+    Add-Type -ReferencedAssemblies ([FogSdk.Module].Assembly.Location), netstandard, System.Collections, System.Net.Http, System.Net.Primitives, System.Runtime -TypeDefinition @'
+namespace FogTest {
+    using System.Collections.Generic;
+    using System.Net.Http;
+    public static class Upload {
+        public static FogSdk.Runtime.SendAsyncStep Step(string type) => (request, callback, next) => {
+            if (type.StartsWith("multipart")) {
+                var parts = new MultipartFormDataContent();
+                parts.Add(new ByteArrayContent(new byte[] { 0, 255, 38, 61, 123 }), "file", "a.bin");
+                request.Content = parts;
+            } else {
+                request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["user"] = "x", ["password"] = "form pass&word" });
+            }
+            return next.SendAsync(request, callback);
+        };
+    }
+}
+'@
+}
+`$record = `$null
+try { $Call -ErrorAction Stop } catch { `$record = `$_ }
+`$record.Exception.Status
+"`$(`$record.Exception.Detail)"
+"`$(foreach (`$one in `$record.Exception.Errors) { `$one.Field, `$one.Code, `$one.Message -join '|' })"
+`$record.Exception.Message
+Get-Error -InputObject `$record | Out-String -Width 4000
+`$record.Exception | Format-List * -Force | Out-String -Width 4000
+"@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[0] | Should -Be $Status
+        if ($Upload) { $script:Reply.Sent | Should -BeLike "$Upload*" }
+        $script:Output[1] | Should -BeExactly $Detail
+        $script:Output[2] | Should -BeExactly $Errors
+        $script:Output[3] | Should -BeLike "The FOG server answered $Status (*): $([WildcardPattern]::Escape($Detail))*"
+        $all = $script:Output -join "`n"
+        $all | Should -Not -Match 'fog_stub|form pass'
+        if ($Secret.Length -gt 1) { $all | Should -Not -Match ([regex]::Escape($Secret)) }
+    }
+
+    It 'an error keeps its status and its code when the mask fails' {
+        # The status in the text is no whole number, and reading it throws in the same step.
+        $script:Reply.Text = '{"status":4.5,"code":"validation.failed","detail":"some text","errors":[{"field":"adPass","code":"weak","message":"some text"}]}'
+        try {
+            $null = Invoke-Answered '422' @'
+try { Get-FgHost -Id 5 -ErrorAction Stop } catch { $problem = $_.Exception }
+$problem.Status; $problem.Code; $problem.Errors[0].Field; $problem.Message
+$problem | Format-List * -Force | Out-String -Width 4000
+'@
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[0..2] | Should -Be 422, 'validation.failed', 'adPass'
+        $script:Output -join "`n" | Should -Not -Match 'some text'
+    }
+
     It 'an error with fields of other types is still the error' {
         $script:Reply.Text = '{"status":"x","code":7,"errors":["a",5],"error":{"a":1},"zz_new":2}'
         try {

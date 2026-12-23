@@ -77,7 +77,7 @@ namespace FogSdk
 
         /// <param name="response">The answer.</param>
         /// <param name="token">The token of the request, or null.</param>
-        /// <param name="sent">The JSON body of the request, or null.</param>
+        /// <param name="sent">The JSON or the form that the request sent, or null.</param>
         internal static async Task<FogApiException> From(HttpResponseMessage response, string token, string sent)
         {
             var error = Bare(response, response.RequestMessage);
@@ -99,20 +99,22 @@ namespace FogSdk
             if (body != null)
             {
                 error.Code = body.StringProperty("code") ?? error.Code;
-                // `error` is the key from before the problem document. The agent
-                // routes answer with `reason`, and OAuth with error_description.
-                error.Detail = body.StringProperty("detail") ?? body.StringProperty("error_description")
-                    ?? body.StringProperty("error") ?? body.StringProperty("reason") ?? body.StringProperty("title");
-                error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"));
                 try
                 {
-                    error.AdditionalProperties = new FogMask(token, sent).Fields(
+                    var mask = new FogMask(token, sent);
+                    // `error` is the key from before the problem document. The agent
+                    // routes answer with `reason`, and OAuth with error_description.
+                    error.Detail = mask.Text(body.StringProperty("detail") ?? body.StringProperty("error_description")
+                        ?? body.StringProperty("error") ?? body.StringProperty("reason") ?? body.StringProperty("title"));
+                    error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"), mask.Text);
+                    error.AdditionalProperties = mask.Fields(
                         ((FogSdk.Runtime.IAssociativeArray<object>)FogSdk.Models.Problem.FromJson(body)).AdditionalProperties);
                 }
                 catch (Exception)
                 {
-                    // Without these fields, so that the error itself is not lost and no
-                    // secret shows.
+                    // The status and the code only, because the text could hold a secret.
+                    error.Detail = null;
+                    error.Errors = ReadFields(body.PropertyT<JsonArray>("errors"), _ => null);
                 }
             }
 
@@ -126,7 +128,7 @@ namespace FogSdk
             return error;
         }
 
-        private static FogFieldError[] ReadFields(JsonArray fields)
+        private static FogFieldError[] ReadFields(JsonArray fields, Func<string, string> mask)
         {
             var found = new List<FogFieldError>();
             if (fields == null)
@@ -141,7 +143,7 @@ namespace FogSdk
                     {
                         Field = field.StringProperty("field"),
                         Code = field.StringProperty("code"),
-                        Message = field.StringProperty("message"),
+                        Message = mask(field.StringProperty("message")),
                     });
                 }
             }
