@@ -360,6 +360,38 @@ function Test-FgPage {
     $null -ne $next -and ($null -eq $next.Value -or $next.Value -is [string])
 }
 
+# Whether a POST that takes no key can be sent again: the answer says that the server did nothing.
+function Test-FgNoWork {
+    param($Failure)
+    if ($Failure -isnot $script:ErrorTypes.FogApiError) { return $false }
+    $rules = $script:Rules.retry.keyless
+    $rules.statuses -contains $Failure.Status -or
+    ($rules.statusesWithRetryAfter -contains $Failure.Status -and $null -ne $Failure.RetryAfter)
+}
+
+# The path of the document that a sent path is, `{id}` and all, or nothing.
+function Find-FgPost {
+    param($Templates, [string] $Path)
+    foreach ($template in $Templates) {
+        if ($Path -cmatch "^$($template.Replace('{id}', '[0-9]+'))/?\z") { return $template }
+    }
+}
+
+# The object shows the secret when the caller asks for the property, and not in
+# its default view or as text.
+function Hide-FgSecret {
+    param([hashtable] $Source, [string[]] $Field)
+    $data = $Source.Object
+    $shown = [string[]]@(foreach ($property in $data.PSObject.Properties) {
+            if ($Field -cnotcontains $property.Name) { $property.Name }
+        })
+    $view = [System.Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', $shown)
+    $data.PSObject.Members.Add([System.Management.Automation.PSMemberSet]::new('PSStandardMembers',
+            [System.Management.Automation.PSMemberInfo[]]@($view)))
+    $text = { '@{' + (@(foreach ($name in $shown) { "$name=$($this.$name)" }) -join '; ') + '}' }.GetNewClosure()
+    $data.PSObject.Methods.Add([psscriptmethod]::new('ToString', $text))
+}
+
 function ConvertTo-FgResult {
     param($State, [hashtable] $Call, [hashtable] $Answer)
     $data = $null
@@ -368,10 +400,19 @@ function ConvertTo-FgResult {
     if ($Call['Paged'] -and -not $unusable -and -not (Test-FgPage $data)) {
         $unusable = 'The answer is not a page of a list.'
     }
-    if ($unusable) { throw (Get-FgApiError $Answer (Get-FgVault $State $Call) -Unusable $unusable) }
+    if ($unusable) {
+        # The broken text may hold the secret.
+        if ($Call['Secret']) { $Answer.Text = '' }
+        throw (Get-FgApiError $Answer (Get-FgVault $State $Call) -Unusable $unusable)
+    }
+    $text = $Answer.Text
+    if ($Call['Secret'] -and $data -is [System.Management.Automation.PSCustomObject]) {
+        Hide-FgSecret @{ Object = $data } $Call.Secret
+        $text = ''
+    }
     @{
         Data      = $data
-        Text      = $Answer.Text
+        Text      = $text
         ETag      = $Answer.Headers['ETag']
         RequestId = $Answer.Headers['FOG-Request-Id']
         Status    = $Answer.Status
@@ -435,8 +476,22 @@ function Send-FgCall {
     if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' @{ Value = $option['IfNoneMatch'] } }
 
     $keyed = $false
+    $Call.Keyless = $false
+    $Call.Secret = $null
     if ($method -ceq 'POST') {
-        if ($option['NoIdempotencyKey']) {
+        # The path under /api/v2 that is sent, with its dots resolved.
+        $under = $url.Split('?')[0].Substring($State.Root.Length) -creplace '^/api/v2(?=/)', ''
+        $posts = $script:Rules.posts
+        $Call.Keyless = $null -ne (Find-FgPost $posts.keyless $under)
+        $secret = Find-FgPost $posts.secrets.Keys $under
+        if ($secret) { $Call.Secret = $posts.secrets[$secret] }
+        if ($Call.Keyless) {
+            if ($option.ContainsKey('IdempotencyKey')) {
+                throw (Get-FgError "POST $under takes no Idempotency-Key, and the server refuses one. Give none.")
+            }
+            # The key of an earlier call is not one to resume this call with.
+            $State.Owner.LastIdempotencyKey = $null
+        } elseif ($option['NoIdempotencyKey']) {
             if ($option.ContainsKey('IdempotencyKey')) {
                 throw (Get-FgError 'Give an idempotency key or -NoIdempotencyKey, not both.')
             }
@@ -511,7 +566,8 @@ function Invoke-FgCall {
                 }
             }
         }
-        $wait = if ($Repeatable) { Get-FgRetryWait $failure $attempt $Retries } else { $null }
+        $again = $Repeatable -or ($Call.Keyless -and (Test-FgNoWork $failure))
+        $wait = if ($again) { Get-FgRetryWait $failure $attempt $Retries } else { $null }
         if ($null -eq $wait) { throw $failure }
         Write-Verbose "Trying again in $wait s."
         # When the connection closes, this ends and the next attempt fails.

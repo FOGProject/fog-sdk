@@ -190,15 +190,26 @@ export const queryString = (query: object): URLSearchParams => {
   return out;
 };
 
+// inspect() and console.log() show the data without its secrets. The fields
+// themselves, and JSON.stringify(), still hold them.
+const hide = (data: Record<string, unknown>, fields: readonly string[]): void => {
+  Object.defineProperty(data, Symbol.for('nodejs.util.inspect.custom'), {
+    value: () => Object.fromEntries(Object.entries(data).map(
+      ([name, value]) => [name, fields.includes(name) ? '[redacted]' : value])),
+  });
+};
+
 export const result = <T>(answer: Answer): Result<T> => {
   let data: unknown;
   if (answer.text !== '') {
     try {
       data = JSON.parse(answer.text);
     } catch {
-      throw answer.fail('The answer is not JSON.');
+      // The broken text of an answer with a secret is not kept.
+      throw answer.fail('The answer is not JSON.', answer.secrets ? '' : undefined);
     }
   }
+  if (answer.secrets && plain(data)) hide(data, answer.secrets);
   return {
     data: data as T,
     etag: answer.headers.get('ETag') ?? undefined,

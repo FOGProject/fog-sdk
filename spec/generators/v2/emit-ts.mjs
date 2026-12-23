@@ -205,7 +205,9 @@ export function emit(model) {
     `export const paging = ${literal(model.paging)} as const;\n\n`,
     `export const rules = ${literal(model.rules)} as const;\n\n`,
     `export const errorFamilies = ${literal(model.errorFamilies)} as const;\n\n`,
-    `export const errorStatuses = ${literal(model.errorStatuses)} as const;\n`,
+    `export const errorStatuses = ${literal(model.errorStatuses)} as const;\n\n`,
+    '// The POSTs that refuse an Idempotency-Key, and the secret fields of answers.\n',
+    `export const posts = ${literal(model.posts)} as const;\n`,
   ].join('');
 
   const guard = [

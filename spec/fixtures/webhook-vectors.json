@@ -6,8 +6,8 @@
         ],
         "timestamp": 1800000000,
         "delivery": "0f8fad5b-d9cb-469f-a165-70867728950e",
-        "body": "{\"id\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"type\":\"host.created\",\"occurredAt\":\"2027-01-15T08:00:00Z\",\"data\":{\"id\":5,\"name\":\"lab01\"}}",
-        "signature": "v1=a147ec1592e4dd956b7df4e776e6b41c034846f01a0619f91c5838864a621688"
+        "body": "{\"id\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"type\":\"host.created\",\"apiVersion\":\"v2\",\"occurredAt\":\"2027-01-15T08:00:00Z\",\"data\":{\"hostId\":5}}",
+        "signature": "v1=7f11be437239ab9022a935c1199d2275c563ae3ebaf0e7d3b09663afb40bbd89"
     },
     {
         "name": "rotation, two signatures",
@@ -17,8 +17,8 @@
         ],
         "timestamp": 1800000300,
         "delivery": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-        "body": "{\"id\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"type\":\"task.completed\",\"occurredAt\":\"2027-01-15T08:05:00Z\",\"data\":{\"id\":12}}",
-        "signature": "v1=1c0d56c9fd7f9fbbee3cee63f26d6cbdcc5c6fc9b10aefbc5236f6dd9094db15,v1=107e689c90e22d9a4c6151e7fde92f522cba2fd78fb314f9e55e8c8c7e62c944"
+        "body": "{\"id\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"type\":\"task.completed\",\"apiVersion\":\"v2\",\"occurredAt\":\"2027-01-15T08:05:00Z\",\"data\":{\"taskId\":12,\"hostId\":5,\"typeId\":1,\"stateId\":4}}",
+        "signature": "v1=0f580d9f3f2043685f87d5a40ff0af154c31c28d506c673ab841f7fd4c37a50b,v1=aadd81dd55d5cbd320cd3b08e27d21214d5f30d2b04873f07f4b8670929face0"
     },
     {
         "name": "non-ASCII body and spacing kept",
@@ -27,8 +27,8 @@
         ],
         "timestamp": 1800000600,
         "delivery": "a3bb189e-8bf9-3888-9912-ace4e6543002",
-        "body": "{\"id\": \"a3bb189e-8bf9-3888-9912-ace4e6543002\", \"type\": \"host.updated\",\n \"occurredAt\": \"2027-01-15T08:10:00Z\", \"data\": {\"description\": \"Café ✓ a/b\"}}",
-        "signature": "v1=a70cd1c195396c67647f165a67e29e57d1e49ca09ce21c07e0950f90820b49f5"
+        "body": "{\"id\": \"a3bb189e-8bf9-3888-9912-ace4e6543002\", \"type\": \"host.updated\", \"apiVersion\": \"v2\",\n \"occurredAt\": \"2027-01-15T08:10:00Z\", \"data\": {\"hostId\": 5, \"fields\": [\"description\"], \"description\": \"Café ✓ a/b\"}}",
+        "signature": "v1=5e562645401f0f22551f71db507fb5ab9194638991646528919ba60979cf4ba1"
     },
     {
         "name": "body bytes that are not UTF-8",
@@ -37,7 +37,7 @@
         ],
         "timestamp": 1800000900,
         "delivery": "5b0a1c52-2d41-4c0e-8a1f-3c6b0f2a9d11",
-        "signature": "v1=fa6a835e476de81ac61ee35e3a0601866b55a0db8d3376ad78f41c72b01bf04d",
-        "bodyBase64": "eyJpZCI6IjViMGExYzUyLTJkNDEtNGMwZS04YTFmLTNjNmIwZjJhOWQxMSIsInR5cGUiOiJob3N0LnVwZGF0ZWQiLCJvY2N1cnJlZEF0IjoiMjAyNy0wMS0xNVQwODoxNTowMFoiLCJkYXRhIjp7ImRlc2NyaXB0aW9uIjoi//4ifX0="
+        "signature": "v1=06d3997388c393e0b5d19d19dca47b1621491bc569c7976a8150c5b27b017c83",
+        "bodyBase64": "eyJpZCI6IjViMGExYzUyLTJkNDEtNGMwZS04YTFmLTNjNmIwZjJhOWQxMSIsInR5cGUiOiJob3N0LnVwZGF0ZWQiLCJhcGlWZXJzaW9uIjoidjIiLCJvY2N1cnJlZEF0IjoiMjAyNy0wMS0xNVQwODoxNTowMFoiLCJkYXRhIjp7Imhvc3RJZCI6NSwiZmllbGRzIjpbImRlc2NyaXB0aW9uIl0sImRlc2NyaXB0aW9uIjoi//4ifX0="
     }
 ]

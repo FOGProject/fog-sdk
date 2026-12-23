@@ -17,6 +17,18 @@ import type {
   Result,
 } from '../core/resource.js';
 import type {
+  AgentEnrollment,
+  AgentEnrollmentDecision,
+  AgentEnrollmentField,
+  AgentEnrollmentFilter,
+  AgentEnrollmentSortField,
+  AgentSeatRemoval,
+  AgentToken,
+  AgentTokenCreate,
+  AgentTokenField,
+  AgentTokenFilter,
+  AgentTokenIssued,
+  AgentTokenSortField,
   AgentWake,
   AgentWakeCreate,
   AgentWakeField,
@@ -31,6 +43,8 @@ import type {
   ArchitecturePatch,
   ArchitectureReplace,
   ArchitectureSortField,
+  BootPinCreate,
+  BootPinIssued,
   Bundle,
   BundleAssociation,
   BundleAssociationCreate,
@@ -511,6 +525,7 @@ import type {
   WebhookAttemptField,
   WebhookAttemptFilter,
   WebhookAttemptSortField,
+  WebhookCreate,
   WebhookDelivery,
   WebhookDeliveryField,
   WebhookDeliveryFilter,
@@ -521,6 +536,7 @@ import type {
   WebhookEventSortField,
   WebhookField,
   WebhookFilter,
+  WebhookIssued,
   WebhookPatch,
   WebhookReplace,
   WebhookSortField,
@@ -706,6 +722,8 @@ export interface HostsResource {
   startTask(id: number, body: HostTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
   /** Cancel. The answer is a 409 when nothing is active. It cancels the active task of the host, whatever its id is. */
   cancelTask(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
+  /** Remove the agent of one operating system from a host. The certificate of that agent stops at once, and the agent has to enroll again. A seat has no id: the host and the operating system name it. */
+  removeAgentSeat(id: number, body: AgentSeatRemoval, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface InventoriesResource {
@@ -1679,6 +1697,8 @@ export interface OuisResource {
 export interface WebhooksResource {
   /** List /webhooks. */
   list: ListMethods<Webhook, WebhookFilter, WebhookField, WebhookSortField>['list'];
+  /** Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url, delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  create: CreateMethods<WebhookCreate, WebhookIssued>['create'];
   /** Get one object of /webhooks/{id}. */
   get: GetMethods<Webhook, WebhookField>['get'];
   /** Replace an object. The body holds every writable field. */
@@ -1691,6 +1711,8 @@ export interface WebhooksResource {
   delete: DeleteMethods['delete'];
   /** Send a test event. It sends a test event to this webhook only. The server makes the event and the delivery, so a client has no fields to give. The answer is the delivery. */
   test(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
+  /** Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without a check: a second rotation drops the secret the receiver holds and ends those 24 hours. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  rotateSecret(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookIssued>>;
 }
 
 export interface WebhookDeliveriesResource {
@@ -1745,6 +1767,31 @@ export interface ImageVerificationsResource {
   list: ListMethods<ImageVerification, ImageVerificationFilter, ImageVerificationField, ImageVerificationSortField>['list'];
   /** Get one object of /image-verifications/{id}. */
   get: GetMethods<ImageVerification, ImageVerificationField>['get'];
+}
+
+export interface BootPinsResource {
+  /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  create: CreateMethods<BootPinCreate, BootPinIssued>['create'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
+
+export interface AgentTokensResource {
+  /** List /agent-tokens. */
+  list: ListMethods<AgentToken, AgentTokenFilter, AgentTokenField, AgentTokenSortField>['list'];
+  /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost, find the token in GET /agent-tokens by its name, delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  create: CreateMethods<AgentTokenCreate, AgentTokenIssued>['create'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
+
+export interface AgentEnrollmentsResource {
+  /** List /agent-enrollments. */
+  list: ListMethods<AgentEnrollment, AgentEnrollmentFilter, AgentEnrollmentField, AgentEnrollmentSortField>['list'];
+  /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. The answer is a 409 when the request is not pending or names no host. */
+  approve(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
+  /** Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending. */
+  deny(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
 }
 
 export interface Resources {
@@ -1906,6 +1953,12 @@ export interface Resources {
   readonly imageRestores: ImageRestoresResource;
   /** /image-verifications */
   readonly imageVerifications: ImageVerificationsResource;
+  /** /boot-pins */
+  readonly bootPins: BootPinsResource;
+  /** /agent-tokens */
+  readonly agentTokens: AgentTokensResource;
+  /** /agent-enrollments */
+  readonly agentEnrollments: AgentEnrollmentsResource;
 }
 
 export const resourceTable: ResourceTable = {
@@ -2041,6 +2094,7 @@ export const resourceTable: ResourceTable = {
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
       startTask: { kind: 'action', method: 'POST', path: '/{id}/tasks', id: true, body: true },
       cancelTask: { kind: 'action', method: 'POST', path: '/{id}/actions/cancel-task', id: true },
+      removeAgentSeat: { kind: 'action', method: 'POST', path: '/{id}/actions/remove-agent-seat', id: true, body: true },
     },
   },
   inventories: {
@@ -2186,7 +2240,7 @@ export const resourceTable: ResourceTable = {
   },
   images: {
     path: '/images',
-    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'storageGroupIds'],
+    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'storageGroupIds'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2686,7 +2740,7 @@ export const resourceTable: ResourceTable = {
   },
   plugins: {
     path: '/plugins',
-    writable: ['name', 'state', 'version', 'icon', 'runFile', 'location', 'description'],
+    writable: ['name', 'state', 'version', 'runFile', 'location', 'description'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2742,14 +2796,16 @@ export const resourceTable: ResourceTable = {
   },
   webhooks: {
     path: '/webhooks',
-    writable: ['name', 'url', 'events', 'enabled', 'paused'],
+    writable: ['name', 'url', 'events', 'enabled', 'paused', 'apiVersion'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
+      create: { kind: 'create', method: 'POST', path: '', body: true },
       get: { kind: 'get', method: 'GET', path: '/{id}', id: true },
       replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
       test: { kind: 'action', method: 'POST', path: '/{id}/actions/test', id: true },
+      rotateSecret: { kind: 'action', method: 'POST', path: '/{id}/actions/rotate-secret', id: true },
     },
   },
   webhookDeliveries: {
@@ -2798,6 +2854,29 @@ export const resourceTable: ResourceTable = {
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       get: { kind: 'get', method: 'GET', path: '/{id}', id: true },
+    },
+  },
+  bootPins: {
+    path: '/boot-pins',
+    operations: {
+      create: { kind: 'create', method: 'POST', path: '', body: true },
+      delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+    },
+  },
+  agentTokens: {
+    path: '/agent-tokens',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+      create: { kind: 'create', method: 'POST', path: '', body: true },
+      delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+    },
+  },
+  agentEnrollments: {
+    path: '/agent-enrollments',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+      approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true },
+      deny: { kind: 'action', method: 'POST', path: '/{id}/actions/deny', id: true },
     },
   },
 };

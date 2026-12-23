@@ -14,3 +14,5 @@ First version. It follows
 - One error class for each family of FOG error codes.
 - `If-Match` and `modify()` for safe changes.
 - Webhook signature check.
+- Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
+  answers with a secret takes no `Idempotency-Key`.

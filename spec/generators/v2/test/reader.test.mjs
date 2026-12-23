@@ -457,12 +457,31 @@ test('a parameter the clients do not handle, lack or cannot leave out stops the 
   for (const method of ['put', 'patch', 'delete']) {
     stops((d) => without(op(d, method, '/hosts/{id}'), named(d.components.parameters, 'If-Match')), /If-Match/);
   }
-  stops((d) => without(op(d, 'post', '/hosts'), named(d.components.parameters, 'Idempotency-Key')), /Idempotency-Key/);
   stops((d) => without(op(d, 'get', '/hosts'), named(d.components.parameters, 'cursor')), /cursor/);
   for (const name of ['If-Match', 'Idempotency-Key', 'cursor']) {
     stops((d, s, p) => { p[named(p, name)].required = true; }, /required/);
   }
   stops((d) => { op(d, 'get', '/hosts').parameters.find((p) => p.name === 'filter').required = true; }, /required/);
+});
+
+test('a POST that lists no Idempotency-Key is one the clients send none on', () => {
+  const document = JSON.parse(pinned);
+  const listed = read(document, config).posts.keyless;
+  assert.ok(listed.includes('/webhooks') && !listed.includes('/hosts'), `${listed}`);
+  without(document.paths['/hosts'].post, named(document.components.parameters, 'Idempotency-Key'));
+  assert.ok(read(document, config).posts.keyless.includes('/hosts'));
+});
+
+test('an answer with a secret and no field named for it stops the generator', () => {
+  const stored = (d, path) => d.paths[path].post.responses['201'];
+  stops((d) => { stored(d, '/hosts').headers['Cache-Control'] = {}; }, /secretFields/);
+  stops((d) => { d.paths['/hosts/{id}'].get.responses['200'].headers['Cache-Control'] = {}; }, /secretFields/);
+  stops((d, s) => { delete s.WebhookIssued.properties.secret;
+    s.WebhookIssued.required = s.WebhookIssued.required.filter((r) => r !== 'secret'); }, /not a property/);
+});
+
+test('a free-form object may say that it takes any member, and nothing else', () => {
+  stops((d, s) => { s.AgentEnrollment.properties.identity.additionalProperties = false; }, /only true/);
 });
 
 test('a binary format in a union with another type stops the generator', () => {

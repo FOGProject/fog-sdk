@@ -4286,6 +4286,8 @@ function Invoke-FgV2HostStartTask {
     Password reset only: the local account name.
     .PARAMETER SessionJoin
     Multicast only: join the queued session that `taskName` names, instead of starting one.
+    .PARAMETER Generation
+    Host unicast only. Select an archived generation of the assigned image. Omit for Current.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -4317,6 +4319,7 @@ function Invoke-FgV2HostStartTask {
         $FirmwareFirst,
         $PassReset,
         $SessionJoin,
+        $Generation,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -4333,7 +4336,7 @@ function Invoke-FgV2HostStartTask {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
-            'cancelSnapins firmwareFirst passReset:string sessionJoin'
+            'cancelSnapins firmwareFirst passReset:string sessionJoin generation:integer'
         )
         }
     }
@@ -4383,6 +4386,61 @@ function Invoke-FgV2HostCancelTask {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/actions/cancel-task" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/actions/cancel-task'
+        }
+    }
+}
+
+function Invoke-FgV2HostRemoveAgentSeat {
+    <#
+    .SYNOPSIS
+    Remove the agent of one operating system from a host. The certificate of that agent stops at once, and the agent has
+    to enroll again. A seat has no id: the host and the operating system name it.
+    .DESCRIPTION
+    POST /hosts/{id}/actions/remove-agent-seat. Remove the agent of one operating system from a host. The certificate of
+    that agent stops at once, and the agent has to enroll again. A seat has no id: the host and the operating system
+    name it.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Os
+    The operating system of the agent, as the agent reported it. An agent that reported none has an empty text.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2HostRemoveAgentSeat -Id 1 -Os 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $Os,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hosts'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/actions/remove-agent-seat" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/actions/remove-agent-seat' -Field @(
+            'os:string'
+        )
         }
     }
 }
@@ -8856,6 +8914,9 @@ function New-FgV2Image {
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
     registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
     wim image cannot allow remote pull.
+    .PARAMETER WimCompress
+    The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
+    image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IdempotencyKey
@@ -8898,6 +8959,7 @@ function New-FgV2Image {
         $AllowRemotePull,
         $ArchiveKeep,
         $Engine,
+        $WimCompress,
         [object[]] $StorageGroupIds,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
@@ -8911,7 +8973,8 @@ function New-FgV2Image {
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string storageGroupIds:integer'
+            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
+            'storageGroupIds:integer'
         )
     }
 }
@@ -8970,6 +9033,9 @@ function Set-FgV2Image {
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
     registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
     wim image cannot allow remote pull.
+    .PARAMETER WimCompress
+    The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
+    image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -8985,7 +9051,7 @@ function Set-FgV2Image {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -StorageGroupIds 1
+    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -9011,6 +9077,7 @@ function Set-FgV2Image {
         [Parameter(Mandatory)] [AllowNull()] $AllowRemotePull,
         [Parameter(Mandatory)] [AllowNull()] $ArchiveKeep,
         [Parameter(Mandatory)] [AllowNull()] $Engine,
+        [Parameter(Mandatory)] [AllowNull()] $WimCompress,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9029,7 +9096,8 @@ function Set-FgV2Image {
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string storageGroupIds:integer'
+            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
+            'storageGroupIds:integer'
         )
         }
     }
@@ -9089,6 +9157,9 @@ function Update-FgV2Image {
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
     registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
     wim image cannot allow remote pull.
+    .PARAMETER WimCompress
+    The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
+    image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9130,6 +9201,7 @@ function Update-FgV2Image {
         $AllowRemotePull,
         $ArchiveKeep,
         $Engine,
+        $WimCompress,
         [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9148,7 +9220,8 @@ function Update-FgV2Image {
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string storageGroupIds:integer'
+            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
+            'storageGroupIds:integer'
         )
         }
     }
@@ -9199,7 +9272,7 @@ function Edit-FgV2Image {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/images/{id}' -Writable @(
             'name description path building size imageTypeId imagePartitionTypeId osId deployed format magnet',
             'protected compress isEnabled toReplicate srvSize archId sectorSize allowRemotePull archiveKeep',
-            'engine storageGroupIds'
+            'engine wimCompress storageGroupIds'
         )
         }
     }
@@ -22567,8 +22640,6 @@ function New-FgV2Plugin {
     The field state: $true or $false.
     .PARAMETER Version
     The field version: text.
-    .PARAMETER Icon
-    The field icon: text.
     .PARAMETER RunFile
     The field runFile: text.
     .PARAMETER Location
@@ -22597,7 +22668,6 @@ function New-FgV2Plugin {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         $State,
         $Version,
-        $Icon,
         $RunFile,
         $Location,
         $Description,
@@ -22610,7 +22680,7 @@ function New-FgV2Plugin {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/plugins' -Field @(
-            'name:string state version:string icon:string runFile:string location:string description:string'
+            'name:string state version:string runFile:string location:string description:string'
         )
     }
 }
@@ -22629,8 +22699,6 @@ function Set-FgV2Plugin {
     The field state: $true or $false.
     .PARAMETER Version
     The field version: text.
-    .PARAMETER Icon
-    The field icon: text.
     .PARAMETER RunFile
     The field runFile: text.
     .PARAMETER Location
@@ -22650,7 +22718,7 @@ function Set-FgV2Plugin {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Plugin -Id 1 -Name 'text' -State $true -Version 'text' -Icon 'text' -RunFile 'text' -Location 'text' -Description 'text'
+    Set-FgV2Plugin -Id 1 -Name 'text' -State $true -Version 'text' -RunFile 'text' -Location 'text' -Description 'text'
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -22658,7 +22726,6 @@ function Set-FgV2Plugin {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         [Parameter(Mandatory)] [AllowNull()] $State,
         [Parameter(Mandatory)] [AllowNull()] $Version,
-        [Parameter(Mandatory)] [AllowNull()] $Icon,
         [Parameter(Mandatory)] [AllowNull()] $RunFile,
         [Parameter(Mandatory)] [AllowNull()] $Location,
         [Parameter(Mandatory)] [AllowNull()] $Description,
@@ -22676,7 +22743,7 @@ function Set-FgV2Plugin {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/plugins/{id}' -Field @(
-            'name:string state version:string icon:string runFile:string location:string description:string'
+            'name:string state version:string runFile:string location:string description:string'
         )
         }
     }
@@ -22696,8 +22763,6 @@ function Update-FgV2Plugin {
     The field state: $true or $false.
     .PARAMETER Version
     The field version: text.
-    .PARAMETER Icon
-    The field icon: text.
     .PARAMETER RunFile
     The field runFile: text.
     .PARAMETER Location
@@ -22725,7 +22790,6 @@ function Update-FgV2Plugin {
         $Name,
         $State,
         $Version,
-        $Icon,
         $RunFile,
         $Location,
         $Description,
@@ -22743,7 +22807,7 @@ function Update-FgV2Plugin {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/plugins/{id}' -Field @(
-            'name:string state version:string icon:string runFile:string location:string description:string'
+            'name:string state version:string runFile:string location:string description:string'
         )
         }
     }
@@ -22792,7 +22856,7 @@ function Edit-FgV2Plugin {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/plugins'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/plugins/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/plugins/{id}' -Writable @(
-            'name state version icon runFile location description'
+            'name state version runFile location description'
         )
         }
     }
@@ -23913,6 +23977,66 @@ function Get-FgV2Webhook {
     }
 }
 
+function New-FgV2Webhook {
+    <#
+    .SYNOPSIS
+    Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url, delete it and
+    make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a
+    request with one is a 422 and changes nothing.
+    .DESCRIPTION
+    POST /webhooks. Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url,
+    delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no
+    Idempotency-Key: a request with one is a 422 and changes nothing.
+    .PARAMETER Url
+    The field url: text.
+    .PARAMETER Name
+    The field name: text.
+    .PARAMETER Events
+    The events to send. An empty list is every event.
+    .PARAMETER Enabled
+    The field enabled: $true or $false.
+    .PARAMETER ApiVersion
+    The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks
+    gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web
+    page or with version 1 has. A change applies from the next pass of the webhook sender.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    New-FgV2Webhook -Url 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)] [AllowNull()] $Url,
+        $Name,
+        [object[]] $Events,
+        $Enabled,
+        $ApiVersion,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks" 'POST') {
+        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/webhooks' -Field @(
+            'name:string url:string events:string enabled apiVersion:string'
+        )
+    }
+}
+
 function Set-FgV2Webhook {
     <#
     .SYNOPSIS
@@ -23931,6 +24055,10 @@ function Set-FgV2Webhook {
     The field enabled: $true or $false.
     .PARAMETER Paused
     The field paused: $true or $false.
+    .PARAMETER ApiVersion
+    The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks
+    gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web
+    page or with version 1 has. A change applies from the next pass of the webhook sender.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -23944,7 +24072,7 @@ function Set-FgV2Webhook {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Webhook -Id 1 -Name 'text' -Url 'text' -Events 'task.completed' -Enabled $true -Paused $true
+    Set-FgV2Webhook -Id 1 -Name 'text' -Url 'text' -Events 'task.completed' -Enabled $true -Paused $true -ApiVersion 'v1'
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -23954,6 +24082,7 @@ function Set-FgV2Webhook {
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] [object[]] $Events,
         [Parameter(Mandatory)] [AllowNull()] $Enabled,
         [Parameter(Mandatory)] [AllowNull()] $Paused,
+        [Parameter(Mandatory)] [AllowNull()] $ApiVersion,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -23968,7 +24097,7 @@ function Set-FgV2Webhook {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/webhooks/{id}' -Field @(
-            'name:string url:string events:string enabled paused'
+            'name:string url:string events:string enabled paused apiVersion:string'
         )
         }
     }
@@ -23992,6 +24121,10 @@ function Update-FgV2Webhook {
     The field enabled: $true or $false.
     .PARAMETER Paused
     The field paused: $true or $false.
+    .PARAMETER ApiVersion
+    The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks
+    gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web
+    page or with version 1 has. A change applies from the next pass of the webhook sender.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -24015,6 +24148,7 @@ function Update-FgV2Webhook {
         [object[]] $Events,
         $Enabled,
         $Paused,
+        $ApiVersion,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -24029,7 +24163,7 @@ function Update-FgV2Webhook {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/webhooks/{id}' -Field @(
-            'name:string url:string events:string enabled paused'
+            'name:string url:string events:string enabled paused apiVersion:string'
         )
         }
     }
@@ -24078,7 +24212,7 @@ function Edit-FgV2Webhook {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/webhooks/{id}' -Writable @(
-            'name url events enabled paused'
+            'name url events enabled paused apiVersion'
         )
         }
     }
@@ -24173,6 +24307,60 @@ function Invoke-FgV2WebhookTest {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id/actions/test" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/webhooks/{id}/actions/test'
+        }
+    }
+}
+
+function Invoke-FgV2WebhookRotateSecret {
+    <#
+    .SYNOPSIS
+    Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give.
+    It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without a
+    check: a second rotation drops the secret the receiver holds and ends those 24 hours. The answer holds a secret that
+    no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+    .DESCRIPTION
+    POST /webhooks/{id}/actions/rotate-secret. Make a new signing secret for a webhook. The server makes a new signing
+    secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours.
+    Never send this request again without a check: a second rotation drops the secret the receiver holds and ends those
+    24 hours. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request
+    with one is a 422 and changes nothing.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2WebhookRotateSecret -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/webhooks'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/webhooks/$Id/actions/rotate-secret" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/webhooks/{id}/actions/rotate-secret'
         }
     }
 }
@@ -24843,5 +25031,401 @@ function Get-FgV2ImageVerification {
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/image-verifications'
         Read-FgResource $PSCmdlet $PSBoundParameters '/image-verifications'
+    }
+}
+
+function New-FgV2BootPin {
+    <#
+    .SYNOPSIS
+    Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot
+    menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation
+    lists the PINs. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a
+    request with one is a 422 and changes nothing.
+    .DESCRIPTION
+    POST /boot-pins. Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session
+    at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end.
+    No operation lists the PINs. The answer holds a secret that no later answer has. So this operation takes no
+    Idempotency-Key: a request with one is a 422 and changes nothing.
+    .PARAMETER ImageId
+    The image the PIN deploys. Send this or `multicastSessionId`.
+    .PARAMETER MulticastSessionId
+    The multicast session the PIN joins. Send this or `imageId`.
+    .PARAMETER Minutes
+    How many minutes the PIN works, up to the FOG_BOOT_PIN_MAX_MINUTES setting (1440 on a new server). A body without it
+    uses the FOG_BOOT_PIN_MINUTES setting.
+    .PARAMETER Unattended
+    With `imageId` only: true starts the deploy with no question at the computer.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    New-FgV2BootPin -ImageId 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        $ImageId,
+        $MulticastSessionId,
+        $Minutes,
+        $Unattended,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/boot-pins" 'POST') {
+        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/boot-pins' -Field @(
+            'imageId:integer multicastSessionId:integer minutes:integer unattended'
+        )
+    }
+}
+
+function Remove-FgV2BootPin {
+    <#
+    .SYNOPSIS
+    Delete an object.
+    .DESCRIPTION
+    DELETE /boot-pins/{id}. Delete an object.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Remove-FgV2BootPin -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/boot-pins'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/boot-pins/$Id" 'DELETE') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/boot-pins/{id}'
+        }
+    }
+}
+
+function Get-FgV2AgentToken {
+    <#
+    .SYNOPSIS
+    List /agent-tokens.
+    .DESCRIPTION
+    GET /agent-tokens. List /agent-tokens.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2AgentToken
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/agent-tokens'
+}
+
+function New-FgV2AgentToken {
+    <#
+    .SYNOPSIS
+    Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is
+    lost, find the token in GET /agent-tokens by its name, delete it and make it again. The answer holds a secret that
+    no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+    .DESCRIPTION
+    POST /agent-tokens. Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no
+    approval. If the answer is lost, find the token in GET /agent-tokens by its name, delete it and make it again. The
+    answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a
+    422 and changes nothing.
+    .PARAMETER Name
+    The field name: text.
+    .PARAMETER ExpiresTime
+    When the token ends. A create takes a time in the future only.
+    .PARAMETER Uses
+    How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token
+    for one agent.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    New-FgV2AgentToken -Name 'text' -ExpiresTime 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)] [AllowNull()] $Name,
+        [Parameter(Mandatory)] [AllowNull()] $ExpiresTime,
+        $Uses,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-tokens" 'POST') {
+        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-tokens' -Field @(
+            'name:string uses:integer expiresTime:string'
+        )
+    }
+}
+
+function Remove-FgV2AgentToken {
+    <#
+    .SYNOPSIS
+    Delete an object.
+    .DESCRIPTION
+    DELETE /agent-tokens/{id}. Delete an object.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Remove-FgV2AgentToken -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-tokens'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-tokens/$Id" 'DELETE') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/agent-tokens/{id}'
+        }
+    }
+}
+
+function Get-FgV2AgentEnrollment {
+    <#
+    .SYNOPSIS
+    List /agent-enrollments.
+    .DESCRIPTION
+    GET /agent-enrollments. List /agent-enrollments.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2AgentEnrollment
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/agent-enrollments'
+}
+
+function Invoke-FgV2AgentEnrollmentApprove {
+    <#
+    .SYNOPSIS
+    Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. The answer is a
+    409 when the request is not pending or names no host.
+    .DESCRIPTION
+    POST /agent-enrollments/{id}/actions/approve. Approve the sign-up of an agent. It signs the request of the agent and
+    binds its key to the host. The answer is a 409 when the request is not pending or names no host.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2AgentEnrollmentApprove -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/approve" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/approve'
+        }
+    }
+}
+
+function Invoke-FgV2AgentEnrollmentDeny {
+    <#
+    .SYNOPSIS
+    Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is
+    a 409 when the request is not pending.
+    .DESCRIPTION
+    POST /agent-enrollments/{id}/actions/deny. Deny the sign-up of an agent. It refuses the key of the agent, and every
+    later request with that key. The answer is a 409 when the request is not pending.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2AgentEnrollmentDeny -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/deny" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/deny'
+        }
     }
 }

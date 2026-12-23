@@ -4,7 +4,7 @@
 // One request: credentials, retries, timeouts and errors.
 
 import { randomUUID } from 'node:crypto';
-import { rules } from '../generated/rules.js';
+import { posts, rules } from '../generated/rules.js';
 import { checkCount, checkTimeout, inspectAs, jsonBody, plain } from './check.js';
 import type { Credential, TokenAnswer, TokenContext } from './credentials.js';
 import { createFetch, type Fetch, type TrustOptions } from './dispatcher.js';
@@ -89,11 +89,18 @@ export interface Answer {
   status: number;
   headers: Headers;
   text: string;
+  /** The fields of the data that hold a secret. */
+  secrets?: readonly string[];
   /** The error for this answer, when it is not what the caller can use. */
-  fail(title?: string): FogApiError;
+  fail(title?: string, body?: string): FogApiError;
 }
 
 type Received = Omit<Answer, 'fail'>;
+
+// A path of the document, `{id}` and all, as a pattern.
+const template = (path: string): RegExp => new RegExp(`^${path.replaceAll('{id}', '[0-9]+')}/?$`);
+const keylessPosts = posts.keyless.map(template);
+const secretPosts = Object.entries(posts.secrets).map(([path, fields]) => [template(path), fields] as const);
 
 // Header values are checked here, so no error message ever repeats one.
 const headerSet = (entries: Array<[string, string]>): Headers => {
@@ -259,15 +266,24 @@ export class Transport {
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
     const base = headerSet(entries);
+    // The path under /api/v2 that is sent, with its dots resolved.
+    const sent = target.slice(`${this.root}/api/v2`.length);
+    const keyless = verb === 'POST' && keylessPosts.some((pattern) => pattern.test(sent));
+    const secrets = verb === 'POST' ? secretPosts.find(([pattern]) => pattern.test(sent))?.[1] : undefined;
     let key: string | undefined;
-    if (verb === 'POST' && options.idempotencyKey !== false) {
+    if (keyless) {
+      if (keyHeader !== undefined || (options.idempotencyKey !== undefined && options.idempotencyKey !== false)) {
+        throw new FogError(`POST ${sent} takes no Idempotency-Key, and the server refuses one. Give none.`);
+      }
+    } else if (verb === 'POST' && options.idempotencyKey !== false) {
       base.set('idempotency-key', this.#idempotencyKey(
         options.idempotencyKey !== undefined ? options.idempotencyKey : keyHeader));
       key = base.get('idempotency-key')!;
     }
 
     try {
-      return await this.#attempts(verb, url, base, body, key, options);
+      const answer = await this.#attempts(verb, url, base, body, key, keyless, options);
+      return secrets ? { ...answer, secrets } : answer;
     } catch (error) {
       throw key === undefined ? error : keyed(error, key, options.signal);
     }
@@ -279,6 +295,7 @@ export class Transport {
     base: Headers,
     body: string | Uint8Array<ArrayBuffer> | undefined,
     key: string | undefined,
+    keyless: boolean,
     options: SendOptions,
   ): Promise<Answer> {
     const repeatable = verb !== 'POST' || key !== undefined;
@@ -323,9 +340,9 @@ export class Transport {
       }
       this.#refuseRedirect(received.status);
       const { status } = received;
-      const failure = (title?: string): FogApiError => {
+      const failure = (title?: string, body = received.text): FogApiError => {
         const secrets = [token, ...this.#secrets()];
-        const error = apiError(status, received.headers, received.text, this.#clock.now(), secrets);
+        const error = apiError(status, received.headers, body, this.#clock.now(), secrets);
         if (title !== undefined) error.message = `${status}: ${title}`;
         if (key !== undefined) error.idempotencyKey = key;
         if (lost) error.answerLost = true;
@@ -352,10 +369,18 @@ export class Transport {
         }
       }
       const wait = this.#wait(error, attempt);
-      if (wait === undefined || !repeatable || attempt >= retries) throw error;
+      if (wait === undefined || !(repeatable || (keyless && this.#didNoWork(error))) || attempt >= retries) throw error;
       attempt += 1;
       await this.#clock.sleep(wait, signal);
     }
+  }
+
+  // Whether a POST that takes no key can be sent again: the answer says that the
+  // server did nothing.
+  #didNoWork(error: FogApiError): boolean {
+    const { statuses, statusesWithRetryAfter } = rules.retry.keyless;
+    return (statuses as readonly number[]).includes(error.status) ||
+      ((statusesWithRetryAfter as readonly number[]).includes(error.status) && error.retryAfter !== undefined);
   }
 
   // Milliseconds to wait before a retry, or nothing when there must be none.

@@ -602,6 +602,30 @@ class HostsResource(
             headers=headers,
         )
 
+    def remove_agent_seat(
+        self,
+        id: int,
+        body: t.AgentSeatRemoval,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[None]:
+        """Remove the agent of one operating system from a host. The certificate of that agent
+        stops at once, and the agent has to enroll again. A seat has no id: the host and the
+        operating system name it.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/remove-agent-seat"),
+            body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
 
 class InventoriesResource(
     ListMethods[
@@ -1085,6 +1109,7 @@ class ImagesResource(
         "allowRemotePull",
         "archiveKeep",
         "engine",
+        "wimCompress",
         "storageGroupIds",
     )
 
@@ -2470,7 +2495,7 @@ class PluginsResource(
     """
 
     _path = "/plugins"
-    _writable = ("name", "state", "version", "icon", "runFile", "location", "description")
+    _writable = ("name", "state", "version", "runFile", "location", "description")
 
     def install(
         self,
@@ -2596,6 +2621,7 @@ class OuisResource(
 
 class WebhooksResource(
     ListMethods[t.Webhook, t.WebhookPartial, t.WebhookFilter, t.WebhookField, t.WebhookSortField],
+    CreateMethods[t.WebhookCreate, t.WebhookIssued],
     GetMethods[t.Webhook, t.WebhookPartial, t.WebhookField],
     ReplaceMethods[t.WebhookReplace, t.Webhook],
     PatchMethods[t.WebhookPatch, t.Webhook],
@@ -2605,6 +2631,10 @@ class WebhooksResource(
     """/webhooks
 
     - `list`: List /webhooks.
+    - `create`: Create an object in /webhooks. If the answer is lost, find the webhook in GET
+      /webhooks by its url, delete it and make it again. The answer holds a secret that no later
+      answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and
+      changes nothing.
     - `get`: Get one object of /webhooks/{id}.
     - `replace`: Replace an object. The body holds every writable field.
     - `patch`: Change the fields the body holds.
@@ -2612,7 +2642,7 @@ class WebhooksResource(
     """
 
     _path = "/webhooks"
-    _writable = ("name", "url", "events", "enabled", "paused")
+    _writable = ("name", "url", "events", "enabled", "paused", "apiVersion")
 
     def test(
         self,
@@ -2629,6 +2659,31 @@ class WebhooksResource(
         return self._transport.send(
             "POST",
             self._at(id, "/actions/test"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def rotate_secret(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.WebhookIssued]:
+        """Make a new signing secret for a webhook. The server makes a new signing secret, so a
+        client has no fields to give. It is shown in this answer only. The old secret signs too
+        for 24 hours. Never send this request again without a check: a second rotation drops the
+        secret the receiver holds and ends those 24 hours. The answer holds a secret that no
+        later answer has. So this operation takes no Idempotency-Key: a request with one is a 422
+        and changes nothing.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/rotate-secret"),
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -2781,6 +2836,106 @@ class ImageVerificationsResource(
     _path = "/image-verifications"
 
 
+class BootPinsResource(
+    CreateMethods[t.BootPinCreate, t.BootPinIssued],
+    DeleteMethods,
+):
+    """/boot-pins
+
+    - `create`: Create an object in /boot-pins. It makes a PIN that starts one image or joins one
+      multicast session at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs
+      page of the web interface, or let it end. No operation lists the PINs. The answer holds a
+      secret that no later answer has. So this operation takes no Idempotency-Key: a request with
+      one is a 422 and changes nothing.
+    - `delete`: Delete an object.
+    """
+
+    _path = "/boot-pins"
+
+
+class AgentTokensResource(
+    ListMethods[
+        t.AgentToken,
+        t.AgentTokenPartial,
+        t.AgentTokenFilter,
+        t.AgentTokenField,
+        t.AgentTokenSortField,
+    ],
+    CreateMethods[t.AgentTokenCreate, t.AgentTokenIssued],
+    DeleteMethods,
+):
+    """/agent-tokens
+
+    - `list`: List /agent-tokens.
+    - `create`: Create an object in /agent-tokens. An agent that sends the token at its sign-up
+      needs no approval. If the answer is lost, find the token in GET /agent-tokens by its name,
+      delete it and make it again. The answer holds a secret that no later answer has. So this
+      operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+    - `delete`: Delete an object.
+    """
+
+    _path = "/agent-tokens"
+
+
+class AgentEnrollmentsResource(
+    ListMethods[
+        t.AgentEnrollment,
+        t.AgentEnrollmentPartial,
+        t.AgentEnrollmentFilter,
+        t.AgentEnrollmentField,
+        t.AgentEnrollmentSortField,
+    ],
+):
+    """/agent-enrollments
+
+    - `list`: List /agent-enrollments.
+    """
+
+    _path = "/agent-enrollments"
+
+    def approve(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.AgentEnrollmentDecision]:
+        """Approve the sign-up of an agent. It signs the request of the agent and binds its key
+        to the host. The answer is a 409 when the request is not pending or names no host.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/approve"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def deny(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.AgentEnrollmentDecision]:
+        """Deny the sign-up of an agent. It refuses the key of the agent, and every later request
+        with that key. The answer is a 409 when the request is not pending.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/deny"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+
 class Resources:
     """Every resource of the document."""
 
@@ -2863,6 +3018,9 @@ class Resources:
     image_generations: ImageGenerationsResource
     image_restores: ImageRestoresResource
     image_verifications: ImageVerificationsResource
+    boot_pins: BootPinsResource
+    agent_tokens: AgentTokensResource
+    agent_enrollments: AgentEnrollmentsResource
 
     def __init__(self, transport: Transport) -> None:
         self.openapi = OpenapiResource(transport)
@@ -2944,3 +3102,6 @@ class Resources:
         self.image_generations = ImageGenerationsResource(transport)
         self.image_restores = ImageRestoresResource(transport)
         self.image_verifications = ImageVerificationsResource(transport)
+        self.boot_pins = BootPinsResource(transport)
+        self.agent_tokens = AgentTokensResource(transport)
+        self.agent_enrollments = AgentEnrollmentsResource(transport)

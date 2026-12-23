@@ -21,6 +21,8 @@ RETRY_MAX_RETRY_AFTER_SECONDS = 120
 RETRY_STATUSES = (429, 503)
 RETRY_RETRY_CODES = ((409, "idempotency.in_progress"),)
 RETRY_NEVER_RETRY_CODES = ("rate_limit.auth_failures",)
+RETRY_KEYLESS_STATUSES = (429,)
+RETRY_KEYLESS_STATUSES_WITH_RETRY_AFTER = (503,)
 DELETE_GONE_CODE_SUFFIX = ".not_found"
 DELETE_NOT_GONE_CODES = ("route.not_found",)
 AUTH_REFRESH_CODES = ("auth.token_expired", "auth.token_revoked", "auth.token_invalid")
@@ -60,4 +62,13 @@ ERROR_STATUSES = {
     "429": "FogRateLimitError",
     "4xx": "FogRequestError",
     "5xx": "FogServerError",
+}
+
+# The POSTs that refuse an Idempotency-Key, and the secret fields of answers.
+KEYLESS_POSTS = ("/webhooks", "/webhooks/{id}/actions/rotate-secret", "/boot-pins", "/agent-tokens")
+SECRET_ANSWERS = {
+    "/webhooks": ("secret",),
+    "/webhooks/{id}/actions/rotate-secret": ("secret",),
+    "/boot-pins": ("pin",),
+    "/agent-tokens": ("token",),
 }

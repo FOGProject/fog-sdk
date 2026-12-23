@@ -77,6 +77,25 @@ v2 path.
 A call that gets no answer is sent again, twice by default. A POST has an
 `Idempotency-Key`, so the server does the work once.
 
+## Functions that answer with a secret
+
+| Function | Secret property |
+|---|---|
+| `New-FgV2Webhook` | `secret` |
+| `Invoke-FgV2WebhookRotateSecret` | `secret` |
+| `New-FgV2BootPin` | `pin` |
+| `New-FgV2AgentToken` | `token` |
+
+The server shows the secret once. These calls take no `Idempotency-Key`, and a
+key you give raises. A lost answer or a 5xx is not sent again: check what the
+server holds, then decide. The default view and the text of the object leave
+the secret out; `$object.secret` reads it. `ConvertTo-Json`, `Export-*` and
+`Select-Object *` show it.
+
+The other functions for agents are `Get-` and `Remove-FgV2AgentToken`,
+`Get-FgV2AgentEnrollment`, `Invoke-FgV2AgentEnrollmentApprove` and `Deny`,
+`Invoke-FgV2HostRemoveAgentSeat -Id <n> -Os <os>` and `Remove-FgV2BootPin`.
+
 ## Pipeline
 
 Every function with `-Id` takes objects from the pipeline:
@@ -139,13 +158,14 @@ Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`, or in
 # $context is from [System.Net.HttpListener]. $rawBody is the bytes that arrived.
 try {
     $delivery = Test-FgV2Webhook -RawBody $rawBody -Header $context.Request.Headers -Secret $webhookSecret
-    if ($delivery.type -eq 'host.created') { $delivery.data.hostID }
+    if ($delivery.type -eq 'host.created') { $delivery.data.hostId }
 } catch [FogWebhookSignatureError] {
     $context.Response.StatusCode = 400
 }
 ```
 
-Pass the bytes as they arrived, not a parsed and printed copy.
+Pass the bytes as they arrived, not a parsed and printed copy. The event types
+are the bodies of a webhook with `apiVersion: v2`.
 
 ## A custom CA and a proxy
 

@@ -84,3 +84,28 @@ test('without the CA the certificate is refused', async () => {
   const error = await caught(connect(new StaticToken(env.FOG_TOKEN), { ca: undefined, maxRetries: 0 }).hosts.get(1));
   assert.ok(error instanceof FogConnectionError, String(error));
 });
+
+test('a webhook is made, its secret is rotated, and it is deleted', async (t) => {
+  const made = await token.webhooks.create({ name: `tw${randomUUID().slice(0, 8)}`, url: 'https://example.com/in' });
+  const { id, secret } = made.data;
+  t.after(() => token.webhooks.delete(id).catch(() => {}));
+  assert.equal(made.status, 201);
+  assert.equal(made.data.apiVersion, 'v2');
+  assert.ok(secret);
+  const rotated = await token.webhooks.rotateSecret(id);
+  assert.ok(rotated.data.secret && rotated.data.secret !== secret);
+  await token.webhooks.delete(id);
+  assert.ok(await caught(token.webhooks.get(id)) instanceof FogNotFoundError);
+});
+
+test('an agent token is made and deleted', async (t) => {
+  const made = await token.agentTokens.create(
+    { name: `ta${randomUUID().slice(0, 8)}`, expiresTime: new Date(Date.now() + 3_600_000).toISOString() });
+  const { id } = made.data;
+  t.after(() => token.agentTokens.delete(id).catch(() => {}));
+  assert.ok(made.data.token);
+  await token.agentTokens.delete(id);
+  const names = [];
+  for await (const row of token.agentTokens.list()) names.push(row.id);
+  assert.ok(!names.includes(id));
+});

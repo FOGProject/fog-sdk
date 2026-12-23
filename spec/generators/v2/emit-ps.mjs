@@ -408,7 +408,7 @@ export function emit(model) {
     header,
     `$script:Rules = ${literal({
       version: `${VERSION}-${PRERELEASE}`, preview: model.preview, paging: model.paging, ...model.rules,
-      errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses,
+      errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses, posts: model.posts,
       eventTypes: known.map((event) => event.type),
       kinds,
     })}\n\n`,

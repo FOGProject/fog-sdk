@@ -10,6 +10,24 @@ from typing import Any, Literal, TypeAlias, TypedDict
 from .._body import File
 
 __all__ = [
+    "AgentEnrollment",
+    "AgentEnrollmentConflictHost",
+    "AgentEnrollmentDecision",
+    "AgentEnrollmentField",
+    "AgentEnrollmentFilter",
+    "AgentEnrollmentList",
+    "AgentEnrollmentPartial",
+    "AgentEnrollmentSortField",
+    "AgentSeatRemoval",
+    "AgentToken",
+    "AgentTokenCreate",
+    "AgentTokenField",
+    "AgentTokenFilter",
+    "AgentTokenIssued",
+    "AgentTokenList",
+    "AgentTokenPartial",
+    "AgentTokenSortField",
+    "AgentTokenState",
     "AgentWake",
     "AgentWakeCreate",
     "AgentWakeField",
@@ -32,6 +50,8 @@ __all__ = [
     "ArchitectureSortField",
     "BooleanFilter",
     "BooleanFilterOperators",
+    "BootPinCreate",
+    "BootPinIssued",
     "Bundle",
     "BundleAssociation",
     "BundleAssociationCreate",
@@ -354,6 +374,7 @@ __all__ = [
     "ImageVerificationPartial",
     "ImageVerificationSortField",
     "ImageVerificationState",
+    "ImageWimCompress",
     "IntegerFilter",
     "IntegerFilterOperators",
     "Inventory",
@@ -740,12 +761,14 @@ __all__ = [
     "UserTrackingEntryPartial",
     "UserTrackingEntrySortField",
     "Webhook",
+    "WebhookApiVersion",
     "WebhookAttempt",
     "WebhookAttemptField",
     "WebhookAttemptFilter",
     "WebhookAttemptList",
     "WebhookAttemptPartial",
     "WebhookAttemptSortField",
+    "WebhookCreate",
     "WebhookDelivery",
     "WebhookDeliveryField",
     "WebhookDeliveryFilter",
@@ -762,6 +785,7 @@ __all__ = [
     "WebhookEventType",
     "WebhookField",
     "WebhookFilter",
+    "WebhookIssued",
     "WebhookList",
     "WebhookPartial",
     "WebhookPatch",
@@ -769,6 +793,60 @@ __all__ = [
     "WebhookSortField",
     "WebhookSubscription",
 ]
+
+AgentEnrollmentField: TypeAlias = (
+    Literal[
+        "id",
+        "hostId",
+        "fingerprint",
+        "identity",
+        "hostname",
+        "os",
+        "arch",
+        "agentVersion",
+        "remoteIp",
+        "reason",
+        "created",
+        "updated",
+        "conflictHosts",
+    ]
+    | str
+)
+
+AgentEnrollmentSortField: TypeAlias = (
+    Literal[
+        "id",
+        "fingerprint",
+        "hostname",
+        "os",
+        "arch",
+        "agentVersion",
+        "remoteIp",
+        "reason",
+        "-id",
+        "-fingerprint",
+        "-hostname",
+        "-os",
+        "-arch",
+        "-agentVersion",
+        "-remoteIp",
+        "-reason",
+    ]
+    | str
+)
+
+AgentTokenField: TypeAlias = (
+    Literal["id", "name", "uses", "expiresTime", "createdBy", "created", "state"] | str
+)
+
+AgentTokenSortField: TypeAlias = (
+    Literal["id", "name", "createdBy", "-id", "-name", "-createdBy"] | str
+)
+
+AgentTokenState: TypeAlias = Literal["active", "spent", "expired"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
 
 AgentWakeField: TypeAlias = (
     Literal[
@@ -1610,6 +1688,7 @@ ImageField: TypeAlias = (
         "allowRemotePull",
         "archiveKeep",
         "engine",
+        "wimCompress",
         "storageGroupIds",
     ]
     | str
@@ -1744,6 +1823,7 @@ ImageSortField: TypeAlias = (
         "generation",
         "allowRemotePull",
         "engine",
+        "wimCompress",
         "-id",
         "-name",
         "-createdTime",
@@ -1759,6 +1839,7 @@ ImageSortField: TypeAlias = (
         "-generation",
         "-allowRemotePull",
         "-engine",
+        "-wimCompress",
     ]
     | str
 )
@@ -1820,6 +1901,8 @@ ImageVerificationSortField: TypeAlias = (
 ImageVerificationState: TypeAlias = (
     Literal["notverified", "pending", "verified", "failed", "unavailable", "stale", "expired"] | str
 )
+
+ImageWimCompress: TypeAlias = Literal["none", "fast", "max"] | str
 
 InventoryField: TypeAlias = (
     Literal[
@@ -2234,6 +2317,8 @@ PrinterSortField: TypeAlias = (
 
 ProblemCode: TypeAlias = (
     Literal[
+        "agent_enrollment.not_found",
+        "agent_token.not_found",
         "agent_wake.not_found",
         "architecture.not_found",
         "auth.bearer_required",
@@ -2247,6 +2332,7 @@ ProblemCode: TypeAlias = (
         "auth.token_invalid",
         "auth.token_revoked",
         "auth.unauthenticated",
+        "boot_pin.not_found",
         "bundle.not_found",
         "bundle_association.not_found",
         "bundle_item.not_found",
@@ -2273,6 +2359,7 @@ ProblemCode: TypeAlias = (
         "host_user_session.not_found",
         "idempotency.in_progress",
         "idempotency.key_invalid",
+        "idempotency.key_refused",
         "idempotency.key_reused",
         "image.not_found",
         "image_association.not_found",
@@ -3359,6 +3446,11 @@ UserTrackingEntrySortField: TypeAlias = (
     | str
 )
 
+WebhookApiVersion: TypeAlias = Literal["v1", "v2"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
+
 WebhookAttemptField: TypeAlias = (
     Literal["id", "deliveryId", "time", "status", "durationMs", "response", "error"] | str
 )
@@ -3455,6 +3547,7 @@ WebhookField: TypeAlias = (
         "prevSecretExpires",
         "createdTime",
         "createdBy",
+        "apiVersion",
     ]
     | str
 )
@@ -3470,6 +3563,7 @@ WebhookSortField: TypeAlias = (
         "deadCount",
         "createdTime",
         "createdBy",
+        "apiVersion",
         "-id",
         "-ownerId",
         "-name",
@@ -3479,6 +3573,7 @@ WebhookSortField: TypeAlias = (
         "-deadCount",
         "-createdTime",
         "-createdBy",
+        "-apiVersion",
     ]
     | str
 )
@@ -3504,6 +3599,124 @@ WebhookSubscription: TypeAlias = (
 """The list is open: a newer server or a plugin can answer a value that is not here, so a client
 must accept it.
 """
+
+
+class AgentEnrollment(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    id: int
+    hostId: int | None
+    fingerprint: str
+    identity: dict[str, Any]
+    """What the agent says about its computer. The agent chooses the members, so nothing here is
+    proved.
+    """
+    hostname: str
+    os: str
+    arch: str
+    agentVersion: str
+    remoteIp: str
+    reason: str
+    created: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    updated: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    conflictHosts: list[AgentEnrollmentConflictHost]
+    """The other hosts that have a MAC address of this computer, when that is why the request
+    waits. A host you may not see is not here, so the list can be empty.
+    """
+
+
+class AgentEnrollmentConflictHost(TypedDict):
+    id: int
+    name: str
+
+
+class AgentEnrollmentDecision(TypedDict):
+    id: int
+    """The id of the request."""
+    hostId: int | None
+    """The host of the agent."""
+    state: str
+    """`issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more."""
+
+
+class AgentEnrollmentList(TypedDict):
+    data: list[AgentEnrollment]
+    page: Page
+    links: PageLinks
+
+
+class AgentSeatRemoval(TypedDict):
+    os: str
+    """The operating system of the agent, as the agent reported it. An agent that reported none
+    has an empty text.
+    """
+
+
+class AgentToken(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    id: int
+    name: str
+    uses: int | None
+    """How many more agents the token approves. null is no limit, and 0 is none. A create that
+    leaves it out makes a token for one agent.
+    """
+    expiresTime: str | None
+    """When the token ends. A create takes a time in the future only."""
+    createdBy: str
+    created: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    state: AgentTokenState
+    """Whether the token still approves a sign-up."""
+
+
+class _AgentTokenCreateRequired(TypedDict):
+    name: str
+    expiresTime: str
+    """When the token ends. A create takes a time in the future only."""
+
+
+class AgentTokenCreate(_AgentTokenCreateRequired, total=False):
+    uses: int | None
+    """How many more agents the token approves. null is no limit, and 0 is none. A create that
+    leaves it out makes a token for one agent.
+    """
+
+
+class AgentTokenIssued(TypedDict):
+    """This answer holds every property."""
+
+    id: int
+    name: str
+    uses: int | None
+    """How many more agents the token approves. null is no limit, and 0 is none. A create that
+    leaves it out makes a token for one agent.
+    """
+    expiresTime: str | None
+    """When the token ends. A create takes a time in the future only."""
+    createdBy: str
+    created: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    state: AgentTokenState
+    """Whether the token still approves a sign-up."""
+    token: str
+    """The token. It is shown once, in this answer only."""
+
+
+class AgentTokenList(TypedDict):
+    data: list[AgentToken]
+    page: Page
+    links: PageLinks
 
 
 class AgentWake(TypedDict):
@@ -3640,6 +3853,31 @@ class ArchitectureReplace(TypedDict):
 
 class BooleanFilterOperators(TypedDict, total=False):
     ne: bool
+
+
+class BootPinCreate(TypedDict, total=False):
+    """Exactly one of `imageId` and `multicastSessionId` is there."""
+
+    imageId: int
+    """The image the PIN deploys. Send this or `multicastSessionId`."""
+    multicastSessionId: int
+    """The multicast session the PIN joins. Send this or `imageId`."""
+    minutes: int
+    """How many minutes the PIN works, up to the FOG_BOOT_PIN_MAX_MINUTES setting (1440 on a new
+    server). A body without it uses the FOG_BOOT_PIN_MINUTES setting.
+    """
+    unattended: bool
+    """With `imageId` only: true starts the deploy with no question at the computer."""
+
+
+class BootPinIssued(TypedDict):
+    """This answer holds every property."""
+
+    id: int
+    expiresTime: str | None
+    """When the PIN ends."""
+    pin: str
+    """The PIN. It is shown once, in this answer only."""
 
 
 class Bundle(TypedDict):
@@ -3781,12 +4019,16 @@ class DayFilterOperators(TypedDict, total=False):
 
 class UnknownFogEvent(TypedDict):
     """The body of any delivery. `type` names the event, and `data` is the schema of that event
-    (Event<Name>Data). A consumer must ignore a member it does not know.
+    (Event<Name>Data). A consumer must ignore a member it does not know. This is the body for a
+    webhook with `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version
+    1 document describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: WebhookEventType
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: dict[str, Any]
@@ -3794,25 +4036,29 @@ class UnknownFogEvent(TypedDict):
 
 class EventHostCreated(TypedDict):
     """The body of a `host.created` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["host.created"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventHostCreatedData
 
 
 class _EventHostCreatedDataRequired(TypedDict):
-    hostID: int
+    hostId: int
     """The id of the host."""
 
 
 class EventHostCreatedData(_EventHostCreatedDataRequired, total=False):
     """The id of the host, and `restored` when the host came back from Recently Deleted. Nothing
-    else is sent. The names are the ones version 1 uses, as the event is sent.
+    else is sent.
     """
 
     restored: bool
@@ -3823,74 +4069,83 @@ class EventHostCreatedData(_EventHostCreatedDataRequired, total=False):
 
 class EventHostDeleted(TypedDict):
     """The body of a `host.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["host.deleted"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventHostDeletedData
 
 
 class EventHostDeletedData(TypedDict):
-    """The id of the host. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The id of the host. Nothing else is sent."""
 
-    hostID: int
+    hostId: int
     """The id of the host."""
 
 
 class EventHostUpdated(TypedDict):
     """The body of a `host.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["host.updated"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventHostUpdatedData
 
 
 class EventHostUpdatedData(TypedDict):
-    """The id of the host and the changed property names. Nothing else is sent. The names are the
-    ones version 1 uses, as the event is sent.
-    """
+    """The id of the host and the changed property names. Nothing else is sent."""
 
-    hostID: int
+    hostId: int
     """The id of the host."""
     fields: list[str]
-    """The names of the properties that changed, sorted. Never their values. The properties that
-    the server writes itself (for example a ping or a check-in time) are not listed, and a change
-    to only those sends no event.
+    """The names version 2 has for the properties that changed, sorted. Never their values. A
+    property that version 2 does not have is left out, so the list can be empty. The properties
+    that the server writes itself (for example a ping or a check-in time) are not listed, and a
+    change to only those sends no event.
     """
 
 
 class EventImageCreated(TypedDict):
     """The body of a `image.created` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["image.created"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventImageCreatedData
 
 
 class _EventImageCreatedDataRequired(TypedDict):
-    imageID: int
+    imageId: int
     """The id of the image."""
 
 
 class EventImageCreatedData(_EventImageCreatedDataRequired, total=False):
     """The id of the image, and `restored` when the image came back from Recently Deleted.
-    Nothing else is sent. The names are the ones version 1 uses, as the event is sent.
+    Nothing else is sent.
     """
 
     restored: bool
@@ -3901,74 +4156,83 @@ class EventImageCreatedData(_EventImageCreatedDataRequired, total=False):
 
 class EventImageDeleted(TypedDict):
     """The body of a `image.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["image.deleted"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventImageDeletedData
 
 
 class EventImageDeletedData(TypedDict):
-    """The id of the image. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The id of the image. Nothing else is sent."""
 
-    imageID: int
+    imageId: int
     """The id of the image."""
 
 
 class EventImageUpdated(TypedDict):
     """The body of a `image.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["image.updated"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventImageUpdatedData
 
 
 class EventImageUpdatedData(TypedDict):
-    """The id of the image and the changed property names. Nothing else is sent. The names are
-    the ones version 1 uses, as the event is sent.
-    """
+    """The id of the image and the changed property names. Nothing else is sent."""
 
-    imageID: int
+    imageId: int
     """The id of the image."""
     fields: list[str]
-    """The names of the properties that changed, sorted. Never their values. The properties that
-    the server writes itself (for example a ping or a check-in time) are not listed, and a change
-    to only those sends no event.
+    """The names version 2 has for the properties that changed, sorted. Never their values. A
+    property that version 2 does not have is left out, so the list can be empty. The properties
+    that the server writes itself (for example a ping or a check-in time) are not listed, and a
+    change to only those sends no event.
     """
 
 
 class EventSnapinCreated(TypedDict):
     """The body of a `snapin.created` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["snapin.created"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventSnapinCreatedData
 
 
 class _EventSnapinCreatedDataRequired(TypedDict):
-    snapinID: int
+    snapinId: int
     """The id of the snapin."""
 
 
 class EventSnapinCreatedData(_EventSnapinCreatedDataRequired, total=False):
     """The id of the snapin, and `restored` when the snapin came back from Recently Deleted.
-    Nothing else is sent. The names are the ones version 1 uses, as the event is sent.
+    Nothing else is sent.
     """
 
     restored: bool
@@ -3979,146 +4243,159 @@ class EventSnapinCreatedData(_EventSnapinCreatedDataRequired, total=False):
 
 class EventSnapinDeleted(TypedDict):
     """The body of a `snapin.deleted` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["snapin.deleted"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventSnapinDeletedData
 
 
 class EventSnapinDeletedData(TypedDict):
-    """The id of the snapin. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The id of the snapin. Nothing else is sent."""
 
-    snapinID: int
+    snapinId: int
     """The id of the snapin."""
 
 
 class EventSnapinUpdated(TypedDict):
     """The body of a `snapin.updated` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["snapin.updated"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventSnapinUpdatedData
 
 
 class EventSnapinUpdatedData(TypedDict):
-    """The id of the snapin and the changed property names. Nothing else is sent. The names are
-    the ones version 1 uses, as the event is sent.
-    """
+    """The id of the snapin and the changed property names. Nothing else is sent."""
 
-    snapinID: int
+    snapinId: int
     """The id of the snapin."""
     fields: list[str]
-    """The names of the properties that changed, sorted. Never their values. The properties that
-    the server writes itself (for example a ping or a check-in time) are not listed, and a change
-    to only those sends no event.
+    """The names version 2 has for the properties that changed, sorted. Never their values. A
+    property that version 2 does not have is left out, so the list can be empty. The properties
+    that the server writes itself (for example a ping or a check-in time) are not listed, and a
+    change to only those sends no event.
     """
 
 
 class EventTaskCanceled(TypedDict):
     """The body of a `task.canceled` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["task.canceled"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventTaskCanceledData
 
 
 class EventTaskCanceledData(TypedDict):
-    """The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The ids of the task. Nothing else is sent."""
 
-    taskID: int
-    hostID: int | None
+    taskId: int
+    hostId: int | None
     """Null for a task that has no host."""
-    taskTypeID: int
-    stateID: int
+    typeId: int
+    stateId: int
 
 
 class EventTaskCompleted(TypedDict):
     """The body of a `task.completed` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["task.completed"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventTaskCompletedData
 
 
 class EventTaskCompletedData(TypedDict):
-    """The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The ids of the task. Nothing else is sent."""
 
-    taskID: int
-    hostID: int | None
+    taskId: int
+    hostId: int | None
     """Null for a task that has no host."""
-    taskTypeID: int
-    stateID: int
+    typeId: int
+    stateId: int
 
 
 class EventTaskFailed(TypedDict):
     """The body of a `task.failed` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["task.failed"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventTaskFailedData
 
 
 class EventTaskFailedData(TypedDict):
-    """The ids of the task. Nothing else is sent. The names are the ones version 1 uses, as the
-    event is sent.
-    """
+    """The ids of the task. Nothing else is sent."""
 
-    taskID: int
-    hostID: int | None
+    taskId: int
+    hostId: int | None
     """Null for a task that has no host."""
-    taskTypeID: int
-    stateID: int
+    typeId: int
+    stateId: int
 
 
 class EventWebhookTest(TypedDict):
     """The body of a `webhook.test` delivery (ADR 0051 Decision 1). A consumer must ignore a
-    member it does not know: a later release can add keys.
+    member it does not know: a later release can add keys. This is the body for a webhook with
+    `apiVersion: v2`. A webhook with `apiVersion: v1` gets the body that the version 1 document
+    describes.
     """
 
     id: str
     """The event id. Dedupe on it."""
     type: Literal["webhook.test"]
+    apiVersion: Literal["v2"]
+    """The version of this body."""
     occurredAt: str
     """UTC, with a Z."""
     data: EventWebhookTestData
 
 
 class EventWebhookTestData(TypedDict):
-    """The names are the ones version 1 uses, as the event is sent."""
-
-    endpoint: int
-    """The id of the endpoint the test is for."""
+    webhookId: int
+    """The id of the webhook the test is for."""
 
 
 class FileDeletion(TypedDict):
@@ -5516,6 +5793,8 @@ class HostTaskStart(_HostTaskStartRequired, total=False):
     """Password reset only: the local account name."""
     sessionJoin: bool
     """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    generation: int
+    """Host unicast only. Select an archived generation of the assigned image. Omit for Current."""
 
 
 class HostUserSession(TypedDict):
@@ -5667,6 +5946,11 @@ class Image(TypedDict):
     with no target-disk menu and no firmware-first step; any other task for it is refused with a
     400. A wim image cannot allow remote pull.
     """
+    wimCompress: ImageWimCompress
+    """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
+    is refused with a 400. An image created without it uses max. The next capture uses a changed
+    value. A partclone image ignores it.
+    """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -5733,6 +6017,11 @@ class ImageCreate(_ImageCreateRequired, total=False):
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
     with no target-disk menu and no firmware-first step; any other task for it is refused with a
     400. A wim image cannot allow remote pull.
+    """
+    wimCompress: ImageWimCompress
+    """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
+    is refused with a 400. An image created without it uses max. The next capture uses a changed
+    value. A partclone image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -5838,6 +6127,11 @@ class ImagePatch(TypedDict, total=False):
     with no target-disk menu and no firmware-first step; any other task for it is refused with a
     400. A wim image cannot allow remote pull.
     """
+    wimCompress: ImageWimCompress
+    """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
+    is refused with a 400. An image created without it uses max. The next capture uses a changed
+    value. A partclone image ignores it.
+    """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -5873,6 +6167,11 @@ class ImageReplace(TypedDict):
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
     with no target-disk menu and no firmware-first step; any other task for it is refused with a
     400. A wim image cannot allow remote pull.
+    """
+    wimCompress: ImageWimCompress
+    """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
+    is refused with a 400. An image created without it uses max. The next capture uses a changed
+    value. A partclone image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6693,7 +6992,10 @@ class Plugin(TypedDict):
     state: bool
     installed: bool
     version: str
-    icon: str
+    icon: str | None
+    """The icon the plugin declares: Font Awesome classes, such as `fas fa-plug fa-fw`, or the
+    address of an image. It is null when there is none.
+    """
     runFile: str
     location: str
     description: str
@@ -6707,7 +7009,6 @@ class _PluginCreateRequired(TypedDict):
 class PluginCreate(_PluginCreateRequired, total=False):
     state: bool
     version: str
-    icon: str
     runFile: str
     location: str
     description: str
@@ -6723,7 +7024,6 @@ class PluginPatch(TypedDict, total=False):
     name: str
     state: bool
     version: str
-    icon: str
     runFile: str
     location: str
     description: str
@@ -6733,7 +7033,6 @@ class PluginReplace(TypedDict):
     name: str
     state: bool
     version: str
-    icon: str
     runFile: str
     location: str
     description: str
@@ -8571,6 +8870,12 @@ class Webhook(TypedDict):
     with no zone answers 422.
     """
     createdBy: str
+    apiVersion: WebhookApiVersion
+    """The version of the event bodies this webhook gets. `v2` is the bodies of this document,
+    and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
+    describes, and what a webhook made in the web page or with version 1 has. A change applies
+    from the next pass of the webhook sender.
+    """
 
 
 class WebhookAttempt(TypedDict):
@@ -8592,6 +8897,23 @@ class WebhookAttemptList(TypedDict):
     data: list[WebhookAttempt]
     page: Page
     links: PageLinks
+
+
+class _WebhookCreateRequired(TypedDict):
+    url: str
+
+
+class WebhookCreate(_WebhookCreateRequired, total=False):
+    name: str
+    events: list[WebhookSubscription]
+    """The events to send. An empty list is every event."""
+    enabled: bool
+    apiVersion: WebhookApiVersion
+    """The version of the event bodies this webhook gets. `v2` is the bodies of this document,
+    and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
+    describes, and what a webhook made in the web page or with version 1 has. A change applies
+    from the next pass of the webhook sender.
+    """
 
 
 class WebhookDelivery(TypedDict):
@@ -8637,6 +8959,37 @@ class WebhookEventList(TypedDict):
     links: PageLinks
 
 
+class WebhookIssued(TypedDict):
+    """This answer holds every property."""
+
+    id: int
+    ownerId: int
+    name: str
+    url: str
+    events: list[WebhookSubscription]
+    """The events to send. An empty list is every event."""
+    enabled: bool
+    paused: bool
+    deadCount: int
+    prevSecretExpires: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    createdTime: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    createdBy: str
+    apiVersion: WebhookApiVersion
+    """The version of the event bodies this webhook gets. `v2` is the bodies of this document,
+    and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
+    describes, and what a webhook made in the web page or with version 1 has. A change applies
+    from the next pass of the webhook sender.
+    """
+    secret: str
+    """The signing secret of the webhook. It is shown once, in this answer only."""
+
+
 class WebhookList(TypedDict):
     data: list[Webhook]
     page: Page
@@ -8650,6 +9003,12 @@ class WebhookPatch(TypedDict, total=False):
     """The events to send. An empty list is every event."""
     enabled: bool
     paused: bool
+    apiVersion: WebhookApiVersion
+    """The version of the event bodies this webhook gets. `v2` is the bodies of this document,
+    and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
+    describes, and what a webhook made in the web page or with version 1 has. A change applies
+    from the next pass of the webhook sender.
+    """
 
 
 class WebhookReplace(TypedDict):
@@ -8659,6 +9018,12 @@ class WebhookReplace(TypedDict):
     """The events to send. An empty list is every event."""
     enabled: bool
     paused: bool
+    apiVersion: WebhookApiVersion
+    """The version of the event bodies this webhook gets. `v2` is the bodies of this document,
+    and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
+    describes, and what a webhook made in the web page or with version 1 has. A change applies
+    from the next pass of the webhook sender.
+    """
 
 
 class TaskFilter(TypedDict, total=False):
@@ -9589,6 +9954,7 @@ class ImageFilter(TypedDict, total=False):
     allowRemotePull: BooleanFilter
     archiveKeep: IntegerFilter
     engine: TextFilter
+    wimCompress: TextFilter
 
 
 class _ImagePartialRequired(TypedDict):
@@ -9622,6 +9988,7 @@ class ImagePartial(_ImagePartialRequired, total=False):
     allowRemotePull: bool
     archiveKeep: int | None
     engine: ImageEngine
+    wimCompress: ImageWimCompress
     storageGroupIds: list[int]
 
 
@@ -10737,7 +11104,6 @@ class PluginFilter(TypedDict, total=False):
     state: BooleanFilter
     installed: BooleanFilter
     version: TextFilter
-    icon: TextFilter
     runFile: TextFilter
     location: TextFilter
     description: TextFilter
@@ -10755,7 +11121,7 @@ class PluginPartial(_PluginPartialRequired, total=False):
     state: bool
     installed: bool
     version: str
-    icon: str
+    icon: str | None
     runFile: str
     location: str
     description: str
@@ -10848,6 +11214,7 @@ class WebhookFilter(TypedDict, total=False):
     deadCount: IntegerFilter
     createdTime: DateFilter
     createdBy: TextFilter
+    apiVersion: TextFilter
 
 
 class _WebhookPartialRequired(TypedDict):
@@ -10867,6 +11234,7 @@ class WebhookPartial(_WebhookPartialRequired, total=False):
     prevSecretExpires: str | None
     createdTime: str | None
     createdBy: str
+    apiVersion: WebhookApiVersion
 
 
 class WebhookDeliveryFilter(TypedDict, total=False):
@@ -11030,6 +11398,64 @@ class ImageVerificationPartial(_ImageVerificationPartialRequired, total=False):
     duration: int
     failures: ImageVerificationFailures
     message: str
+
+
+class AgentTokenFilter(TypedDict, total=False):
+    id: IntegerFilter
+    name: TextFilter
+    expiresTime: DateFilter
+    createdBy: TextFilter
+    created: DateFilter
+
+
+class _AgentTokenPartialRequired(TypedDict):
+    id: int
+
+
+class AgentTokenPartial(_AgentTokenPartialRequired, total=False):
+    """AgentToken, asked for with `fields`: any key but the id may be missing."""
+
+    name: str
+    uses: int | None
+    expiresTime: str | None
+    createdBy: str
+    created: str | None
+    state: AgentTokenState
+
+
+class AgentEnrollmentFilter(TypedDict, total=False):
+    id: IntegerFilter
+    hostId: IntegerFilter
+    fingerprint: TextFilter
+    hostname: TextFilter
+    os: TextFilter
+    arch: TextFilter
+    agentVersion: TextFilter
+    remoteIp: TextFilter
+    reason: TextFilter
+    created: DateFilter
+    updated: DateFilter
+
+
+class _AgentEnrollmentPartialRequired(TypedDict):
+    id: int
+
+
+class AgentEnrollmentPartial(_AgentEnrollmentPartialRequired, total=False):
+    """AgentEnrollment, asked for with `fields`: any key but the id may be missing."""
+
+    hostId: int | None
+    fingerprint: str
+    identity: dict[str, Any]
+    hostname: str
+    os: str
+    arch: str
+    agentVersion: str
+    remoteIp: str
+    reason: str
+    created: str | None
+    updated: str | None
+    conflictHosts: list[AgentEnrollmentConflictHost]
 
 
 BooleanFilter: TypeAlias = bool | BooleanFilterOperators

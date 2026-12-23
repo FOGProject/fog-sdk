@@ -70,12 +70,12 @@ def usage(token: str) -> None:
 
 def deliveries(event: FogEvent) -> None:
     if is_known_event(event) and event["type"] == "host.created":
-        number: int = event["data"]["hostID"]
+        number: int = event["data"]["hostId"]
         print(number)
 
 
 def known(event: KnownFogEvent) -> str | None:
-    return str(event["data"]["taskID"]) if event["type"] == "task.completed" else None
+    return str(event["data"]["taskId"]) if event["type"] == "task.completed" else None
 
 
 def failed(error: FogApiError) -> str:

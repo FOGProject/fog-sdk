@@ -20,6 +20,7 @@ const fail = (where, what) => {
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const OPERATION_KEYS = new Set([
   'operationId', 'summary', 'description', 'tags', 'parameters', 'requestBody', 'responses', 'x-fog-permission',
+  'x-fog-token-scope',
 ]);
 const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
@@ -49,7 +50,8 @@ const PARAMETERS = {
   'header If-None-Match': 'ifNoneMatch',
 };
 // What the clients handle on each kind of operation, and what they always send
-// there. Nothing else may be on it, and none of these may be required.
+// there. Nothing else may be on it, and none of these may be required. A POST
+// that does not list Idempotency-Key refuses one: it goes in `posts.keyless`.
 const HANDLED = {
   list: ['query cursor', 'query limit', 'query fields', 'query sort', 'query filter'],
   get: ['query fields', 'header If-None-Match'],
@@ -62,8 +64,6 @@ const HANDLED = {
 };
 const SENT = {
   list: 'query cursor',
-  create: 'header Idempotency-Key',
-  action: 'header Idempotency-Key',
   replace: 'header If-Match',
   patch: 'header If-Match',
   delete: 'header If-Match',
@@ -178,7 +178,11 @@ export function read(document, config) {
     }
     // An object with nothing said about its members, such as an event's data.
     if (schema.type === 'object') {
-      onlyKeys(schema, new Set(['type', 'description']), where, 'an inline object may only be free-form');
+      onlyKeys(schema, new Set(['type', 'description', 'readOnly', 'additionalProperties']), where,
+        'an inline object may only be free-form');
+      if (schema.additionalProperties !== undefined && schema.additionalProperties !== true) {
+        fail(`${where}/additionalProperties`, 'only true is understood on a free-form object');
+      }
       return { kind: 'map' };
     }
     if (schema.type === 'string' && schema.format === 'binary') return { kind: 'binary' };
@@ -307,9 +311,11 @@ export function read(document, config) {
   };
 
   // The success schema of an operation, or null for no content. Every error
-  // answer must be the one Problem schema.
+  // answer must be the one Problem schema. `secret` is whether the server says
+  // the success answer must not be stored.
   const responses = (operation, where) => {
     let success;
+    let secret = false;
     for (const [status, response] of Object.entries(operation.responses ?? {})) {
       const at = `${where}/responses/${status}`;
       if (response.$ref) fail(at, 'a referenced response is not understood');
@@ -330,12 +336,27 @@ export function read(document, config) {
         }
         if (success !== undefined && success !== name) fail(at, 'two success answers with different bodies');
         success = name;
+        secret ||= response.headers?.['Cache-Control'] !== undefined;
       } else if (status !== '304') {
         fail(at, 'unknown status');
       }
     }
     if (success === undefined) fail(where, 'no success answer');
-    return success;
+    return { responseSchema: success, secret };
+  };
+
+  // The document does not mark which field is the secret, so the config names it.
+  const secretFields = (name, method, where) => {
+    const fields = config.secretFields?.[name];
+    if (method !== 'post' || !fields?.length) {
+      fail(where, `an answer with Cache-Control holds a secret: only a post with fields in secretFields is understood (${name})`);
+    }
+    for (const field of fields) {
+      if (!schemas.get(name).properties?.some((property) => property.name === field)) {
+        fail(`#/components/schemas/${name}`, `secretFields names ${field}, which is not a property`);
+      }
+    }
+    return fields;
   };
 
   // The content of a request body, which must be required.
@@ -399,6 +420,8 @@ export function read(document, config) {
   const resources = new Map();
   const groups = new Map();
   const operationIds = new Set();
+  // The POSTs the hand-written cores treat another way, by their path.
+  const posts = { keyless: [], secrets: {} };
   for (const [path, item] of Object.entries(document.paths ?? {})) {
     for (const key of Object.keys(item)) {
       if (!METHODS.includes(key)) fail(`#/paths/${path}/${key}`, 'unknown path item key');
@@ -421,7 +444,7 @@ export function read(document, config) {
         parameter(entry, `${where}/parameters/${index}`));
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
       if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
-      const responseSchema = responses(operation, where);
+      const { responseSchema, secret } = responses(operation, where);
       const { requestSchema, multipart } = request(method, operation, where);
 
       let kind = shaped;
@@ -432,6 +455,8 @@ export function read(document, config) {
         kind = paged ? 'list' : 'read';
       }
       parameterRules(kind, operation.parameters ?? [], where);
+      if (method === 'post' && !has('idempotencyKey')) posts.keyless.push(path);
+      if (secret) posts.secrets[path] = secretFields(responseSchema, method, where);
       if (CRUD[kind] && action !== CRUD[kind]) fail(`${where}/operationId`, `expected ${group}_${CRUD[kind]}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
@@ -603,6 +628,7 @@ export function read(document, config) {
     rules: config.rules,
     errorFamilies: config.errorFamilies,
     errorStatuses: config.errorStatuses,
+    posts,
     resources: [...resources.values()],
     events: { envelope: events.length ? envelope : null, known: events },
     schemas: [...schemas.values()],
