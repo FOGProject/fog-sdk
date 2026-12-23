@@ -9,6 +9,7 @@
 # rule the Linux/macOS entry point breaks for whoever checks it out there.
 *.sh    text eol=lf
 spec/tools/check-pins text eol=lf
+spec/tools/check-spec text eol=lf
 ci/scratch-fog/up text eol=lf
 ci/scratch-fog/down text eol=lf
 
