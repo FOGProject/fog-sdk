@@ -18,6 +18,7 @@ $script:ClientRoot = Split-Path $PSScriptRoot -Parent
 $script:RepoRoot = Split-Path $script:ClientRoot -Parent
 $script:ScaffoldPath = Join-Path $script:ClientRoot 'src'
 $script:SpecPath = Join-Path $script:RepoRoot 'spec'
+$script:ModuleGuid = '56e67d8d-47d5-406e-ba59-8ca9071ec033'
 
 function Get-FogApiBuildPath {
     <#
@@ -197,7 +198,7 @@ function Invoke-FogApiCompile {
         **build-module.ps1 exits 0 when compilation fails** -- it calls
         Write-Error and returns success. The first attempt ever made to build
         this module failed with 333 compile errors and reported success. So
-        the gate here is the manifest existing and the log being free of
+        the gate here is a whole manifest and the log being free of
         `error CS`, never the exit code.
     #>
     [CmdletBinding()]
@@ -215,6 +216,12 @@ function Invoke-FogApiCompile {
     if (-not (Test-Path -LiteralPath $buildScript)) {
         throw "No build-module.ps1 in $Scaffold. AutoRest emits it; run the generate stage first."
     }
+
+    # The build keeps the GUID of a manifest that is there and makes a new one
+    # when there is none. A module keeps one GUID in all its versions, so this
+    # line is there first. The build then writes the whole manifest.
+    $manifest = Join-Path $Scaffold 'FogSdk.psd1'
+    Set-Content -LiteralPath $manifest -Value "  GUID = '$script:ModuleGuid'"
 
     $log = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-compile-$PID.log"
     $buildArgs = @('-NoProfile', '-NonInteractive', '-File', $buildScript)
@@ -238,9 +245,9 @@ function Invoke-FogApiCompile {
     $plain = (Get-Content -LiteralPath $log -Raw) -replace '\x1b\[[0-9;]*m', ''
     $errorLines = [regex]::Matches($plain, '(?m)^.*error CS\d+.*$')
     $errors = $errorLines.Count
-    $manifest = Join-Path $Scaffold 'FogSdk.psd1'
+    $text = Get-Content -LiteralPath $manifest -Raw -ErrorAction Ignore
 
-    if ($errors -gt 0 -or -not (Test-Path -LiteralPath $manifest)) {
+    if ($errors -gt 0 -or $text -notmatch 'RootModule' -or $text -notmatch $script:ModuleGuid) {
         $errorLines | Select-Object -First 3 |
             ForEach-Object { Write-Host "    $($_.Value.Trim())" -ForegroundColor DarkRed }
         Write-Host ''

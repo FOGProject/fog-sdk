@@ -136,12 +136,12 @@ Before you release:
    npm view @fogproject/sdk dist-tags versions
    ```
 
-   After the first publish, expect `latest` **and** `preview` to show the
-   preview version. So `npm install @fogproject/sdk` installs the preview too.
+   After the first publish, `latest` can show the preview version too, next to
+   `preview`. Then `npm install @fogproject/sdk` installs the preview.
    The [npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag)
    says that `--tag` does not set `latest`, and says nothing about the first
-   publish of a package. The registry shows both tags on a package with one
-   preview version, such as `npm view @obsidianguard/sdk dist-tags`.
+   publish of a package. One example in the registry has both tags with one
+   preview version: `npm view @obsidianguard/sdk dist-tags`.
 
    Nothing to do at the first publish. Publish the first stable version with
    `--tag latest`, because `publishConfig` in `typescript/package.json` says
