@@ -117,6 +117,46 @@ test('the names that went away come first, then the number of the new ones', () 
   assert.deepEqual(surface(unchanged).slice(2), ['New names: 0 for PowerShell.', '']);
 });
 
+test('a parameter of a Python method and an enum value that went away', () => {
+  const type = "Annotated[Dict[str, int], Field(pattern='a, b(')]";
+  const python = [
+    `configuration.Configuration()\n    (host: Optional[str], retries: Any)\napi.HostApi\n    host_list(start*: ${type}, length: int) -> Any\nmodels.Host\n    state in ['on', 'off, now', 3]\n`,
+    "configuration.Configuration()\n    (host: Optional[str])\napi.HostApi\n    host_list(length*: int, page: int) -> Any\nmodels.Host\n    state in ['on', 4]\n",
+  ];
+  assert.deepEqual(surface({ Python: python }).slice(2), [
+    '**Python names that went away: can break users (4)**',
+    '',
+    '- `configuration.Configuration retries`',
+    '- `api.HostApi host_list start`',
+    "- `models.Host state = 'off, now'`",
+    '- `models.Host state = 3`',
+    '',
+    'New names: 2 for Python.',
+    '',
+  ]);
+});
+
+const gone = (count) => ({
+  ...names,
+  Python: [Array.from({ length: count }, (_, i) => `models.Gone${i}${'x'.repeat(40)}\n`).join(''), ''],
+});
+
+test('each name that went away is in the text, those after 30 in a fold', () => {
+  const written = body(old, next, probe, probe, gone(100), ['a decision']);
+  assert.equal(written.match(/models\.Gone/g).length, 100);
+  assert.ok(written.includes('<summary>70 more</summary>'));
+  assert.ok(!written.includes('do not fit'));
+  assert.ok(written.indexOf('</details>') < written.indexOf('### Decisions'));
+});
+
+test('a text that is too long for GitHub says how many names it leaves out', () => {
+  const written = body(old, next, probe, probe, gone(5000));
+  assert.ok(written.length < 65536);
+  const shown = written.match(/models\.Gone/g).length;
+  assert.ok(shown > 500);
+  assert.ok(written.includes(`${5000 - shown} more do not fit here. Read the difference of \`python/surface.txt\`.`));
+});
+
 test('a name cannot leave its code span', () => {
   assert.equal(code('Host'), '`Host`');
   assert.equal(code('a|*b*_c_[x](y)<b>@me'), '`a|*b*_c_[x](y)<b>@me`');

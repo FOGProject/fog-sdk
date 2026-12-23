@@ -22,6 +22,8 @@ import { pathToFileURL } from 'node:url';
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'];
 const CAP = 30;
 const LONGEST_NAME = 150;
+// GitHub takes 65536 characters, with the line end that the output adds.
+const LONGEST_TEXT = 65000;
 
 // The same text for the same content: the order of the keys has no meaning.
 const text = (value) =>
@@ -99,10 +101,23 @@ const items = (names) => [
 ];
 const list = (title, names) => (names.length ? [`**${title} (${names.length})**`, '', ...items(names)] : []);
 
-export function lists(api, found) {
+// All the names that can break a user: those after CAP are in a fold. Only when
+// the text is too long for GitHub, `limit` leaves out the last ones.
+function removed(title, names, limit, file) {
+  if (!names.length) return [];
+  const lines = names.slice(0, limit).map((name) => `- ${code(name)}`);
+  const fold = lines.splice(CAP);
+  const out = [`**${title}: can break users (${names.length})**`, '', ...lines, ''];
+  if (fold.length) out.push('<details>', `<summary>${fold.length} more</summary>`, '', ...fold, '', '</details>', '');
+  if (names.length > limit) out.push(`${names.length - limit} more do not fit here. Read the difference of \`${file}\`.`, '');
+  return out;
+}
+
+export function lists(api, found, limit = Infinity) {
+  const file = `spec/openapi/fog-${api}.json`;
   const out = [
-    ...list('Removed operations: can break users', found.operations.removed),
-    ...list('Removed schemas: can break users', found.schemas.removed),
+    ...removed('Removed operations', found.operations.removed, limit, file),
+    ...removed('Removed schemas', found.schemas.removed, limit, file),
     ...list('Changed operations', found.operations.changed),
     ...list('Changed schemas', found.schemas.changed),
     ...list('Added operations', found.operations.added),
@@ -115,16 +130,43 @@ export function lists(api, found) {
 // The files with the public names of the v1 clients.
 const SURFACES = { PowerShell: 'spec/generators/surface.txt', Python: 'python/surface.txt' };
 
+// The names of the parameters in `a*: int, b: Dict[str, int]`. A comma in
+// brackets or in quotes is part of a type.
+function parameterNames(list) {
+  const parts = [''];
+  let depth = 0;
+  for (const [token] of list.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[^]/g)) {
+    if ('([{'.includes(token)) depth += 1;
+    else if (')]}'.includes(token)) depth -= 1;
+    if (token === ',' && !depth) parts.push('');
+    else parts[parts.length - 1] += token;
+  }
+  return parts.map((part) => /[^\s:*]+/.exec(part)?.[0]).filter(Boolean);
+}
+
 // A command, class or export starts its line. Its parameters, methods and fields
-// are the lines under it with an indent, and have its name in front.
+// are the lines under it with an indent, and have its name in front. So have the
+// parameters of a Python method, and the values of an enum.
 function publicNames(file) {
   const found = new Map();
   let owner = '';
   for (const line of file.split('\n')) {
     const [, indent, name] = /^(\s*)((?:export )?[^\s(:*=#]+)/.exec(line) ?? [];
-    if (!name) continue;
-    if (!indent) owner = name;
-    found.set(indent ? `${owner} ${name}` : name, indent ? owner : undefined);
+    if (name && !indent) owner = name;
+    if (name) found.set(indent ? `${owner} ${name}` : name, indent ? owner : undefined);
+
+    // A constructor has parameters, but no name.
+    const [, method, parameters] = /^\s+(\w*)\((.*)\)(?: -> .*)?$/.exec(line) ?? [];
+    const [, field, values] = /^\s+(\S+) in (.*)$/.exec(line) ?? [];
+    if (parameters !== undefined) {
+      const parent = method ? `${owner} ${method}` : owner;
+      for (const one of parameterNames(parameters)) found.set(`${parent} ${one}`, parent);
+    } else if (field) {
+      const parent = `${owner} ${field}`;
+      for (const [value] of values.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[\w.-]+/g)) {
+        found.set(`${parent} = ${value}`, parent);
+      }
+    }
   }
   return found;
 }
@@ -136,12 +178,12 @@ function onlyIn(before, after) {
 }
 
 // surfaces: { client: [old file, new file] }
-export function surface(surfaces) {
+export function surface(surfaces, limit = Infinity) {
   const gone = [];
   const added = [];
   for (const [client, files] of Object.entries(surfaces)) {
     const [before, after] = files.map(publicNames);
-    gone.push(...list(`${client} names that went away: can break users`, onlyIn(before, after)));
+    gone.push(...removed(`${client} names that went away`, onlyIn(before, after), limit, SURFACES[client]));
     added.push(`${onlyIn(after, before).length} for ${client}`);
   }
   return ['### Public names of the v1 clients', '', ...gone, `New names: ${added.join(', ')}.`, ''];
@@ -182,7 +224,7 @@ export function body(before, after, readBefore, readAfter, surfaces, problems = 
   if (before.repo !== after.repo) throw new Error('PROVENANCE.json: another repository');
   const commit = ({ repo, commit: id, fogVersion }) => `[\`${id.slice(0, 7)}\`](${repo}/commit/${id}) (${fogVersion})`;
   const found = after.documents.map(({ api, file }) => [api, changes(readBefore(file), readAfter(file))]);
-  return [
+  const write = (limit) => [
     'The FOG API documents changed. The nightly job `spec update` made this pull request and keeps it up to date.',
     'It never merges. After a commit of a person on this branch, the job leaves the branch alone.',
     '',
@@ -190,10 +232,14 @@ export function body(before, after, readBefore, readAfter, surfaces, problems = 
     `- New pin: ${commit(after)}`,
     `- [Compare the two commits](${before.repo}/compare/${before.commit}...${after.commit})`,
     '',
+    ...surface(surfaces, limit),
     ...decisions(problems),
-    ...surface(surfaces),
-    ...found.flatMap(([api, difference]) => lists(api, difference)),
+    ...found.flatMap(([api, difference]) => lists(api, difference, limit)),
   ].join('\n');
+  // Each name needs more than 5 characters, so more than this never fit.
+  let limit = Math.floor(LONGEST_TEXT / 5);
+  while (limit > 0 && write(limit).length > LONGEST_TEXT) limit = Math.floor(limit * 0.8);
+  return write(limit);
 }
 
 function record(folder, commit, date, version) {
