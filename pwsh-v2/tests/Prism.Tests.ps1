@@ -181,9 +181,10 @@ Describe 'the mock' -Tag Prism {
                 $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $option.ContainsKey('Id')
                 if ($isList) { $option += @{ Limit = 2; Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 }; First = 1; ByPage = $true } }
                 if ($function.Parameters.ContainsKey('Confirm')) { $option.Confirm = $false }
-                # Where the operation takes one, so a misspelled header shows.
+                # Where the operation takes one, so a misspelled header shows. A list of
+                # the same function takes none: they belong to the set of one object.
                 foreach ($match in 'IfMatch', 'IfNoneMatch') {
-                    if ($function.Parameters.ContainsKey($match)) { $option[$match] = '"1"' }
+                    if (-not $isList -and $function.Parameters.ContainsKey($match)) { $option[$match] = '"1"' }
                 }
                 try {
                     & $Module { $script:Last = $null; $script:Sent = $null }
