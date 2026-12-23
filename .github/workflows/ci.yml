@@ -234,6 +234,14 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Generate, compile and compare the public surface
         run: ./make.sh --client pwsh --check-surface
+      - name: Test the built module against a stub server
+        shell: pwsh
+        timeout-minutes: 15
+        env:
+          FOG_SDK_TESTS_NEED_MODULE: '1'
+        run: |
+          Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
+          ./ci/pester.ps1 -File BuiltModule.Tests.ps1
 
   v1-python:
     name: v1 Python client

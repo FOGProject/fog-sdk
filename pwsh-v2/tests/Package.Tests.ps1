@@ -7,6 +7,34 @@ BeforeAll {
     $script:Manifest = Import-PowerShellDataFile $ModulePath
     $script:Functions = @(Get-Command -Module FogSdk.V2)
     $script:Files = @(Get-ChildItem $Root -Recurse -Include *.ps1, *.psm1, *.psd1)
+    # What a function sends without a yes of Confirm-FgWrite: each send must be in
+    # the body of an "if" that asks nothing else.
+    $script:FindUnasked = {
+        param($Tree)
+        $asks = '^Confirm-FgWrite \$PSCmdlet \$PSBoundParameters '
+        # The one function that reads too. It leaves first, when the answer is no.
+        $guard = 'if ($Method -notin ''GET'', ''HEAD'', ''OPTIONS'' -and ' +
+        '-not (Confirm-FgWrite $PSCmdlet $PSBoundParameters $Path $Method)) { return }'
+        if ($Tree.Name -eq 'Invoke-FgV2Request' -and
+            ($Tree.Body.EndBlock.Statements[0].Extent.Text -replace '\s+', ' ') -ceq $guard) { return }
+        $sends = @($Tree.FindAll({
+                    $args[0] -is [System.Management.Automation.Language.CommandAst] -and
+                    $args[0].GetCommandName() -in 'Write-FgResource', 'Edit-FgResource', 'Send-FgCall', 'Invoke-FgCall'
+                }, $true))
+        if (-not $sends) { 'it sends nothing that is known' }
+        foreach ($send in $sends) {
+            $asked = $false
+            for ($at = $send; $at.Parent; $at = $at.Parent) {
+                if ($at.Parent -isnot [System.Management.Automation.Language.IfStatementAst]) { continue }
+                foreach ($clause in $at.Parent.Clauses) {
+                    if ([object]::ReferenceEquals($clause.Item2, $at) -and $clause.Item1.PipelineElements.Count -eq 1 -and
+                        $clause.Item1.PipelineElements[0] -is [System.Management.Automation.Language.CommandAst] -and
+                        $clause.Item1.Extent.Text -cmatch $asks) { $asked = $true }
+                }
+            }
+            if (-not $asked) { $send.Extent.Text }
+        }
+    }
 }
 
 Describe 'the package' {
@@ -117,11 +145,24 @@ Describe 'the package' {
             if ($changes) {
                 $function.Parameters.ContainsKey('WhatIf') | Should -BeTrue -Because $function.Name
                 # Not ShouldProcess itself, which does not see the preferences of the caller.
-                $function.Definition | Should -Match 'Confirm-FgWrite \$PSCmdlet \$PSBoundParameters ' -Because $function.Name
                 $function.Definition | Should -Not -Match '\.ShouldProcess\(' -Because $function.Name
+                & $FindUnasked $function.ScriptBlock.Ast | Should -BeNullOrEmpty -Because $function.Name
             }
             if ($function.Verb -eq 'Remove') { $function.Definition | Should -Match "ConfirmImpact = 'High'" -Because $function.Name }
         }
+    }
+
+    It 'the check of the writes finds one that <Name>' -ForEach @(
+        @{ Name = 'ignores the answer'; Bad = $true; Body = '$null = Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2; Write-FgResource 1' }
+        @{ Name = 'sends after the if'; Bad = $true; Body = 'if (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2) { 1 }; Write-FgResource 1' }
+        @{ Name = 'sends in the else'; Bad = $true; Body = 'if (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2) { 1 } else { Write-FgResource 1 }' }
+        @{ Name = 'turns the answer around'; Bad = $true; Body = 'if (-not (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2)) { Write-FgResource 1 }' }
+        @{ Name = 'adds another way in'; Bad = $true; Body = 'if ($x -or (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2)) { Write-FgResource 1 }' }
+        @{ Name = 'sends nothing the check knows'; Bad = $true; Body = 'if (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2) { Write-New 1 }' }
+        @{ Name = 'is right, and lets it pass'; Bad = $false; Body = 'if (Confirm-FgWrite $PSCmdlet $PSBoundParameters 1 2) { Write-FgResource 1 }' }
+    ) {
+        $tree = [System.Management.Automation.Language.Parser]::ParseInput("function Test-One { $Body }", [ref]$null, [ref]$null)
+        [bool](& $FindUnasked $tree.EndBlock.Statements[0]) | Should -Be $Bad
     }
 
     It 'every example can be parsed, and names parameters that exist' {
