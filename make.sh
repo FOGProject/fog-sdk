@@ -27,6 +27,7 @@ Usage: ./make.sh [options]
   --client <name>   Client to build, or 'all'. Default: pwsh
   --target <stage>  Single stage, or All. Default: All
                     pwsh stages: Document Generate Compile Surface Merge Help Test
+                    Release Pack
                     Package writes a client's package into dist/; no publish
   --web <path>      Generate from a fogproject checkout's packages/web
                     (needs php; no server or database required)
