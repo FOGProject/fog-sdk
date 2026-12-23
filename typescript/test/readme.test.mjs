@@ -20,7 +20,9 @@ test('the README example compiles with exactOptionalPropertyTypes, and runs', { 
     if (seen.method === 'GET' && seen.url.startsWith('/fog/api/v2/hosts?')) return page([{ id: 5, name: 'lab01' }]);
     return host;
   });
-  const source = /^```ts\n(.*?)^```/ms.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1]
+  // A Windows checkout can end its lines with CRLF.
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const source = /^```ts\n(.*?)^```/ms.exec(readme)[1]
     .replace("baseUrl: 'https://fog.example.com/fog',", `baseUrl: '${server.url}', allowHttp: true,`);
   // Inside the package, so the import by its name resolves.
   const folder = mkdtempSync(`${root}/.readme-`);

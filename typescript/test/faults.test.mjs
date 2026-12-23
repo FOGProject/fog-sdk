@@ -45,8 +45,9 @@ for (const [kind, answer] of Object.entries(broken)) {
     const basic = Buffer.from('probe-id:probe-secret-XYZ').toString('base64');
     for (const credential of [new StaticToken('fog_PROBEtok'), new ClientCredentials('probe-id', 'probe-secret-XYZ')]) {
       const fog = client(server, { credential, maxRetries: 0 });
-      for (const call of [fog.hosts.get(1), fog.webhooks.create({ name: 'a', url: 'https://example.com/' })]) {
-        const error = await caught(call);
+      // Started one at a time: a promise that fails before its turn has no handler yet.
+      for (const call of [() => fog.hosts.get(1), () => fog.webhooks.create({ name: 'a', url: 'https://example.com/' })]) {
+        const error = await caught(call());
         assert.ok(error instanceof FogError, String(error));
         for (const secret of ['fog_PROBEtok', 'probe-secret-XYZ', basic, 'whsec_ONETIME']) {
           assert.ok(!shown(error).includes(secret), `${secret} is shown:\n${shown(error)}`);

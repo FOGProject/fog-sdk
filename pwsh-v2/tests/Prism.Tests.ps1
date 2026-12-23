@@ -35,7 +35,9 @@ BeforeAll {
         $headers = @()
         $query = @()
         $deep = @()
-        foreach ($parameter in @(Get-Part $Operation 'parameters')) {
+        # Not @(): Get-Part writes the array as one object, and @() would keep it so.
+        $given = Get-Part $Operation 'parameters'
+        foreach ($parameter in $given) {
             if ($null -eq $parameter) { continue }
             $ref = Get-Part $parameter '$ref'
             if ($ref) { $parameter = Get-Part $Document.components.parameters ($ref -split '/')[-1] }
