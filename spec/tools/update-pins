@@ -1,0 +1,91 @@
+#!/bin/sh
+# Pins the API documents of the newest FOG development branch, when they differ
+# from the pins in more than the FOG version. Then it writes the v2 code and
+# fog-api-spec.json again. With no difference it changes nothing.
+#
+# MIT License. Copyright (c) FOG Project.
+#
+# Usage: update-pins [fogproject clone or URL]
+#        Default: the repo that PROVENANCE.json names. Needs git, php, node and
+#        pwsh. It runs code of fogproject: the document builder and
+#        fog-version.sh.
+#
+# When fog-api-spec.json needs a decision of a person, that file stays as it is
+# and spec/build/fog-api-spec.problems has one line for each decision.
+set -eu
+. "$(dirname "$0")/pins.sh"
+
+fail() {
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error::$*"
+    else
+        echo "FAIL: $*" >&2
+    fi
+    exit 1
+}
+
+source=$(fogproject "${1:-}")
+problems=$spec/build/fog-api-spec.problems
+rm -f "$problems"
+start
+
+# The newest working-* branch: 1.10 comes after 1.9.
+git ls-remote --heads "$source" > "$work/heads" || fail "Could not read the branches of $source."
+branch=$(awk -F'\t' '$2 ~ /^refs\/heads\/working-[0-9]+(\.[0-9]+)*$/ { print substr($2, 12) }' "$work/heads" \
+    | sort -V | tail -n1)
+[ -n "$branch" ] || fail "$source has no working-* branch."
+
+# fog-version.sh counts the commits since master. So this gets all commits of
+# the two branches, but the files of one commit only.
+git init -q -b update-pins "$work/src"
+git -C "$work/src" remote add origin "$source"
+git -C "$work/src" fetch -q --filter=tree:0 --no-tags origin \
+    "refs/heads/$branch:refs/heads/$branch" refs/heads/master:refs/heads/master \
+    || fail "Could not fetch $branch and master of $source."
+git -C "$work/src" checkout -q "$branch"
+commit=$(git -C "$work/src" rev-parse HEAD)
+date=$(TZ=UTC0 git -C "$work/src" log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd)
+at="fogproject commit $commit ($branch)"
+
+version=$(cd "$work/src" && sh .githooks/lib/fog-version.sh "$branch" head | sed -n 1p)
+echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+)+(-[a-z]+\.[0-9]+)?' \
+    || fail "fog-version.sh gives no version for $at."
+echo "$at is $version"
+
+changed=
+while read -r api file _; do
+    dump "$api" "$version" "$work/$file" || fail "Could not write the $api document of $at."
+    status=0
+    node "$spec/tools/spec-changes.mjs" same "$spec/openapi/$file" "$work/$file" || status=$?
+    case $status in
+        0) echo "no difference: $file" ;;
+        1) echo "differs: $file"; changed=1 ;;
+        *) fail "Could not compare the $api document of $at." ;;
+    esac
+done < "$work/documents"
+if [ -z "$changed" ]; then
+    echo "The pins are up to date. Nothing changed."
+    exit 0
+fi
+
+# Both, so that the documents are from one commit.
+while read -r _ file _; do
+    cp "$work/$file" "$spec/openapi/$file"
+done < "$work/documents"
+node "$spec/tools/spec-changes.mjs" record "$spec/openapi" "$commit" "$date" "$version" \
+    || fail "Could not write PROVENANCE.json for $at."
+node "$spec/generators/v2/generate.mjs" > "$work/log" 2>&1 || {
+    cat "$work/log"
+    fail "The v2 generator does not accept the document of $at: $(tail -n1 "$work/log")"
+}
+cat "$work/log"
+
+# The builder writes "  - <problem>" for each decision that the overlay lacks.
+if ! NO_COLOR=1 "$spec/tools/check-spec" --write > "$work/log" 2>&1; then
+    cat "$work/log"
+    escape=$(printf '\033')
+    sed "s/$escape\[[0-9;]*m//g" "$work/log" | sed -n 's/^  - //p' > "$problems"
+    [ -s "$problems" ] || fail "Could not build fog-api-spec.json for $at."
+    echo "fog-api-spec.json stays as it is: the overlay needs a decision of a person."
+fi
+echo "Pinned $at."
