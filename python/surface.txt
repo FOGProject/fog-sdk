@@ -17,6 +17,7 @@ export HardwaremanufacturerApi
 export HardwaremanufactureraliasApi
 export HardwaremodelApi
 export HardwaremodelbundleassociationApi
+export HardwaremodelimageassociationApi
 export HardwaremodelruleApi
 export HistoryApi
 export HookeventApi
@@ -161,6 +162,10 @@ export Hardwaremodelbundleassociation
 export HardwaremodelbundleassociationJoin
 export HardwaremodelbundleassociationPage
 export HardwaremodelbundleassociationUpdate
+export Hardwaremodelimageassociation
+export HardwaremodelimageassociationJoin
+export HardwaremodelimageassociationPage
+export HardwaremodelimageassociationUpdate
 export Hardwaremodelrule
 export HardwaremodelruleJoin
 export HardwaremodelrulePage
@@ -215,6 +220,10 @@ export ImageDeleteGeneration202Response
 export ImageGetIntegrity200Response
 export ImageGetIntegrity200ResponseRowsInner
 export ImageGetIntegrity200ResponseRowsInnerFailuresInner
+export ImageGetWim200Response
+export ImageGetWim200ResponseEditionsInner
+export ImageImportWim202Response
+export ImageImportWimRequest
 export ImageIssuePin201Response
 export ImageIssuePinRequest
 export ImageJoin
@@ -711,6 +720,17 @@ api.HardwaremodelbundleassociationApi
     hardwaremodelbundleassociation_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
     hardwaremodelbundleassociation_patch(id*: StrictInt, hardwaremodelbundleassociation_update*: Annotated[HardwaremodelbundleassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hardwaremodelbundleassociation
     hardwaremodelbundleassociation_update(id*: StrictInt, hardwaremodelbundleassociation_update*: Annotated[HardwaremodelbundleassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hardwaremodelbundleassociation
+api.HardwaremodelimageassociationApi
+    hardwaremodelimageassociation_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
+    hardwaremodelimageassociation_create(hardwaremodelimageassociation*: Annotated[Hardwaremodelimageassociation], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Hardwaremodelimageassociation
+    hardwaremodelimageassociation_delete(id*: StrictInt, if_match: Annotated[Optional[StrictStr]]) -> None
+    hardwaremodelimageassociation_get(id*: StrictInt, if_none_match: Annotated[Optional[StrictStr]], fields: Annotated[Optional[StrictStr]]) -> Hardwaremodelimageassociation
+    hardwaremodelimageassociation_join(hardwaremodelimageassociation_join*: HardwaremodelimageassociationJoin) -> None
+    hardwaremodelimageassociation_list(start: Annotated[Optional[Annotated[int, Field(strict=True, ge=0)]]], length: Annotated[Optional[StrictInt]], filter: Annotated[Optional[StrictStr]], sort: Annotated[Optional[StrictStr]], fields: Annotated[Optional[StrictStr]], cursor: Annotated[Optional[StrictStr]]) -> HardwaremodelimageassociationPage
+    hardwaremodelimageassociation_list_id(filter: Annotated[Optional[StrictStr]]) -> ValueList
+    hardwaremodelimageassociation_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
+    hardwaremodelimageassociation_patch(id*: StrictInt, hardwaremodelimageassociation_update*: Annotated[HardwaremodelimageassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hardwaremodelimageassociation
+    hardwaremodelimageassociation_update(id*: StrictInt, hardwaremodelimageassociation_update*: Annotated[HardwaremodelimageassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hardwaremodelimageassociation
 api.HardwaremodelruleApi
     hardwaremodelrule_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     hardwaremodelrule_create(hardwaremodelrule*: Annotated[Hardwaremodelrule], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Hardwaremodelrule
@@ -855,7 +875,9 @@ api.ImageApi
     image_export() -> GroupExport200Response
     image_get(id*: StrictInt, if_none_match: Annotated[Optional[StrictStr]], fields: Annotated[Optional[StrictStr]]) -> Image
     image_get_integrity(id*: StrictInt) -> ImageGetIntegrity200Response
+    image_get_wim(id*: StrictInt) -> ImageGetWim200Response
     image_import(group_export200_response*: GroupExport200Response, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> GroupImport202Response
+    image_import_wim(id*: StrictInt, image_import_wim_request*: ImageImportWimRequest, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageImportWim202Response
     image_issue_pin(id*: StrictInt, image_issue_pin_request: Optional[ImageIssuePinRequest]) -> ImageIssuePin201Response
     image_join(image_join*: ImageJoin) -> None
     image_list(start: Annotated[Optional[Annotated[int, Field(strict=True, ge=0)]]], length: Annotated[Optional[StrictInt]], filter: Annotated[Optional[StrictStr]], sort: Annotated[Optional[StrictStr]], fields: Annotated[Optional[StrictStr]], cursor: Annotated[Optional[StrictStr]]) -> ImagePage
@@ -1750,6 +1772,7 @@ models.Group
     grants: Optional[Any]
     grants_list: Optional[Any]
     hostcount: Optional[Any]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     additional_properties: Dict[str, Any]
@@ -1783,6 +1806,7 @@ models.GroupJoin
     grants: Optional[Any]
     grants_list: Optional[Any]
     hostcount: Optional[Any]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     ids: List[StrictInt]*
@@ -1808,6 +1832,7 @@ models.GroupUpdate
     grants: Optional[Any]
     grants_list: Optional[Any]
     hostcount: Optional[Any]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     additional_properties: Dict[str, Any]
@@ -1992,15 +2017,37 @@ models.HardwaremodelbundleassociationUpdate
     bundle_id: Optional[StrictInt] as bundleID
     os_id: Optional[StrictInt] as osID
     additional_properties: Dict[str, Any]
+models.Hardwaremodelimageassociation
+    id: Optional[StrictInt]
+    model_id: StrictInt* as modelID
+    image_id: StrictInt* as imageID
+    image_link: Optional[StrictStr] as imageLink
+    additional_properties: Dict[str, Any]
+models.HardwaremodelimageassociationJoin
+    id: Optional[StrictInt]
+    model_id: Optional[StrictInt] as modelID
+    image_id: Optional[StrictInt] as imageID
+    image_link: Optional[StrictStr] as imageLink
+    ids: List[StrictInt]*
+models.HardwaremodelimageassociationPage
+    data: Optional[List[Hardwaremodelimageassociation]]
+    page: Optional[ImagetransferList200ResponsePage]
+    links: Optional[ImagetransferList200ResponseLinks]
+models.HardwaremodelimageassociationUpdate
+    id: Optional[StrictInt]
+    model_id: Optional[StrictInt] as modelID
+    image_id: Optional[StrictInt] as imageID
+    image_link: Optional[StrictStr] as imageLink
+    additional_properties: Dict[str, Any]
 models.Hardwaremodelrule
     id: Optional[StrictInt]
     model_id: StrictInt* as modelID
-    manufacturer_id: StrictInt* as manufacturerID
+    manufacturer_id: Optional[StrictInt]* as manufacturerID
     source: Annotated[str, Field(strict=True, max_length=20)]*
     mode: Annotated[str, Field(strict=True, max_length=10)]*
     pattern: Annotated[str, Field(strict=True, max_length=250)]*
     additional_properties: Dict[str, Any]
-    source in ['sysproduct', 'sysversion', 'mbproductname']
+    source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
 models.HardwaremodelruleJoin
     id: Optional[StrictInt]
@@ -2010,7 +2057,7 @@ models.HardwaremodelruleJoin
     mode: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     pattern: Optional[Annotated[str, Field(strict=True, max_length=250)]]
     ids: List[StrictInt]*
-    source in ['sysproduct', 'sysversion', 'mbproductname']
+    source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
 models.HardwaremodelrulePage
     data: Optional[List[Hardwaremodelrule]]
@@ -2024,7 +2071,7 @@ models.HardwaremodelruleUpdate
     mode: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     pattern: Optional[Annotated[str, Field(strict=True, max_length=250)]]
     additional_properties: Dict[str, Any]
-    source in ['sysproduct', 'sysversion', 'mbproductname']
+    source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
 models.History
     id: Optional[StrictInt]
@@ -2162,6 +2209,7 @@ models.Host
     groups_truncated: Optional[StrictBool]
     modules_total: Optional[StrictInt]
     modules_truncated: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     mac: Optional[Any]
@@ -2260,6 +2308,7 @@ models.HostJoin
     groups_truncated: Optional[StrictBool]
     modules_total: Optional[StrictInt]
     modules_truncated: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     mac: Optional[Any]
@@ -2363,6 +2412,7 @@ models.HostUpdate
     groups_truncated: Optional[StrictBool]
     modules_total: Optional[StrictInt]
     modules_truncated: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     mac: Optional[Any]
@@ -2758,6 +2808,10 @@ models.Image
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
+    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_recovery: Optional[StrictBool] as wimRecovery
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2804,6 +2858,26 @@ models.ImageGetIntegrity200ResponseRowsInnerFailuresInner
     path: Optional[StrictStr]
     problem: Optional[StrictStr]
     problem in ['missing', 'size', 'checksum', 'extra']
+models.ImageGetWim200Response
+    folder: Optional[StrictStr]
+    node_name: Optional[StrictStr] as nodeName
+    file_bytes: Optional[StrictInt] as fileBytes
+    index: Optional[StrictInt]
+    editions: Optional[List[ImageGetWim200ResponseEditionsInner]]
+models.ImageGetWim200ResponseEditionsInner
+    index: Optional[StrictInt]
+    name: Optional[StrictStr]
+    edition: Optional[StrictStr]
+    arch: Optional[StrictStr]
+    applied_bytes: Optional[StrictInt] as appliedBytes
+    refusal: Optional[StrictStr]
+models.ImageImportWim202Response
+    index: Optional[StrictInt]
+    name: Optional[StrictStr]
+    applied_bytes: Optional[StrictInt] as appliedBytes
+    generation: Optional[StrictInt]
+models.ImageImportWimRequest
+    index: Annotated[int, Field(strict=True, ge=1)]*
 models.ImageIssuePin201Response
     id: Optional[StrictInt]
     pin: Optional[StrictStr]
@@ -2838,6 +2912,10 @@ models.ImageJoin
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
+    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_recovery: Optional[StrictBool] as wimRecovery
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2911,6 +2989,10 @@ models.ImageUpdate
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
+    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_recovery: Optional[StrictBool] as wimRecovery
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -3396,6 +3478,8 @@ models.Multicastsession
     predicted_secs: Optional[StrictInt] as predictedSecs
     node_id: Optional[StrictInt] as nodeID
     parent_id: Optional[StrictInt] as parentID
+    archive_generation: Optional[StrictInt] as archiveGeneration
+    site_id: Optional[StrictInt] as siteID
     image_id: Optional[Annotated[str, Field(strict=True)]] as imageID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
@@ -3436,6 +3520,8 @@ models.MulticastsessionJoin
     predicted_secs: Optional[StrictInt] as predictedSecs
     node_id: Optional[StrictInt] as nodeID
     parent_id: Optional[StrictInt] as parentID
+    archive_generation: Optional[StrictInt] as archiveGeneration
+    site_id: Optional[StrictInt] as siteID
     image_id: Optional[Annotated[str, Field(strict=True)]] as imageID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
@@ -3472,6 +3558,8 @@ models.MulticastsessionUpdate
     predicted_secs: Optional[StrictInt] as predictedSecs
     node_id: Optional[StrictInt] as nodeID
     parent_id: Optional[StrictInt] as parentID
+    archive_generation: Optional[StrictInt] as archiveGeneration
+    site_id: Optional[StrictInt] as siteID
     image_id: Optional[Annotated[str, Field(strict=True)]] as imageID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
@@ -3504,6 +3592,7 @@ models.NamedIdList
     data: List[NamedId]*
 models.NamesRequest
     names: List[StrictStr]*
+    site_id: Optional[StrictInt] as siteID
 models.NetworkImport200Response
     source: Optional[StrictStr]
     stored: Optional[StrictInt]
@@ -5331,6 +5420,7 @@ models.Task
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
+    firmware_stage: Optional[StrictBool] as firmwareStage
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5386,6 +5476,7 @@ models.TaskJoin
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
+    firmware_stage: Optional[StrictBool] as firmwareStage
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5494,6 +5585,7 @@ models.TaskUpdate
     secrets_served: Optional[StrictBool] as secretsServed
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
+    firmware_stage: Optional[StrictBool] as firmwareStage
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5707,6 +5799,7 @@ models.User
     authsource: Optional[Annotated[str, Field(strict=True, max_length=32)]]
     apionly: Optional[StrictBool]
     disabled: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     roles: Optional[Any]
     usergroups: Optional[Any]
@@ -5724,6 +5817,7 @@ models.UserJoin
     authsource: Optional[Annotated[str, Field(strict=True, max_length=32)]]
     apionly: Optional[StrictBool]
     disabled: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     roles: Optional[Any]
     usergroups: Optional[Any]
@@ -5745,6 +5839,7 @@ models.UserUpdate
     authsource: Optional[Annotated[str, Field(strict=True, max_length=32)]]
     apionly: Optional[StrictBool]
     disabled: Optional[StrictBool]
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     roles: Optional[Any]
     usergroups: Optional[Any]
@@ -5755,6 +5850,7 @@ models.Usergroup
     description: Optional[StrictStr]
     created_by: Optional[Annotated[str, Field(strict=True, max_length=40)]] as createdBy
     created_time: Optional[datetime] as createdTime
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     users: Optional[Any]
     roles: Optional[Any]
@@ -5765,6 +5861,7 @@ models.UsergroupJoin
     description: Optional[StrictStr]
     created_by: Optional[Annotated[str, Field(strict=True, max_length=40)]] as createdBy
     created_time: Optional[datetime] as createdTime
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     users: Optional[Any]
     roles: Optional[Any]
@@ -5779,6 +5876,7 @@ models.UsergroupUpdate
     description: Optional[StrictStr]
     created_by: Optional[Annotated[str, Field(strict=True, max_length=40)]] as createdBy
     created_time: Optional[datetime] as createdTime
+    site_id: Optional[StrictInt] as siteID
     mainlink: Optional[StrictStr]
     users: Optional[Any]
     roles: Optional[Any]
