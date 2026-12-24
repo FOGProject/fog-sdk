@@ -60,10 +60,17 @@ each package that you want to ship.
 
 3. `publish to PyPI` and `publish to npm` start. Each shows the hashes of its
    files, then waits for a reviewer: **Review deployments**, select the
-   environment, **Approve and deploy**.
+   environment, **Approve and deploy**. Before you approve, check that the commit
+   is on `main`. A tag can point to any commit, and the workflow comes from the
+   tag. This command must answer `behind` or `identical`:
+
+   ```sh
+   gh api repos/FOGProject/fog-sdk/compare/main...<commit> --jq .status
+   ```
+
 4. Publish the PowerShell packages by hand, with the steps below.
 
-If a run fails before the approval, correct the cause and run it again. To
+If a run fails, correct the cause and run it again. To
 publish without a release, use **Run workflow** on `main`.
 
 ## PowerShell Gallery
@@ -190,8 +197,9 @@ publish without a release, use **Run workflow** on `main`.
    | Allowed actions | also allow `npm publish` |
 
    npm allows only `npm stage publish` by default. The workflow uses
-   `npm publish`, because the reviewer on GitHub approves it. npm removes the
-   entry when no publish succeeds in 2 days, so add it just before a release.
+   `npm publish`, because the reviewer on GitHub approves it. The entry
+   expires when no publish succeeds in 2 days. Then delete it and create it
+   again. So add it just before a release that has a new version of this package.
    Then, in **Publishing access**, select **Require two-factor authentication
    and disallow tokens**.
 5. **Publish a later version.** Create a [release](#release), or use

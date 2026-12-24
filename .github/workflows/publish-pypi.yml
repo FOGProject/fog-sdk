@@ -22,8 +22,8 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: publish-pypi
+# No concurrency group: a run that waits for a reviewer would hold it, and GitHub
+# cancels the older of two waiting runs. The registry refuses a version twice.
 
 jobs:
   files:
@@ -55,12 +55,16 @@ jobs:
             sdist=$(echo dist/"$name"-[0-9]*.tar.gz)
             version=${sdist#dist/"$name"-}
             version=${version%.tar.gz}
-            status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' \
+            status=$(curl -sS --retry 3 -o pypi.json -w '%{http_code}' \
               "https://pypi.org/pypi/$package/$version/json")
             case $status in
               200)
-                echo "$package $version is on PyPI already. Nothing to publish." >> "$GITHUB_STEP_SUMMARY"
-                continue ;;
+                # One file of two: an upload stopped halfway. PyPI accepts the
+                # same file again, so publish both.
+                if [ "$(jq '.urls | length' pypi.json)" -ge 2 ]; then
+                  echo "$package $version is on PyPI already. Nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+                  continue
+                fi ;;
               404) ;;
               *)
                 echo "::error::PyPI answered $status for $package $version."

@@ -13,8 +13,8 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: publish-npm
+# No concurrency group: a run that waits for a reviewer would hold it, and GitHub
+# cancels the older of two waiting runs. The registry refuses a version twice.
 
 jobs:
   files:
@@ -90,13 +90,25 @@ jobs:
         with:
           name: upload
           path: upload
-      # A version with a hyphen is a preview. Only a stable version moves "latest".
+      # A version with a hyphen is a preview. Only a stable version moves "latest",
+      # and never back: an old run can get its approval after a newer release.
       - name: Publish
         run: |
           file=$(echo ./upload/fogproject-sdk-*.tgz)
           version=${file#./upload/fogproject-sdk-}
-          case ${version%.tgz} in
+          version=${version%.tgz}
+          case $version in
             *-*) tag=preview ;;
-            *) tag=latest ;;
+            *)
+              tag=latest
+              latest=$(npm view @fogproject/sdk dist-tags.latest)
+              case $latest in
+                ''|*-*) ;;
+                *)
+                  if [ "$(printf '%s\n' "$version" "$latest" | sort -V | tail -n 1)" != "$version" ]; then
+                    echo "::error::$version is older than $latest, the latest version on npm."
+                    exit 1
+                  fi ;;
+              esac ;;
           esac
           npm publish "$file" --access public --tag "$tag" --ignore-scripts
