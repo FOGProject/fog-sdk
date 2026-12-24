@@ -26,3 +26,6 @@ Fixed before the first publish:
 - `dataclasses.asdict()` and `astuple()` work on a result with a one-time secret.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
 - A secret with a quote or a backslash is redacted in the quoted text of a failure too.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `modify()` sends it, so it works behind a web server that compresses answers.
+- `modify()` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of a list has `extra`: the other fields of the answer.

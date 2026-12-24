@@ -179,7 +179,12 @@ Describe 'the mock' -Tag Prism {
                     }
                 }
                 $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $option.ContainsKey('Id')
-                if ($isList) { $option += @{ Limit = 2; Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 }; First = 1; ByPage = $true } }
+                if ($isList) {
+                    $option += @{ Limit = 2; First = 1; ByPage = $true }
+                    # Not every list takes these.
+                    $query = @{ Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 } }
+                    foreach ($name in $query.Keys) { if ($function.Parameters.ContainsKey($name)) { $option[$name] = $query[$name] } }
+                }
                 if ($function.Parameters.ContainsKey('Confirm')) { $option.Confirm = $false }
                 # Where the operation takes one, so a misspelled header shows. A list of
                 # the same function takes none: they belong to the set of one object.

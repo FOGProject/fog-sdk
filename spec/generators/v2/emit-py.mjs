@@ -185,8 +185,10 @@ export function emit(model) {
     const doc = docstring(schema.description, '');
     if (schema.kind === 'enum') {
       use('TypeAlias');
-      const literal = group('    ', use('Literal'), '[', schema.values.map(quote), ']', ' | str');
-      enums.push(`${either(schema.name, [literal.trim().slice(0, -' | str'.length), 'str'])}${doc}`);
+      const open = schema.type === 'integer' ? 'int' : 'str';
+      const values = schema.type === 'integer' ? schema.values.map(String) : schema.values.map(quote);
+      const literal = group('    ', use('Literal'), '[', values, ']', ` | ${open}`);
+      enums.push(`${either(schema.name, [literal.trim().slice(0, -` | ${open}`.length), open])}${doc}`);
     } else if (schema.kind === 'union' || schema.kind === 'map') {
       use('TypeAlias');
       const of = schema.kind === 'map' ? [type(schema)] : schema.of.map(type);
@@ -317,7 +319,8 @@ export function emit(model) {
     const data = [`    _path = ${quote(resource.path)}\n`];
     if (resource.writable) data.push(`${tuple('    ', '_writable = ', resource.writable.map(quote))}\n`);
     if (resource.masked?.length) data.push(`${tuple('    ', '_masked = ', resource.masked.map(quote))}\n`);
-    const from = bases.length === 1 && !bases[0].includes('\n') ? bases[0]
+    const one = bases.length === 1 && !bases[0].includes('\n') && `class ${name}(${bases[0]}):`.length <= WIDTH;
+    const from = one ? bases[0]
       : `\n${bases.map((base) => `    ${base},\n`).join('')}`;
     resourceClasses.push(`class ${name}(${from}):\n${doc}\n${[data.join(''), ...own].join('\n')}`);
     members.push([accessor, name]);
@@ -371,7 +374,10 @@ export function emit(model) {
     '\n\nclass Resources:\n    """Every resource of the document."""\n\n',
     members.map(([accessor, name]) => `    ${accessor}: ${name}\n`).join(''),
     '\n    def __init__(self, transport: Transport) -> None:\n',
-    members.map(([accessor, name]) => `        self.${accessor} = ${name}(transport)\n`).join(''),
+    members.map(([accessor, name]) => {
+      const line = `        self.${accessor} = ${name}(transport)`;
+      return line.length <= WIDTH ? `${line}\n` : `${line.slice(0, -'transport)'.length)}\n            transport\n        )\n`;
+    }).join(''),
   ].join('');
 
   const value = (given) => (typeof given === 'string' ? quote(given) : String(given ?? 'None'));
@@ -396,7 +402,7 @@ export function emit(model) {
     Object.entries(model.errorStatuses).map(([status, name]) => `    ${quote(status)}: ${quote(name)},\n`).join(''),
     '}\n\n',
     '# The POSTs that refuse an Idempotency-Key, and the secret fields of answers.\n',
-    `${tuple('', 'KEYLESS_POSTS = ', model.posts.keyless.map(quote))}\n`,
+    `${tuple('', 'KEYLESS_POSTS: tuple[str, ...] = ', model.posts.keyless.map(quote))}\n`,
     'SECRET_ANSWERS = {\n',
     Object.entries(model.posts.secrets).map(([path, fields]) =>
       `${tuple('    ', `${quote(path)}: `, fields.map(quote))},\n`).join(''),

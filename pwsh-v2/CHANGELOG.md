@@ -25,3 +25,6 @@ Fixed before the first publish:
 - During an early token refresh, other calls use the token that is still valid and do not wait.
 - If the redaction of an error fails, the whole text is `[redacted]`.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `Edit-FgV2<Noun>` sends it, so it works behind a web server that compresses answers.
+- `Edit-FgV2<Noun>` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of `-ByPage` has `Extra`: the other fields of the answer.

@@ -28,3 +28,6 @@ Fixed before the first publish:
 - Optional options accept `undefined` under `exactOptionalPropertyTypes`.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
 - A `null` `ifMatch` or `ifNoneMatch` is an error. It was sent as the text `null`.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `modify()` sends it, so it works behind a web server that compresses answers.
+- `modify()` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of a list has `extra`: the other fields of the answer.

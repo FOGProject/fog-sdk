@@ -70,6 +70,15 @@ Describe 'lists' {
         $pages[1].Data.Count | Should -Be 0
     }
 
+    It 'PG-3 a page gives the other fields of its answer' {
+        $answer = Get-Page @()
+        $answer.Body.serverId = 'aa'
+        Add-Step $stub $answer
+        $only = Get-FgV2Resource /remote-export/hosts -ByPage
+        $only.Extra.serverId | Should -Be 'aa'
+        $only.Extra.Keys | Should -Not -Contain 'data'
+    }
+
     It 'PG-3 -First with -ByPage counts pages' {
         Add-Step $stub (Get-Page (, @{ id = 1 }) 'c1')
         @(Get-FgV2Host -ByPage -First 1).Count | Should -Be 1

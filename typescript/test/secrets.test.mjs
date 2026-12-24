@@ -6,12 +6,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inspect } from 'node:util';
+import { posts } from '../dist/generated/rules.js';
 import { FogApiError, FogConnectionError, FogError } from '../dist/index.js';
 import { client, drop, fakeClock, json, page, problem, stub } from './stub.mjs';
 
 const SECRET = 'whsec_not_to_be_shown';
 const issued = () => json(201, { id: 3, secret: SECRET, pin: SECRET, token: SECRET });
-const keyless = [
+const answers = [
   ['/webhooks', 'secret', (fog, options) => fog.webhooks.create({ url: 'https://example.com/in' }, options)],
   ['/webhooks/3/actions/rotate-secret', 'secret', (fog, options) => fog.webhooks.rotateSecret(3, options)],
   ['/boot-pins', 'pin', (fog, options) => fog.bootPins.create({ imageId: 1 }, options)],
@@ -22,6 +23,17 @@ const keyless = [
   ['/webhooks', 'secret', (fog, options) =>
     fog.resource('/webhooks').create({ url: 'https://example.com/in' }, options)],
 ];
+// The document says which of them take no key. It can be none.
+const refuses = (path) => posts.keyless.includes(path.replace('/3/', '/{id}/'));
+const keyless = answers.filter(([path]) => refuses(path));
+
+test('RT-4 a POST that answers with a secret sends a key when the document lists one', async (t) => {
+  for (const [path, , call] of answers.filter(([one]) => !refuses(one))) {
+    const server = await stub(t, drop, issued);
+    await call(client(server), { idempotencyKey: 'mine' });
+    assert.deepEqual(server.requests.map((r) => r.headers['idempotency-key']), ['mine', 'mine'], path);
+  }
+});
 
 test('RT-9 a POST the document lists no key on sends none', async (t) => {
   for (const [path, , call] of keyless) {
@@ -45,7 +57,7 @@ test('RT-9 a key the caller gives is refused, and nothing is sent', async (t) =>
   }
 });
 
-test('RT-9 a path with escapes is read as the server reads it', async (t) => {
+test('RT-9 a path with escapes is read as the server reads it', { skip: !refuses('/webhooks') }, async (t) => {
   const server = await stub(t, () => json(201, {}));
   await assert.rejects(client(server).request('POST', '/%77ebhooks', { body: {}, idempotencyKey: 'mine' }),
     (error) => error instanceof FogError && /takes no Idempotency-Key/.test(error.message));
@@ -79,7 +91,7 @@ test('RT-9 a 429, and a 503 with Retry-After, are retried', async (t) => {
 });
 
 test('DT-8 inspect() shows no secret, and the field still holds it', async (t) => {
-  for (const [path, field, call] of keyless) {
+  for (const [path, field, call] of answers) {
     const server = await stub(t, () => json(201, { id: 3, [field]: SECRET }));
     const answer = await call(client(server));
     assert.equal(answer.data[field], SECRET, path);

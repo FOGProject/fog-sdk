@@ -275,6 +275,9 @@ function Read-FgPage {
         Paged  = $true
     }
     $rules = $script:Rules.paging
+    # The other fields of the answer, such as serverId of a remote export.
+    $extra = Get-FgMember @{ Value = $result.Data }
+    foreach ($name in $rules.items, $rules.page) { [void]$extra.Remove($name) }
     $page = Get-FgMember @{ Value = $result.Data.($rules.page) }
     $next = $page[$rules.nextCursor]
     if ($null -eq $next) { $List.Ended = $true }
@@ -292,6 +295,7 @@ function Read-FgPage {
         RequestId  = $result.RequestId
         Status     = $result.Status
         Headers    = $result.Headers
+        Extra      = $extra
     }
 }
 
@@ -341,7 +345,18 @@ function Invoke-FgEdit {
         # Through JSON, so it compares as the server will read it.
         $body = $null
         [void](Read-FgJson @{ Text = ConvertTo-FgJson @{ Value = $changed[0] } } ([ref]$body))
+        # The tag of the read is no change: If-Match sends it. In the body the
+        # server would read it as a second If-Match.
         $sent = Get-FgMember @{ Value = $body }
+        if ($sent.ContainsKey('etag')) {
+            $read = $null
+            if (-not (Get-FgMember @{ Value = $current.Data }).TryGetValue('etag', [ref]$read) -or $sent['etag'] -cne $read) {
+                throw (Get-FgError 'This function sends the etag of its own read. Leave etag out of what -Change returns.')
+            }
+            [void]$sent.Remove('etag')
+            if ($body -is [System.Collections.IDictionary]) { [void]$body.Remove('etag') }
+            else { $body.PSObject.Properties.Remove('etag') }
+        }
         if (-not $sent.Count) { return $current }
         if ($Writable) {
             $known = $Writable -split ' '

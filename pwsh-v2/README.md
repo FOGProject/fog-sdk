@@ -125,8 +125,9 @@ Get-FgV2Host -Filter @{ name = @{ like = 'lab*' } } | Invoke-FgV2HostStartTask -
   non-terminating error, and goes on with the next object. With
   `$ErrorActionPreference = 'Stop'`, that error ends the pipeline too.
 - An object of `Get-` with `-Id` has an `ETag`, and it becomes `-IfMatch`: the
-  write raises an error if somebody changed the object in between. The objects of
-  a list have none, so nothing guards them. An `-IfMatch` that is `$null` or blank
+  write raises an error if somebody changed the object in between. An object of a
+  list has one only when FOG sends an `etag` in the body. Without it, nothing
+  guards the write. An `-IfMatch` that is `$null` or blank
   raises: to send no `If-Match`, leave the option out.
 - Each object gets its own idempotency key. A key that you give is for one object,
   and a second object raises an error.

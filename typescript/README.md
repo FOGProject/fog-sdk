@@ -40,8 +40,10 @@ await fog.webhooks.test(3);
 ```
 
 An `ifMatch` that is `undefined` is not given: no `If-Match` is sent, and nothing
-guards the write. A `null` or a blank one raises. A list entry has no etag, so
-get the object first.
+guards the write. A `null` or a blank one raises. The `etag` of a result is the
+one in the body, or the `ETag` header when FOG sends none in the body. A list
+entry has an `etag` only when FOG sends one in the body. If it has none, get the
+object first.
 
 `ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
 `fog.resource('/ext/widgets')` reaches a plugin resource, and

@@ -144,9 +144,13 @@ test('every generated operation is accepted by the mock and its answer parses', 
       const resource = fog[accessor];
       called += 1;
       wrong.length = 0;
+      // Where the operation takes one, so a misspelled name shows.
+      const takes = (one) => document.paths[path][op.method.toLowerCase()].parameters?.some(
+        (parameter) => resolved(parameter).name === one);
       try {
         if (op.kind === 'list') {
-          const query = { limit: 2, sort: ['id'], fields: ['id'], filter: { id: 1 } };
+          const query = Object.fromEntries(Object.entries({ limit: 2, sort: ['id'], fields: ['id'], filter: { id: 1 } })
+            .filter(([one]) => takes(one)));
           const { value } = await resource.list(query).byPage().next();
           check(operationId, value.headers);
           assert.ok(Array.isArray(value.data));
@@ -154,9 +158,6 @@ test('every generated operation is accepted by the mock and its answer parses', 
           const args = [];
           if (op.id) args.push(1);
           if (op.body) args.push(bodyOf(path, op.method));
-          // Where the operation takes one, so a misspelled header shows.
-          const takes = (name) => document.paths[path][op.method.toLowerCase()].parameters?.some(
-            (one) => resolved(one).name === name);
           if (takes('If-Match')) args.push({ ifMatch: '"1"' });
           if (takes('If-None-Match')) args.push({ ifNoneMatch: '"1"' });
           const answer = await resource[name](...args);

@@ -33,6 +33,8 @@ export interface ListPage<T> {
   requestId: string | undefined;
   status: number;
   headers: Headers;
+  /** The other fields of the answer, such as `serverId` of a remote export. */
+  extra: Record<string, unknown>;
 }
 
 /** Iterates items. Pages are read when they are needed. */
@@ -209,6 +211,13 @@ const hide = (data: Record<string, unknown>, fields: readonly string[]): void =>
   });
 };
 
+// The tag of the body comes first: a web server that compresses the answer
+// changes the header. A header is used as it is, W/ and all (DT-2).
+const tagOf = (data: unknown, headers: Headers): string | undefined => {
+  const tag = plain(data) ? data.etag : undefined;
+  return typeof tag === 'string' && tag !== '' ? tag : headers.get('ETag') ?? undefined;
+};
+
 export const result = <T>(answer: Answer): Result<T> => {
   let data: unknown;
   if (answer.text !== '') {
@@ -222,7 +231,7 @@ export const result = <T>(answer: Answer): Result<T> => {
   if (answer.secrets && plain(data)) hide(data, answer.secrets);
   return {
     data: data as T,
-    etag: answer.headers.get('ETag') ?? undefined,
+    etag: tagOf(data, answer.headers),
     requestId: answer.headers.get('FOG-Request-Id') ?? undefined,
     status: answer.status,
     headers: answer.headers,
@@ -256,6 +265,8 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
         requestId,
         status,
         headers,
+        extra: Object.fromEntries(
+          Object.entries(body).filter(([name]) => name !== paging.items && name !== paging.page)),
       };
       if (cursor !== null && seen.has(cursor)) throw new FogError('The server repeated a cursor: the list cannot end.');
     } while (cursor !== null);
@@ -293,6 +304,14 @@ const modifier = (get: Get, patch: Patch, { writable, masked = [] }: ResourceEnt
       if (!plain(changed)) throw new FogError('change must return an object of the fields to change.');
       // Through JSON, so it compares as the server will read it.
       const body = JSON.parse(jsonBody(changed)) as Item;
+      // The tag of the read is no change: If-Match sends it. In the body the
+      // server would read it as a second If-Match.
+      if (Object.hasOwn(body, 'etag')) {
+        if (body.etag !== current.data?.etag) {
+          throw new FogError('modify() sends the etag of its own read. Leave etag out of what change returns.');
+        }
+        delete body.etag;
+      }
       const fields = Object.keys(body);
       if (!fields.length) return current;
       const refused = fields.filter((field) => writable && !writable.includes(field));

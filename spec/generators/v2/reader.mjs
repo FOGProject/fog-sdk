@@ -20,7 +20,7 @@ const fail = (where, what) => {
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const OPERATION_KEYS = new Set([
   'operationId', 'summary', 'description', 'tags', 'parameters', 'requestBody', 'responses', 'x-fog-permission',
-  'x-fog-token-scope',
+  'x-fog-token-scope', 'security',
 ]);
 const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
@@ -39,7 +39,6 @@ const MEDIA_KEYS = new Set(['schema']);
 const BODY_KEYS = new Set(['required', 'description', 'content']);
 // The headers of a delivery that the hand-written webhook check knows.
 const EVENT_HEADERS = ['X-FOG-Event', 'X-FOG-Delivery', 'X-FOG-Timestamp', 'X-FOG-Signature'];
-const EVENT_OPERATION_KEYS = new Set([...OPERATION_KEYS, 'security']);
 const SCALARS = ['string', 'integer', 'number', 'boolean', 'null'];
 const PARAMETERS = {
   'path id': 'id',
@@ -67,6 +66,8 @@ const SENT = {
   replace: 'header If-Match',
   patch: 'header If-Match',
 };
+// The action of a list under /remote-export, one path for each kind of record.
+const EXPORT = 'PeerExport';
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
 const ROOT_KEYS = new Set([
   'openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'webhooks', 'components',
@@ -121,13 +122,21 @@ export function read(document, config) {
   const bearer = (scheme) =>
     (scheme?.type === 'http' && scheme.scheme === 'bearer') ||
     (scheme?.type === 'oauth2' && Object.keys(scheme.flows ?? {}).join() === 'clientCredentials');
-  if (!Array.isArray(document.security) || !document.security.length) fail('#/security', 'expected a list');
-  document.security.forEach((requirement, index) => {
-    const [[name, scopes] = [], ...more] = Object.entries(requirement ?? {});
-    if (more.length || !Array.isArray(scopes) || scopes.length || !bearer(components.securitySchemes?.[name])) {
-      fail(`#/security/${index}`, 'expected one Bearer or client credentials scheme with no scopes');
-    }
-  });
+  // `scoped` is whether a client credentials scheme may name scopes. The clients
+  // send their one token either way, and the server checks the scopes.
+  const checkSecurity = (list, where, scoped) => {
+    if (!Array.isArray(list) || !list.length) fail(where, 'expected a list');
+    list.forEach((requirement, index) => {
+      const [[name, scopes] = [], ...more] = Object.entries(requirement ?? {});
+      const scheme = components.securitySchemes?.[name];
+      const known = (scoped && scheme?.flows?.clientCredentials?.scopes) || {};
+      if (more.length || !Array.isArray(scopes) || !bearer(scheme) ||
+        scopes.some((scope) => !Object.hasOwn(known, scope))) {
+        fail(`${where}/${index}`, 'expected one Bearer or client credentials scheme, and no unknown scope');
+      }
+    });
+  };
+  checkSecurity(document.security, '#/security', false);
 
   const schemaName = (name) => config.naming.schemas[name] ?? name;
 
@@ -198,12 +207,11 @@ export function read(document, config) {
     const base = { name: renamed, description: schema.description };
     if (schema.enum) {
       onlyKeys(schema, new Set(['type', 'enum', 'description']), where, 'unknown enum keyword');
-      if (schema.type !== 'string' || schema.enum.some((value) => typeof value !== 'string')) {
-        fail(where, 'only a string enum is understood');
-      }
+      const fits = { string: (value) => typeof value === 'string', integer: Number.isSafeInteger }[schema.type];
+      if (!fits || !schema.enum.every(fits)) fail(where, 'only a string or an integer enum is understood');
       if (schema.enum.some((value) => CONTROL.test(value))) fail(`${where}/enum`, 'control character in a value');
       // Every enum is open: a newer server can answer a value that is not here.
-      schemas.set(renamed, { ...base, kind: 'enum', values: schema.enum });
+      schemas.set(renamed, { ...base, kind: 'enum', type: schema.type, values: schema.enum });
     } else if (schema.oneOf) {
       // One filter value: the plain value, or a named object of operators.
       const [value, operators, ...rest] = schema.oneOf;
@@ -402,6 +410,9 @@ export function read(document, config) {
     if (parts.length === 1) {
       if (method === 'get') return { segment, kind: 'collection', subPath: '', hasId: false };
       if (method === 'post') return { segment, kind: 'create', subPath: '', hasId: false };
+    } else if (parts.length === 2 && segment === 'remote-export' && literal(parts[1]) && method === 'get') {
+      // Each has its own kind of record, so each is a resource of its own.
+      return { segment: parts.join('/'), kind: 'export', subPath: '', hasId: false };
     } else if (parts[1] === '{id}') {
       const kinds = { get: 'get', put: 'replace', patch: 'patch', delete: 'delete' };
       if (parts.length === 2 && kinds[method]) return { segment, kind: kinds[method], subPath: '/{id}', hasId: true };
@@ -430,6 +441,7 @@ export function read(document, config) {
       for (const key of Object.keys(operation)) {
         if (!OPERATION_KEYS.has(key)) fail(`${where}/${key}`, 'unknown operation key');
       }
+      if (operation.security !== undefined) checkSecurity(operation.security, `${where}/security`, true);
       const id = operation.operationId;
       if (!id) fail(where, 'missing operationId');
       if (operationIds.has(id)) fail(where, `operationId ${id} is not unique`);
@@ -446,17 +458,19 @@ export function read(document, config) {
       const { requestSchema, multipart } = request(method, operation, where);
 
       let kind = shaped;
-      if (shaped === 'collection') {
+      if (shaped === 'collection' || shaped === 'export') {
         const answer = schemas.get(responseSchema);
         const paged = [config.paging.items, config.paging.page].every((name) =>
           answer?.properties?.some((property) => property.name === name));
+        if (shaped === 'export' && !paged) fail(where, 'unknown operation shape');
         kind = paged ? 'list' : 'read';
       }
       parameterRules(kind, operation.parameters ?? [], where);
       if (method === 'post' && !has('idempotencyKey')) posts.keyless.push(path);
       const hidden = secretFields(responseSchema, secret, method, where);
       if (hidden.length) posts.secrets[path] = hidden;
-      if (CRUD[kind] && action !== CRUD[kind]) fail(`${where}/operationId`, `expected ${group}_${CRUD[kind]}`);
+      const expected = shaped === 'export' ? EXPORT : CRUD[kind];
+      if (expected && action !== expected) fail(`${where}/operationId`, `expected ${group}_${expected}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
 
@@ -558,7 +572,7 @@ export function read(document, config) {
     onlyKeys(item, new Set(['post']), where, 'unknown webhook key');
     const operation = item.post;
     if (!operation) fail(where, 'a webhook is a post');
-    onlyKeys(operation, EVENT_OPERATION_KEYS, `${where}/post`, 'unknown operation key');
+    onlyKeys(operation, OPERATION_KEYS, `${where}/post`, 'unknown operation key');
     const id = operation.operationId;
     if (!id) fail(`${where}/post`, 'missing operationId');
     if (operationIds.has(id)) fail(`${where}/post`, `operationId ${id} is not unique`);
@@ -615,6 +629,10 @@ export function read(document, config) {
         fail(`#/components/schemas/${schema.name}`, 'one object schema is in a request and in an answer');
       }
       schema.answer = answered.has(schema.name);
+    }
+    // The emitters read a sent enum as text.
+    if (schema.kind === 'enum' && schema.type !== 'string' && sent.has(schema.name)) {
+      fail(`#/components/schemas/${schema.name}`, 'an integer enum in a request is not understood');
     }
     for (const property of schema.properties ?? []) {
       delete property.readOnly;

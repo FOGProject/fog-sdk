@@ -211,7 +211,8 @@ sent" means that no request leaves the client.
   already sent (the caller's own `cursor` included), the client gives that page
   and then raises instead of asking for it: the list would never end.
 - **PG-3** `byPage()` gives the pages: the items, `total`, `nextCursor`,
-  `prevCursor`, `requestId`, status and headers.
+  `prevCursor`, `requestId`, status and headers. `extra` has every other field
+  of the answer, such as the `serverId` of a remote export.
 - **PG-4** Every page of one list sends the same filter, sort, fields and limit.
 - **PG-5** `filter` takes `{name: 'x'}` for equal and `{id: {gt: 5}}` for an
   operator, and sends `filter[name]=x` and `filter[id][gt]=5`. A caller can also
@@ -308,7 +309,11 @@ sent" means that no request leaves the client.
 
 - **DT-1** A field or an enum value the client does not know is kept, not
   refused.
-- **DT-2** A result gives its `etag`, `requestId`, status and headers.
+- **DT-2** A result gives its `etag`, `requestId`, status and headers. The
+  `etag` is the field `etag` of the body when that is a string that is not empty.
+  Else it is the `ETag` header as it arrived: the client never takes off `W/` or
+  `-gzip`. A web server that compresses an answer changes the header, and the
+  strong compare of FOG then refuses it. No web server changes the body.
 - **DT-3** `replace`, `patch` and `delete` take `ifMatch`. `get` takes
   `ifNoneMatch`, and a 304 gives "not changed", not an error. The option wins
   over a header of the caller. An `If-Match` or
@@ -322,7 +327,9 @@ sent" means that no request leaves the client.
      raises and nothing is sent: `modify` owns them. Read the object. Call
      `change` with a copy of it.
   2. `change` returns a map of **only the fields to change**. Anything that is
-     not a map raises.
+     not a map raises. An `etag` in it that equals the field `etag` of the read
+     is taken out: `If-Match` sends the tag already, and the server reads a tag
+     in a body as an `If-Match` too. Any other `etag` raises.
   3. An empty map sends nothing. The result is the read of step 1. A field whose
      value is undefined is not in the map. A field set to null is.
   4. A field that is not writable raises. It is not dropped.
@@ -345,7 +352,8 @@ sent" means that no request leaves the client.
      not read, and raises.
 - **DT-5** The writable fields of a resource are the fields of its patch body
   that the object does not mark read-only. Typed request bodies leave read-only
-  fields out.
+  fields out. The object marks `etag` read-only, so it is in none of them:
+  `ifMatch` is the way to give a tag.
 - **DT-6** An id is a whole number from 1 to 9007199254740991 (2^53 - 1).
   Anything else raises and nothing is sent.
 - **DT-7** A multipart upload takes a map of field name to value. A file is a
@@ -464,7 +472,8 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
 - A list cmdlet streams the items of every page and takes `-First` (PG-1,
   PG-3): no page is asked for after the last item that is needed. It takes
   `-Filter` (a hashtable), `-Fields`, `-Sort`, `-Limit`, `-Cursor`, and
-  `-ByPage` to write pages.
+  `-ByPage` to write pages. An operation that takes no filter, fields or sort
+  gives a cmdlet without that option.
 - `Edit-FgV2<Noun> -Id <n> -Change { param($current) @{ description = 'x' } }`
   takes a script block that returns a hashtable, and `-PreconditionRetries`.
 - Other options: `-IfMatch`, `-IfNoneMatch`, `-IdempotencyKey`,

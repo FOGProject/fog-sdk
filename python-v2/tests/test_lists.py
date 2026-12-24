@@ -66,6 +66,14 @@ def test_pg_3_by_page(fog: FogClient, stub: Stub) -> None:
     assert (two.data, two.next_cursor, two.prev_cursor) == ([], None, None)
 
 
+def test_pg_3_a_page_gives_the_other_fields_of_its_answer(fog: FogClient, stub: Stub) -> None:
+    answer = page([])
+    answer.body = {**answer.body, "serverId": "aa", "version": 1}
+    stub.script(answer)
+    (only,) = fog.resource("/remote-export/hosts").list().by_page()
+    assert only.extra == {"serverId": "aa", "version": 1}
+
+
 def test_pg_4_every_page_sends_the_same_query(fog: FogClient, stub: Stub) -> None:
     stub.script(page([], "c2"), Drop, page([]))
     where: Any = {"name": {"like": "lab*"}}

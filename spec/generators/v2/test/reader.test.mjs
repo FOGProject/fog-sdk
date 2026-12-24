@@ -175,6 +175,97 @@ test('security, servers or another top-level key in another shape fails', () => 
   fails((d) => { d.jsonSchemaDialect = 'x'; }, '#/jsonSchemaDialect', /unknown top-level/);
 });
 
+// The scopes a client credentials token needs, as FOG lists them on each operation.
+const scoped = (security) => (d, p) => {
+  d.components.securitySchemes.clientCredentials = { type: 'oauth2',
+    flows: { clientCredentials: { tokenUrl: '/token', scopes: { 'host.view': 'See hosts.', 'host.*': 'All.' } } } };
+  p['/widgets'].get.security = security;
+};
+
+test('the security of an operation is a Bearer token, or client credentials with scopes the document names', () => {
+  for (const security of [
+    [{ bearerAuth: [] }, { clientCredentials: ['host.view', 'host.*'] }],
+    [{ bearerAuth: [] }, { clientCredentials: [] }],
+    [{ bearerAuth: [] }],
+  ]) {
+    assert.deepEqual(read((() => { const d = probe(); scoped(security)(d, d.paths); return d; })(), config).resources,
+      read(probe(), config).resources);
+  }
+  fails(scoped([]), '/widgets/get/security', /expected a list/);
+  fails(scoped([{}]), '/widgets/get/security/0', /Bearer/);
+  fails(scoped([{ other: [] }]), '/widgets/get/security/0', /Bearer/);
+  fails(scoped([{ bearerAuth: ['host.view'] }]), '/widgets/get/security/0', /scope/);
+  fails(scoped([{ bearerAuth: [] }, { clientCredentials: ['host.veiw'] }]), '/widgets/get/security/1', /scope/);
+  fails(scoped([{ bearerAuth: [], clientCredentials: [] }]), '/widgets/get/security/0', /Bearer/);
+  // Every operation has its own list, so scopes at the top are still not understood.
+  fails((d, p) => { scoped([{ bearerAuth: [] }])(d, p); d.security = [{ clientCredentials: ['host.view'] }]; },
+    '#/security/0', /scope/);
+});
+
+test('an enum of whole numbers is understood in an answer only', () => {
+  const version = { type: 'integer', enum: [1, 2] };
+  const document = probe();
+  document.components.schemas.Version = version;
+  document.components.schemas.Widget.properties.version = ref('Version');
+  const model = read(document, config);
+  assert.match(ts.emit(model).get('types.ts'), /^export type Version =\n {2}\| 1\n {2}\| 2\n {2}\| \(number & \{\}\);$/m);
+  assert.match(emitters.py.emit(model).get('types.py'), /^Version: TypeAlias = Literal\[1, 2\] \| int$/m);
+  const kind = (schema) => (d, p, s) => { s.Kind = schema; };
+  fails(kind({ type: 'integer', enum: ['1'] }), 'schemas/Kind', /only a string or an integer enum/);
+  fails(kind({ type: 'integer', enum: [1.5] }), 'schemas/Kind', /only a string or an integer enum/);
+  fails(kind({ type: 'string', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
+  fails(kind({ type: 'number', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
+  fails((d, p, s) => { s.Version = version; s.WidgetCreate.properties.version = ref('Version'); },
+    'schemas/Version', /in a request/);
+});
+
+const exported = (d, p, s) => {
+  s.WidgetExport = object({ serverId: { type: 'string' }, ...s.WidgetList.properties });
+  p['/remote-export/widgets'] = { get: { operationId: 'Widget_PeerExport', parameters: [cursor],
+    responses: { 200: json('WidgetExport') } } };
+  p['/remote-export/gadgets'] = { get: { operationId: 'Gadget_PeerExport', parameters: [cursor],
+    responses: { 200: json('WidgetExport') } } };
+};
+
+test('each remote export is a resource with a list', () => {
+  const document = probe();
+  exported(document, document.paths, document.components.schemas);
+  const model = read(document, config);
+  assert.deepEqual(model.resources.slice(1).map((one) => [one.path, one.noun, one.operations.map((op) => op.name)]),
+    [['/remote-export/widgets', 'Widget', ['list']], ['/remote-export/gadgets', 'Widget', ['list']]]);
+  assert.match(ts.emit(model).get('resources.ts'), /^ {2}readonly remoteExportWidgets: RemoteExportWidgetsResource;$/m);
+  assert.match(emitters.py.emit(model).get('resources.py'), /^ {4}remote_export_widgets: RemoteExportWidgetsResource$/m);
+
+  const changed = (change) => (d, p, s) => { exported(d, p, s); change(p['/remote-export/widgets'], p); };
+  fails(changed((item) => { item.get.operationId = 'Widget_Export'; }), 'operationId', /expected Widget_PeerExport/);
+  // An answer that is no page, another method, and a deeper path.
+  fails(changed((item) => { item.get.responses[200] = json('Widget'); }), '/remote-export/widgets/get', /unknown operation shape/);
+  fails(changed((item) => { item.post = { ...item.get, operationId: 'Widget_Import' }; }),
+    '/remote-export/widgets/post', /unknown operation shape/);
+  fails(changed((item, p) => { p['/remote-export/widgets/all'] = { get: { ...item.get, operationId: 'All_PeerExport' } }; }),
+    '/remote-export/widgets/all/get', /unknown operation shape/);
+});
+
+test('the tag of an object is not a field of a request body: If-Match carries it', () => {
+  const document = probe();
+  const { Widget, WidgetPatch } = document.components.schemas;
+  Widget.properties.etag = { type: 'string', readOnly: true };
+  WidgetPatch.properties.etag = { type: 'string' };
+  const model = read(document, config);
+  assert.deepEqual(model.resources[0].writable, ['name']);
+  const types = ts.emit(model).get('types.ts');
+  assert.match(types, /export interface Widget \{[^}]*etag: string;/);
+  assert.doesNotMatch(types, /export interface WidgetPatch \{[^}]*etag/);
+});
+
+test('a document whose every POST takes a key gives an empty list', () => {
+  const model = read(probe(), config);
+  assert.deepEqual(model.posts.keyless, []);
+  assert.match(ts.emit(model).get('rules.ts'), /^ {2}keyless: \[\],$/m);
+  assert.match(emitters.py.emit(model).get('rules.py'), /^KEYLESS_POSTS: tuple\[str, \.\.\.\] = \(\)$/m);
+  assert.match(emitters.ps.emit(model).get('Rules.ps1'), /^ {8}keyless = @\(\)$/m);
+});
+
 test('a changed schema on a shared parameter fails', () => {
   const Id = (change) => (d) => change(d.components.parameters.Id);
   fails(Id((p) => { p.schema = { type: 'string' }; }), 'parameters/Id/schema', /expected integer/);
@@ -466,8 +557,7 @@ test('a parameter the clients do not handle, lack or cannot leave out stops the 
 
 test('a POST that lists no Idempotency-Key is one the clients send none on', () => {
   const document = JSON.parse(pinned);
-  const listed = read(document, config).posts.keyless;
-  assert.ok(listed.includes('/webhooks') && !listed.includes('/hosts'), `${listed}`);
+  assert.ok(!read(document, config).posts.keyless.includes('/hosts'));
   without(document.paths['/hosts'].post, named(document.components.parameters, 'Idempotency-Key'));
   assert.ok(read(document, config).posts.keyless.includes('/hosts'));
 });

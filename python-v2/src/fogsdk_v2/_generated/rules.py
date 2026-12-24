@@ -65,7 +65,12 @@ ERROR_STATUSES = {
 }
 
 # The POSTs that refuse an Idempotency-Key, and the secret fields of answers.
-KEYLESS_POSTS = ("/webhooks", "/webhooks/{id}/actions/rotate-secret", "/boot-pins", "/agent-tokens")
+KEYLESS_POSTS: tuple[str, ...] = (
+    "/webhooks",
+    "/webhooks/{id}/actions/rotate-secret",
+    "/boot-pins",
+    "/agent-tokens",
+)
 SECRET_ANSWERS = {
     "/webhooks": ("secret",),
     "/webhooks/{id}/actions/rotate-secret": ("secret",),
