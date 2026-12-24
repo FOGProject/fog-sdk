@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 725
+# cmdlets: 735
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -458,6 +458,21 @@ Get-FgHardwaremodelbundleassociationName -> FogSdk.Models.INamedIdList
     -Filter
 Get-FgHardwaremodelId -> FogSdk.Models.IValueList
     -Filter
+Get-FgHardwaremodelimageassociation -> FogSdk.Models.IHardwaremodelimageassociation, FogSdk.Models.IHardwaremodelimageassociationPage
+    -Cursor
+    -Fields
+    -Filter
+    -Id*
+    -IfNoneMatch
+    -InputObject*
+    -Length
+    -PassThru
+    -Sort
+    -Start
+Get-FgHardwaremodelimageassociationId -> FogSdk.Models.IValueList
+    -Filter
+Get-FgHardwaremodelimageassociationName -> FogSdk.Models.INamedIdList
+    -Filter
 Get-FgHardwaremodelName -> FogSdk.Models.INamedIdList
     -Filter
 Get-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule, FogSdk.Models.IHardwaremodelrulePage
@@ -711,6 +726,9 @@ Get-FgImagetypeId -> FogSdk.Models.IValueList
     -Filter
 Get-FgImagetypeName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgImageWim -> FogSdk.Models.IPathsQk9HwgImageIdWimGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
 Get-FgInitrd -> FogSdk.Models.IValueList
 Get-FgInventory -> FogSdk.Models.IInventory, FogSdk.Models.IInventoryPage
     -Cursor
@@ -1449,6 +1467,12 @@ Import-FgImage -> FogSdk.Models.IPathsPpquhnImageImportPostResponses202ContentAp
     -Truncated
     -Type*
     -Version*
+Import-FgImageWim -> FogSdk.Models.IPathsU1Xdc4ImageIdWimPostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -IdempotencyKey
+    -Index*
+    -InputObject*
 Import-FgModule -> FogSdk.Models.IPathsGe4DakModuleImportPostResponses202ContentApplicationJsonSchema
     -Body*
     -Exported
@@ -1712,6 +1736,7 @@ Join-FgGroup -> FogSdk.Models.IProblem
     -Name
     -Order
     -PassThru
+    -SiteId
 Join-FgGroupassociation -> FogSdk.Models.IProblem
     -Body*
     -GroupId
@@ -1730,6 +1755,7 @@ Join-FgGroupByName -> FogSdk.Models.IProblem
     -IdempotencyKey
     -Names*
     -PassThru
+    -SiteId
 Join-FgGroupsoftwareassociation -> FogSdk.Models.IProblem
     -Body*
     -GroupId
@@ -1762,6 +1788,12 @@ Join-FgHardwaremodelbundleassociation -> FogSdk.Models.IProblem
     -Ids*
     -ModelId
     -OSId
+    -PassThru
+Join-FgHardwaremodelimageassociation -> FogSdk.Models.IProblem
+    -Body*
+    -Ids*
+    -ImageId
+    -ModelId
     -PassThru
 Join-FgHardwaremodelrule -> FogSdk.Models.IProblem
     -Body*
@@ -1815,6 +1847,7 @@ Join-FgHost -> FogSdk.Models.IProblem
     -Sbenrollcert
     -Sbenrolled
     -Sbenrollvia
+    -SiteId
     -SiteScopeId
     -SoftwareLevel
     -Tokenlock
@@ -1919,6 +1952,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -ArchiveKeep
     -Body*
     -Building
+    -CleanBootEntries
     -Compress
     -Deployed
     -Description
@@ -1939,6 +1973,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimRecovery
 Join-FgImageassociation -> FogSdk.Models.IProblem
     -Body*
     -Ids*
@@ -2061,6 +2096,7 @@ Join-FgMulticastsession -> FogSdk.Models.IProblem
     -Senderstart
     -Sessclients
     -Shutdown
+    -SiteId
     -Starttime
     -StateId
     -StoragegroupId
@@ -2440,6 +2476,7 @@ Join-FgUser -> FogSdk.Models.IProblem
     -Name
     -PassThru
     -Password
+    -SiteId
     -Type
 Join-FgUsergroup -> FogSdk.Models.IProblem
     -Body*
@@ -2447,6 +2484,7 @@ Join-FgUsergroup -> FogSdk.Models.IProblem
     -Ids*
     -Name
     -PassThru
+    -SiteId
 Join-FgUsergroupmember -> FogSdk.Models.IProblem
     -Body*
     -Ids*
@@ -2481,6 +2519,8 @@ Measure-FgHardwaremanufactureralia -> FogSdk.Models.IPathsL5Am6UHardwaremanufact
 Measure-FgHardwaremodel -> FogSdk.Models.IPaths1S92RavHardwaremodelCountGetResponses200ContentApplicationJsonSchema
     -Filter
 Measure-FgHardwaremodelbundleassociation -> FogSdk.Models.IPaths16H24UkHardwaremodelbundleassociationCountGetResponses200ContentApplicationJsonSchema
+    -Filter
+Measure-FgHardwaremodelimageassociation -> FogSdk.Models.IPaths10XalmlHardwaremodelimageassociationCountGetResponses200ContentApplicationJsonSchema
     -Filter
 Measure-FgHardwaremodelrule -> FogSdk.Models.IPaths5C9L62HardwaremodelruleCountGetResponses200ContentApplicationJsonSchema
     -Filter
@@ -2688,6 +2728,7 @@ New-FgGroup -> FogSdk.Models.IGroup
     -KernelDevice
     -Name*
     -Order
+    -SiteId
 New-FgGroupassociation -> FogSdk.Models.IGroupassociation
     -AdditionalProperties
     -Body*
@@ -2753,6 +2794,12 @@ New-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassoci
     -IdempotencyKey
     -ModelId*
     -OSId
+New-FgHardwaremodelimageassociation -> FogSdk.Models.IHardwaremodelimageassociation
+    -AdditionalProperties
+    -Body*
+    -IdempotencyKey
+    -ImageId*
+    -ModelId*
 New-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
     -AdditionalProperties
     -Body*
@@ -2805,6 +2852,7 @@ New-FgHost -> FogSdk.Models.IHost
     -Sbenrollcert
     -Sbenrolled
     -Sbenrollvia
+    -SiteId
     -SiteScopeId
     -SoftwareLevel
     -Tokenlock
@@ -2914,6 +2962,7 @@ New-FgImage -> FogSdk.Models.IImage
     -ArchiveKeep
     -Body*
     -Building
+    -CleanBootEntries
     -Compress
     -Deployed
     -Description
@@ -2933,6 +2982,7 @@ New-FgImage -> FogSdk.Models.IImage
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimRecovery
 New-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
@@ -3055,6 +3105,7 @@ New-FgMulticastsession -> FogSdk.Models.IMulticastsession
     -Senderstart
     -Sessclients
     -Shutdown
+    -SiteId
     -Starttime
     -StateId
     -StoragegroupId
@@ -3504,6 +3555,7 @@ New-FgUser -> FogSdk.Models.IUser
     -IdempotencyKey
     -Name*
     -Password*
+    -SiteId
     -Type
 New-FgUsergroup -> FogSdk.Models.IUsergroup
     -AdditionalProperties
@@ -3511,6 +3563,7 @@ New-FgUsergroup -> FogSdk.Models.IUsergroup
     -Description
     -IdempotencyKey
     -Name*
+    -SiteId
 New-FgUsergroupmember -> FogSdk.Models.IUsergroupmember
     -AdditionalProperties
     -Body*
@@ -3590,6 +3643,11 @@ Remove-FgHardwaremodel -> FogSdk.Models.IProblem
     -InputObject*
     -PassThru
 Remove-FgHardwaremodelbundleassociation -> FogSdk.Models.IProblem
+    -Id*
+    -IfMatch
+    -InputObject*
+    -PassThru
+Remove-FgHardwaremodelimageassociation -> FogSdk.Models.IProblem
     -Id*
     -IfMatch
     -InputObject*
@@ -4024,6 +4082,7 @@ Update-FgGroup -> FogSdk.Models.IGroup
     -KernelDevice
     -Name
     -Order
+    -SiteId
 Update-FgGroupassociation -> FogSdk.Models.IGroupassociation
     -AdditionalProperties
     -Body*
@@ -4084,6 +4143,14 @@ Update-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleass
     -InputObject*
     -ModelId
     -OSId
+Update-FgHardwaremodelimageassociation -> FogSdk.Models.IHardwaremodelimageassociation
+    -AdditionalProperties
+    -Body*
+    -Id*
+    -IfMatch
+    -ImageId
+    -InputObject*
+    -ModelId
 Update-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
     -AdditionalProperties
     -Body*
@@ -4142,6 +4209,7 @@ Update-FgHost -> FogSdk.Models.IHost
     -Sbenrollcert
     -Sbenrolled
     -Sbenrollvia
+    -SiteId
     -SiteScopeId
     -SoftwareLevel
     -Tokenlock
@@ -4263,6 +4331,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -ArchiveKeep
     -Body*
     -Building
+    -CleanBootEntries
     -Compress
     -Deployed
     -Description
@@ -4284,6 +4353,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimRecovery
 Update-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
     -Body*
@@ -4433,6 +4503,7 @@ Update-FgMulticastsession -> FogSdk.Models.IMulticastsession
     -Senderstart
     -Sessclients
     -Shutdown
+    -SiteId
     -Starttime
     -StateId
     -StoragegroupId
@@ -4892,6 +4963,7 @@ Update-FgUser -> FogSdk.Models.IUser
     -InputObject*
     -Name
     -Password
+    -SiteId
     -Type
 Update-FgUsergroup -> FogSdk.Models.IUsergroup
     -AdditionalProperties
@@ -4901,6 +4973,7 @@ Update-FgUsergroup -> FogSdk.Models.IUsergroup
     -IfMatch
     -InputObject*
     -Name
+    -SiteId
 Update-FgUsergroupmember -> FogSdk.Models.IUsergroupmember
     -AdditionalProperties
     -Body*
