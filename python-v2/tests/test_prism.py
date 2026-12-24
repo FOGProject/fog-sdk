@@ -160,7 +160,7 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             if not hasattr(resource, name):
                 name = snake(op["operationId"].partition("_")[2])
             methods_used.add((type(resource).__name__, name))
-            # Where the operation takes one, so a misspelled header shows.
+            # Where the operation takes one, so a misspelled name shows.
             names = {resolved(one)["name"] for one in op.get("parameters", [])}
             match: dict[str, Any] = {}
             if "If-Match" in names:
@@ -170,10 +170,9 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             sent.clear()
             try:
                 if listed:
-                    options: Any = {
-                        "limit": 2, "sort": ["id"], "fields": ["id"], "filter": {"id": 1}
-                    }  # fmt: skip
-                    answer: Any = next(resource.list(**options).by_page())
+                    options = {"limit": 2, "sort": ["id"], "fields": ["id"], "filter": {"id": 1}}
+                    query: Any = {key: value for key, value in options.items() if key in names}
+                    answer: Any = next(resource.list(**query).by_page())
                     assert isinstance(answer.data, list)
                 else:
                     answer = getattr(resource, name)(*args, **match)

@@ -99,6 +99,21 @@ test('resources: names in snake_case, and the text of the document', () => {
   assert.match(resources, /Says 'all' \\\\ of it\./);
 });
 
+test('no line is longer than the formatter allows', () => {
+  const name = 'WidgetLongName';
+  const long = '/remote-export/mac-address-associations';
+  const resources = emitted((d, s) => {
+    s[name] = object({ id: { type: 'integer' } });
+    s[`${name}Page`] = object({ data: { type: 'array', items: ref(name) }, page: ref('Page') });
+    d.paths['/remote-export/widgets'] = { get: { operationId: 'Widget_PeerExport', parameters: [cursor],
+      responses: { 200: answer(`${name}Page`) } } };
+    d.paths[long] = { get: { ...d.paths['/remote-export/widgets'].get, operationId: 'Other_PeerExport' } };
+  }).get('resources.py');
+  assert.match(resources, /^class RemoteExportWidgetsResource\(\n {4}ListMethods\[.*\],\n\):$/m);
+  assert.match(resources, /= RemoteExportMacAddressAssociationsResource\(\n {12}transport\n {8}\)$/m);
+  assert.ok(resources.split('\n').every((line) => line.length <= 100));
+});
+
 test('exactly one of two properties is a union of two types', () => {
   const types = emitted((d, s) => {
     s.WidgetCreate = { ...object({ file: text, 'file[]': text }), minProperties: 1, maxProperties: 1 };

@@ -171,6 +171,8 @@ export interface AgentWake {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   reportedAt: string | null;
   requestedBy: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface AgentWakeCreate {
@@ -199,6 +201,7 @@ export type AgentWakeField =
   | 'detail'
   | 'reportedAt'
   | 'requestedBy'
+  | 'etag'
   | (string & {});
 
 export interface AgentWakeList {
@@ -268,6 +271,8 @@ export interface Architecture {
   name: string;
   description: string;
   access: ArchitectureAccess;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type ArchitectureAccess =
@@ -287,6 +292,7 @@ export type ArchitectureField =
   | 'name'
   | 'description'
   | 'access'
+  | 'etag'
   | (string & {});
 
 export interface ArchitectureList {
@@ -311,9 +317,11 @@ export type ArchitectureSortField =
   | 'id'
   | 'name'
   | 'description'
+  | 'access'
   | '-id'
   | '-name'
   | '-description'
+  | '-access'
   | (string & {});
 
 export type BooleanFilter = boolean | BooleanFilterOperators;
@@ -351,6 +359,8 @@ export interface Bundle {
   createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -359,6 +369,8 @@ export interface BundleAssociation {
   hostId: number;
   bundleId: number;
   sequence: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface BundleAssociationCreate {
@@ -372,6 +384,7 @@ export type BundleAssociationField =
   | 'hostId'
   | 'bundleId'
   | 'sequence'
+  | 'etag'
   | (string & {});
 
 export interface BundleAssociationList {
@@ -414,6 +427,7 @@ export type BundleField =
   | 'description'
   | 'createdBy'
   | 'createdTime'
+  | 'etag'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -424,6 +438,8 @@ export interface BundleItem {
   itemId: number;
   sequence: number;
   state: BundleItemState | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface BundleItemCreate {
@@ -441,6 +457,7 @@ export type BundleItemField =
   | 'itemId'
   | 'sequence'
   | 'state'
+  | 'etag'
   | (string & {});
 
 export interface BundleItemList {
@@ -471,11 +488,13 @@ export type BundleItemSortField =
   | 'type'
   | 'itemId'
   | 'sequence'
+  | 'state'
   | '-id'
   | '-bundleId'
   | '-type'
   | '-itemId'
   | '-sequence'
+  | '-state'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -511,10 +530,12 @@ export interface BundleReplace {
 export type BundleSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'createdBy'
   | 'createdTime'
   | '-id'
   | '-name'
+  | '-description'
   | '-createdBy'
   | '-createdTime'
   | (string & {});
@@ -821,6 +842,8 @@ export interface FileDeletion {
   completedTime: string | null;
   stateId: number;
   pathType: FileDeletionPathType;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface FileDeletionCreate {
@@ -841,6 +864,7 @@ export type FileDeletionField =
   | 'completedTime'
   | 'stateId'
   | 'pathType'
+  | 'etag'
   | (string & {});
 
 export interface FileDeletionList {
@@ -877,11 +901,13 @@ export type FileDeletionSortField =
   | 'id'
   | 'path'
   | 'storageGroupId'
+  | 'createdBy'
   | 'stateId'
   | 'pathType'
   | '-id'
   | '-path'
   | '-storageGroupId'
+  | '-createdBy'
   | '-stateId'
   | '-pathType'
   | (string & {});
@@ -902,6 +928,8 @@ export interface Group {
   kernelDevice: string;
   init: string;
   autoSpeedSplit: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The whole list. A write replaces it. */
   hostIds: number[];
   /** The whole list. A write replaces it. */
@@ -918,6 +946,8 @@ export interface GroupBundleAssociation {
   groupId: number;
   bundleId: number;
   sequence: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface GroupBundleAssociationCreate {
@@ -931,6 +961,7 @@ export type GroupBundleAssociationField =
   | 'groupId'
   | 'bundleId'
   | 'sequence'
+  | 'etag'
   | (string & {});
 
 export interface GroupBundleAssociationList {
@@ -1002,6 +1033,7 @@ export type GroupField =
   | 'kernelDevice'
   | 'init'
   | 'autoSpeedSplit'
+  | 'etag'
   | 'hostIds'
   | 'snapinIds'
   | 'printerIds'
@@ -1063,6 +1095,8 @@ export interface GroupSoftwareAssociation {
   softwareId: number;
   sequence: number;
   state: GroupSoftwareAssociationState | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface GroupSoftwareAssociationCreate {
@@ -1078,6 +1112,7 @@ export type GroupSoftwareAssociationField =
   | 'softwareId'
   | 'sequence'
   | 'state'
+  | 'etag'
   | (string & {});
 
 export interface GroupSoftwareAssociationList {
@@ -1105,10 +1140,12 @@ export type GroupSoftwareAssociationSortField =
   | 'groupId'
   | 'softwareId'
   | 'sequence'
+  | 'state'
   | '-id'
   | '-groupId'
   | '-softwareId'
   | '-sequence'
+  | '-state'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -1121,6 +1158,7 @@ export type GroupSoftwareAssociationState =
 export type GroupSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'order'
   | 'expectedHosts'
   | 'createdBy'
@@ -1129,9 +1167,11 @@ export type GroupSortField =
   | 'kernel'
   | 'kernelArgs'
   | 'kernelDevice'
+  | 'init'
   | 'autoSpeedSplit'
   | '-id'
   | '-name'
+  | '-description'
   | '-order'
   | '-expectedHosts'
   | '-createdBy'
@@ -1140,6 +1180,7 @@ export type GroupSortField =
   | '-kernel'
   | '-kernelArgs'
   | '-kernelDevice'
+  | '-init'
   | '-autoSpeedSplit'
   | (string & {});
 
@@ -1155,12 +1196,14 @@ export interface GroupTaskStart {
   snapinAbortOnFailure?: boolean;
   /** Capture only: cancel the queued snapins of the host first. */
   cancelSnapins?: boolean;
-  /** Deploy only: install the approved firmware before the image. */
+  /** Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit. true waits. The setting does the same for a Deploy - No Snapins task and for a Multicast task, where the host updates before it joins its session. */
   firmwareFirst?: boolean;
   /** Password reset only: the local account name. */
   passReset?: string;
-  /** Multicast only: join the queued session that `taskName` names, instead of starting one. */
+  /** Multicast only. A group never joins a session: it always starts one. The task is refused when `taskName` names an unfinished archived session of an image the group deploys. */
   sessionJoin?: boolean;
+  /** Multicast only. Select an archived generation of the image the task deploys. `imageId` must name that image. A multicast needs a capture manifest for it, and always starts a new session. Omit for Current. */
+  generation?: number;
   /** The image every host receives. */
   imageId?: number;
   /** For a host that has a queued task: exclude the host, or replace the task. */
@@ -1176,6 +1219,8 @@ export interface HardwareManufacturer {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -1184,6 +1229,8 @@ export interface HardwareManufacturerAlias {
   manufacturerId: number;
   /** Another spelling of the manufacturer name. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. */
   alias: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HardwareManufacturerAliasCreate {
@@ -1196,6 +1243,7 @@ export type HardwareManufacturerAliasField =
   | 'id'
   | 'manufacturerId'
   | 'alias'
+  | 'etag'
   | (string & {});
 
 export interface HardwareManufacturerAliasList {
@@ -1234,6 +1282,7 @@ export type HardwareManufacturerField =
   | 'name'
   | 'createdTime'
   | 'createdBy'
+  | 'etag'
   | (string & {});
 
 export interface HardwareManufacturerList {
@@ -1271,6 +1320,8 @@ export interface HardwareModel {
   createdBy: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy: HardwareModelFirmwarePolicy;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -1279,6 +1330,8 @@ export interface HardwareModelBundleAssociation {
   modelId: number;
   bundleId: number;
   osId: number | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HardwareModelBundleAssociationCreate {
@@ -1292,6 +1345,7 @@ export type HardwareModelBundleAssociationField =
   | 'modelId'
   | 'bundleId'
   | 'osId'
+  | 'etag'
   | (string & {});
 
 export interface HardwareModelBundleAssociationList {
@@ -1335,6 +1389,7 @@ export type HardwareModelField =
   | 'createdTime'
   | 'createdBy'
   | 'firmwarePolicy'
+  | 'etag'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -1343,6 +1398,52 @@ export type HardwareModelFirmwarePolicy =
   | 'off'
   | 'required'
   | 'none'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
+export interface HardwareModelImageAssociation {
+  id: number;
+  modelId: number;
+  imageId: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
+}
+
+export interface HardwareModelImageAssociationCreate {
+  modelId: number;
+  imageId: number;
+}
+
+export type HardwareModelImageAssociationField =
+  | 'id'
+  | 'modelId'
+  | 'imageId'
+  | 'etag'
+  | (string & {});
+
+export interface HardwareModelImageAssociationList {
+  data: HardwareModelImageAssociation[];
+  page: Page;
+  links: PageLinks;
+}
+
+export interface HardwareModelImageAssociationPatch {
+  modelId?: number;
+  imageId?: number;
+}
+
+export interface HardwareModelImageAssociationReplace {
+  modelId: number;
+  imageId: number;
+}
+
+export type HardwareModelImageAssociationSortField =
+  | 'id'
+  | 'modelId'
+  | 'imageId'
+  | '-id'
+  | '-modelId'
+  | '-imageId'
   | (string & {});
 
 export interface HardwareModelList {
@@ -1369,19 +1470,23 @@ export interface HardwareModelReplace {
 export interface HardwareModelRule {
   id: number;
   modelId: number;
-  manufacturerId: number;
-  /** The inventory string the pattern is compared with. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  manufacturerId: number | null;
+  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
   /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
   mode: HardwareModelRuleMode;
   /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
   pattern: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HardwareModelRuleCreate {
   modelId: number;
-  manufacturerId: number;
-  /** The inventory string the pattern is compared with. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  manufacturerId: number | null;
+  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
   /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
   mode: HardwareModelRuleMode;
@@ -1396,6 +1501,7 @@ export type HardwareModelRuleField =
   | 'source'
   | 'mode'
   | 'pattern'
+  | 'etag'
   | (string & {});
 
 export interface HardwareModelRuleList {
@@ -1413,8 +1519,9 @@ export type HardwareModelRuleMode =
 
 export interface HardwareModelRulePatch {
   modelId?: number;
-  manufacturerId?: number;
-  /** The inventory string the pattern is compared with. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  manufacturerId?: number | null;
+  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source?: HardwareModelRuleSource;
   /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
   mode?: HardwareModelRuleMode;
@@ -1424,8 +1531,9 @@ export interface HardwareModelRulePatch {
 
 export interface HardwareModelRuleReplace {
   modelId: number;
-  manufacturerId: number;
-  /** The inventory string the pattern is compared with. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  manufacturerId: number | null;
+  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
   /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
   mode: HardwareModelRuleMode;
@@ -1436,13 +1544,11 @@ export interface HardwareModelRuleReplace {
 export type HardwareModelRuleSortField =
   | 'id'
   | 'modelId'
-  | 'manufacturerId'
   | 'source'
   | 'mode'
   | 'pattern'
   | '-id'
   | '-modelId'
-  | '-manufacturerId'
   | '-source'
   | '-mode'
   | '-pattern'
@@ -1452,16 +1558,20 @@ export type HardwareModelRuleSource =
   | 'sysproduct'
   | 'sysversion'
   | 'mbproductname'
+  | 'sysserial'
+  | 'caseasset'
   | (string & {});
 
 export type HardwareModelSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'createdTime'
   | 'createdBy'
   | 'firmwarePolicy'
   | '-id'
   | '-name'
+  | '-description'
   | '-createdTime'
   | '-createdBy'
   | '-firmwarePolicy'
@@ -1479,6 +1589,8 @@ export interface HistoryEntry {
   subjectType: string;
   subjectId: number | null;
   subjectLabel: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type HistoryEntryField =
@@ -1491,6 +1603,7 @@ export type HistoryEntryField =
   | 'subjectType'
   | 'subjectId'
   | 'subjectLabel'
+  | 'etag'
   | (string & {});
 
 export interface HistoryEntryList {
@@ -1501,6 +1614,7 @@ export interface HistoryEntryList {
 
 export type HistoryEntrySortField =
   | 'id'
+  | 'info'
   | 'createdBy'
   | 'createdTime'
   | 'ip'
@@ -1508,6 +1622,7 @@ export type HistoryEntrySortField =
   | 'subjectType'
   | 'subjectLabel'
   | '-id'
+  | '-info'
   | '-createdBy'
   | '-createdTime'
   | '-ip'
@@ -1530,6 +1645,8 @@ export type HistoryEntryType =
 export interface HookEvent {
   id: number;
   name: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HookEventCreate {
@@ -1539,6 +1656,7 @@ export interface HookEventCreate {
 export type HookEventField =
   | 'id'
   | 'name'
+  | 'etag'
   | (string & {});
 
 export interface HookEventList {
@@ -1626,6 +1744,8 @@ export interface Host {
   hardwareModelManual: boolean;
   /** The id of the network scope whose site nodes serve this host, or null (use the host's address). A value naming no scope is refused with 400. Send '' or 0 to clear; a JSON null is ignored. */
   siteScopeId: number | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** Every MAC address of the host. The first one is the primary. */
   macs: string[];
   /** The whole list. A write replaces it. */
@@ -1659,6 +1779,8 @@ export interface HostAutoLogout {
   id: number;
   hostId: number;
   time: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostAutoLogoutCreate {
@@ -1670,6 +1792,7 @@ export type HostAutoLogoutField =
   | 'id'
   | 'hostId'
   | 'time'
+  | 'etag'
   | (string & {});
 
 export interface HostAutoLogoutList {
@@ -1788,6 +1911,8 @@ export interface HostDirectory {
   joinError: string;
   rejoinConfig: string | null;
   rejoinState: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type HostDirectoryField =
@@ -1807,6 +1932,7 @@ export type HostDirectoryField =
   | 'joinError'
   | 'rejoinConfig'
   | 'rejoinState'
+  | 'etag'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -1872,6 +1998,8 @@ export type HostDirectorySortField =
   | 'site'
   | 'placementError'
   | 'joinError'
+  | 'rejoinConfig'
+  | 'rejoinState'
   | '-id'
   | '-hostId'
   | '-joined'
@@ -1883,6 +2011,8 @@ export type HostDirectorySortField =
   | '-site'
   | '-placementError'
   | '-joinError'
+  | '-rejoinConfig'
+  | '-rejoinState'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -1905,6 +2035,8 @@ export interface HostFactState {
   hash: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   updated: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostFactStateCreate {
@@ -1921,6 +2053,7 @@ export type HostFactStateField =
   | 'kind'
   | 'hash'
   | 'updated'
+  | 'etag'
   | (string & {});
 
 export interface HostFactStateList {
@@ -2006,6 +2139,7 @@ export type HostField =
   | 'hardwareModelId'
   | 'hardwareModelManual'
   | 'siteScopeId'
+  | 'etag'
   | 'macs'
   | 'snapinIds'
   | 'printerIds'
@@ -2033,6 +2167,8 @@ export interface HostNetwork {
   wireless: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostNetworkCreate {
@@ -2061,6 +2197,7 @@ export type HostNetworkField =
   | 'up'
   | 'wireless'
   | 'observedAt'
+  | 'etag'
   | (string & {});
 
 export interface HostNetworkList {
@@ -2196,6 +2333,8 @@ export interface HostPrinter {
   shared: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostPrinterCreate {
@@ -2218,6 +2357,7 @@ export type HostPrinterField =
   | 'isDefault'
   | 'shared'
   | 'observedAt'
+  | 'etag'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -2369,6 +2509,8 @@ export interface HostSoftware {
   lastSeen: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   removedAt: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostSoftwareCreate {
@@ -2401,6 +2543,7 @@ export type HostSoftwareField =
   | 'firstSeen'
   | 'lastSeen'
   | 'removedAt'
+  | 'etag'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -2471,18 +2614,28 @@ export type HostSoftwareSortField =
 export type HostSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'ip'
   | 'building'
   | 'createdTime'
   | 'createdBy'
   | 'useAd'
   | 'adDomain'
+  | 'adOu'
   | 'adUser'
   | 'printerLevel'
   | 'kernelArgs'
   | 'kernel'
   | 'kernelDevice'
+  | 'init'
   | 'pending'
+  | 'pingStatus'
+  | 'pingMethod'
+  | 'sbState'
+  | 'sbEnrollCert'
+  | 'sbEnrollVia'
+  | 'biosExit'
+  | 'efiExit'
   | 'enforce'
   | 'tokenLockTime'
   | 'agentFingerprint'
@@ -2497,18 +2650,28 @@ export type HostSortField =
   | 'hardwareModelManual'
   | '-id'
   | '-name'
+  | '-description'
   | '-ip'
   | '-building'
   | '-createdTime'
   | '-createdBy'
   | '-useAd'
   | '-adDomain'
+  | '-adOu'
   | '-adUser'
   | '-printerLevel'
   | '-kernelArgs'
   | '-kernel'
   | '-kernelDevice'
+  | '-init'
   | '-pending'
+  | '-pingStatus'
+  | '-pingMethod'
+  | '-sbState'
+  | '-sbEnrollCert'
+  | '-sbEnrollVia'
+  | '-biosExit'
+  | '-efiExit'
   | '-enforce'
   | '-tokenLockTime'
   | '-agentFingerprint'
@@ -2530,6 +2693,8 @@ export interface HostSpooler {
   subsystem: HostSpoolerSubsystem;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   observedAt: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostSpoolerCreate {
@@ -2544,6 +2709,7 @@ export type HostSpoolerField =
   | 'hostId'
   | 'subsystem'
   | 'observedAt'
+  | 'etag'
   | (string & {});
 
 export interface HostSpoolerList {
@@ -2594,13 +2760,13 @@ export interface HostTaskStart {
   snapinAbortOnFailure?: boolean;
   /** Capture only: cancel the queued snapins of the host first. */
   cancelSnapins?: boolean;
-  /** Deploy only: install the approved firmware before the image. */
+  /** Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit. true waits. The setting does the same for a Deploy - No Snapins task and for a Multicast task, where the host updates before it joins its session. */
   firmwareFirst?: boolean;
   /** Password reset only: the local account name. */
   passReset?: string;
-  /** Multicast only: join the queued session that `taskName` names, instead of starting one. */
+  /** Multicast only: join the unfinished session that `taskName` names. An archived session must send the image of the host, and so must a Current one. When no session matches, a new one starts. The task is refused when no Current session matches and the name is on an archived session of another image. */
   sessionJoin?: boolean;
-  /** Host unicast only. Select an archived generation of the assigned image. Omit for Current. */
+  /** Deploy only, unicast or multicast. Select an archived generation of the image the task deploys. A multicast needs a capture manifest for it, and always starts a new session. Omit for Current. */
   generation?: number;
 }
 
@@ -2622,6 +2788,8 @@ export interface HostUserSession {
   endReason: HostUserSessionEndReason;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   lastSeen: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface HostUserSessionCreate {
@@ -2665,6 +2833,7 @@ export type HostUserSessionField =
   | 'endedAt'
   | 'endReason'
   | 'lastSeen'
+  | 'etag'
   | (string & {});
 
 export interface HostUserSessionList {
@@ -2762,10 +2931,20 @@ export interface Image {
   generation: number;
   allowRemotePull: boolean;
   archiveKeep: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
+  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
+  cleanBootEntries: boolean;
+  /** The index of the WIM file that a deploy applies. Read-only: an import (`POST /image/{id}/wim`) sets it. A FOG capture has index 1. */
+  wimIndex: number;
+  /** The size on the disk of the imported index, in bytes. Read-only: an import (`POST /image/{id}/wim`) sets it. 0 means that the image has no imported WIM file. */
+  wimAppliedBytes: number;
+  /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
+  wimRecovery: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -2779,6 +2958,8 @@ export interface ImageAssociation {
   newest: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   newestSince: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type ImageAssociationField =
@@ -2788,6 +2969,7 @@ export type ImageAssociationField =
   | 'primary'
   | 'newest'
   | 'newestSince'
+  | 'etag'
   | (string & {});
 
 export interface ImageAssociationList {
@@ -2839,10 +3021,14 @@ export interface ImageCreate {
   sectorSize?: number | null;
   allowRemotePull?: boolean;
   archiveKeep?: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
+  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
+  cleanBootEntries?: boolean;
+  /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
+  wimRecovery?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -2879,6 +3065,11 @@ export type ImageField =
   | 'archiveKeep'
   | 'engine'
   | 'wimCompress'
+  | 'cleanBootEntries'
+  | 'wimIndex'
+  | 'wimAppliedBytes'
+  | 'wimRecovery'
+  | 'etag'
   | 'storageGroupIds'
   | (string & {});
 
@@ -2905,6 +3096,8 @@ export interface ImageGeneration {
   created: string | null;
   protected: boolean;
   label: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type ImageGenerationField =
@@ -2917,6 +3110,7 @@ export type ImageGenerationField =
   | 'created'
   | 'protected'
   | 'label'
+  | 'etag'
   | (string & {});
 
 export interface ImageGenerationList {
@@ -2975,6 +3169,8 @@ export interface ImagePartitionType {
   id: number;
   name: string;
   type: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface ImagePartitionTypeCreate {
@@ -2986,6 +3182,7 @@ export type ImagePartitionTypeField =
   | 'id'
   | 'name'
   | 'type'
+  | 'etag'
   | (string & {});
 
 export interface ImagePartitionTypeList {
@@ -3035,10 +3232,14 @@ export interface ImagePatch {
   sectorSize?: number | null;
   allowRemotePull?: boolean;
   archiveKeep?: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
+  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
+  cleanBootEntries?: boolean;
+  /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
+  wimRecovery?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -3065,10 +3266,14 @@ export interface ImageReplace {
   sectorSize: number | null;
   allowRemotePull: boolean;
   archiveKeep: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
+  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
+  cleanBootEntries: boolean;
+  /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
+  wimRecovery: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -3084,6 +3289,8 @@ export interface ImageRestore {
   message: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   created: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -3107,6 +3314,7 @@ export type ImageRestoreField =
   | 'checked'
   | 'message'
   | 'created'
+  | 'etag'
   | (string & {});
 
 export interface ImageRestoreList {
@@ -3146,12 +3354,16 @@ export type ImageRestoreState =
 export type ImageSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'path'
   | 'createdTime'
   | 'createdBy'
   | 'building'
   | 'size'
   | 'imageTypeId'
   | 'imagePartitionTypeId'
+  | 'format'
+  | 'magnet'
   | 'protected'
   | 'isEnabled'
   | 'toReplicate'
@@ -3160,14 +3372,22 @@ export type ImageSortField =
   | 'allowRemotePull'
   | 'engine'
   | 'wimCompress'
+  | 'cleanBootEntries'
+  | 'wimIndex'
+  | 'wimAppliedBytes'
+  | 'wimRecovery'
   | '-id'
   | '-name'
+  | '-description'
+  | '-path'
   | '-createdTime'
   | '-createdBy'
   | '-building'
   | '-size'
   | '-imageTypeId'
   | '-imagePartitionTypeId'
+  | '-format'
+  | '-magnet'
   | '-protected'
   | '-isEnabled'
   | '-toReplicate'
@@ -3176,6 +3396,10 @@ export type ImageSortField =
   | '-allowRemotePull'
   | '-engine'
   | '-wimCompress'
+  | '-cleanBootEntries'
+  | '-wimIndex'
+  | '-wimAppliedBytes'
+  | '-wimRecovery'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3183,6 +3407,8 @@ export interface ImageType {
   id: number;
   name: string;
   type: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface ImageTypeCreate {
@@ -3194,6 +3420,7 @@ export type ImageTypeField =
   | 'id'
   | 'name'
   | 'type'
+  | 'etag'
   | (string & {});
 
 export interface ImageTypeList {
@@ -3243,6 +3470,8 @@ export interface ImageVerification {
   duration: number;
   failures: ImageVerificationFailures;
   message: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** The files that failed. `items` holds the first 200; `count` counts all of them. */
@@ -3280,6 +3509,7 @@ export type ImageVerificationField =
   | 'duration'
   | 'failures'
   | 'message'
+  | 'etag'
   | (string & {});
 
 export interface ImageVerificationList {
@@ -3322,6 +3552,49 @@ export type ImageWimCompress =
   | 'fast'
   | 'max'
   | (string & {});
+
+export interface ImageWimEdition {
+  /** The number to import. */
+  index: number;
+  /** The name in the file. Empty when it has none. */
+  name: string;
+  /** The Windows edition id, for example `Professional`. */
+  edition: string;
+  /** `i386`, `x86_64` or `arm64`. Empty when the file names another one. */
+  architecture: string;
+  /** The size on the disk after a deploy. */
+  appliedBytes: number;
+  /** Why this index cannot be imported. Empty when it can. */
+  refusal: string;
+}
+
+export interface ImageWimFile {
+  /** The folder of the image on the storage node. */
+  folder: string;
+  /** The storage node that holds the file. */
+  nodeName: string;
+  /** The size of image.wim. */
+  fileBytes: number;
+  /** The index that the image deploys. 0: the image has no imported file. */
+  index: number;
+  editions: ImageWimEdition[];
+}
+
+export interface ImageWimImport {
+  /** An index of the file. */
+  index: number;
+}
+
+export interface ImageWimImported {
+  /** The index that the image deploys now. */
+  index: number;
+  /** Its name in the file. */
+  name: string;
+  /** The size on the disk after a deploy. */
+  appliedBytes: number;
+  /** The new generation of the image. */
+  generation: number;
+}
 
 export type IntegerFilter = number | IntegerFilterOperators;
 
@@ -3373,6 +3646,8 @@ export interface Inventory {
   memSerials: string;
   gpuVendors: string;
   gpuProducts: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface InventoryCreate {
@@ -3450,6 +3725,7 @@ export type InventoryField =
   | 'memSerials'
   | 'gpuVendors'
   | 'gpuProducts'
+  | 'etag'
   | (string & {});
 
 export interface InventoryList {
@@ -3617,6 +3893,8 @@ export interface IpxeEntry {
   failure: string;
   file: string;
   version: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface IpxeEntryCreate {
@@ -3638,6 +3916,7 @@ export type IpxeEntryField =
   | 'failure'
   | 'file'
   | 'version'
+  | 'etag'
   | (string & {});
 
 export interface IpxeEntryList {
@@ -3668,13 +3947,21 @@ export interface IpxeEntryReplace {
 
 export type IpxeEntrySortField =
   | 'id'
+  | 'product'
+  | 'manufacturer'
   | 'mac'
   | 'success'
   | 'failure'
+  | 'file'
+  | 'version'
   | '-id'
+  | '-product'
+  | '-manufacturer'
   | '-mac'
   | '-success'
   | '-failure'
+  | '-file'
+  | '-version'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3682,6 +3969,8 @@ export interface KeySequence {
   id: number;
   name: string;
   ascii: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface KeySequenceCreate {
@@ -3693,6 +3982,7 @@ export type KeySequenceField =
   | 'id'
   | 'name'
   | 'ascii'
+  | 'etag'
   | (string & {});
 
 export interface KeySequenceList {
@@ -3730,6 +4020,8 @@ export interface MacAddressAssociation {
   primary: boolean;
   clientIgnore: boolean;
   imageIgnore: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type MacAddressAssociationField =
@@ -3741,6 +4033,7 @@ export type MacAddressAssociationField =
   | 'primary'
   | 'clientIgnore'
   | 'imageIgnore'
+  | 'etag'
   | (string & {});
 
 export interface MacAddressAssociationList {
@@ -3767,6 +4060,7 @@ export type MacAddressAssociationSortField =
   | 'id'
   | 'hostId'
   | 'mac'
+  | 'description'
   | 'pending'
   | 'primary'
   | 'clientIgnore'
@@ -3774,6 +4068,7 @@ export type MacAddressAssociationSortField =
   | '-id'
   | '-hostId'
   | '-mac'
+  | '-description'
   | '-pending'
   | '-primary'
   | '-clientIgnore'
@@ -3787,6 +4082,8 @@ export interface Module {
   shortName: string;
   description: string;
   isDefault: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3795,6 +4092,8 @@ export interface ModuleAssociation {
   hostId: number;
   moduleId: number;
   state: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface ModuleAssociationCreate {
@@ -3808,6 +4107,7 @@ export type ModuleAssociationField =
   | 'hostId'
   | 'moduleId'
   | 'state'
+  | 'etag'
   | (string & {});
 
 export interface ModuleAssociationList {
@@ -3852,6 +4152,7 @@ export type ModuleField =
   | 'shortName'
   | 'description'
   | 'isDefault'
+  | 'etag'
   | (string & {});
 
 export interface ModuleList {
@@ -3878,10 +4179,12 @@ export type ModuleSortField =
   | 'id'
   | 'name'
   | 'shortName'
+  | 'description'
   | 'isDefault'
   | '-id'
   | '-name'
   | '-shortName'
+  | '-description'
   | '-isDefault'
   | (string & {});
 
@@ -3916,6 +4219,10 @@ export interface MulticastSession {
   predictedSecs: number | null;
   nodeId: number | null;
   parentId: number | null;
+  /** The site of the session, null for all sites. Only a host of that site, or of no site, may join. A user who is limited to sites may name one of their own. Without it, a create takes their only site, and is refused (400) when they have several or none. A limited user never makes a session of all sites. */
+  siteId: number | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** Read-only. The tasks in the session. A task start adds them. */
   taskIds: number[];
 }
@@ -3947,6 +4254,8 @@ export interface MulticastSessionCreate {
   transferStart?: string | null;
   family?: number;
   predictedSecs?: number | null;
+  /** The site of the session, null for all sites. Only a host of that site, or of no site, may join. A user who is limited to sites may name one of their own. Without it, a create takes their only site, and is refused (400) when they have several or none. A limited user never makes a session of all sites. */
+  siteId?: number | null;
 }
 
 export type MulticastSessionField =
@@ -3975,6 +4284,8 @@ export type MulticastSessionField =
   | 'predictedSecs'
   | 'nodeId'
   | 'parentId'
+  | 'siteId'
+  | 'etag'
   | 'taskIds'
   | (string & {});
 
@@ -4046,6 +4357,8 @@ export type MulticastSessionSortField =
   | 'id'
   | 'name'
   | 'port'
+  | 'logPath'
+  | 'image'
   | 'clients'
   | 'sessClients'
   | 'interface'
@@ -4060,6 +4373,8 @@ export type MulticastSessionSortField =
   | '-id'
   | '-name'
   | '-port'
+  | '-logPath'
+  | '-image'
   | '-clients'
   | '-sessClients'
   | '-interface'
@@ -4090,6 +4405,8 @@ export interface NodeFailure {
   storageGroupId: number;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   failureTime: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface NodeFailureCreate {
@@ -4108,6 +4425,7 @@ export type NodeFailureField =
   | 'hostId'
   | 'storageGroupId'
   | 'failureTime'
+  | 'etag'
   | (string & {});
 
 export interface NodeFailureList {
@@ -4153,6 +4471,8 @@ export type NodeFailureSortField =
 export interface NotifyEvent {
   id: number;
   name: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface NotifyEventCreate {
@@ -4162,6 +4482,7 @@ export interface NotifyEventCreate {
 export type NotifyEventField =
   | 'id'
   | 'name'
+  | 'etag'
   | (string & {});
 
 export interface NotifyEventList {
@@ -4194,6 +4515,8 @@ export interface OperatingSystem {
   name: string;
   description: string;
   family: OperatingSystemFamily;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface OperatingSystemCreate {
@@ -4214,6 +4537,7 @@ export type OperatingSystemField =
   | 'name'
   | 'description'
   | 'family'
+  | 'etag'
   | (string & {});
 
 export interface OperatingSystemList {
@@ -4237,8 +4561,12 @@ export interface OperatingSystemReplace {
 export type OperatingSystemSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'family'
   | '-id'
   | '-name'
+  | '-description'
+  | '-family'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -4246,6 +4574,8 @@ export interface Oui {
   id: number;
   prefix: string;
   name: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface OuiCreate {
@@ -4257,6 +4587,7 @@ export type OuiField =
   | 'id'
   | 'prefix'
   | 'name'
+  | 'etag'
   | (string & {});
 
 export interface OuiList {
@@ -4298,6 +4629,138 @@ export interface PageLinks {
   prev: string | null;
 }
 
+export interface PeerExportGroup {
+  id: number;
+  name: string;
+}
+
+export interface PeerExportGroupMembership {
+  id: number;
+  ownerServerId: string;
+  group: PeerExportGroupMembershipGroup;
+  host: PeerExportGroupMembershipHost;
+}
+
+export interface PeerExportGroupMembershipGroup {
+  serverId: string;
+  type: PeerExportGroupMembershipGroupType;
+  id: number;
+}
+
+export type PeerExportGroupMembershipGroupType =
+  | 'group'
+  | (string & {});
+
+export interface PeerExportGroupMembershipHost {
+  serverId: string;
+  type: PeerExportGroupMembershipHostType;
+  id: number;
+}
+
+export type PeerExportGroupMembershipHostType =
+  | 'host'
+  | (string & {});
+
+export interface PeerExportGroupMembershipPage {
+  version: PeerExportVersion;
+  /** The persistent origin ID of this server. Together with the collection and row ID, it identifies a record. */
+  serverId: string;
+  data: PeerExportGroupMembership[];
+  page: Page;
+  links: PageLinks;
+}
+
+export interface PeerExportGroupPage {
+  version: PeerExportVersion;
+  /** The persistent origin ID of this server. Together with the collection and row ID, it identifies a record. */
+  serverId: string;
+  data: PeerExportGroup[];
+  page: Page;
+  links: PageLinks;
+}
+
+export interface PeerExportHost {
+  id: number;
+  name: string;
+}
+
+export interface PeerExportHostPage {
+  version: PeerExportVersion;
+  /** The persistent origin ID of this server. Together with the collection and row ID, it identifies a record. */
+  serverId: string;
+  data: PeerExportHost[];
+  page: Page;
+  links: PageLinks;
+}
+
+export interface PeerExportInventory {
+  id: number;
+  hostId: number;
+  other1: string;
+  other2: string;
+  sysMan: string;
+  sysProduct: string;
+  sysVersion: string;
+  sysSerial: string;
+  sysUuid: string;
+  sysType: string;
+  biosVersion: string;
+  biosVendor: string;
+  biosDate: string;
+  mbMan: string;
+  mbProductName: string;
+  mbVersion: string;
+  mbSerial: string;
+  mbAsset: string;
+  cpuMan: string;
+  cpuVersion: string;
+  cpuCurrent: string;
+  cpuMax: string;
+  mem: string;
+  memSerials: string;
+  hdModel: string;
+  hdSerial: string;
+  hdFirmware: string;
+  caseMan: string;
+  caseVer: string;
+  caseSerial: string;
+  caseAsset: string;
+  gpuVendors: string;
+  gpuProducts: string;
+  /** When the computer last reported its hardware to this server, in UTC. The agent sends its hardware when it changes or when the server asks, so an old time does not mean that the host is gone. A change of a tag or of the firmware identity does not move it. It is null when this server has no such report. */
+  collectedAt: string | null;
+}
+
+export interface PeerExportInventoryPage {
+  version: PeerExportVersion;
+  /** The persistent origin ID of this server. Together with the collection and row ID, it identifies a record. */
+  serverId: string;
+  data: PeerExportInventory[];
+  page: Page;
+  links: PageLinks;
+}
+
+export interface PeerExportMacAddressAssociation {
+  id: number;
+  hostId: number;
+  mac: string;
+  primary: boolean;
+  pending: boolean;
+}
+
+export interface PeerExportMacAddressAssociationPage {
+  version: PeerExportVersion;
+  /** The persistent origin ID of this server. Together with the collection and row ID, it identifies a record. */
+  serverId: string;
+  data: PeerExportMacAddressAssociation[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type PeerExportVersion =
+  | 1
+  | (number & {});
+
 /** Without the `fields` parameter the answer holds every property. */
 export interface Plugin {
   id: number;
@@ -4311,6 +4774,8 @@ export interface Plugin {
   location: string;
   description: string;
   schema: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface PluginCreate {
@@ -4333,6 +4798,7 @@ export type PluginField =
   | 'location'
   | 'description'
   | 'schema'
+  | 'etag'
   | (string & {});
 
 export interface PluginList {
@@ -4365,12 +4831,18 @@ export type PluginSortField =
   | 'state'
   | 'installed'
   | 'version'
+  | 'runFile'
+  | 'location'
+  | 'description'
   | 'schema'
   | '-id'
   | '-name'
   | '-state'
   | '-installed'
   | '-version'
+  | '-runFile'
+  | '-location'
+  | '-description'
   | '-schema'
   | (string & {});
 
@@ -4385,6 +4857,8 @@ export interface PowerManagementEntry {
   dow: string;
   onDemand: boolean;
   action: PowerManagementEntryAction;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type PowerManagementEntryAction =
@@ -4414,6 +4888,7 @@ export type PowerManagementEntryField =
   | 'dow'
   | 'onDemand'
   | 'action'
+  | 'etag'
   | (string & {});
 
 export interface PowerManagementEntryList {
@@ -4453,6 +4928,7 @@ export type PowerManagementEntrySortField =
   | 'month'
   | 'dow'
   | 'onDemand'
+  | 'action'
   | '-id'
   | '-hostId'
   | '-min'
@@ -4461,6 +4937,7 @@ export type PowerManagementEntrySortField =
   | '-month'
   | '-dow'
   | '-onDemand'
+  | '-action'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -4475,6 +4952,8 @@ export interface Printer {
   configFile: string;
   ip: string;
   uri: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -4486,6 +4965,8 @@ export interface PrinterAssociation {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   appliedAt: string | null;
   error: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type PrinterAssociationField =
@@ -4495,6 +4976,7 @@ export type PrinterAssociationField =
   | 'isDefault'
   | 'appliedAt'
   | 'error'
+  | 'etag'
   | (string & {});
 
 export interface PrinterAssociationList {
@@ -4562,6 +5044,7 @@ export type PrinterField =
   | 'configFile'
   | 'ip'
   | 'uri'
+  | 'etag'
   | (string & {});
 
 export interface PrinterList {
@@ -4597,6 +5080,9 @@ export interface PrinterReplace {
 export type PrinterSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'port'
+  | 'file'
   | 'model'
   | 'config'
   | 'configFile'
@@ -4604,6 +5090,9 @@ export type PrinterSortField =
   | 'uri'
   | '-id'
   | '-name'
+  | '-description'
+  | '-port'
+  | '-file'
   | '-model'
   | '-config'
   | '-configFile'
@@ -4655,6 +5144,7 @@ export type ProblemCode =
   | 'hardware_manufacturer_alias.not_found'
   | 'hardware_model.not_found'
   | 'hardware_model_bundle_association.not_found'
+  | 'hardware_model_image_association.not_found'
   | 'hardware_model_rule.not_found'
   | 'history_entry.not_found'
   | 'hook_event.not_found'
@@ -4669,7 +5159,6 @@ export type ProblemCode =
   | 'host_user_session.not_found'
   | 'idempotency.in_progress'
   | 'idempotency.key_invalid'
-  | 'idempotency.key_refused'
   | 'idempotency.key_reused'
   | 'image.not_found'
   | 'image_association.not_found'
@@ -4775,6 +5264,8 @@ export interface PxeMenuOption {
   parent: number | null;
   submenu: boolean;
   winpeId: number | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface PxeMenuOptionCreate {
@@ -4806,6 +5297,7 @@ export type PxeMenuOptionField =
   | 'parent'
   | 'submenu'
   | 'winpeId'
+  | 'etag'
   | (string & {});
 
 export interface PxeMenuOptionList {
@@ -4847,15 +5339,21 @@ export interface PxeMenuOptionReplace {
 export type PxeMenuOptionSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'params'
   | 'default'
   | 'regMenu'
+  | 'args'
   | 'hotkey'
   | 'keySequence'
   | 'submenu'
   | '-id'
   | '-name'
+  | '-description'
+  | '-params'
   | '-default'
   | '-regMenu'
+  | '-args'
   | '-hotkey'
   | '-keySequence'
   | '-submenu'
@@ -4881,6 +5379,8 @@ export interface RegistrationProfile {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface RegistrationProfileCreate {
@@ -4913,6 +5413,7 @@ export type RegistrationProfileField =
   | 'menuId'
   | 'createdTime'
   | 'createdBy'
+  | 'etag'
   | (string & {});
 
 export interface RegistrationProfileList {
@@ -4951,6 +5452,7 @@ export type RegistrationProfileSortField =
   | 'id'
   | 'name'
   | 'slug'
+  | 'description'
   | 'mask'
   | 'nextNumber'
   | 'productKey'
@@ -4962,6 +5464,7 @@ export type RegistrationProfileSortField =
   | '-id'
   | '-name'
   | '-slug'
+  | '-description'
   | '-mask'
   | '-nextNumber'
   | '-productKey'
@@ -4981,6 +5484,8 @@ export interface Role {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   allowedNetworks: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The whole list. A write replaces it. */
   userIds: number[];
 }
@@ -5000,6 +5505,7 @@ export type RoleField =
   | 'createdBy'
   | 'createdTime'
   | 'allowedNetworks'
+  | 'etag'
   | 'userIds'
   | (string & {});
 
@@ -5022,6 +5528,8 @@ export interface RolePermission {
   id: number;
   roleId: number;
   name: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface RolePermissionCreate {
@@ -5033,6 +5541,7 @@ export type RolePermissionField =
   | 'id'
   | 'roleId'
   | 'name'
+  | 'etag'
   | (string & {});
 
 export interface RolePermissionList {
@@ -5071,11 +5580,13 @@ export interface RoleReplace {
 export type RoleSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'createdBy'
   | 'createdTime'
   | 'allowedNetworks'
   | '-id'
   | '-name'
+  | '-description'
   | '-createdBy'
   | '-createdTime'
   | '-allowedNetworks'
@@ -5105,6 +5616,8 @@ export interface ScheduledTask {
   isActive: boolean;
   imageId: number | null;
   cancelSnapins: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface ScheduledTaskCreate {
@@ -5154,6 +5667,7 @@ export type ScheduledTaskField =
   | 'isActive'
   | 'imageId'
   | 'cancelSnapins'
+  | 'etag'
   | (string & {});
 
 export interface ScheduledTaskList {
@@ -5213,6 +5727,7 @@ export interface ScheduledTaskReplace {
 export type ScheduledTaskSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'type'
   | 'taskTypeId'
   | 'minute'
@@ -5233,6 +5748,7 @@ export type ScheduledTaskSortField =
   | 'cancelSnapins'
   | '-id'
   | '-name'
+  | '-description'
   | '-type'
   | '-taskTypeId'
   | '-minute'
@@ -5275,6 +5791,8 @@ export interface Setting {
   /** The answer is null when the value is a secret. */
   value: string | null;
   category: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SettingCreate {
@@ -5291,6 +5809,7 @@ export type SettingField =
   | 'description'
   | 'value'
   | 'category'
+  | 'etag'
   | (string & {});
 
 export interface SettingList {
@@ -5316,8 +5835,12 @@ export interface SettingReplace {
 export type SettingSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'category'
   | '-id'
   | '-name'
+  | '-description'
+  | '-category'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -5325,6 +5848,8 @@ export interface Site {
   id: number;
   name: string;
   description: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SiteCreate {
@@ -5336,6 +5861,7 @@ export type SiteField =
   | 'id'
   | 'name'
   | 'description'
+  | 'etag'
   | (string & {});
 
 export interface SiteList {
@@ -5357,8 +5883,10 @@ export interface SiteReplace {
 export type SiteSortField =
   | 'id'
   | 'name'
+  | 'description'
   | '-id'
   | '-name'
+  | '-description'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -5390,6 +5918,8 @@ export interface Snapin {
   rerunLimit: number;
   fileMtime: number;
   fileSource: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -5400,6 +5930,8 @@ export interface SnapinAssociation {
   hostId: number;
   snapinId: number;
   sequence: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type SnapinAssociationField =
@@ -5407,6 +5939,7 @@ export type SnapinAssociationField =
   | 'hostId'
   | 'snapinId'
   | 'sequence'
+  | 'etag'
   | (string & {});
 
 export interface SnapinAssociationList {
@@ -5489,6 +6022,7 @@ export type SnapinField =
   | 'rerunLimit'
   | 'fileMtime'
   | 'fileSource'
+  | 'etag'
   | 'storageGroupIds'
   | (string & {});
 
@@ -5503,6 +6037,8 @@ export interface SnapinGroupAssociation {
   snapinId: number;
   storageGroupId: number;
   primary: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type SnapinGroupAssociationField =
@@ -5510,6 +6046,7 @@ export type SnapinGroupAssociationField =
   | 'snapinId'
   | 'storageGroupId'
   | 'primary'
+  | 'etag'
   | (string & {});
 
 export interface SnapinGroupAssociationList {
@@ -5545,6 +6082,8 @@ export interface SnapinJob {
   abortOnFail: boolean;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SnapinJobCreate {
@@ -5559,6 +6098,7 @@ export type SnapinJobField =
   | 'stateId'
   | 'abortOnFail'
   | 'createdTime'
+  | 'etag'
   | (string & {});
 
 export interface SnapinJobList {
@@ -5665,6 +6205,9 @@ export interface SnapinReplace {
 export type SnapinSortField =
   | 'id'
   | 'name'
+  | 'description'
+  | 'file'
+  | 'args'
   | 'createdTime'
   | 'createdBy'
   | 'reboot'
@@ -5678,6 +6221,7 @@ export type SnapinSortField =
   | 'beforeSoftware'
   | 'os'
   | 'timeout'
+  | 'returnCodes'
   | 'packType'
   | 'hash'
   | 'size'
@@ -5687,6 +6231,9 @@ export type SnapinSortField =
   | 'fileSource'
   | '-id'
   | '-name'
+  | '-description'
+  | '-file'
+  | '-args'
   | '-createdTime'
   | '-createdBy'
   | '-reboot'
@@ -5700,6 +6247,7 @@ export type SnapinSortField =
   | '-beforeSoftware'
   | '-os'
   | '-timeout'
+  | '-returnCodes'
   | '-packType'
   | '-hash'
   | '-size'
@@ -5724,6 +6272,8 @@ export interface SnapinTask {
   details: string;
   status: SnapinTaskStatus;
   reruns: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SnapinTaskCreate {
@@ -5753,6 +6303,7 @@ export type SnapinTaskField =
   | 'details'
   | 'status'
   | 'reruns'
+  | 'etag'
   | (string & {});
 
 export interface SnapinTaskList {
@@ -5799,6 +6350,7 @@ export type SnapinTaskSortField =
   | 'snapinId'
   | 'sequence'
   | 'return'
+  | 'details'
   | 'status'
   | 'reruns'
   | '-id'
@@ -5808,6 +6360,7 @@ export type SnapinTaskSortField =
   | '-snapinId'
   | '-sequence'
   | '-return'
+  | '-details'
   | '-status'
   | '-reruns'
   | (string & {});
@@ -5849,6 +6402,8 @@ export interface Software {
   detectType: SoftwareDetectType;
   detectValue: string | null;
   revision: number;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -5858,6 +6413,8 @@ export interface SoftwareAssociation {
   softwareId: number;
   sequence: number;
   state: SoftwareAssociationState | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SoftwareAssociationCreate {
@@ -5873,6 +6430,7 @@ export type SoftwareAssociationField =
   | 'softwareId'
   | 'sequence'
   | 'state'
+  | 'etag'
   | (string & {});
 
 export interface SoftwareAssociationList {
@@ -5900,10 +6458,12 @@ export type SoftwareAssociationSortField =
   | 'hostId'
   | 'softwareId'
   | 'sequence'
+  | 'state'
   | '-id'
   | '-hostId'
   | '-softwareId'
   | '-sequence'
+  | '-state'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -5974,6 +6534,7 @@ export type SoftwareField =
   | 'detectType'
   | 'detectValue'
   | 'revision'
+  | 'etag'
   | (string & {});
 
 export interface SoftwareList {
@@ -6027,6 +6588,7 @@ export interface SoftwareReplace {
 export type SoftwareSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'backend'
   | 'package'
   | 'version'
@@ -6034,15 +6596,18 @@ export type SoftwareSortField =
   | 'source'
   | 'args'
   | 'timeout'
+  | 'returnCodes'
   | 'isEnabled'
   | 'stopSnapins'
   | 'cache'
   | 'createdTime'
   | 'createdBy'
   | 'detectType'
+  | 'detectValue'
   | 'revision'
   | '-id'
   | '-name'
+  | '-description'
   | '-backend'
   | '-package'
   | '-version'
@@ -6050,12 +6615,14 @@ export type SoftwareSortField =
   | '-source'
   | '-args'
   | '-timeout'
+  | '-returnCodes'
   | '-isEnabled'
   | '-stopSnapins'
   | '-cache'
   | '-createdTime'
   | '-createdBy'
   | '-detectType'
+  | '-detectValue'
   | '-revision'
   | (string & {});
 
@@ -6076,6 +6643,8 @@ export interface SoftwareStatus {
   details: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   checked: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface SoftwareStatusCreate {
@@ -6098,6 +6667,7 @@ export type SoftwareStatusField =
   | 'return'
   | 'details'
   | 'checked'
+  | 'etag'
   | (string & {});
 
 export interface SoftwareStatusList {
@@ -6135,12 +6705,14 @@ export type SoftwareStatusSortField =
   | 'installedVersion'
   | 'status'
   | 'return'
+  | 'details'
   | '-id'
   | '-hostId'
   | '-softwareId'
   | '-installedVersion'
   | '-status'
   | '-return'
+  | '-details'
   | (string & {});
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -6173,6 +6745,8 @@ export interface StorageGroup {
   name: string;
   description: string;
   trustedCidrs: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface StorageGroupCreate {
@@ -6186,6 +6760,7 @@ export type StorageGroupField =
   | 'name'
   | 'description'
   | 'trustedCidrs'
+  | 'etag'
   | (string & {});
 
 export interface StorageGroupList {
@@ -6209,9 +6784,11 @@ export interface StorageGroupReplace {
 export type StorageGroupSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'trustedCidrs'
   | '-id'
   | '-name'
+  | '-description'
   | '-trustedCidrs'
   | (string & {});
 
@@ -6245,6 +6822,8 @@ export interface StorageNode {
   pullHttps: boolean;
   acceptUpload: boolean;
   isExternal: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface StorageNodeCreate {
@@ -6309,6 +6888,7 @@ export type StorageNodeField =
   | 'pullHttps'
   | 'acceptUpload'
   | 'isExternal'
+  | 'etag'
   | (string & {});
 
 export interface StorageNodeList {
@@ -6386,15 +6966,24 @@ export interface StorageNodeReplace {
 export type StorageNodeSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'isMaster'
   | 'storageGroupId'
   | 'isEnabled'
   | 'isGraphEnabled'
+  | 'path'
+  | 'ftpPath'
+  | 'bitrate'
+  | 'helloInterval'
+  | 'snapinPath'
+  | 'sslPath'
   | 'ip'
   | 'maxClients'
   | 'user'
   | 'interface'
   | 'bandwidth'
+  | 'webroot'
+  | 'graphColor'
   | 'sshPort'
   | 'ftpPort'
   | 'imagingBudget'
@@ -6405,15 +6994,24 @@ export type StorageNodeSortField =
   | 'isExternal'
   | '-id'
   | '-name'
+  | '-description'
   | '-isMaster'
   | '-storageGroupId'
   | '-isEnabled'
   | '-isGraphEnabled'
+  | '-path'
+  | '-ftpPath'
+  | '-bitrate'
+  | '-helloInterval'
+  | '-snapinPath'
+  | '-sslPath'
   | '-ip'
   | '-maxClients'
   | '-user'
   | '-interface'
   | '-bandwidth'
+  | '-webroot'
+  | '-graphColor'
   | '-sshPort'
   | '-ftpPort'
   | '-imagingBudget'
@@ -6435,6 +7033,8 @@ export interface SyncPath {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -6443,6 +7043,8 @@ export interface SyncPathAssociation {
   syncPathId: number;
   storageGroupId: number;
   primary: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type SyncPathAssociationField =
@@ -6450,6 +7052,7 @@ export type SyncPathAssociationField =
   | 'syncPathId'
   | 'storageGroupId'
   | 'primary'
+  | 'etag'
   | (string & {});
 
 export interface SyncPathAssociationList {
@@ -6478,6 +7081,7 @@ export type SyncPathField =
   | 'deleteOnTarget'
   | 'createdTime'
   | 'createdBy'
+  | 'etag'
   | (string & {});
 
 export interface SyncPathList {
@@ -6546,6 +7150,8 @@ export interface Task {
   bootIp: string;
   bootTime: number;
   secretsServed: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type TaskField =
@@ -6584,6 +7190,7 @@ export type TaskField =
   | 'bootIp'
   | 'bootTime'
   | 'secretsServed'
+  | 'etag'
   | (string & {});
 
 export interface TaskList {
@@ -6612,6 +7219,8 @@ export interface TaskLog {
   imageId: number | null;
   storageGroupId: number | null;
   storageNodeId: number | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type TaskLogField =
@@ -6632,6 +7241,7 @@ export type TaskLogField =
   | 'imageId'
   | 'storageGroupId'
   | 'storageNodeId'
+  | 'etag'
   | (string & {});
 
 export interface TaskLogList {
@@ -6648,6 +7258,7 @@ export type TaskLogSortField =
   | 'createdTime'
   | 'createdBy'
   | 'type'
+  | 'text'
   | 'hostName'
   | 'taskTypeName'
   | 'imageName'
@@ -6659,6 +7270,7 @@ export type TaskLogSortField =
   | '-createdTime'
   | '-createdBy'
   | '-type'
+  | '-text'
   | '-hostName'
   | '-taskTypeName'
   | '-imageName'
@@ -6784,6 +7396,8 @@ export interface TaskState {
   description: string;
   order: number;
   icon: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface TaskStateCreate {
@@ -6799,6 +7413,7 @@ export type TaskStateField =
   | 'description'
   | 'order'
   | 'icon'
+  | 'etag'
   | (string & {});
 
 export interface TaskStateList {
@@ -6824,10 +7439,12 @@ export interface TaskStateReplace {
 export type TaskStateSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'order'
   | 'icon'
   | '-id'
   | '-name'
+  | '-description'
   | '-order'
   | '-icon'
   | (string & {});
@@ -6844,6 +7461,8 @@ export interface TaskType {
   isAdvanced: boolean;
   access: TaskTypeAccess;
   initrd: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type TaskTypeAccess =
@@ -6875,6 +7494,7 @@ export type TaskTypeField =
   | 'isAdvanced'
   | 'access'
   | 'initrd'
+  | 'etag'
   | (string & {});
 
 export interface TaskTypeList {
@@ -6910,14 +7530,24 @@ export interface TaskTypeReplace {
 export type TaskTypeSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'icon'
   | 'kernel'
+  | 'kernelArgs'
+  | 'type'
   | 'isAdvanced'
+  | 'access'
+  | 'initrd'
   | '-id'
   | '-name'
+  | '-description'
   | '-icon'
   | '-kernel'
+  | '-kernelArgs'
+  | '-type'
   | '-isAdvanced'
+  | '-access'
+  | '-initrd'
   | (string & {});
 
 export type TaskTypeType =
@@ -6949,6 +7579,8 @@ export interface User {
   authSource: string;
   apiOnly: boolean;
   disabled: boolean;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export interface UserCreate {
@@ -6974,6 +7606,7 @@ export type UserField =
   | 'authSource'
   | 'apiOnly'
   | 'disabled'
+  | 'etag'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -6984,6 +7617,8 @@ export interface UserGroup {
   createdBy: string;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The whole list. A write replaces it. */
   userIds: number[];
   /** The whole list. A write replaces it. */
@@ -7005,6 +7640,7 @@ export type UserGroupField =
   | 'description'
   | 'createdBy'
   | 'createdTime'
+  | 'etag'
   | 'userIds'
   | 'roleIds'
   | (string & {});
@@ -7036,10 +7672,12 @@ export interface UserGroupReplace {
 export type UserGroupSortField =
   | 'id'
   | 'name'
+  | 'description'
   | 'createdBy'
   | 'createdTime'
   | '-id'
   | '-name'
+  | '-description'
   | '-createdBy'
   | '-createdTime'
   | (string & {});
@@ -7076,7 +7714,9 @@ export interface UserReplace {
 
 export type UserSortField =
   | 'id'
+  | 'name'
   | 'createdTime'
+  | 'createdBy'
   | 'type'
   | 'display'
   | 'api'
@@ -7084,7 +7724,9 @@ export type UserSortField =
   | 'apiOnly'
   | 'disabled'
   | '-id'
+  | '-name'
   | '-createdTime'
+  | '-createdBy'
   | '-type'
   | '-display'
   | '-api'
@@ -7107,6 +7749,8 @@ export interface UserTrackingEntry {
   createdBy: string;
   ip: string;
   subjectLabel: string;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -7129,6 +7773,7 @@ export type UserTrackingEntryField =
   | 'createdBy'
   | 'ip'
   | 'subjectLabel'
+  | 'etag'
   | (string & {});
 
 export interface UserTrackingEntryList {
@@ -7178,6 +7823,8 @@ export interface Webhook {
   createdBy: string;
   /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
   apiVersion: WebhookApiVersion;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 /** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
@@ -7196,6 +7843,8 @@ export interface WebhookAttempt {
   durationMs: number;
   response: string | null;
   error: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type WebhookAttemptField =
@@ -7206,6 +7855,7 @@ export type WebhookAttemptField =
   | 'durationMs'
   | 'response'
   | 'error'
+  | 'etag'
   | (string & {});
 
 export interface WebhookAttemptList {
@@ -7246,6 +7896,8 @@ export interface WebhookDelivery {
   nextAttempt: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type WebhookDeliveryField =
@@ -7256,6 +7908,7 @@ export type WebhookDeliveryField =
   | 'attempts'
   | 'nextAttempt'
   | 'createdTime'
+  | 'etag'
   | (string & {});
 
 export interface WebhookDeliveryList {
@@ -7294,6 +7947,8 @@ export interface WebhookEvent {
   wireName: WebhookEventType;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   occurredAt: string | null;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
 }
 
 export type WebhookEventField =
@@ -7302,6 +7957,7 @@ export type WebhookEventField =
   | 'taskId'
   | 'wireName'
   | 'occurredAt'
+  | 'etag'
   | (string & {});
 
 export interface WebhookEventList {
@@ -7351,6 +8007,7 @@ export type WebhookField =
   | 'createdTime'
   | 'createdBy'
   | 'apiVersion'
+  | 'etag'
   | (string & {});
 
 /** This answer holds every property. */
@@ -7371,6 +8028,8 @@ export interface WebhookIssued {
   createdBy: string;
   /** The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web page or with version 1 has. A change applies from the next pass of the webhook sender. */
   apiVersion: WebhookApiVersion;
+  /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
+  etag: string;
   /** The signing secret of the webhook. It is shown once, in this answer only. */
   secret: string;
 }
@@ -7573,6 +8232,7 @@ export interface MulticastSessionFilter {
   predictedSecs?: IntegerFilter;
   nodeId?: IntegerFilter;
   parentId?: IntegerFilter;
+  siteId?: IntegerFilter;
 }
 
 export interface FileDeletionFilter {
@@ -7861,6 +8521,10 @@ export interface ImageFilter {
   archiveKeep?: IntegerFilter;
   engine?: TextFilter;
   wimCompress?: TextFilter;
+  cleanBootEntries?: BooleanFilter;
+  wimIndex?: IntegerFilter;
+  wimAppliedBytes?: IntegerFilter;
+  wimRecovery?: BooleanFilter;
 }
 
 export interface ImageAssociationFilter {
@@ -8174,6 +8838,12 @@ export interface HardwareModelRuleFilter {
   source?: TextFilter;
   mode?: TextFilter;
   pattern?: TextFilter;
+}
+
+export interface HardwareModelImageAssociationFilter {
+  id?: IntegerFilter;
+  modelId?: IntegerFilter;
+  imageId?: IntegerFilter;
 }
 
 export interface UserFilter {

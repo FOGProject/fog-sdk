@@ -184,6 +184,15 @@ __all__ = [
     "HardwareModelField",
     "HardwareModelFilter",
     "HardwareModelFirmwarePolicy",
+    "HardwareModelImageAssociation",
+    "HardwareModelImageAssociationCreate",
+    "HardwareModelImageAssociationField",
+    "HardwareModelImageAssociationFilter",
+    "HardwareModelImageAssociationList",
+    "HardwareModelImageAssociationPartial",
+    "HardwareModelImageAssociationPatch",
+    "HardwareModelImageAssociationReplace",
+    "HardwareModelImageAssociationSortField",
     "HardwareModelList",
     "HardwareModelPartial",
     "HardwareModelPatch",
@@ -375,6 +384,10 @@ __all__ = [
     "ImageVerificationSortField",
     "ImageVerificationState",
     "ImageWimCompress",
+    "ImageWimEdition",
+    "ImageWimFile",
+    "ImageWimImport",
+    "ImageWimImported",
     "IntegerFilter",
     "IntegerFilterOperators",
     "Inventory",
@@ -482,6 +495,26 @@ __all__ = [
     "OuiSortField",
     "Page",
     "PageLinks",
+    "PeerExportGroup",
+    "PeerExportGroupMembership",
+    "PeerExportGroupMembershipGroup",
+    "PeerExportGroupMembershipGroupType",
+    "PeerExportGroupMembershipHost",
+    "PeerExportGroupMembershipHostType",
+    "PeerExportGroupMembershipPage",
+    "PeerExportGroupMembershipPartial",
+    "PeerExportGroupPage",
+    "PeerExportGroupPartial",
+    "PeerExportHost",
+    "PeerExportHostPage",
+    "PeerExportHostPartial",
+    "PeerExportInventory",
+    "PeerExportInventoryPage",
+    "PeerExportInventoryPartial",
+    "PeerExportMacAddressAssociation",
+    "PeerExportMacAddressAssociationPage",
+    "PeerExportMacAddressAssociationPartial",
+    "PeerExportVersion",
     "Plugin",
     "PluginCreate",
     "PluginField",
@@ -860,6 +893,7 @@ AgentWakeField: TypeAlias = (
         "detail",
         "reportedAt",
         "requestedBy",
+        "etag",
     ]
     | str
 )
@@ -891,13 +925,13 @@ must accept it.
 
 ArchitectureAccess: TypeAlias = Literal["both", "host", "image"] | str
 
-ArchitectureField: TypeAlias = Literal["id", "name", "description", "access"] | str
+ArchitectureField: TypeAlias = Literal["id", "name", "description", "access", "etag"] | str
 
 ArchitectureSortField: TypeAlias = (
-    Literal["id", "name", "description", "-id", "-name", "-description"] | str
+    Literal["id", "name", "description", "access", "-id", "-name", "-description", "-access"] | str
 )
 
-BundleAssociationField: TypeAlias = Literal["id", "hostId", "bundleId", "sequence"] | str
+BundleAssociationField: TypeAlias = Literal["id", "hostId", "bundleId", "sequence", "etag"] | str
 
 BundleAssociationSortField: TypeAlias = (
     Literal[
@@ -913,9 +947,13 @@ BundleAssociationSortField: TypeAlias = (
     | str
 )
 
-BundleField: TypeAlias = Literal["id", "name", "description", "createdBy", "createdTime"] | str
+BundleField: TypeAlias = (
+    Literal["id", "name", "description", "createdBy", "createdTime", "etag"] | str
+)
 
-BundleItemField: TypeAlias = Literal["id", "bundleId", "type", "itemId", "sequence", "state"] | str
+BundleItemField: TypeAlias = (
+    Literal["id", "bundleId", "type", "itemId", "sequence", "state", "etag"] | str
+)
 
 BundleItemSortField: TypeAlias = (
     Literal[
@@ -924,11 +962,13 @@ BundleItemSortField: TypeAlias = (
         "type",
         "itemId",
         "sequence",
+        "state",
         "-id",
         "-bundleId",
         "-type",
         "-itemId",
         "-sequence",
+        "-state",
     ]
     | str
 )
@@ -947,10 +987,12 @@ BundleSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "createdBy",
         "createdTime",
         "-id",
         "-name",
+        "-description",
         "-createdBy",
         "-createdTime",
     ]
@@ -967,6 +1009,7 @@ FileDeletionField: TypeAlias = (
         "completedTime",
         "stateId",
         "pathType",
+        "etag",
     ]
     | str
 )
@@ -981,18 +1024,22 @@ FileDeletionSortField: TypeAlias = (
         "id",
         "path",
         "storageGroupId",
+        "createdBy",
         "stateId",
         "pathType",
         "-id",
         "-path",
         "-storageGroupId",
+        "-createdBy",
         "-stateId",
         "-pathType",
     ]
     | str
 )
 
-GroupBundleAssociationField: TypeAlias = Literal["id", "groupId", "bundleId", "sequence"] | str
+GroupBundleAssociationField: TypeAlias = (
+    Literal["id", "groupId", "bundleId", "sequence", "etag"] | str
+)
 
 GroupBundleAssociationSortField: TypeAlias = (
     Literal[
@@ -1025,6 +1072,7 @@ GroupField: TypeAlias = (
         "kernelDevice",
         "init",
         "autoSpeedSplit",
+        "etag",
         "hostIds",
         "snapinIds",
         "printerIds",
@@ -1034,7 +1082,7 @@ GroupField: TypeAlias = (
 )
 
 GroupSoftwareAssociationField: TypeAlias = (
-    Literal["id", "groupId", "softwareId", "sequence", "state"] | str
+    Literal["id", "groupId", "softwareId", "sequence", "state", "etag"] | str
 )
 
 GroupSoftwareAssociationSortField: TypeAlias = (
@@ -1043,10 +1091,12 @@ GroupSoftwareAssociationSortField: TypeAlias = (
         "groupId",
         "softwareId",
         "sequence",
+        "state",
         "-id",
         "-groupId",
         "-softwareId",
         "-sequence",
+        "-state",
     ]
     | str
 )
@@ -1060,6 +1110,7 @@ GroupSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "order",
         "expectedHosts",
         "createdBy",
@@ -1068,9 +1119,11 @@ GroupSortField: TypeAlias = (
         "kernel",
         "kernelArgs",
         "kernelDevice",
+        "init",
         "autoSpeedSplit",
         "-id",
         "-name",
+        "-description",
         "-order",
         "-expectedHosts",
         "-createdBy",
@@ -1079,18 +1132,21 @@ GroupSortField: TypeAlias = (
         "-kernel",
         "-kernelArgs",
         "-kernelDevice",
+        "-init",
         "-autoSpeedSplit",
     ]
     | str
 )
 
-HardwareManufacturerAliasField: TypeAlias = Literal["id", "manufacturerId", "alias"] | str
+HardwareManufacturerAliasField: TypeAlias = Literal["id", "manufacturerId", "alias", "etag"] | str
 
 HardwareManufacturerAliasSortField: TypeAlias = (
     Literal["id", "manufacturerId", "alias", "-id", "-manufacturerId", "-alias"] | str
 )
 
-HardwareManufacturerField: TypeAlias = Literal["id", "name", "createdTime", "createdBy"] | str
+HardwareManufacturerField: TypeAlias = (
+    Literal["id", "name", "createdTime", "createdBy", "etag"] | str
+)
 
 HardwareManufacturerSortField: TypeAlias = (
     Literal[
@@ -1106,14 +1162,16 @@ HardwareManufacturerSortField: TypeAlias = (
     | str
 )
 
-HardwareModelBundleAssociationField: TypeAlias = Literal["id", "modelId", "bundleId", "osId"] | str
+HardwareModelBundleAssociationField: TypeAlias = (
+    Literal["id", "modelId", "bundleId", "osId", "etag"] | str
+)
 
 HardwareModelBundleAssociationSortField: TypeAlias = (
     Literal["id", "modelId", "bundleId", "-id", "-modelId", "-bundleId"] | str
 )
 
 HardwareModelField: TypeAlias = (
-    Literal["id", "name", "description", "createdTime", "createdBy", "firmwarePolicy"] | str
+    Literal["id", "name", "description", "createdTime", "createdBy", "firmwarePolicy", "etag"] | str
 )
 
 HardwareModelFirmwarePolicy: TypeAlias = Literal["inherit", "off", "required", "none"] | str
@@ -1121,8 +1179,14 @@ HardwareModelFirmwarePolicy: TypeAlias = Literal["inherit", "off", "required", "
 must accept it.
 """
 
+HardwareModelImageAssociationField: TypeAlias = Literal["id", "modelId", "imageId", "etag"] | str
+
+HardwareModelImageAssociationSortField: TypeAlias = (
+    Literal["id", "modelId", "imageId", "-id", "-modelId", "-imageId"] | str
+)
+
 HardwareModelRuleField: TypeAlias = (
-    Literal["id", "modelId", "manufacturerId", "source", "mode", "pattern"] | str
+    Literal["id", "modelId", "manufacturerId", "source", "mode", "pattern", "etag"] | str
 )
 
 HardwareModelRuleMode: TypeAlias = Literal["exact", "prefix", "suffix", "contains"] | str
@@ -1131,13 +1195,11 @@ HardwareModelRuleSortField: TypeAlias = (
     Literal[
         "id",
         "modelId",
-        "manufacturerId",
         "source",
         "mode",
         "pattern",
         "-id",
         "-modelId",
-        "-manufacturerId",
         "-source",
         "-mode",
         "-pattern",
@@ -1145,17 +1207,21 @@ HardwareModelRuleSortField: TypeAlias = (
     | str
 )
 
-HardwareModelRuleSource: TypeAlias = Literal["sysproduct", "sysversion", "mbproductname"] | str
+HardwareModelRuleSource: TypeAlias = (
+    Literal["sysproduct", "sysversion", "mbproductname", "sysserial", "caseasset"] | str
+)
 
 HardwareModelSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "createdTime",
         "createdBy",
         "firmwarePolicy",
         "-id",
         "-name",
+        "-description",
         "-createdTime",
         "-createdBy",
         "-firmwarePolicy",
@@ -1174,6 +1240,7 @@ HistoryEntryField: TypeAlias = (
         "subjectType",
         "subjectId",
         "subjectLabel",
+        "etag",
     ]
     | str
 )
@@ -1181,6 +1248,7 @@ HistoryEntryField: TypeAlias = (
 HistoryEntrySortField: TypeAlias = (
     Literal[
         "id",
+        "info",
         "createdBy",
         "createdTime",
         "ip",
@@ -1188,6 +1256,7 @@ HistoryEntrySortField: TypeAlias = (
         "subjectType",
         "subjectLabel",
         "-id",
+        "-info",
         "-createdBy",
         "-createdTime",
         "-ip",
@@ -1205,7 +1274,7 @@ HistoryEntryType: TypeAlias = (
 must accept it.
 """
 
-HookEventField: TypeAlias = Literal["id", "name"] | str
+HookEventField: TypeAlias = Literal["id", "name", "etag"] | str
 
 HookEventSortField: TypeAlias = Literal["id", "name", "-id", "-name"] | str
 
@@ -1219,7 +1288,7 @@ HostAuthFailCode: TypeAlias = Literal["", "ist", "dec"] | str
 must accept it.
 """
 
-HostAutoLogoutField: TypeAlias = Literal["id", "hostId", "time"] | str
+HostAutoLogoutField: TypeAlias = Literal["id", "hostId", "time", "etag"] | str
 
 HostAutoLogoutSortField: TypeAlias = (
     Literal["id", "hostId", "time", "-id", "-hostId", "-time"] | str
@@ -1260,6 +1329,7 @@ HostDirectoryField: TypeAlias = (
         "joinError",
         "rejoinConfig",
         "rejoinState",
+        "etag",
     ]
     | str
 )
@@ -1282,6 +1352,8 @@ HostDirectorySortField: TypeAlias = (
         "site",
         "placementError",
         "joinError",
+        "rejoinConfig",
+        "rejoinState",
         "-id",
         "-hostId",
         "-joined",
@@ -1293,6 +1365,8 @@ HostDirectorySortField: TypeAlias = (
         "-site",
         "-placementError",
         "-joinError",
+        "-rejoinConfig",
+        "-rejoinState",
     ]
     | str
 )
@@ -1314,7 +1388,7 @@ HostEfiExit: TypeAlias = (
 must accept it.
 """
 
-HostFactStateField: TypeAlias = Literal["id", "hostId", "kind", "hash", "updated"] | str
+HostFactStateField: TypeAlias = Literal["id", "hostId", "kind", "hash", "updated", "etag"] | str
 
 HostFactStateSortField: TypeAlias = (
     Literal["id", "hostId", "kind", "hash", "-id", "-hostId", "-kind", "-hash"] | str
@@ -1371,6 +1445,7 @@ HostField: TypeAlias = (
         "hardwareModelId",
         "hardwareModelManual",
         "siteScopeId",
+        "etag",
         "macs",
         "snapinIds",
         "printerIds",
@@ -1393,6 +1468,7 @@ HostNetworkField: TypeAlias = (
         "up",
         "wireless",
         "observedAt",
+        "etag",
     ]
     | str
 )
@@ -1429,7 +1505,18 @@ must accept it.
 """
 
 HostPrinterField: TypeAlias = (
-    Literal["id", "hostId", "name", "uri", "driver", "isDefault", "shared", "observedAt"] | str
+    Literal[
+        "id",
+        "hostId",
+        "name",
+        "uri",
+        "driver",
+        "isDefault",
+        "shared",
+        "observedAt",
+        "etag",
+    ]
+    | str
 )
 
 HostPrinterLevel: TypeAlias = Literal["", "0", "1", "2"] | str
@@ -1485,6 +1572,7 @@ HostSoftwareField: TypeAlias = (
         "firstSeen",
         "lastSeen",
         "removedAt",
+        "etag",
     ]
     | str
 )
@@ -1520,18 +1608,28 @@ HostSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "ip",
         "building",
         "createdTime",
         "createdBy",
         "useAd",
         "adDomain",
+        "adOu",
         "adUser",
         "printerLevel",
         "kernelArgs",
         "kernel",
         "kernelDevice",
+        "init",
         "pending",
+        "pingStatus",
+        "pingMethod",
+        "sbState",
+        "sbEnrollCert",
+        "sbEnrollVia",
+        "biosExit",
+        "efiExit",
         "enforce",
         "tokenLockTime",
         "agentFingerprint",
@@ -1546,18 +1644,28 @@ HostSortField: TypeAlias = (
         "hardwareModelManual",
         "-id",
         "-name",
+        "-description",
         "-ip",
         "-building",
         "-createdTime",
         "-createdBy",
         "-useAd",
         "-adDomain",
+        "-adOu",
         "-adUser",
         "-printerLevel",
         "-kernelArgs",
         "-kernel",
         "-kernelDevice",
+        "-init",
         "-pending",
+        "-pingStatus",
+        "-pingMethod",
+        "-sbState",
+        "-sbEnrollCert",
+        "-sbEnrollVia",
+        "-biosExit",
+        "-efiExit",
         "-enforce",
         "-tokenLockTime",
         "-agentFingerprint",
@@ -1574,7 +1682,7 @@ HostSortField: TypeAlias = (
     | str
 )
 
-HostSpoolerField: TypeAlias = Literal["id", "hostId", "subsystem", "observedAt"] | str
+HostSpoolerField: TypeAlias = Literal["id", "hostId", "subsystem", "observedAt", "etag"] | str
 
 HostSpoolerSortField: TypeAlias = (
     Literal["id", "hostId", "subsystem", "-id", "-hostId", "-subsystem"] | str
@@ -1607,6 +1715,7 @@ HostUserSessionField: TypeAlias = (
         "endedAt",
         "endReason",
         "lastSeen",
+        "etag",
     ]
     | str
 )
@@ -1640,7 +1749,7 @@ HostUserSessionSortField: TypeAlias = (
 )
 
 ImageAssociationField: TypeAlias = (
-    Literal["id", "imageId", "storageGroupId", "primary", "newest", "newestSince"] | str
+    Literal["id", "imageId", "storageGroupId", "primary", "newest", "newestSince", "etag"] | str
 )
 
 ImageAssociationSortField: TypeAlias = (
@@ -1689,6 +1798,11 @@ ImageField: TypeAlias = (
         "archiveKeep",
         "engine",
         "wimCompress",
+        "cleanBootEntries",
+        "wimIndex",
+        "wimAppliedBytes",
+        "wimRecovery",
+        "etag",
         "storageGroupIds",
     ]
     | str
@@ -1721,6 +1835,7 @@ ImageGenerationField: TypeAlias = (
         "created",
         "protected",
         "label",
+        "etag",
     ]
     | str
 )
@@ -1754,7 +1869,7 @@ ImageGenerationState: TypeAlias = Literal["pending", "archived", "broken", "dele
 must accept it.
 """
 
-ImagePartitionTypeField: TypeAlias = Literal["id", "name", "type"] | str
+ImagePartitionTypeField: TypeAlias = Literal["id", "name", "type", "etag"] | str
 
 ImagePartitionTypeSortField: TypeAlias = (
     Literal["id", "name", "type", "-id", "-name", "-type"] | str
@@ -1775,6 +1890,7 @@ ImageRestoreField: TypeAlias = (
         "checked",
         "message",
         "created",
+        "etag",
     ]
     | str
 )
@@ -1810,12 +1926,16 @@ ImageSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
+        "path",
         "createdTime",
         "createdBy",
         "building",
         "size",
         "imageTypeId",
         "imagePartitionTypeId",
+        "format",
+        "magnet",
         "protected",
         "isEnabled",
         "toReplicate",
@@ -1824,14 +1944,22 @@ ImageSortField: TypeAlias = (
         "allowRemotePull",
         "engine",
         "wimCompress",
+        "cleanBootEntries",
+        "wimIndex",
+        "wimAppliedBytes",
+        "wimRecovery",
         "-id",
         "-name",
+        "-description",
+        "-path",
         "-createdTime",
         "-createdBy",
         "-building",
         "-size",
         "-imageTypeId",
         "-imagePartitionTypeId",
+        "-format",
+        "-magnet",
         "-protected",
         "-isEnabled",
         "-toReplicate",
@@ -1840,11 +1968,15 @@ ImageSortField: TypeAlias = (
         "-allowRemotePull",
         "-engine",
         "-wimCompress",
+        "-cleanBootEntries",
+        "-wimIndex",
+        "-wimAppliedBytes",
+        "-wimRecovery",
     ]
     | str
 )
 
-ImageTypeField: TypeAlias = Literal["id", "name", "type"] | str
+ImageTypeField: TypeAlias = Literal["id", "name", "type", "etag"] | str
 
 ImageTypeSortField: TypeAlias = Literal["id", "name", "type", "-id", "-name", "-type"] | str
 
@@ -1872,6 +2004,7 @@ ImageVerificationField: TypeAlias = (
         "duration",
         "failures",
         "message",
+        "etag",
     ]
     | str
 )
@@ -1942,6 +2075,7 @@ InventoryField: TypeAlias = (
         "memSerials",
         "gpuVendors",
         "gpuProducts",
+        "etag",
     ]
     | str
 )
@@ -2023,14 +2157,43 @@ InventorySortField: TypeAlias = (
 )
 
 IpxeEntryField: TypeAlias = (
-    Literal["id", "product", "manufacturer", "mac", "success", "failure", "file", "version"] | str
+    Literal[
+        "id",
+        "product",
+        "manufacturer",
+        "mac",
+        "success",
+        "failure",
+        "file",
+        "version",
+        "etag",
+    ]
+    | str
 )
 
 IpxeEntrySortField: TypeAlias = (
-    Literal["id", "mac", "success", "failure", "-id", "-mac", "-success", "-failure"] | str
+    Literal[
+        "id",
+        "product",
+        "manufacturer",
+        "mac",
+        "success",
+        "failure",
+        "file",
+        "version",
+        "-id",
+        "-product",
+        "-manufacturer",
+        "-mac",
+        "-success",
+        "-failure",
+        "-file",
+        "-version",
+    ]
+    | str
 )
 
-KeySequenceField: TypeAlias = Literal["id", "name", "ascii"] | str
+KeySequenceField: TypeAlias = Literal["id", "name", "ascii", "etag"] | str
 
 KeySequenceSortField: TypeAlias = Literal["id", "name", "ascii", "-id", "-name", "-ascii"] | str
 
@@ -2044,6 +2207,7 @@ MacAddressAssociationField: TypeAlias = (
         "primary",
         "clientIgnore",
         "imageIgnore",
+        "etag",
     ]
     | str
 )
@@ -2053,6 +2217,7 @@ MacAddressAssociationSortField: TypeAlias = (
         "id",
         "hostId",
         "mac",
+        "description",
         "pending",
         "primary",
         "clientIgnore",
@@ -2060,6 +2225,7 @@ MacAddressAssociationSortField: TypeAlias = (
         "-id",
         "-hostId",
         "-mac",
+        "-description",
         "-pending",
         "-primary",
         "-clientIgnore",
@@ -2068,23 +2234,27 @@ MacAddressAssociationSortField: TypeAlias = (
     | str
 )
 
-ModuleAssociationField: TypeAlias = Literal["id", "hostId", "moduleId", "state"] | str
+ModuleAssociationField: TypeAlias = Literal["id", "hostId", "moduleId", "state", "etag"] | str
 
 ModuleAssociationSortField: TypeAlias = (
     Literal["id", "hostId", "moduleId", "state", "-id", "-hostId", "-moduleId", "-state"] | str
 )
 
-ModuleField: TypeAlias = Literal["id", "name", "shortName", "description", "isDefault"] | str
+ModuleField: TypeAlias = (
+    Literal["id", "name", "shortName", "description", "isDefault", "etag"] | str
+)
 
 ModuleSortField: TypeAlias = (
     Literal[
         "id",
         "name",
         "shortName",
+        "description",
         "isDefault",
         "-id",
         "-name",
         "-shortName",
+        "-description",
         "-isDefault",
     ]
     | str
@@ -2117,6 +2287,8 @@ MulticastSessionField: TypeAlias = (
         "predictedSecs",
         "nodeId",
         "parentId",
+        "siteId",
+        "etag",
         "taskIds",
     ]
     | str
@@ -2127,6 +2299,8 @@ MulticastSessionSortField: TypeAlias = (
         "id",
         "name",
         "port",
+        "logPath",
+        "image",
         "clients",
         "sessClients",
         "interface",
@@ -2141,6 +2315,8 @@ MulticastSessionSortField: TypeAlias = (
         "-id",
         "-name",
         "-port",
+        "-logPath",
+        "-image",
         "-clients",
         "-sessClients",
         "-interface",
@@ -2157,7 +2333,16 @@ MulticastSessionSortField: TypeAlias = (
 )
 
 NodeFailureField: TypeAlias = (
-    Literal["id", "storageNodeId", "taskId", "hostId", "storageGroupId", "failureTime"] | str
+    Literal[
+        "id",
+        "storageNodeId",
+        "taskId",
+        "hostId",
+        "storageGroupId",
+        "failureTime",
+        "etag",
+    ]
+    | str
 )
 
 NodeFailureSortField: TypeAlias = (
@@ -2178,19 +2363,27 @@ NodeFailureSortField: TypeAlias = (
     | str
 )
 
-NotifyEventField: TypeAlias = Literal["id", "name"] | str
+NotifyEventField: TypeAlias = Literal["id", "name", "etag"] | str
 
 NotifyEventSortField: TypeAlias = Literal["id", "name", "-id", "-name"] | str
 
 OperatingSystemFamily: TypeAlias = Literal["windows", "linux", "macos", "other"] | str
 
-OperatingSystemField: TypeAlias = Literal["id", "name", "description", "family"] | str
+OperatingSystemField: TypeAlias = Literal["id", "name", "description", "family", "etag"] | str
 
-OperatingSystemSortField: TypeAlias = Literal["id", "name", "-id", "-name"] | str
+OperatingSystemSortField: TypeAlias = (
+    Literal["id", "name", "description", "family", "-id", "-name", "-description", "-family"] | str
+)
 
-OuiField: TypeAlias = Literal["id", "prefix", "name"] | str
+OuiField: TypeAlias = Literal["id", "prefix", "name", "etag"] | str
 
 OuiSortField: TypeAlias = Literal["id", "prefix", "name", "-id", "-prefix", "-name"] | str
+
+PeerExportGroupMembershipGroupType: TypeAlias = Literal["group"] | str
+
+PeerExportGroupMembershipHostType: TypeAlias = Literal["host"] | str
+
+PeerExportVersion: TypeAlias = Literal[1] | int
 
 PluginField: TypeAlias = (
     Literal[
@@ -2204,6 +2397,7 @@ PluginField: TypeAlias = (
         "location",
         "description",
         "schema",
+        "etag",
     ]
     | str
 )
@@ -2215,12 +2409,18 @@ PluginSortField: TypeAlias = (
         "state",
         "installed",
         "version",
+        "runFile",
+        "location",
+        "description",
         "schema",
         "-id",
         "-name",
         "-state",
         "-installed",
         "-version",
+        "-runFile",
+        "-location",
+        "-description",
         "-schema",
     ]
     | str
@@ -2229,7 +2429,19 @@ PluginSortField: TypeAlias = (
 PowerManagementEntryAction: TypeAlias = Literal["shutdown", "reboot", "wol"] | str
 
 PowerManagementEntryField: TypeAlias = (
-    Literal["id", "hostId", "min", "hour", "dom", "month", "dow", "onDemand", "action"] | str
+    Literal[
+        "id",
+        "hostId",
+        "min",
+        "hour",
+        "dom",
+        "month",
+        "dow",
+        "onDemand",
+        "action",
+        "etag",
+    ]
+    | str
 )
 
 PowerManagementEntrySortField: TypeAlias = (
@@ -2242,6 +2454,7 @@ PowerManagementEntrySortField: TypeAlias = (
         "month",
         "dow",
         "onDemand",
+        "action",
         "-id",
         "-hostId",
         "-min",
@@ -2250,12 +2463,13 @@ PowerManagementEntrySortField: TypeAlias = (
         "-month",
         "-dow",
         "-onDemand",
+        "-action",
     ]
     | str
 )
 
 PrinterAssociationField: TypeAlias = (
-    Literal["id", "hostId", "printerId", "isDefault", "appliedAt", "error"] | str
+    Literal["id", "hostId", "printerId", "isDefault", "appliedAt", "error", "etag"] | str
 )
 
 PrinterAssociationSortField: TypeAlias = (
@@ -2291,6 +2505,7 @@ PrinterField: TypeAlias = (
         "configFile",
         "ip",
         "uri",
+        "etag",
     ]
     | str
 )
@@ -2299,6 +2514,9 @@ PrinterSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
+        "port",
+        "file",
         "model",
         "config",
         "configFile",
@@ -2306,6 +2524,9 @@ PrinterSortField: TypeAlias = (
         "uri",
         "-id",
         "-name",
+        "-description",
+        "-port",
+        "-file",
         "-model",
         "-config",
         "-configFile",
@@ -2345,6 +2566,7 @@ ProblemCode: TypeAlias = (
         "hardware_manufacturer_alias.not_found",
         "hardware_model.not_found",
         "hardware_model_bundle_association.not_found",
+        "hardware_model_image_association.not_found",
         "hardware_model_rule.not_found",
         "history_entry.not_found",
         "hook_event.not_found",
@@ -2359,7 +2581,6 @@ ProblemCode: TypeAlias = (
         "host_user_session.not_found",
         "idempotency.in_progress",
         "idempotency.key_invalid",
-        "idempotency.key_refused",
         "idempotency.key_reused",
         "image.not_found",
         "image_association.not_found",
@@ -2464,6 +2685,7 @@ PxeMenuOptionField: TypeAlias = (
         "parent",
         "submenu",
         "winpeId",
+        "etag",
     ]
     | str
 )
@@ -2472,15 +2694,21 @@ PxeMenuOptionSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
+        "params",
         "default",
         "regMenu",
+        "args",
         "hotkey",
         "keySequence",
         "submenu",
         "-id",
         "-name",
+        "-description",
+        "-params",
         "-default",
         "-regMenu",
+        "-args",
         "-hotkey",
         "-keySequence",
         "-submenu",
@@ -2504,6 +2732,7 @@ RegistrationProfileField: TypeAlias = (
         "menuId",
         "createdTime",
         "createdBy",
+        "etag",
     ]
     | str
 )
@@ -2513,6 +2742,7 @@ RegistrationProfileSortField: TypeAlias = (
         "id",
         "name",
         "slug",
+        "description",
         "mask",
         "nextNumber",
         "productKey",
@@ -2524,6 +2754,7 @@ RegistrationProfileSortField: TypeAlias = (
         "-id",
         "-name",
         "-slug",
+        "-description",
         "-mask",
         "-nextNumber",
         "-productKey",
@@ -2544,12 +2775,13 @@ RoleField: TypeAlias = (
         "createdBy",
         "createdTime",
         "allowedNetworks",
+        "etag",
         "userIds",
     ]
     | str
 )
 
-RolePermissionField: TypeAlias = Literal["id", "roleId", "name"] | str
+RolePermissionField: TypeAlias = Literal["id", "roleId", "name", "etag"] | str
 
 RolePermissionSortField: TypeAlias = (
     Literal["id", "roleId", "name", "-id", "-roleId", "-name"] | str
@@ -2559,11 +2791,13 @@ RoleSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "createdBy",
         "createdTime",
         "allowedNetworks",
         "-id",
         "-name",
+        "-description",
         "-createdBy",
         "-createdTime",
         "-allowedNetworks",
@@ -2595,6 +2829,7 @@ ScheduledTaskField: TypeAlias = (
         "isActive",
         "imageId",
         "cancelSnapins",
+        "etag",
     ]
     | str
 )
@@ -2603,6 +2838,7 @@ ScheduledTaskSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "type",
         "taskTypeId",
         "minute",
@@ -2623,6 +2859,7 @@ ScheduledTaskSortField: TypeAlias = (
         "cancelSnapins",
         "-id",
         "-name",
+        "-description",
         "-type",
         "-taskTypeId",
         "-minute",
@@ -2650,15 +2887,29 @@ ScheduledTaskType: TypeAlias = Literal["S", "C"] | str
 must accept it.
 """
 
-SettingField: TypeAlias = Literal["id", "name", "description", "value", "category"] | str
+SettingField: TypeAlias = Literal["id", "name", "description", "value", "category", "etag"] | str
 
-SettingSortField: TypeAlias = Literal["id", "name", "-id", "-name"] | str
+SettingSortField: TypeAlias = (
+    Literal[
+        "id",
+        "name",
+        "description",
+        "category",
+        "-id",
+        "-name",
+        "-description",
+        "-category",
+    ]
+    | str
+)
 
-SiteField: TypeAlias = Literal["id", "name", "description"] | str
+SiteField: TypeAlias = Literal["id", "name", "description", "etag"] | str
 
-SiteSortField: TypeAlias = Literal["id", "name", "-id", "-name"] | str
+SiteSortField: TypeAlias = (
+    Literal["id", "name", "description", "-id", "-name", "-description"] | str
+)
 
-SnapinAssociationField: TypeAlias = Literal["id", "hostId", "snapinId", "sequence"] | str
+SnapinAssociationField: TypeAlias = Literal["id", "hostId", "snapinId", "sequence", "etag"] | str
 
 SnapinAssociationSortField: TypeAlias = (
     Literal[
@@ -2702,13 +2953,14 @@ SnapinField: TypeAlias = (
         "rerunLimit",
         "fileMtime",
         "fileSource",
+        "etag",
         "storageGroupIds",
     ]
     | str
 )
 
 SnapinGroupAssociationField: TypeAlias = (
-    Literal["id", "snapinId", "storageGroupId", "primary"] | str
+    Literal["id", "snapinId", "storageGroupId", "primary", "etag"] | str
 )
 
 SnapinGroupAssociationSortField: TypeAlias = (
@@ -2725,7 +2977,9 @@ SnapinGroupAssociationSortField: TypeAlias = (
     | str
 )
 
-SnapinJobField: TypeAlias = Literal["id", "hostId", "stateId", "abortOnFail", "createdTime"] | str
+SnapinJobField: TypeAlias = (
+    Literal["id", "hostId", "stateId", "abortOnFail", "createdTime", "etag"] | str
+)
 
 SnapinJobSortField: TypeAlias = (
     Literal[
@@ -2752,6 +3006,9 @@ SnapinSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
+        "file",
+        "args",
         "createdTime",
         "createdBy",
         "reboot",
@@ -2765,6 +3022,7 @@ SnapinSortField: TypeAlias = (
         "beforeSoftware",
         "os",
         "timeout",
+        "returnCodes",
         "packType",
         "hash",
         "size",
@@ -2774,6 +3032,9 @@ SnapinSortField: TypeAlias = (
         "fileSource",
         "-id",
         "-name",
+        "-description",
+        "-file",
+        "-args",
         "-createdTime",
         "-createdBy",
         "-reboot",
@@ -2787,6 +3048,7 @@ SnapinSortField: TypeAlias = (
         "-beforeSoftware",
         "-os",
         "-timeout",
+        "-returnCodes",
         "-packType",
         "-hash",
         "-size",
@@ -2811,6 +3073,7 @@ SnapinTaskField: TypeAlias = (
         "details",
         "status",
         "reruns",
+        "etag",
     ]
     | str
 )
@@ -2824,6 +3087,7 @@ SnapinTaskSortField: TypeAlias = (
         "snapinId",
         "sequence",
         "return",
+        "details",
         "status",
         "reruns",
         "-id",
@@ -2833,6 +3097,7 @@ SnapinTaskSortField: TypeAlias = (
         "-snapinId",
         "-sequence",
         "-return",
+        "-details",
         "-status",
         "-reruns",
     ]
@@ -2858,7 +3123,7 @@ must accept it.
 """
 
 SoftwareAssociationField: TypeAlias = (
-    Literal["id", "hostId", "softwareId", "sequence", "state"] | str
+    Literal["id", "hostId", "softwareId", "sequence", "state", "etag"] | str
 )
 
 SoftwareAssociationSortField: TypeAlias = (
@@ -2867,10 +3132,12 @@ SoftwareAssociationSortField: TypeAlias = (
         "hostId",
         "softwareId",
         "sequence",
+        "state",
         "-id",
         "-hostId",
         "-softwareId",
         "-sequence",
+        "-state",
     ]
     | str
 )
@@ -2913,6 +3180,7 @@ SoftwareField: TypeAlias = (
         "detectType",
         "detectValue",
         "revision",
+        "etag",
     ]
     | str
 )
@@ -2921,6 +3189,7 @@ SoftwareSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "backend",
         "package",
         "version",
@@ -2928,15 +3197,18 @@ SoftwareSortField: TypeAlias = (
         "source",
         "args",
         "timeout",
+        "returnCodes",
         "isEnabled",
         "stopSnapins",
         "cache",
         "createdTime",
         "createdBy",
         "detectType",
+        "detectValue",
         "revision",
         "-id",
         "-name",
+        "-description",
         "-backend",
         "-package",
         "-version",
@@ -2944,12 +3216,14 @@ SoftwareSortField: TypeAlias = (
         "-source",
         "-args",
         "-timeout",
+        "-returnCodes",
         "-isEnabled",
         "-stopSnapins",
         "-cache",
         "-createdTime",
         "-createdBy",
         "-detectType",
+        "-detectValue",
         "-revision",
     ]
     | str
@@ -2970,6 +3244,7 @@ SoftwareStatusField: TypeAlias = (
         "return",
         "details",
         "checked",
+        "etag",
     ]
     | str
 )
@@ -2982,12 +3257,14 @@ SoftwareStatusSortField: TypeAlias = (
         "installedVersion",
         "status",
         "return",
+        "details",
         "-id",
         "-hostId",
         "-softwareId",
         "-installedVersion",
         "-status",
         "-return",
+        "-details",
     ]
     | str
 )
@@ -3012,10 +3289,20 @@ SoftwareStatusStatus: TypeAlias = (
 must accept it.
 """
 
-StorageGroupField: TypeAlias = Literal["id", "name", "description", "trustedCidrs"] | str
+StorageGroupField: TypeAlias = Literal["id", "name", "description", "trustedCidrs", "etag"] | str
 
 StorageGroupSortField: TypeAlias = (
-    Literal["id", "name", "trustedCidrs", "-id", "-name", "-trustedCidrs"] | str
+    Literal[
+        "id",
+        "name",
+        "description",
+        "trustedCidrs",
+        "-id",
+        "-name",
+        "-description",
+        "-trustedCidrs",
+    ]
+    | str
 )
 
 StorageNodeField: TypeAlias = (
@@ -3048,6 +3335,7 @@ StorageNodeField: TypeAlias = (
         "pullHttps",
         "acceptUpload",
         "isExternal",
+        "etag",
     ]
     | str
 )
@@ -3056,15 +3344,24 @@ StorageNodeSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "isMaster",
         "storageGroupId",
         "isEnabled",
         "isGraphEnabled",
+        "path",
+        "ftpPath",
+        "bitrate",
+        "helloInterval",
+        "snapinPath",
+        "sslPath",
         "ip",
         "maxClients",
         "user",
         "interface",
         "bandwidth",
+        "webroot",
+        "graphColor",
         "sshPort",
         "ftpPort",
         "imagingBudget",
@@ -3075,15 +3372,24 @@ StorageNodeSortField: TypeAlias = (
         "isExternal",
         "-id",
         "-name",
+        "-description",
         "-isMaster",
         "-storageGroupId",
         "-isEnabled",
         "-isGraphEnabled",
+        "-path",
+        "-ftpPath",
+        "-bitrate",
+        "-helloInterval",
+        "-snapinPath",
+        "-sslPath",
         "-ip",
         "-maxClients",
         "-user",
         "-interface",
         "-bandwidth",
+        "-webroot",
+        "-graphColor",
         "-sshPort",
         "-ftpPort",
         "-imagingBudget",
@@ -3096,7 +3402,9 @@ StorageNodeSortField: TypeAlias = (
     | str
 )
 
-SyncPathAssociationField: TypeAlias = Literal["id", "syncPathId", "storageGroupId", "primary"] | str
+SyncPathAssociationField: TypeAlias = (
+    Literal["id", "syncPathId", "storageGroupId", "primary", "etag"] | str
+)
 
 SyncPathAssociationSortField: TypeAlias = (
     Literal[
@@ -3122,6 +3430,7 @@ SyncPathField: TypeAlias = (
         "deleteOnTarget",
         "createdTime",
         "createdBy",
+        "etag",
     ]
     | str
 )
@@ -3185,6 +3494,7 @@ TaskField: TypeAlias = (
         "bootIp",
         "bootTime",
         "secretsServed",
+        "etag",
     ]
     | str
 )
@@ -3208,6 +3518,7 @@ TaskLogField: TypeAlias = (
         "imageId",
         "storageGroupId",
         "storageNodeId",
+        "etag",
     ]
     | str
 )
@@ -3221,6 +3532,7 @@ TaskLogSortField: TypeAlias = (
         "createdTime",
         "createdBy",
         "type",
+        "text",
         "hostName",
         "taskTypeName",
         "imageName",
@@ -3232,6 +3544,7 @@ TaskLogSortField: TypeAlias = (
         "-createdTime",
         "-createdBy",
         "-type",
+        "-text",
         "-hostName",
         "-taskTypeName",
         "-imageName",
@@ -3301,10 +3614,22 @@ TaskSortField: TypeAlias = (
     | str
 )
 
-TaskStateField: TypeAlias = Literal["id", "name", "description", "order", "icon"] | str
+TaskStateField: TypeAlias = Literal["id", "name", "description", "order", "icon", "etag"] | str
 
 TaskStateSortField: TypeAlias = (
-    Literal["id", "name", "order", "icon", "-id", "-name", "-order", "-icon"] | str
+    Literal[
+        "id",
+        "name",
+        "description",
+        "order",
+        "icon",
+        "-id",
+        "-name",
+        "-description",
+        "-order",
+        "-icon",
+    ]
+    | str
 )
 
 TaskTypeAccess: TypeAlias = Literal["both", "host", "group"] | str
@@ -3321,6 +3646,7 @@ TaskTypeField: TypeAlias = (
         "isAdvanced",
         "access",
         "initrd",
+        "etag",
     ]
     | str
 )
@@ -3329,14 +3655,24 @@ TaskTypeSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "icon",
         "kernel",
+        "kernelArgs",
+        "type",
         "isAdvanced",
+        "access",
+        "initrd",
         "-id",
         "-name",
+        "-description",
         "-icon",
         "-kernel",
+        "-kernelArgs",
+        "-type",
         "-isAdvanced",
+        "-access",
+        "-initrd",
     ]
     | str
 )
@@ -3355,22 +3691,35 @@ UserField: TypeAlias = (
         "authSource",
         "apiOnly",
         "disabled",
+        "etag",
     ]
     | str
 )
 
 UserGroupField: TypeAlias = (
-    Literal["id", "name", "description", "createdBy", "createdTime", "userIds", "roleIds"] | str
+    Literal[
+        "id",
+        "name",
+        "description",
+        "createdBy",
+        "createdTime",
+        "etag",
+        "userIds",
+        "roleIds",
+    ]
+    | str
 )
 
 UserGroupSortField: TypeAlias = (
     Literal[
         "id",
         "name",
+        "description",
         "createdBy",
         "createdTime",
         "-id",
         "-name",
+        "-description",
         "-createdBy",
         "-createdTime",
     ]
@@ -3380,7 +3729,9 @@ UserGroupSortField: TypeAlias = (
 UserSortField: TypeAlias = (
     Literal[
         "id",
+        "name",
         "createdTime",
+        "createdBy",
         "type",
         "display",
         "api",
@@ -3388,7 +3739,9 @@ UserSortField: TypeAlias = (
         "apiOnly",
         "disabled",
         "-id",
+        "-name",
         "-createdTime",
+        "-createdBy",
         "-type",
         "-display",
         "-api",
@@ -3417,6 +3770,7 @@ UserTrackingEntryField: TypeAlias = (
         "createdBy",
         "ip",
         "subjectLabel",
+        "etag",
     ]
     | str
 )
@@ -3453,7 +3807,7 @@ must accept it.
 """
 
 WebhookAttemptField: TypeAlias = (
-    Literal["id", "deliveryId", "time", "status", "durationMs", "response", "error"] | str
+    Literal["id", "deliveryId", "time", "status", "durationMs", "response", "error", "etag"] | str
 )
 
 WebhookAttemptSortField: TypeAlias = (
@@ -3471,7 +3825,17 @@ WebhookAttemptSortField: TypeAlias = (
 )
 
 WebhookDeliveryField: TypeAlias = (
-    Literal["id", "eventId", "endpointId", "state", "attempts", "nextAttempt", "createdTime"] | str
+    Literal[
+        "id",
+        "eventId",
+        "endpointId",
+        "state",
+        "attempts",
+        "nextAttempt",
+        "createdTime",
+        "etag",
+    ]
+    | str
 )
 
 WebhookDeliverySortField: TypeAlias = (
@@ -3497,7 +3861,9 @@ WebhookDeliveryState: TypeAlias = Literal["pending", "delivered", "dead"] | str
 must accept it.
 """
 
-WebhookEventField: TypeAlias = Literal["id", "uuid", "taskId", "wireName", "occurredAt"] | str
+WebhookEventField: TypeAlias = (
+    Literal["id", "uuid", "taskId", "wireName", "occurredAt", "etag"] | str
+)
 
 WebhookEventSortField: TypeAlias = (
     Literal[
@@ -3549,6 +3915,7 @@ WebhookField: TypeAlias = (
         "createdTime",
         "createdBy",
         "apiVersion",
+        "etag",
     ]
     | str
 )
@@ -3742,6 +4109,11 @@ class AgentWake(TypedDict):
     with no zone answers 422.
     """
     requestedBy: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _AgentWakeCreateRequired(TypedDict):
@@ -3823,6 +4195,11 @@ class Architecture(TypedDict):
     name: str
     description: str
     access: ArchitectureAccess
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _ArchitectureCreateRequired(TypedDict):
@@ -3892,6 +4269,11 @@ class Bundle(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class BundleAssociation(TypedDict):
@@ -3901,6 +4283,11 @@ class BundleAssociation(TypedDict):
     hostId: int
     bundleId: int
     sequence: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _BundleAssociationCreateRequired(TypedDict):
@@ -3947,6 +4334,11 @@ class BundleItem(TypedDict):
     itemId: int
     sequence: int
     state: BundleItemState | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _BundleItemCreateRequired(TypedDict):
@@ -4416,6 +4808,11 @@ class FileDeletion(TypedDict):
     """
     stateId: int
     pathType: FileDeletionPathType
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _FileDeletionCreateRequired(TypedDict):
@@ -4479,6 +4876,11 @@ class Group(TypedDict):
     kernelDevice: str
     init: str
     autoSpeedSplit: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
     hostIds: list[int]
     """The whole list. A write replaces it."""
     snapinIds: list[int]
@@ -4496,6 +4898,11 @@ class GroupBundleAssociation(TypedDict):
     groupId: int
     bundleId: int
     sequence: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _GroupBundleAssociationCreateRequired(TypedDict):
@@ -4605,6 +5012,11 @@ class GroupSoftwareAssociation(TypedDict):
     softwareId: int
     sequence: int
     state: GroupSoftwareAssociationState | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _GroupSoftwareAssociationCreateRequired(TypedDict):
@@ -4653,11 +5065,23 @@ class GroupTaskStart(_GroupTaskStartRequired, total=False):
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
     firmwareFirst: bool
-    """Deploy only: install the approved firmware before the image."""
+    """Deploy only: install the approved firmware before the image. With the setting
+    FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without
+    asking, but it does not wait for the firmware window or limit. true waits. The setting does
+    the same for a Deploy - No Snapins task and for a Multicast task, where the host updates
+    before it joins its session.
+    """
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only. A group never joins a session: it always starts one. The task is refused
+    when `taskName` names an unfinished archived session of an image the group deploys.
+    """
+    generation: int
+    """Multicast only. Select an archived generation of the image the task deploys. `imageId`
+    must name that image. A multicast needs a capture manifest for it, and always starts a new
+    session. Omit for Current.
+    """
     imageId: int
     """The image every host receives."""
     conflicts: GroupConflicts
@@ -4676,6 +5100,11 @@ class HardwareManufacturer(TypedDict):
     with no zone answers 422.
     """
     createdBy: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HardwareManufacturerAlias(TypedDict):
@@ -4686,6 +5115,11 @@ class HardwareManufacturerAlias(TypedDict):
     alias: str
     """Another spelling of the manufacturer name. The server stores it trimmed, with each run of
     white space as one space and the ASCII letters in upper case.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -4756,6 +5190,11 @@ class HardwareModel(TypedDict):
     never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit
     (or .create); without it the answer is a 403.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HardwareModelBundleAssociation(TypedDict):
@@ -4765,6 +5204,11 @@ class HardwareModelBundleAssociation(TypedDict):
     modelId: int
     bundleId: int
     osId: int | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _HardwareModelBundleAssociationCreateRequired(TypedDict):
@@ -4812,6 +5256,40 @@ class HardwareModelCreate(_HardwareModelCreateRequired, total=False):
     """
 
 
+class HardwareModelImageAssociation(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    id: int
+    modelId: int
+    imageId: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
+
+
+class HardwareModelImageAssociationCreate(TypedDict):
+    modelId: int
+    imageId: int
+
+
+class HardwareModelImageAssociationList(TypedDict):
+    data: list[HardwareModelImageAssociation]
+    page: Page
+    links: PageLinks
+
+
+class HardwareModelImageAssociationPatch(TypedDict, total=False):
+    modelId: int
+    imageId: int
+
+
+class HardwareModelImageAssociationReplace(TypedDict):
+    modelId: int
+    imageId: int
+
+
 class HardwareModelList(TypedDict):
     data: list[HardwareModel]
     page: Page
@@ -4849,9 +5327,17 @@ class HardwareModelRule(TypedDict):
 
     id: int
     modelId: int
-    manufacturerId: int
+    manufacturerId: int | None
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
+    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
+    create or an edit sends null or 0. A create that leaves the field out or sends an empty
+    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with."""
+    """The inventory string the pattern is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client
+    must accept a value it does not know.
+    """
     mode: HardwareModelRuleMode
     """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
     an ordinary character. An exact match beats every prefix, suffix or contains match.
@@ -4861,13 +5347,26 @@ class HardwareModelRule(TypedDict):
     the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains
     pattern needs at least 4 characters after that, and a shorter one is refused with a 400.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HardwareModelRuleCreate(TypedDict):
     modelId: int
-    manufacturerId: int
+    manufacturerId: int | None
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
+    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
+    create or an edit sends null or 0. A create that leaves the field out or sends an empty
+    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with."""
+    """The inventory string the pattern is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client
+    must accept a value it does not know.
+    """
     mode: HardwareModelRuleMode
     """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
     an ordinary character. An exact match beats every prefix, suffix or contains match.
@@ -4887,9 +5386,17 @@ class HardwareModelRuleList(TypedDict):
 
 class HardwareModelRulePatch(TypedDict, total=False):
     modelId: int
-    manufacturerId: int
+    manufacturerId: int | None
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
+    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
+    create or an edit sends null or 0. A create that leaves the field out or sends an empty
+    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with."""
+    """The inventory string the pattern is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client
+    must accept a value it does not know.
+    """
     mode: HardwareModelRuleMode
     """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
     an ordinary character. An exact match beats every prefix, suffix or contains match.
@@ -4903,9 +5410,17 @@ class HardwareModelRulePatch(TypedDict, total=False):
 
 class HardwareModelRuleReplace(TypedDict):
     modelId: int
-    manufacturerId: int
+    manufacturerId: int | None
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
+    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
+    create or an edit sends null or 0. A create that leaves the field out or sends an empty
+    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with."""
+    """The inventory string the pattern is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client
+    must accept a value it does not know.
+    """
     mode: HardwareModelRuleMode
     """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
     an ordinary character. An exact match beats every prefix, suffix or contains match.
@@ -4932,6 +5447,11 @@ class HistoryEntry(TypedDict):
     subjectType: str
     subjectId: int | None
     subjectLabel: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HistoryEntryList(TypedDict):
@@ -4945,6 +5465,11 @@ class HookEvent(TypedDict):
 
     id: int
     name: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HookEventCreate(TypedDict):
@@ -5061,6 +5586,11 @@ class Host(TypedDict):
     address). A value naming no scope is refused with 400. Send '' or 0 to clear; a JSON null is
     ignored.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
     macs: list[str]
     """Every MAC address of the host. The first one is the primary."""
     snapinIds: list[int]
@@ -5079,6 +5609,11 @@ class HostAutoLogout(TypedDict):
     id: int
     hostId: int
     time: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HostAutoLogoutCreate(TypedDict):
@@ -5210,6 +5745,11 @@ class HostDirectory(TypedDict):
     joinError: str
     rejoinConfig: str | None
     rejoinState: str | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class HostDirectoryList(TypedDict):
@@ -5277,6 +5817,11 @@ class HostFactState(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _HostFactStateCreateRequired(TypedDict):
@@ -5340,6 +5885,11 @@ class HostNetwork(TypedDict):
     observedAt: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -5490,6 +6040,11 @@ class HostPrinter(TypedDict):
     observedAt: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -5645,6 +6200,11 @@ class HostSoftware(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _HostSoftwareCreateRequired(TypedDict):
@@ -5735,6 +6295,11 @@ class HostSpooler(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _HostSpoolerCreateRequired(TypedDict):
@@ -5789,13 +6354,25 @@ class HostTaskStart(_HostTaskStartRequired, total=False):
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
     firmwareFirst: bool
-    """Deploy only: install the approved firmware before the image."""
+    """Deploy only: install the approved firmware before the image. With the setting
+    FOG_FIRMWARE_WITH_DEPLOY on before, a Deploy of an image that is not WIM does this without
+    asking, but it does not wait for the firmware window or limit. true waits. The setting does
+    the same for a Deploy - No Snapins task and for a Multicast task, where the host updates
+    before it joins its session.
+    """
     passReset: str
     """Password reset only: the local account name."""
     sessionJoin: bool
-    """Multicast only: join the queued session that `taskName` names, instead of starting one."""
+    """Multicast only: join the unfinished session that `taskName` names. An archived session
+    must send the image of the host, and so must a Current one. When no session matches, a new
+    one starts. The task is refused when no Current session matches and the name is on an
+    archived session of another image.
+    """
     generation: int
-    """Host unicast only. Select an archived generation of the assigned image. Omit for Current."""
+    """Deploy only, unicast or multicast. Select an archived generation of the image the task
+    deploys. A multicast needs a capture manifest for it, and always starts a new session. Omit
+    for Current.
+    """
 
 
 class HostUserSession(TypedDict):
@@ -5822,6 +6399,11 @@ class HostUserSession(TypedDict):
     lastSeen: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -5944,13 +6526,36 @@ class Image(TypedDict):
     cannot change later: a PUT that names a different engine is refused with a 400. Any other
     value is refused with a 400. An image created without it uses partclone. A wim image is
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no target-disk menu and no firmware-first step; any other task for it is refused with a
-    400. A wim image cannot allow remote pull.
+    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
+    allow remote pull.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
+    """
+    cleanBootEntries: bool
+    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
+    entry is dead when this deploy removed its partition, or when its boot file is missing from
+    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
+    wim image and a deploy of only some partitions ignore it.
+    """
+    wimIndex: int
+    """The index of the WIM file that a deploy applies. Read-only: an import (`POST
+    /image/{id}/wim`) sets it. A FOG capture has index 1.
+    """
+    wimAppliedBytes: int
+    """The size on the disk of the imported index, in bytes. Read-only: an import (`POST
+    /image/{id}/wim`) sets it. 0 means that the image has no imported WIM file.
+    """
+    wimRecovery: bool
+    """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
+    image ignores it.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -5967,6 +6572,11 @@ class ImageAssociation(TypedDict):
     newestSince: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -6016,13 +6626,23 @@ class ImageCreate(_ImageCreateRequired, total=False):
     cannot change later: a PUT that names a different engine is refused with a 400. Any other
     value is refused with a 400. An image created without it uses partclone. A wim image is
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no target-disk menu and no firmware-first step; any other task for it is refused with a
-    400. A wim image cannot allow remote pull.
+    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
+    allow remote pull.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
+    """
+    cleanBootEntries: bool
+    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
+    entry is dead when this deploy removed its partition, or when its boot file is missing from
+    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
+    wim image and a deploy of only some partitions ignore it.
+    """
+    wimRecovery: bool
+    """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
+    image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6043,6 +6663,11 @@ class ImageGeneration(TypedDict):
     """
     protected: bool
     label: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class ImageGenerationList(TypedDict):
@@ -6073,6 +6698,11 @@ class ImagePartitionType(TypedDict):
     id: int
     name: str
     type: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class ImagePartitionTypeCreate(TypedDict):
@@ -6125,13 +6755,23 @@ class ImagePatch(TypedDict, total=False):
     cannot change later: a PUT that names a different engine is refused with a 400. Any other
     value is refused with a 400. An image created without it uses partclone. A wim image is
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no target-disk menu and no firmware-first step; any other task for it is refused with a
-    400. A wim image cannot allow remote pull.
+    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
+    allow remote pull.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
+    """
+    cleanBootEntries: bool
+    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
+    entry is dead when this deploy removed its partition, or when its boot file is missing from
+    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
+    wim image and a deploy of only some partitions ignore it.
+    """
+    wimRecovery: bool
+    """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
+    image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6166,13 +6806,23 @@ class ImageReplace(TypedDict):
     cannot change later: a PUT that names a different engine is refused with a 400. Any other
     value is refused with a 400. An image created without it uses partclone. A wim image is
     captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no target-disk menu and no firmware-first step; any other task for it is refused with a
-    400. A wim image cannot allow remote pull.
+    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
+    allow remote pull.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
+    """
+    cleanBootEntries: bool
+    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
+    entry is dead when this deploy removed its partition, or when its boot file is missing from
+    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
+    wim image and a deploy of only some partitions ignore it.
+    """
+    wimRecovery: bool
+    """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
+    image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6191,6 +6841,11 @@ class ImageRestore(TypedDict):
     created: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -6211,6 +6866,11 @@ class ImageType(TypedDict):
     id: int
     name: str
     type: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class ImageTypeCreate(TypedDict):
@@ -6267,6 +6927,11 @@ class ImageVerification(TypedDict):
     duration: int
     failures: ImageVerificationFailures
     message: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class ImageVerificationFailures(TypedDict):
@@ -6285,6 +6950,49 @@ class ImageVerificationList(TypedDict):
     data: list[ImageVerification]
     page: Page
     links: PageLinks
+
+
+class ImageWimEdition(TypedDict):
+    index: int
+    """The number to import."""
+    name: str
+    """The name in the file. Empty when it has none."""
+    edition: str
+    """The Windows edition id, for example `Professional`."""
+    architecture: str
+    """`i386`, `x86_64` or `arm64`. Empty when the file names another one."""
+    appliedBytes: int
+    """The size on the disk after a deploy."""
+    refusal: str
+    """Why this index cannot be imported. Empty when it can."""
+
+
+class ImageWimFile(TypedDict):
+    folder: str
+    """The folder of the image on the storage node."""
+    nodeName: str
+    """The storage node that holds the file."""
+    fileBytes: int
+    """The size of image.wim."""
+    index: int
+    """The index that the image deploys. 0: the image has no imported file."""
+    editions: list[ImageWimEdition]
+
+
+class ImageWimImport(TypedDict):
+    index: int
+    """An index of the file."""
+
+
+class ImageWimImported(TypedDict):
+    index: int
+    """The index that the image deploys now."""
+    name: str
+    """Its name in the file."""
+    appliedBytes: int
+    """The size on the disk after a deploy."""
+    generation: int
+    """The new generation of the image."""
 
 
 class IntegerFilterOperators(TypedDict, total=False):
@@ -6340,6 +7048,11 @@ class Inventory(TypedDict):
     memSerials: str
     gpuVendors: str
     gpuProducts: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _InventoryCreateRequired(TypedDict):
@@ -6482,6 +7195,11 @@ class IpxeEntry(TypedDict):
     failure: str
     file: str
     version: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class IpxeEntryCreate(TypedDict, total=False):
@@ -6526,6 +7244,11 @@ class KeySequence(TypedDict):
     id: int
     name: str
     ascii: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class KeySequenceCreate(TypedDict):
@@ -6560,6 +7283,11 @@ class MacAddressAssociation(TypedDict):
     primary: bool
     clientIgnore: bool
     imageIgnore: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class MacAddressAssociationList(TypedDict):
@@ -6590,6 +7318,11 @@ class Module(TypedDict):
     shortName: str
     description: str
     isDefault: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class ModuleAssociation(TypedDict):
@@ -6599,6 +7332,11 @@ class ModuleAssociation(TypedDict):
     hostId: int
     moduleId: int
     state: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _ModuleAssociationCreateRequired(TypedDict):
@@ -6698,6 +7436,17 @@ class MulticastSession(TypedDict):
     predictedSecs: int | None
     nodeId: int | None
     parentId: int | None
+    siteId: int | None
+    """The site of the session, null for all sites. Only a host of that site, or of no site, may
+    join. A user who is limited to sites may name one of their own. Without it, a create takes
+    their only site, and is refused (400) when they have several or none. A limited user never
+    makes a session of all sites.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
     taskIds: list[int]
     """Read-only. The tasks in the session. A task start adds them."""
 
@@ -6740,6 +7489,12 @@ class MulticastSessionCreate(_MulticastSessionCreateRequired, total=False):
     """
     family: int
     predictedSecs: int | None
+    siteId: int | None
+    """The site of the session, null for all sites. Only a host of that site, or of no site, may
+    join. A user who is limited to sites may name one of their own. Without it, a create takes
+    their only site, and is refused (400) when they have several or none. A limited user never
+    makes a session of all sites.
+    """
 
 
 class MulticastSessionList(TypedDict):
@@ -6840,6 +7595,11 @@ class NodeFailure(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class NodeFailureCreate(TypedDict):
@@ -6886,6 +7646,11 @@ class NotifyEvent(TypedDict):
 
     id: int
     name: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class NotifyEventCreate(TypedDict):
@@ -6913,6 +7678,11 @@ class OperatingSystem(TypedDict):
     name: str
     description: str
     family: OperatingSystemFamily
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _OperatingSystemCreateRequired(TypedDict):
@@ -6948,6 +7718,11 @@ class Oui(TypedDict):
     id: int
     prefix: str
     name: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class OuiCreate(TypedDict):
@@ -6985,6 +7760,140 @@ class PageLinks(TypedDict):
     prev: str | None
 
 
+class PeerExportGroup(TypedDict):
+    id: int
+    name: str
+
+
+class PeerExportGroupMembership(TypedDict):
+    id: int
+    ownerServerId: str
+    group: PeerExportGroupMembershipGroup
+    host: PeerExportGroupMembershipHost
+
+
+class PeerExportGroupMembershipGroup(TypedDict):
+    serverId: str
+    type: PeerExportGroupMembershipGroupType
+    id: int
+
+
+class PeerExportGroupMembershipHost(TypedDict):
+    serverId: str
+    type: PeerExportGroupMembershipHostType
+    id: int
+
+
+class PeerExportGroupMembershipPage(TypedDict):
+    version: PeerExportVersion
+    serverId: str
+    """The persistent origin ID of this server. Together with the collection and row ID, it
+    identifies a record.
+    """
+    data: list[PeerExportGroupMembership]
+    page: Page
+    links: PageLinks
+
+
+class PeerExportGroupPage(TypedDict):
+    version: PeerExportVersion
+    serverId: str
+    """The persistent origin ID of this server. Together with the collection and row ID, it
+    identifies a record.
+    """
+    data: list[PeerExportGroup]
+    page: Page
+    links: PageLinks
+
+
+class PeerExportHost(TypedDict):
+    id: int
+    name: str
+
+
+class PeerExportHostPage(TypedDict):
+    version: PeerExportVersion
+    serverId: str
+    """The persistent origin ID of this server. Together with the collection and row ID, it
+    identifies a record.
+    """
+    data: list[PeerExportHost]
+    page: Page
+    links: PageLinks
+
+
+class PeerExportInventory(TypedDict):
+    id: int
+    hostId: int
+    other1: str
+    other2: str
+    sysMan: str
+    sysProduct: str
+    sysVersion: str
+    sysSerial: str
+    sysUuid: str
+    sysType: str
+    biosVersion: str
+    biosVendor: str
+    biosDate: str
+    mbMan: str
+    mbProductName: str
+    mbVersion: str
+    mbSerial: str
+    mbAsset: str
+    cpuMan: str
+    cpuVersion: str
+    cpuCurrent: str
+    cpuMax: str
+    mem: str
+    memSerials: str
+    hdModel: str
+    hdSerial: str
+    hdFirmware: str
+    caseMan: str
+    caseVer: str
+    caseSerial: str
+    caseAsset: str
+    gpuVendors: str
+    gpuProducts: str
+    collectedAt: str | None
+    """When the computer last reported its hardware to this server, in UTC. The agent sends its
+    hardware when it changes or when the server asks, so an old time does not mean that the host
+    is gone. A change of a tag or of the firmware identity does not move it. It is null when this
+    server has no such report.
+    """
+
+
+class PeerExportInventoryPage(TypedDict):
+    version: PeerExportVersion
+    serverId: str
+    """The persistent origin ID of this server. Together with the collection and row ID, it
+    identifies a record.
+    """
+    data: list[PeerExportInventory]
+    page: Page
+    links: PageLinks
+
+
+class PeerExportMacAddressAssociation(TypedDict):
+    id: int
+    hostId: int
+    mac: str
+    primary: bool
+    pending: bool
+
+
+class PeerExportMacAddressAssociationPage(TypedDict):
+    version: PeerExportVersion
+    serverId: str
+    """The persistent origin ID of this server. Together with the collection and row ID, it
+    identifies a record.
+    """
+    data: list[PeerExportMacAddressAssociation]
+    page: Page
+    links: PageLinks
+
+
 class Plugin(TypedDict):
     """Without the `fields` parameter the answer holds every property."""
 
@@ -7001,6 +7910,11 @@ class Plugin(TypedDict):
     location: str
     description: str
     schema: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _PluginCreateRequired(TypedDict):
@@ -7051,6 +7965,11 @@ class PowerManagementEntry(TypedDict):
     dow: str
     onDemand: bool
     action: PowerManagementEntryAction
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _PowerManagementEntryCreateRequired(TypedDict):
@@ -7108,6 +8027,11 @@ class Printer(TypedDict):
     configFile: str
     ip: str
     uri: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class PrinterAssociation(TypedDict):
@@ -7122,6 +8046,11 @@ class PrinterAssociation(TypedDict):
     with no zone answers 422.
     """
     error: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class PrinterAssociationList(TypedDict):
@@ -7233,6 +8162,11 @@ class PxeMenuOption(TypedDict):
     parent: int | None
     submenu: bool
     winpeId: int | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _PxeMenuOptionCreateRequired(TypedDict):
@@ -7318,6 +8252,11 @@ class RegistrationProfile(TypedDict):
     with no zone answers 422.
     """
     createdBy: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _RegistrationProfileCreateRequired(TypedDict):
@@ -7390,6 +8329,11 @@ class Role(TypedDict):
     with no zone answers 422.
     """
     allowedNetworks: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
     userIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -7425,6 +8369,11 @@ class RolePermission(TypedDict):
     id: int
     roleId: int
     name: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class RolePermissionCreate(TypedDict):
@@ -7481,6 +8430,11 @@ class ScheduledTask(TypedDict):
     isActive: bool
     imageId: int | None
     cancelSnapins: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _ScheduledTaskCreateRequired(TypedDict):
@@ -7581,6 +8535,11 @@ class Setting(TypedDict):
     value: str | None
     """The answer is null when the value is a secret."""
     category: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _SettingCreateRequired(TypedDict):
@@ -7620,6 +8579,11 @@ class Site(TypedDict):
     id: int
     name: str
     description: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _SiteCreateRequired(TypedDict):
@@ -7678,6 +8642,11 @@ class Snapin(TypedDict):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -7689,6 +8658,11 @@ class SnapinAssociation(TypedDict):
     hostId: int
     snapinId: int
     sequence: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class SnapinAssociationList(TypedDict):
@@ -7750,6 +8724,11 @@ class SnapinGroupAssociation(TypedDict):
     snapinId: int
     storageGroupId: int
     primary: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class SnapinGroupAssociationList(TypedDict):
@@ -7776,6 +8755,11 @@ class SnapinJob(TypedDict):
     createdTime: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -7890,6 +8874,11 @@ class SnapinTask(_SnapinTaskKeys):
     details: str
     status: SnapinTaskStatus
     reruns: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 _SnapinTaskCreateOptionalKeys = TypedDict(
@@ -8003,6 +8992,11 @@ class Software(TypedDict):
     detectType: SoftwareDetectType
     detectValue: str | None
     revision: int
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class SoftwareAssociation(TypedDict):
@@ -8013,6 +9007,11 @@ class SoftwareAssociation(TypedDict):
     softwareId: int
     sequence: int
     state: SoftwareAssociationState | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _SoftwareAssociationCreateRequired(TypedDict):
@@ -8133,6 +9132,11 @@ class SoftwareStatus(_SoftwareStatusKeys):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 _SoftwareStatusCreateOptionalKeys = TypedDict(
@@ -8219,6 +9223,11 @@ class StorageGroup(TypedDict):
     name: str
     description: str
     trustedCidrs: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _StorageGroupCreateRequired(TypedDict):
@@ -8279,6 +9288,11 @@ class StorageNode(TypedDict):
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 _StorageNodeCreateKeys = TypedDict("_StorageNodeCreateKeys", {"pass": "str"})
@@ -8421,6 +9435,11 @@ class SyncPath(TypedDict):
     with no zone answers 422.
     """
     createdBy: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class SyncPathAssociation(TypedDict):
@@ -8430,6 +9449,11 @@ class SyncPathAssociation(TypedDict):
     syncPathId: int
     storageGroupId: int
     primary: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class SyncPathAssociationList(TypedDict):
@@ -8494,6 +9518,11 @@ class Task(TypedDict):
     bootIp: str
     bootTime: int
     secretsServed: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class TaskList(TypedDict):
@@ -8525,6 +9554,11 @@ class TaskLog(TypedDict):
     imageId: int | None
     storageGroupId: int | None
     storageNodeId: int | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class TaskLogList(TypedDict):
@@ -8605,6 +9639,11 @@ class TaskState(TypedDict):
     description: str
     order: int
     icon: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _TaskStateCreateRequired(TypedDict):
@@ -8650,6 +9689,11 @@ class TaskType(TypedDict):
     isAdvanced: bool
     access: TaskTypeAccess
     initrd: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _TaskTypeCreateRequired(TypedDict):
@@ -8722,6 +9766,11 @@ class User(TypedDict):
     authSource: str
     apiOnly: bool
     disabled: bool
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class _UserCreateRequired(TypedDict):
@@ -8749,6 +9798,11 @@ class UserGroup(TypedDict):
     createdTime: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
     userIds: list[int]
     """The whole list. A write replaces it."""
@@ -8842,6 +9896,11 @@ class UserTrackingEntry(TypedDict):
     createdBy: str
     ip: str
     subjectLabel: str
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class UserTrackingEntryList(TypedDict):
@@ -8877,6 +9936,11 @@ class Webhook(TypedDict):
     describes, and what a webhook made in the web page or with version 1 has. A change applies
     from the next pass of the webhook sender.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class WebhookAttempt(TypedDict):
@@ -8892,6 +9956,11 @@ class WebhookAttempt(TypedDict):
     durationMs: int
     response: str | None
     error: str | None
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class WebhookAttemptList(TypedDict):
@@ -8933,6 +10002,11 @@ class WebhookDelivery(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
+    """
 
 
 class WebhookDeliveryList(TypedDict):
@@ -8951,6 +10025,11 @@ class WebhookEvent(TypedDict):
     occurredAt: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
 
 
@@ -8986,6 +10065,11 @@ class WebhookIssued(TypedDict):
     and what POST /webhooks gives a new webhook. `v1` is the bodies that the version 1 document
     describes, and what a webhook made in the web page or with version 1 has. A change applies
     from the next pass of the webhook sender.
+    """
+    etag: str
+    """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
+    the ETag header before a web server changes it for a compressed answer. In the body of a PUT
+    or a PATCH it works as an If-Match.
     """
     secret: str
     """The signing secret of the webhook. It is shown once, in this answer only."""
@@ -9025,6 +10109,97 @@ class WebhookReplace(TypedDict):
     describes, and what a webhook made in the web page or with version 1 has. A change applies
     from the next pass of the webhook sender.
     """
+
+
+class _PeerExportHostPartialRequired(TypedDict):
+    id: int
+
+
+class PeerExportHostPartial(_PeerExportHostPartialRequired, total=False):
+    """PeerExportHost, asked for with `fields`: any key but the id may be missing."""
+
+    name: str
+
+
+class _PeerExportGroupPartialRequired(TypedDict):
+    id: int
+
+
+class PeerExportGroupPartial(_PeerExportGroupPartialRequired, total=False):
+    """PeerExportGroup, asked for with `fields`: any key but the id may be missing."""
+
+    name: str
+
+
+class _PeerExportGroupMembershipPartialRequired(TypedDict):
+    id: int
+
+
+class PeerExportGroupMembershipPartial(_PeerExportGroupMembershipPartialRequired, total=False):
+    """PeerExportGroupMembership, asked for with `fields`: any key but the id may be missing."""
+
+    ownerServerId: str
+    group: PeerExportGroupMembershipGroup
+    host: PeerExportGroupMembershipHost
+
+
+class _PeerExportMacAddressAssociationPartialRequired(TypedDict):
+    id: int
+
+
+class PeerExportMacAddressAssociationPartial(
+    _PeerExportMacAddressAssociationPartialRequired, total=False
+):
+    """PeerExportMacAddressAssociation, asked for with `fields`: any key but the id may be
+    missing.
+    """
+
+    hostId: int
+    mac: str
+    primary: bool
+    pending: bool
+
+
+class _PeerExportInventoryPartialRequired(TypedDict):
+    id: int
+
+
+class PeerExportInventoryPartial(_PeerExportInventoryPartialRequired, total=False):
+    """PeerExportInventory, asked for with `fields`: any key but the id may be missing."""
+
+    hostId: int
+    other1: str
+    other2: str
+    sysMan: str
+    sysProduct: str
+    sysVersion: str
+    sysSerial: str
+    sysUuid: str
+    sysType: str
+    biosVersion: str
+    biosVendor: str
+    biosDate: str
+    mbMan: str
+    mbProductName: str
+    mbVersion: str
+    mbSerial: str
+    mbAsset: str
+    cpuMan: str
+    cpuVersion: str
+    cpuCurrent: str
+    cpuMax: str
+    mem: str
+    memSerials: str
+    hdModel: str
+    hdSerial: str
+    hdFirmware: str
+    caseMan: str
+    caseVer: str
+    caseSerial: str
+    caseAsset: str
+    gpuVendors: str
+    gpuProducts: str
+    collectedAt: str | None
 
 
 class TaskFilter(TypedDict, total=False):
@@ -9106,6 +10281,7 @@ class TaskPartial(_TaskPartialRequired, total=False):
     bootIp: str
     bootTime: int
     secretsServed: bool
+    etag: str
 
 
 class TaskLogFilter(TypedDict, total=False):
@@ -9151,6 +10327,7 @@ class TaskLogPartial(_TaskLogPartialRequired, total=False):
     imageId: int | None
     storageGroupId: int | None
     storageNodeId: int | None
+    etag: str
 
 
 class TaskStateFilter(TypedDict, total=False):
@@ -9172,6 +10349,7 @@ class TaskStatePartial(_TaskStatePartialRequired, total=False):
     description: str
     order: int
     icon: str
+    etag: str
 
 
 class TaskTypeFilter(TypedDict, total=False):
@@ -9203,6 +10381,7 @@ class TaskTypePartial(_TaskTypePartialRequired, total=False):
     isAdvanced: bool
     access: TaskTypeAccess
     initrd: str
+    etag: str
 
 
 class ScheduledTaskFilter(TypedDict, total=False):
@@ -9258,6 +10437,7 @@ class ScheduledTaskPartial(_ScheduledTaskPartialRequired, total=False):
     isActive: bool
     imageId: int | None
     cancelSnapins: bool
+    etag: str
 
 
 class MulticastSessionFilter(TypedDict, total=False):
@@ -9286,6 +10466,7 @@ class MulticastSessionFilter(TypedDict, total=False):
     predictedSecs: IntegerFilter
     nodeId: IntegerFilter
     parentId: IntegerFilter
+    siteId: IntegerFilter
 
 
 class _MulticastSessionPartialRequired(TypedDict):
@@ -9319,6 +10500,8 @@ class MulticastSessionPartial(_MulticastSessionPartialRequired, total=False):
     predictedSecs: int | None
     nodeId: int | None
     parentId: int | None
+    siteId: int | None
+    etag: str
     taskIds: list[int]
 
 
@@ -9347,6 +10530,7 @@ class FileDeletionPartial(_FileDeletionPartialRequired, total=False):
     completedTime: str | None
     stateId: int
     pathType: FileDeletionPathType
+    etag: str
 
 
 class NodeFailureFilter(TypedDict, total=False):
@@ -9370,6 +10554,7 @@ class NodeFailurePartial(_NodeFailurePartialRequired, total=False):
     hostId: int
     storageGroupId: int
     failureTime: str | None
+    etag: str
 
 
 class GroupFilter(TypedDict, total=False):
@@ -9407,6 +10592,7 @@ class GroupPartial(_GroupPartialRequired, total=False):
     kernelDevice: str
     init: str
     autoSpeedSplit: bool
+    etag: str
     hostIds: list[int]
     snapinIds: list[int]
     printerIds: list[int]
@@ -9520,6 +10706,7 @@ class HostPartial(_HostPartialRequired, total=False):
     hardwareModelId: int | None
     hardwareModelManual: bool
     siteScopeId: int | None
+    etag: str
     macs: list[str]
     snapinIds: list[int]
     printerIds: list[int]
@@ -9608,6 +10795,7 @@ class InventoryPartial(_InventoryPartialRequired, total=False):
     memSerials: str
     gpuVendors: str
     gpuProducts: str
+    etag: str
 
 
 class MacAddressAssociationFilter(TypedDict, total=False):
@@ -9635,6 +10823,7 @@ class MacAddressAssociationPartial(_MacAddressAssociationPartialRequired, total=
     primary: bool
     clientIgnore: bool
     imageIgnore: bool
+    etag: str
 
 
 class HostAutoLogoutFilter(TypedDict, total=False):
@@ -9652,6 +10841,7 @@ class HostAutoLogoutPartial(_HostAutoLogoutPartialRequired, total=False):
 
     hostId: int
     time: str
+    etag: str
 
 
 class HostFactStateFilter(TypedDict, total=False):
@@ -9673,6 +10863,7 @@ class HostFactStatePartial(_HostFactStatePartialRequired, total=False):
     kind: str
     hash: str
     updated: str | None
+    etag: str
 
 
 class HostSoftwareFilter(TypedDict, total=False):
@@ -9708,6 +10899,7 @@ class HostSoftwarePartial(_HostSoftwarePartialRequired, total=False):
     firstSeen: str | None
     lastSeen: str | None
     removedAt: str | None
+    etag: str
 
 
 class HostDirectoryFilter(TypedDict, total=False):
@@ -9751,6 +10943,7 @@ class HostDirectoryPartial(_HostDirectoryPartialRequired, total=False):
     joinError: str
     rejoinConfig: str | None
     rejoinState: str | None
+    etag: str
 
 
 class HostNetworkFilter(TypedDict, total=False):
@@ -9784,6 +10977,7 @@ class HostNetworkPartial(_HostNetworkPartialRequired, total=False):
     up: bool
     wireless: bool
     observedAt: str | None
+    etag: str
 
 
 class HostPrinterFilter(TypedDict, total=False):
@@ -9811,6 +11005,7 @@ class HostPrinterPartial(_HostPrinterPartialRequired, total=False):
     isDefault: bool
     shared: bool
     observedAt: str | None
+    etag: str
 
 
 class HostSpoolerFilter(TypedDict, total=False):
@@ -9830,6 +11025,7 @@ class HostSpoolerPartial(_HostSpoolerPartialRequired, total=False):
     hostId: int
     subsystem: HostSpoolerSubsystem
     observedAt: str | None
+    etag: str
 
 
 class HostUserSessionFilter(TypedDict, total=False):
@@ -9867,6 +11063,7 @@ class HostUserSessionPartial(_HostUserSessionPartialRequired, total=False):
     endedAt: str | None
     endReason: HostUserSessionEndReason
     lastSeen: str | None
+    etag: str
 
 
 class PowerManagementEntryFilter(TypedDict, total=False):
@@ -9896,6 +11093,7 @@ class PowerManagementEntryPartial(_PowerManagementEntryPartialRequired, total=Fa
     dow: str
     onDemand: bool
     action: PowerManagementEntryAction
+    etag: str
 
 
 class AgentWakeFilter(TypedDict, total=False):
@@ -9927,6 +11125,7 @@ class AgentWakePartial(_AgentWakePartialRequired, total=False):
     detail: str
     reportedAt: str | None
     requestedBy: str
+    etag: str
 
 
 class ImageFilter(TypedDict, total=False):
@@ -9956,6 +11155,10 @@ class ImageFilter(TypedDict, total=False):
     archiveKeep: IntegerFilter
     engine: TextFilter
     wimCompress: TextFilter
+    cleanBootEntries: BooleanFilter
+    wimIndex: IntegerFilter
+    wimAppliedBytes: IntegerFilter
+    wimRecovery: BooleanFilter
 
 
 class _ImagePartialRequired(TypedDict):
@@ -9990,6 +11193,11 @@ class ImagePartial(_ImagePartialRequired, total=False):
     archiveKeep: int | None
     engine: ImageEngine
     wimCompress: ImageWimCompress
+    cleanBootEntries: bool
+    wimIndex: int
+    wimAppliedBytes: int
+    wimRecovery: bool
+    etag: str
     storageGroupIds: list[int]
 
 
@@ -10014,6 +11222,7 @@ class ImageAssociationPartial(_ImageAssociationPartialRequired, total=False):
     primary: bool
     newest: bool
     newestSince: str | None
+    etag: str
 
 
 class ImagePartitionTypeFilter(TypedDict, total=False):
@@ -10031,6 +11240,7 @@ class ImagePartitionTypePartial(_ImagePartitionTypePartialRequired, total=False)
 
     name: str
     type: str
+    etag: str
 
 
 class ImageTypeFilter(TypedDict, total=False):
@@ -10048,6 +11258,7 @@ class ImageTypePartial(_ImageTypePartialRequired, total=False):
 
     name: str
     type: str
+    etag: str
 
 
 class OperatingSystemFilter(TypedDict, total=False):
@@ -10067,6 +11278,7 @@ class OperatingSystemPartial(_OperatingSystemPartialRequired, total=False):
     name: str
     description: str
     family: OperatingSystemFamily
+    etag: str
 
 
 class ArchitectureFilter(TypedDict, total=False):
@@ -10086,6 +11298,7 @@ class ArchitecturePartial(_ArchitecturePartialRequired, total=False):
     name: str
     description: str
     access: ArchitectureAccess
+    etag: str
 
 
 class SnapinFilter(TypedDict, total=False):
@@ -10149,6 +11362,7 @@ class SnapinPartial(_SnapinPartialRequired, total=False):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    etag: str
     storageGroupIds: list[int]
 
 
@@ -10169,6 +11383,7 @@ class SnapinAssociationPartial(_SnapinAssociationPartialRequired, total=False):
     hostId: int
     snapinId: int
     sequence: int
+    etag: str
 
 
 class SnapinGroupAssociationFilter(TypedDict, total=False):
@@ -10188,6 +11403,7 @@ class SnapinGroupAssociationPartial(_SnapinGroupAssociationPartialRequired, tota
     snapinId: int
     storageGroupId: int
     primary: bool
+    etag: str
 
 
 class SnapinJobFilter(TypedDict, total=False):
@@ -10209,6 +11425,7 @@ class SnapinJobPartial(_SnapinJobPartialRequired, total=False):
     stateId: int
     abortOnFail: bool
     createdTime: str | None
+    etag: str
 
 
 _SnapinTaskFilterOptionalKeys = TypedDict(
@@ -10258,6 +11475,7 @@ class SnapinTaskPartial(_SnapinTaskPartialOptionalKeys, _SnapinTaskPartialRequir
     details: str
     status: SnapinTaskStatus
     reruns: int
+    etag: str
 
 
 class PrinterFilter(TypedDict, total=False):
@@ -10289,6 +11507,7 @@ class PrinterPartial(_PrinterPartialRequired, total=False):
     configFile: str
     ip: str
     uri: str
+    etag: str
 
 
 class PrinterAssociationFilter(TypedDict, total=False):
@@ -10312,6 +11531,7 @@ class PrinterAssociationPartial(_PrinterAssociationPartialRequired, total=False)
     isDefault: bool
     appliedAt: str | None
     error: str
+    etag: str
 
 
 class ModuleFilter(TypedDict, total=False):
@@ -10333,6 +11553,7 @@ class ModulePartial(_ModulePartialRequired, total=False):
     shortName: str
     description: str
     isDefault: int
+    etag: str
 
 
 class ModuleAssociationFilter(TypedDict, total=False):
@@ -10352,6 +11573,7 @@ class ModuleAssociationPartial(_ModuleAssociationPartialRequired, total=False):
     hostId: int
     moduleId: int
     state: bool
+    etag: str
 
 
 class StorageGroupFilter(TypedDict, total=False):
@@ -10371,6 +11593,7 @@ class StorageGroupPartial(_StorageGroupPartialRequired, total=False):
     name: str
     description: str
     trustedCidrs: str
+    etag: str
 
 
 class StorageNodeFilter(TypedDict, total=False):
@@ -10438,6 +11661,7 @@ class StorageNodePartial(_StorageNodePartialRequired, total=False):
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    etag: str
 
 
 class SyncPathFilter(TypedDict, total=False):
@@ -10465,6 +11689,7 @@ class SyncPathPartial(_SyncPathPartialRequired, total=False):
     deleteOnTarget: bool
     createdTime: str | None
     createdBy: str
+    etag: str
 
 
 class SyncPathAssociationFilter(TypedDict, total=False):
@@ -10484,6 +11709,7 @@ class SyncPathAssociationPartial(_SyncPathAssociationPartialRequired, total=Fals
     syncPathId: int
     storageGroupId: int
     primary: bool
+    etag: str
 
 
 class SoftwareFilter(TypedDict, total=False):
@@ -10537,6 +11763,7 @@ class SoftwarePartial(_SoftwarePartialRequired, total=False):
     detectType: SoftwareDetectType
     detectValue: str | None
     revision: int
+    etag: str
 
 
 class SoftwareAssociationFilter(TypedDict, total=False):
@@ -10558,6 +11785,7 @@ class SoftwareAssociationPartial(_SoftwareAssociationPartialRequired, total=Fals
     softwareId: int
     sequence: int
     state: SoftwareAssociationState | None
+    etag: str
 
 
 class GroupSoftwareAssociationFilter(TypedDict, total=False):
@@ -10579,6 +11807,7 @@ class GroupSoftwareAssociationPartial(_GroupSoftwareAssociationPartialRequired, 
     softwareId: int
     sequence: int
     state: GroupSoftwareAssociationState | None
+    etag: str
 
 
 _SoftwareStatusFilterOptionalKeys = TypedDict(
@@ -10624,6 +11853,7 @@ class SoftwareStatusPartial(
     status: SoftwareStatusStatus
     details: str
     checked: str | None
+    etag: str
 
 
 class BundleFilter(TypedDict, total=False):
@@ -10645,6 +11875,7 @@ class BundlePartial(_BundlePartialRequired, total=False):
     description: str | None
     createdBy: str
     createdTime: str | None
+    etag: str
 
 
 class BundleItemFilter(TypedDict, total=False):
@@ -10668,6 +11899,7 @@ class BundleItemPartial(_BundleItemPartialRequired, total=False):
     itemId: int
     sequence: int
     state: BundleItemState | None
+    etag: str
 
 
 class BundleAssociationFilter(TypedDict, total=False):
@@ -10687,6 +11919,7 @@ class BundleAssociationPartial(_BundleAssociationPartialRequired, total=False):
     hostId: int
     bundleId: int
     sequence: int
+    etag: str
 
 
 class GroupBundleAssociationFilter(TypedDict, total=False):
@@ -10706,6 +11939,7 @@ class GroupBundleAssociationPartial(_GroupBundleAssociationPartialRequired, tota
     groupId: int
     bundleId: int
     sequence: int
+    etag: str
 
 
 class HardwareModelBundleAssociationFilter(TypedDict, total=False):
@@ -10729,6 +11963,7 @@ class HardwareModelBundleAssociationPartial(
     modelId: int
     bundleId: int
     osId: int | None
+    etag: str
 
 
 class HardwareManufacturerFilter(TypedDict, total=False):
@@ -10748,6 +11983,7 @@ class HardwareManufacturerPartial(_HardwareManufacturerPartialRequired, total=Fa
     name: str
     createdTime: str | None
     createdBy: str
+    etag: str
 
 
 class HardwareManufacturerAliasFilter(TypedDict, total=False):
@@ -10765,6 +12001,7 @@ class HardwareManufacturerAliasPartial(_HardwareManufacturerAliasPartialRequired
 
     manufacturerId: int
     alias: str
+    etag: str
 
 
 class HardwareModelFilter(TypedDict, total=False):
@@ -10788,6 +12025,7 @@ class HardwareModelPartial(_HardwareModelPartialRequired, total=False):
     createdTime: str | None
     createdBy: str
     firmwarePolicy: HardwareModelFirmwarePolicy
+    etag: str
 
 
 class HardwareModelRuleFilter(TypedDict, total=False):
@@ -10807,10 +12045,31 @@ class HardwareModelRulePartial(_HardwareModelRulePartialRequired, total=False):
     """HardwareModelRule, asked for with `fields`: any key but the id may be missing."""
 
     modelId: int
-    manufacturerId: int
+    manufacturerId: int | None
     source: HardwareModelRuleSource
     mode: HardwareModelRuleMode
     pattern: str
+    etag: str
+
+
+class HardwareModelImageAssociationFilter(TypedDict, total=False):
+    id: IntegerFilter
+    modelId: IntegerFilter
+    imageId: IntegerFilter
+
+
+class _HardwareModelImageAssociationPartialRequired(TypedDict):
+    id: int
+
+
+class HardwareModelImageAssociationPartial(
+    _HardwareModelImageAssociationPartialRequired, total=False
+):
+    """HardwareModelImageAssociation, asked for with `fields`: any key but the id may be missing."""
+
+    modelId: int
+    imageId: int
+    etag: str
 
 
 class UserFilter(TypedDict, total=False):
@@ -10842,6 +12101,7 @@ class UserPartial(_UserPartialRequired, total=False):
     authSource: str
     apiOnly: bool
     disabled: bool
+    etag: str
 
 
 class UserGroupFilter(TypedDict, total=False):
@@ -10863,6 +12123,7 @@ class UserGroupPartial(_UserGroupPartialRequired, total=False):
     description: str
     createdBy: str
     createdTime: str | None
+    etag: str
     userIds: list[int]
     roleIds: list[int]
 
@@ -10888,6 +12149,7 @@ class RolePartial(_RolePartialRequired, total=False):
     createdBy: str
     createdTime: str | None
     allowedNetworks: str
+    etag: str
     userIds: list[int]
 
 
@@ -10906,6 +12168,7 @@ class RolePermissionPartial(_RolePermissionPartialRequired, total=False):
 
     roleId: int
     name: str
+    etag: str
 
 
 class SiteFilter(TypedDict, total=False):
@@ -10923,6 +12186,7 @@ class SitePartial(_SitePartialRequired, total=False):
 
     name: str
     description: str
+    etag: str
 
 
 class UserTrackingEntryFilter(TypedDict, total=False):
@@ -10956,6 +12220,7 @@ class UserTrackingEntryPartial(_UserTrackingEntryPartialRequired, total=False):
     createdBy: str
     ip: str
     subjectLabel: str
+    etag: str
 
 
 class IpxeEntryFilter(TypedDict, total=False):
@@ -10983,6 +12248,7 @@ class IpxeEntryPartial(_IpxeEntryPartialRequired, total=False):
     failure: str
     file: str
     version: str
+    etag: str
 
 
 class KeySequenceFilter(TypedDict, total=False):
@@ -11000,6 +12266,7 @@ class KeySequencePartial(_KeySequencePartialRequired, total=False):
 
     name: str
     ascii: str
+    etag: str
 
 
 class PxeMenuOptionFilter(TypedDict, total=False):
@@ -11037,6 +12304,7 @@ class PxeMenuOptionPartial(_PxeMenuOptionPartialRequired, total=False):
     parent: int | None
     submenu: bool
     winpeId: int | None
+    etag: str
 
 
 class RegistrationProfileFilter(TypedDict, total=False):
@@ -11076,6 +12344,7 @@ class RegistrationProfilePartial(_RegistrationProfilePartialRequired, total=Fals
     menuId: int | None
     createdTime: str | None
     createdBy: str
+    etag: str
 
 
 class SettingFilter(TypedDict, total=False):
@@ -11097,6 +12366,7 @@ class SettingPartial(_SettingPartialRequired, total=False):
     description: str
     value: str | None
     category: str
+    etag: str
 
 
 class PluginFilter(TypedDict, total=False):
@@ -11127,6 +12397,7 @@ class PluginPartial(_PluginPartialRequired, total=False):
     location: str
     description: str
     schema: int
+    etag: str
 
 
 class HookEventFilter(TypedDict, total=False):
@@ -11142,6 +12413,7 @@ class HookEventPartial(_HookEventPartialRequired, total=False):
     """HookEvent, asked for with `fields`: any key but the id may be missing."""
 
     name: str
+    etag: str
 
 
 class NotifyEventFilter(TypedDict, total=False):
@@ -11157,6 +12429,7 @@ class NotifyEventPartial(_NotifyEventPartialRequired, total=False):
     """NotifyEvent, asked for with `fields`: any key but the id may be missing."""
 
     name: str
+    etag: str
 
 
 class HistoryEntryFilter(TypedDict, total=False):
@@ -11186,6 +12459,7 @@ class HistoryEntryPartial(_HistoryEntryPartialRequired, total=False):
     subjectType: str
     subjectId: int | None
     subjectLabel: str
+    etag: str
 
 
 class OuiFilter(TypedDict, total=False):
@@ -11203,6 +12477,7 @@ class OuiPartial(_OuiPartialRequired, total=False):
 
     prefix: str
     name: str
+    etag: str
 
 
 class WebhookFilter(TypedDict, total=False):
@@ -11236,6 +12511,7 @@ class WebhookPartial(_WebhookPartialRequired, total=False):
     createdTime: str | None
     createdBy: str
     apiVersion: WebhookApiVersion
+    etag: str
 
 
 class WebhookDeliveryFilter(TypedDict, total=False):
@@ -11261,6 +12537,7 @@ class WebhookDeliveryPartial(_WebhookDeliveryPartialRequired, total=False):
     attempts: int
     nextAttempt: str | None
     createdTime: str | None
+    etag: str
 
 
 class WebhookAttemptFilter(TypedDict, total=False):
@@ -11284,6 +12561,7 @@ class WebhookAttemptPartial(_WebhookAttemptPartialRequired, total=False):
     durationMs: int
     response: str | None
     error: str | None
+    etag: str
 
 
 class WebhookEventFilter(TypedDict, total=False):
@@ -11304,6 +12582,7 @@ class WebhookEventPartial(_WebhookEventPartialRequired, total=False):
     taskId: int | None
     wireName: WebhookEventType
     occurredAt: str | None
+    etag: str
 
 
 class ImageGenerationFilter(TypedDict, total=False):
@@ -11333,6 +12612,7 @@ class ImageGenerationPartial(_ImageGenerationPartialRequired, total=False):
     created: str | None
     protected: bool
     label: str
+    etag: str
 
 
 class ImageRestoreFilter(TypedDict, total=False):
@@ -11360,6 +12640,7 @@ class ImageRestorePartial(_ImageRestorePartialRequired, total=False):
     checked: ImageRestoreChecked
     message: str
     created: str | None
+    etag: str
 
 
 class ImageVerificationFilter(TypedDict, total=False):
@@ -11399,6 +12680,7 @@ class ImageVerificationPartial(_ImageVerificationPartialRequired, total=False):
     duration: int
     failures: ImageVerificationFailures
     message: str
+    etag: str
 
 
 class AgentTokenFilter(TypedDict, total=False):

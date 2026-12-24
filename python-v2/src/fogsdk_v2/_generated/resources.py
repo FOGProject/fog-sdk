@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal
+from typing import Literal, NoReturn
 
 from .._resource import (
     CreateMethods,
@@ -67,6 +67,93 @@ class ServerInformationResource(Resource):
         )
 
 
+class RemoteExportHostsResource(
+    ListMethods[t.PeerExportHost, t.PeerExportHostPartial, NoReturn, NoReturn, NoReturn],
+):
+    """/remote-export/hosts
+
+    - `list`: Export a page of source-owned records. Reads records with verified local ownership,
+      in source ID order. The standard token, user permissions, and site boundary apply to rows
+      and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
+      changes. The cursor pages a live collection. A host that waits for approval is not here.
+    """
+
+    _path = "/remote-export/hosts"
+
+
+class RemoteExportGroupsResource(
+    ListMethods[t.PeerExportGroup, t.PeerExportGroupPartial, NoReturn, NoReturn, NoReturn],
+):
+    """/remote-export/groups
+
+    - `list`: Export a page of source-owned records. Reads records with verified local ownership,
+      in source ID order. The standard token, user permissions, and site boundary apply to rows
+      and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
+      changes. The cursor pages a live collection.
+    """
+
+    _path = "/remote-export/groups"
+
+
+class RemoteExportGroupMembershipsResource(
+    ListMethods[
+        t.PeerExportGroupMembership,
+        t.PeerExportGroupMembershipPartial,
+        NoReturn,
+        NoReturn,
+        NoReturn,
+    ],
+):
+    """/remote-export/group-memberships
+
+    - `list`: Export a page of source-owned records. Reads records with verified local ownership,
+      in source ID order. The standard token, user permissions, and site boundary apply to rows
+      and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
+      changes. The cursor pages a live collection.
+    """
+
+    _path = "/remote-export/group-memberships"
+
+
+class RemoteExportMacAddressAssociationsResource(
+    ListMethods[
+        t.PeerExportMacAddressAssociation,
+        t.PeerExportMacAddressAssociationPartial,
+        NoReturn,
+        NoReturn,
+        NoReturn,
+    ],
+):
+    """/remote-export/mac-address-associations
+
+    - `list`: Export a page of source-owned records. Reads records with verified local ownership,
+      in source ID order. The standard token, user permissions, and site boundary apply to rows
+      and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
+      changes. The cursor pages a live collection. The addresses of a host that waits for
+      approval are not here. An address that waits for approval on an approved host is here, with
+      pending set to true.
+    """
+
+    _path = "/remote-export/mac-address-associations"
+
+
+class RemoteExportInventoriesResource(
+    ListMethods[t.PeerExportInventory, t.PeerExportInventoryPartial, NoReturn, NoReturn, NoReturn],
+):
+    """/remote-export/inventories
+
+    - `list`: Export a page of source-owned records. Reads records with verified local ownership,
+      in source ID order. The standard token, user permissions, and site boundary apply to rows
+      and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
+      changes. The cursor pages a live collection. The inventory of a host that waits for
+      approval is not here. The inventory that this server collects for a host it pulled from
+      another server is not here yet. A later version adds the ID of the origin server and the ID
+      of the origin host to the row.
+    """
+
+    _path = "/remote-export/inventories"
+
+
 class TasksResource(
     ListMethods[t.Task, t.TaskPartial, t.TaskFilter, t.TaskField, t.TaskSortField],
     GetMethods[t.Task, t.TaskPartial, t.TaskField],
@@ -79,8 +166,14 @@ class TasksResource(
 
     - `list`: List /tasks.
     - `get`: Get one object of /tasks/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `replace`: Replace an object. The body holds every writable field. The caller also needs
+      the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A
+      change of the type needs the old and the new one. An OAuth token needs it as a scope. A
+      task with `firmwareFirst` also needs `tasktype.30`.
+    - `patch`: Change the fields the body holds. The caller also needs the permission of the task
+      type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old
+      and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs
+      `tasktype.30`.
     - `delete`: Delete an object.
     """
 
@@ -230,10 +323,16 @@ class ScheduledTasksResource(
     """/scheduled-tasks
 
     - `list`: List /scheduled-tasks.
-    - `create`: Create an object in /scheduled-tasks.
+    - `create`: Create an object in /scheduled-tasks. The caller also needs the permission of the
+      task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs
+      the old and the new one. An OAuth token needs it as a scope.
     - `get`: Get one object of /scheduled-tasks/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `replace`: Replace an object. The body holds every writable field. The caller also needs
+      the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A
+      change of the type needs the old and the new one. An OAuth token needs it as a scope.
+    - `patch`: Change the fields the body holds. The caller also needs the permission of the task
+      type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old
+      and the new one. An OAuth token needs it as a scope.
     - `delete`: Delete an object.
     """
 
@@ -462,7 +561,11 @@ class GroupsResource(
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.StartedTasks]:
-        """Start a task."""
+        """Start a task. The caller also needs the permission of the task type, `tasktype.` and
+        its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
+        OAuth token needs it as a scope. A start with `conflicts` as `replace` also needs
+        `task.task`. A task with `firmwareFirst` also needs `tasktype.30`.
+        """
         return self._write(
             "POST",
             self._at(id, "/tasks"),
@@ -571,7 +674,10 @@ class HostsResource(
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.StartedTasks]:
-        """Start a task."""
+        """Start a task. The caller also needs the permission of the task type, `tasktype.` and
+        its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
+        OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
+        """
         return self._write(
             "POST",
             self._at(id, "/tasks"),
@@ -1111,6 +1217,8 @@ class ImagesResource(
         "archiveKeep",
         "engine",
         "wimCompress",
+        "cleanBootEntries",
+        "wimRecovery",
         "storageGroupIds",
     )
 
@@ -1129,6 +1237,54 @@ class ImagesResource(
         return self._transport.send(
             "POST",
             self._at(id, "/actions/verify"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def read_wim(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageWimFile]:
+        """List the editions of the WIM file in the folder of an image. It opens the image.wim in
+        the folder of the image on the storage node, and lists its editions. The server stores
+        none of them, so they are no object to read. It needs the edit permission. The answer is
+        a 409 when the file cannot be used.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/read-wim"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def import_wim(
+        self,
+        id: int,
+        body: t.ImageWimImport,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageWimImported]:
+        """Import one index of the WIM file in the folder of an image. It reads the applied size
+        and the architecture from the file, so a write of the fields would not do. The image can
+        deploy after a storage node has verified the file. When the file changes before that, the
+        image needs a new import. The answer is a 409 when the file or the image is not ready.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/import-wim"),
+            body,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -2166,6 +2322,39 @@ class HardwareModelRulesResource(
     _writable = ("modelId", "manufacturerId", "source", "mode", "pattern")
 
 
+class HardwareModelImageAssociationsResource(
+    ListMethods[
+        t.HardwareModelImageAssociation,
+        t.HardwareModelImageAssociationPartial,
+        t.HardwareModelImageAssociationFilter,
+        t.HardwareModelImageAssociationField,
+        t.HardwareModelImageAssociationSortField,
+    ],
+    CreateMethods[t.HardwareModelImageAssociationCreate, t.HardwareModelImageAssociation],
+    GetMethods[
+        t.HardwareModelImageAssociation,
+        t.HardwareModelImageAssociationPartial,
+        t.HardwareModelImageAssociationField,
+    ],
+    ReplaceMethods[t.HardwareModelImageAssociationReplace, t.HardwareModelImageAssociation],
+    PatchMethods[t.HardwareModelImageAssociationPatch, t.HardwareModelImageAssociation],
+    ModifyMethods[t.HardwareModelImageAssociationPatch, t.HardwareModelImageAssociation],
+    DeleteMethods,
+):
+    """/hardware-model-image-associations
+
+    - `list`: List /hardware-model-image-associations.
+    - `create`: Create an object in /hardware-model-image-associations.
+    - `get`: Get one object of /hardware-model-image-associations/{id}.
+    - `replace`: Replace an object. The body holds every writable field.
+    - `patch`: Change the fields the body holds.
+    - `delete`: Delete an object.
+    """
+
+    _path = "/hardware-model-image-associations"
+    _writable = ("modelId", "imageId")
+
+
 class UsersResource(
     ListMethods[t.User, t.UserPartial, t.UserFilter, t.UserField, t.UserSortField],
     CreateMethods[t.UserCreate, t.User],
@@ -2632,10 +2821,11 @@ class WebhooksResource(
     """/webhooks
 
     - `list`: List /webhooks.
-    - `create`: Create an object in /webhooks. If the answer is lost, find the webhook in GET
-      /webhooks by its url, delete it and make it again. The answer holds a secret that no later
-      answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and
-      changes nothing.
+    - `create`: Create an object in /webhooks. If the answer is lost and the request had no
+      Idempotency-Key, find the webhook in GET /webhooks by its url, delete it and make it again.
+      No other operation answers this secret. Send an Idempotency-Key: the same request with the
+      same key gets the same secret again for 24 hours, and only for the same user or OAuth
+      client with the same scopes. The server keeps the answer encrypted.
     - `get`: Get one object of /webhooks/{id}.
     - `replace`: Replace an object. The body holds every writable field.
     - `patch`: Change the fields the body holds.
@@ -2677,10 +2867,11 @@ class WebhooksResource(
     ) -> Result[t.WebhookIssued]:
         """Make a new signing secret for a webhook. The server makes a new signing secret, so a
         client has no fields to give. It is shown in this answer only. The old secret signs too
-        for 24 hours. Never send this request again without a check: a second rotation drops the
-        secret the receiver holds and ends those 24 hours. The answer holds a secret that no
-        later answer has. So this operation takes no Idempotency-Key: a request with one is a 422
-        and changes nothing.
+        for 24 hours. Never send this request again without the same Idempotency-Key: a second
+        rotation drops the secret the receiver holds and ends those 24 hours. No other operation
+        answers this secret. Send an Idempotency-Key: the same request with the same key gets the
+        same secret again for 24 hours, and only for the same user or OAuth client with the same
+        scopes. The server keeps the answer encrypted.
         """
         return self._transport.send(
             "POST",
@@ -2844,10 +3035,13 @@ class BootPinsResource(
     """/boot-pins
 
     - `create`: Create an object in /boot-pins. It makes a PIN that starts one image or joins one
-      multicast session at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs
-      page of the web interface, or let it end. No operation lists the PINs. The answer holds a
-      secret that no later answer has. So this operation takes no Idempotency-Key: a request with
-      one is a 422 and changes nothing.
+      multicast session at the boot menu. If the answer is lost and the request had no
+      Idempotency-Key, revoke the PIN on the Boot PINs page of the web interface, or let it end.
+      No operation lists the PINs. The caller also needs the permission of the task type:
+      `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this
+      secret. Send an Idempotency-Key: the same request with the same key gets the same secret
+      again for 24 hours, and only for the same user or OAuth client with the same scopes. The
+      server keeps the answer encrypted.
     - `delete`: Delete an object.
     """
 
@@ -2869,9 +3063,11 @@ class AgentTokensResource(
 
     - `list`: List /agent-tokens.
     - `create`: Create an object in /agent-tokens. An agent that sends the token at its sign-up
-      needs no approval. If the answer is lost, find the token in GET /agent-tokens by its name,
-      delete it and make it again. The answer holds a secret that no later answer has. So this
-      operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+      needs no approval. If the answer is lost and the request had no Idempotency-Key, find the
+      token in GET /agent-tokens by its name, delete it and make it again. No other operation
+      answers this secret. Send an Idempotency-Key: the same request with the same key gets the
+      same secret again for 24 hours, and only for the same user or OAuth client with the same
+      scopes. The server keeps the answer encrypted.
     - `delete`: Delete an object.
     """
 
@@ -2942,6 +3138,11 @@ class Resources:
 
     openapi: OpenapiResource
     server_information: ServerInformationResource
+    remote_export_hosts: RemoteExportHostsResource
+    remote_export_groups: RemoteExportGroupsResource
+    remote_export_group_memberships: RemoteExportGroupMembershipsResource
+    remote_export_mac_address_associations: RemoteExportMacAddressAssociationsResource
+    remote_export_inventories: RemoteExportInventoriesResource
     tasks: TasksResource
     task_logs: TaskLogsResource
     task_states: TaskStatesResource
@@ -2996,6 +3197,7 @@ class Resources:
     hardware_manufacturer_aliases: HardwareManufacturerAliasesResource
     hardware_models: HardwareModelsResource
     hardware_model_rules: HardwareModelRulesResource
+    hardware_model_image_associations: HardwareModelImageAssociationsResource
     users: UsersResource
     user_groups: UserGroupsResource
     roles: RolesResource
@@ -3026,6 +3228,13 @@ class Resources:
     def __init__(self, transport: Transport) -> None:
         self.openapi = OpenapiResource(transport)
         self.server_information = ServerInformationResource(transport)
+        self.remote_export_hosts = RemoteExportHostsResource(transport)
+        self.remote_export_groups = RemoteExportGroupsResource(transport)
+        self.remote_export_group_memberships = RemoteExportGroupMembershipsResource(transport)
+        self.remote_export_mac_address_associations = RemoteExportMacAddressAssociationsResource(
+            transport
+        )
+        self.remote_export_inventories = RemoteExportInventoriesResource(transport)
         self.tasks = TasksResource(transport)
         self.task_logs = TaskLogsResource(transport)
         self.task_states = TaskStatesResource(transport)
@@ -3080,6 +3289,7 @@ class Resources:
         self.hardware_manufacturer_aliases = HardwareManufacturerAliasesResource(transport)
         self.hardware_models = HardwareModelsResource(transport)
         self.hardware_model_rules = HardwareModelRulesResource(transport)
+        self.hardware_model_image_associations = HardwareModelImageAssociationsResource(transport)
         self.users = UsersResource(transport)
         self.user_groups = UserGroupsResource(transport)
         self.roles = RolesResource(transport)

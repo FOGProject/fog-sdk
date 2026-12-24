@@ -16,7 +16,8 @@ First version. It follows
 - `-IfMatch` and `Edit-FgV2<Noun>` for safe changes.
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
-  answers with a secret takes no `Idempotency-Key`.
+  answers with a secret takes an `Idempotency-Key`. A FOG older than
+  1.9.0-beta.1897 refuses the key.
 
 Fixed before the first publish:
 
@@ -25,3 +26,6 @@ Fixed before the first publish:
 - During an early token refresh, other calls use the token that is still valid and do not wait.
 - If the redaction of an error fails, the whole text is `[redacted]`.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `Edit-FgV2<Noun>` sends it, so it works behind a web server that compresses answers.
+- `Edit-FgV2<Noun>` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of `-ByPage` has `Extra`: the other fields of the answer.

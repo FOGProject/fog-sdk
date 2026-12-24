@@ -8,8 +8,9 @@
 //   spec-changes.mjs record <folder> <commit> <date> <version>
 //                                                  write its PROVENANCE.json
 //   spec-changes.mjs title <new folder>            title of the pull request
-//   spec-changes.mjs body <old folder> <new folder> [<file with problems>]
-//                                                  its text
+//   spec-changes.mjs body <old root> <new root> [<file with problems>]
+//                                                  its text. A root is this
+//                                                  repository, or a copy
 //
 // A name in a document is data. It goes into the text as a code span only.
 
@@ -21,6 +22,8 @@ import { pathToFileURL } from 'node:url';
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'];
 const CAP = 30;
 const LONGEST_NAME = 150;
+// GitHub takes 65536 characters, with the line end that the output adds.
+const LONGEST_TEXT = 65000;
 
 // The same text for the same content: the order of the keys has no meaning.
 const text = (value) =>
@@ -98,10 +101,23 @@ const items = (names) => [
 ];
 const list = (title, names) => (names.length ? [`**${title} (${names.length})**`, '', ...items(names)] : []);
 
-export function lists(api, found) {
+// All the names that can break a user: those after CAP are in a fold. Only when
+// the text is too long for GitHub, `limit` leaves out the last ones.
+function removed(title, names, limit, file) {
+  if (!names.length) return [];
+  const lines = names.slice(0, limit).map((name) => `- ${code(name)}`);
+  const fold = lines.splice(CAP);
+  const out = [`**${title}: can break users (${names.length})**`, '', ...lines, ''];
+  if (fold.length) out.push('<details>', `<summary>${fold.length} more</summary>`, '', ...fold, '', '</details>', '');
+  if (names.length > limit) out.push(`${names.length - limit} more do not fit here. Read the difference of \`${file}\`.`, '');
+  return out;
+}
+
+export function lists(api, found, limit = Infinity) {
+  const file = `spec/openapi/fog-${api}.json`;
   const out = [
-    ...list('Removed operations: can break users', found.operations.removed),
-    ...list('Removed schemas: can break users', found.schemas.removed),
+    ...removed('Removed operations', found.operations.removed, limit, file),
+    ...removed('Removed schemas', found.schemas.removed, limit, file),
     ...list('Changed operations', found.operations.changed),
     ...list('Changed schemas', found.schemas.changed),
     ...list('Added operations', found.operations.added),
@@ -111,37 +127,66 @@ export function lists(api, found) {
   return [`### API ${api}`, '', ...(out.length ? out : ['No difference.', ''])];
 }
 
-// The names of the v1 clients are in two files that need a build of the client,
-// so a person writes them.
-export function surface({ operations: { removed, added, changed }, schemas: shapes }) {
-  const gone = removed.length + shapes.removed.length;
-  const edited = changed.length + shapes.changed.length;
-  if (!gone && !edited && !added.length && !shapes.added.length) return [];
-  let verdict = 'The v1 document only adds, so a red check of the public names only means that the two files are old.';
-  if (gone) verdict = 'The v1 document removes something, so a red check of the public names is right: a script of a user can break. Decide first if that is correct.';
-  else if (edited) verdict = 'The v1 document changes something. A line that goes away in one of the two files can break a script of a user. Read the difference before you commit it.';
-  return [
-    '### Public names of the v1 clients',
-    '',
-    verdict,
-    '',
-    'To record the new PowerShell commands in `spec/generators/surface.txt`:',
-    '',
-    '```sh',
-    './make.sh --client pwsh --target Release',
-    './make.sh --client pwsh --target Surface',
-    '```',
-    '',
-    'To record the new Python names in `python/surface.txt`:',
-    '',
-    '```sh',
-    './make.sh --client python --target Generate',
-    'python3 python/builders/surface.py',
-    '```',
-    '',
-    'Commit the two files to this branch.',
-    '',
-  ];
+// The files with the public names of the v1 clients.
+const SURFACES = { PowerShell: 'spec/generators/surface.txt', Python: 'python/surface.txt' };
+
+// The names of the parameters in `a*: int, b: Dict[str, int]`. A comma in
+// brackets or in quotes is part of a type.
+function parameterNames(list) {
+  const parts = [''];
+  let depth = 0;
+  for (const [token] of list.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[^]/g)) {
+    if ('([{'.includes(token)) depth += 1;
+    else if (')]}'.includes(token)) depth -= 1;
+    if (token === ',' && !depth) parts.push('');
+    else parts[parts.length - 1] += token;
+  }
+  return parts.map((part) => /[^\s:*]+/.exec(part)?.[0]).filter(Boolean);
+}
+
+// A command, class or export starts its line. Its parameters, methods and fields
+// are the lines under it with an indent, and have its name in front. So have the
+// parameters of a Python method, and the values of an enum.
+function publicNames(file) {
+  const found = new Map();
+  let owner = '';
+  for (const line of file.split('\n')) {
+    const [, indent, name] = /^(\s*)((?:export )?[^\s(:*=#]+)/.exec(line) ?? [];
+    if (name && !indent) owner = name;
+    if (name) found.set(indent ? `${owner} ${name}` : name, indent ? owner : undefined);
+
+    // A constructor has parameters, but no name.
+    const [, method, parameters] = /^\s+(\w*)\((.*)\)(?: -> .*)?$/.exec(line) ?? [];
+    const [, field, values] = /^\s+(\S+) in (.*)$/.exec(line) ?? [];
+    if (parameters !== undefined) {
+      const parent = method ? `${owner} ${method}` : owner;
+      for (const one of parameterNames(parameters)) found.set(`${parent} ${one}`, parent);
+    } else if (field) {
+      const parent = `${owner} ${field}`;
+      for (const [value] of values.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|[\w.-]+/g)) {
+        found.set(`${parent} = ${value}`, parent);
+      }
+    }
+  }
+  return found;
+}
+
+// The names of `before` that `after` does not have. With a command, its
+// parameters go too, and only the command counts.
+function onlyIn(before, after) {
+  return [...before].filter(([name, owner]) => !after.has(name) && (!owner || after.has(owner))).map(([name]) => name);
+}
+
+// surfaces: { client: [old file, new file] }
+export function surface(surfaces, limit = Infinity) {
+  const gone = [];
+  const added = [];
+  for (const [client, files] of Object.entries(surfaces)) {
+    const [before, after] = files.map(publicNames);
+    gone.push(...removed(`${client} names that went away`, onlyIn(before, after), limit, SURFACES[client]));
+    added.push(`${onlyIn(after, before).length} for ${client}`);
+  }
+  return ['### Public names of the v1 clients', '', ...gone, `New names: ${added.join(', ')}.`, ''];
 }
 
 const decisions = (problems) =>
@@ -173,13 +218,13 @@ const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
 export const title = (provenance) => `Pin the FOG API documents of ${checked(provenance).fogVersion}`;
 
-export function body(before, after, readBefore, readAfter, problems = []) {
+export function body(before, after, readBefore, readAfter, surfaces, problems = []) {
   checked(before);
   checked(after);
   if (before.repo !== after.repo) throw new Error('PROVENANCE.json: another repository');
   const commit = ({ repo, commit: id, fogVersion }) => `[\`${id.slice(0, 7)}\`](${repo}/commit/${id}) (${fogVersion})`;
   const found = after.documents.map(({ api, file }) => [api, changes(readBefore(file), readAfter(file))]);
-  return [
+  const write = (limit) => [
     'The FOG API documents changed. The nightly job `spec update` made this pull request and keeps it up to date.',
     'It never merges. After a commit of a person on this branch, the job leaves the branch alone.',
     '',
@@ -187,10 +232,14 @@ export function body(before, after, readBefore, readAfter, problems = []) {
     `- New pin: ${commit(after)}`,
     `- [Compare the two commits](${before.repo}/compare/${before.commit}...${after.commit})`,
     '',
+    ...surface(surfaces, limit),
     ...decisions(problems),
-    ...found.flatMap(([api, difference]) => (api === 'v1' ? surface(difference) : [])),
-    ...found.flatMap(([api, difference]) => lists(api, difference)),
+    ...found.flatMap(([api, difference]) => lists(api, difference, limit)),
   ].join('\n');
+  // Each name needs more than 5 characters, so more than this never fit.
+  let limit = Math.floor(LONGEST_TEXT / 5);
+  while (limit > 0 && write(limit).length > LONGEST_TEXT) limit = Math.floor(limit * 0.8);
+  return write(limit);
 }
 
 function record(folder, commit, date, version) {
@@ -215,9 +264,14 @@ function main([command, ...args]) {
   else if (command === 'record' && args.length === 4) record(...args);
   else if (command === 'title' && args.length === 1) console.log(title(provenance(args[0])));
   else if (command === 'body' && args.length >= 2) {
-    const [before, after, file] = args;
+    const [oldRoot, newRoot, file] = args;
+    const [before, after] = [oldRoot, newRoot].map((root) => join(root, 'spec/openapi'));
+    const surfaces = {};
+    for (const [client, path] of Object.entries(SURFACES)) {
+      surfaces[client] = [oldRoot, newRoot].map((root) => readFileSync(join(root, path), 'utf8'));
+    }
     const problems = file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
-    console.log(body(provenance(before), provenance(after), reader(before), reader(after), problems));
+    console.log(body(provenance(before), provenance(after), reader(before), reader(after), surfaces, problems));
   } else throw new Error('usage: spec-changes.mjs same|record|title|body ...');
 }
 

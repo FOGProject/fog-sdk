@@ -7,7 +7,7 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar, Generic, Literal, TypeVar, overload
 
 from ._body import json_body, query_string
@@ -46,6 +46,8 @@ class ListPage(Generic[T]):
     request_id: str | None
     status: int
     headers: Mapping[str, str]
+    extra: Mapping[str, Any] = field(default_factory=dict)
+    """The other fields of the answer, such as `serverId` of a remote export."""
 
 
 class Pager(Iterator[T]):
@@ -91,6 +93,11 @@ class Pager(Iterator[T]):
                 request_id=answer.request_id,
                 status=answer.status,
                 headers=answer.headers,
+                extra={
+                    name: value
+                    for name, value in answer.data.items()
+                    if name not in (rules.PAGING_ITEMS, rules.PAGING_PAGE)
+                },
             )
             if cursor is None:
                 return
@@ -360,6 +367,16 @@ class ModifyMethods(Resource, Generic[BodyT, ItemT]):
                 raise FogError("change must return a dict of the fields to change.")
             # Through JSON, so it compares as the server will read it.
             body: dict[str, Any] = json.loads(json_body(dict(changed)))
+            # The tag of the read is no change: If-Match sends it. In the body the server would
+            # read it as a second If-Match.
+            if "etag" in body:
+                read = current.data if isinstance(current.data, dict) else {}
+                if "etag" not in read or body["etag"] != read["etag"]:
+                    raise FogError(
+                        "modify() sends the etag of its own read. "
+                        "Leave etag out of what change returns."
+                    )
+                del body["etag"]
             if not body:
                 return current
             writable = body if self._writable is None else self._writable

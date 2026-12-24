@@ -4,7 +4,7 @@
 # The operations whose answer holds a secret, and the agent operations.
 
 BeforeDiscovery {
-    $script:Keyless = @(
+    $script:Answers = @(
         @{ Path = '/webhooks'; Field = 'secret'; Call = { param($o) New-FgV2Webhook -Url 'https://example.com/in' @o } }
         @{ Path = '/webhooks/3/actions/rotate-secret'; Field = 'secret'
             Call = { param($o) Invoke-FgV2WebhookRotateSecret -Id 3 @o } }
@@ -14,6 +14,16 @@ BeforeDiscovery {
         @{ Path = '/webhooks'; Field = 'secret'; Call = { param($o) (Invoke-FgV2Request POST /webhooks -Body @{ } @o).Data } }
         @{ Path = '/webhooks'; Field = 'secret'; Call = { param($o) New-FgV2Resource /webhooks -Body @{ } @o } }
     )
+    # The document says which of them take no key. It can be none.
+    . $PSScriptRoot/../generated/Rules.ps1
+    $refused = $script:Rules.posts.keyless
+    $script:Keyless = @($Answers | Where-Object { $refused -contains $_.Path.Replace('/3/', '/{id}/') })
+    $script:Keyed = @($Answers | Where-Object { $refused -notcontains $_.Path.Replace('/3/', '/{id}/') })
+    $functions = [ordered]@{
+        'New-FgV2Webhook' = '/webhooks'; 'Invoke-FgV2WebhookRotateSecret' = '/webhooks/{id}/actions/rotate-secret'
+        'New-FgV2BootPin' = '/boot-pins'; 'New-FgV2AgentToken' = '/agent-tokens'
+    }
+    $script:NoKey = @($functions.Keys | Where-Object { $refused -contains $functions[$_] })
 }
 
 BeforeAll {
@@ -26,7 +36,13 @@ Describe 'an answer with a secret' {
     BeforeEach { Start-Case }
     AfterEach { Stop-Case }
 
-    It 'RT-9 <Path> sends no key' -ForEach $Keyless {
+    It 'RT-4 <Path> sends a key when the document lists one' -AllowNullOrEmptyForEach -ForEach $Keyed {
+        Add-Step $stub @{ Drop = $true } $Issued
+        $null = & $Call @{ IdempotencyKey = 'mine' }
+        @($stub.Requests | ForEach-Object { $_.Headers['Idempotency-Key'] }) | Should -Be @('mine', 'mine')
+    }
+
+    It 'RT-9 <Path> sends no key' -AllowNullOrEmptyForEach -ForEach $Keyless {
         Add-Step $stub $Issued $Issued
         $null = & $Call @{ }
         $null = & $Call @{ NoIdempotencyKey = $true }
@@ -35,7 +51,7 @@ Describe 'an answer with a secret' {
         $fog.LastIdempotencyKey | Should -BeNullOrEmpty
     }
 
-    It 'RT-9 <Path> refuses a key, and sends nothing' -ForEach $Keyless {
+    It 'RT-9 <Path> refuses a key, and sends nothing' -AllowNullOrEmptyForEach -ForEach $Keyless {
         (Get-Raised { & $Call @{ Header = @{ 'Idempotency-Key' = 'mine' } } }).Exception.Message |
             Should -BeLike '*takes no Idempotency-Key*'
         # A function of one operation has no parameter; a generic one refuses it.
@@ -44,7 +60,7 @@ Describe 'an answer with a secret' {
         $stub.Requests.Count | Should -Be 0
     }
 
-    It 'RT-9 <_> has no -IdempotencyKey' -ForEach 'New-FgV2Webhook', 'Invoke-FgV2WebhookRotateSecret', 'New-FgV2BootPin', 'New-FgV2AgentToken' {
+    It 'RT-9 <_> has no -IdempotencyKey' -AllowNullOrEmptyForEach -ForEach $NoKey {
         (Get-Command $_).Parameters.Keys | Should -Not -Contain 'IdempotencyKey'
     }
 
@@ -53,13 +69,13 @@ Describe 'an answer with a secret' {
         (Get-Command Remove-FgV2Host).Parameters.Keys | Should -Contain 'IfMatch'
     }
 
-    It 'RT-9 a path with escapes is read as the server reads it' {
+    It 'RT-9 a path with escapes is read as the server reads it' -Skip:($NoKey -notcontains 'New-FgV2Webhook') {
         $call = { Invoke-FgV2Request POST /%77ebhooks -Body @{ } -IdempotencyKey mine }
         (Get-Raised $call).Exception.Message | Should -BeLike '*takes no Idempotency-Key*'
         $stub.Requests.Count | Should -Be 0
     }
 
-    It 'RT-9 <Path> is not sent again after a lost connection or a 5xx' -ForEach $Keyless {
+    It 'RT-9 <Path> is not sent again after a lost connection or a 5xx' -AllowNullOrEmptyForEach -ForEach $Keyless {
         $count = 0
         foreach ($failure in @{ Drop = $true }, @{ Status = 500 }, @{ Status = 503 }) {
             Add-Step $stub $failure
@@ -69,7 +85,7 @@ Describe 'an answer with a secret' {
         }
     }
 
-    It 'RT-9 <Path> is sent again after a 429, and after a 503 with Retry-After' -ForEach $Keyless {
+    It 'RT-9 <Path> is sent again after a 429, and after a 503 with Retry-After' -AllowNullOrEmptyForEach -ForEach $Keyless {
         Add-Step $stub (Get-Problem 429 'rate_limit.exceeded') $Issued
         $null = & $Call @{ }
         Add-Step $stub (Get-Problem 503 'server.unavailable' @{ 'Retry-After' = '3' }) $Issued
@@ -78,7 +94,7 @@ Describe 'an answer with a secret' {
         $stub.Requests.Count | Should -Be 4
     }
 
-    It 'DT-8 <Path> shows no secret in the view or the text of the data' -ForEach $Keyless {
+    It 'DT-8 <Path> shows no secret in the view or the text of the data' -ForEach $Answers {
         Add-Step $stub @{ Status = 201; Body = @{ id = 3; $Field = $Secret } }
         $data = & $Call @{ }
         $data.$Field | Should -BeExactly $Secret

@@ -2,7 +2,7 @@
 
 This package is a preview. FOG API v2 can change, and so can this package.
 
-## 0.1.0-preview.1 (not published yet)
+## 0.1.0-preview.1
 
 First version. It follows
 [the v2 client contract](https://github.com/FOGProject/fog-sdk/blob/main/docs/v2-client-contract.md).
@@ -15,7 +15,8 @@ First version. It follows
 - `If-Match` and `modify()` for safe changes.
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
-  answers with a secret takes no `Idempotency-Key`.
+  answers with a secret takes an `Idempotency-Key`. A FOG older than
+  1.9.0-beta.1897 refuses the key.
 
 Fixed before the first publish:
 
@@ -28,3 +29,6 @@ Fixed before the first publish:
 - Optional options accept `undefined` under `exactOptionalPropertyTypes`.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
 - A `null` `ifMatch` or `ifNoneMatch` is an error. It was sent as the text `null`.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `modify()` sends it, so it works behind a web server that compresses answers.
+- `modify()` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of a list has `extra`: the other fields of the answer.

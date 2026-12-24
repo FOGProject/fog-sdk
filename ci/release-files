@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# MIT License
+# Copyright (c) 2026 FOG Project
+#
+# Downloads the packages that ci built for this commit of main, and checks them.
+# The publish workflows use it. A commit with no green ci run on main fails.
+#
+# Usage: ci/release-files <folder>   (needs GH_TOKEN with actions: read)
+set -euo pipefail
+
+run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+  --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+if [ -z "$run" ]; then
+  echo "::error::No green ci run on main for $GITHUB_SHA. Wait for it, then run this again."
+  exit 1
+fi
+gh run download "$run" -R "$GITHUB_REPOSITORY" -n packages -D "$1"
+python3 ci/check-packages.py "$1"

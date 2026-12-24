@@ -11,7 +11,7 @@ from urllib.parse import parse_qsl
 import pytest
 from stub import Answer, Drop, Stub, page
 
-from fogsdk_v2 import FogApiError, FogClient, FogError
+from fogsdk_v2 import FogApiError, FogClient, FogError, ListPage
 
 
 def sent(stub: Stub) -> list[list[tuple[str, str]]]:
@@ -64,6 +64,27 @@ def test_pg_3_by_page(fog: FogClient, stub: Stub) -> None:
     assert (one.data, one.total, one.next_cursor, one.prev_cursor) == ([{"id": 1}], 9, "c2", "c0")
     assert (one.request_id, one.status, one.headers["FOG-Request-Id"]) == ("r1", 200, "r1")
     assert (two.data, two.next_cursor, two.prev_cursor) == ([], None, None)
+
+
+def test_pg_3_a_page_gives_the_other_fields_of_its_answer(fog: FogClient, stub: Stub) -> None:
+    answer = page([])
+    answer.body = {**answer.body, "serverId": "aa", "version": 1}
+    stub.script(answer)
+    (only,) = fog.resource("/remote-export/hosts").list().by_page()
+    assert only.extra == {"serverId": "aa", "version": 1}
+
+
+def test_pg_3_a_page_made_by_hand_needs_no_extra() -> None:
+    made = ListPage(
+        data=[1],
+        total=1,
+        next_cursor=None,
+        prev_cursor=None,
+        request_id=None,
+        status=200,
+        headers={},
+    )
+    assert made.extra == {}
 
 
 def test_pg_4_every_page_sends_the_same_query(fog: FogClient, stub: Stub) -> None:
