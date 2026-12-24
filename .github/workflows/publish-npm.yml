@@ -1,0 +1,102 @@
+# Publishes @fogproject/sdk to npm. A GitHub release or a person starts it, and
+# a reviewer of the environment approves it. npm trusts this file and that
+# environment (Trusted Publishing), so there is no token. See docs/publishing.md.
+#
+# It builds nothing: it publishes the file that ci built and checked for the
+# same commit of main. A version that npm has already is skipped.
+name: publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-npm
+
+jobs:
+  files:
+    name: take the checked file
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      publish: ${{ steps.pick.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the packages of the green ci run
+        run: ci/release-files dist
+      - name: Keep the file, if npm does not have the version
+        id: pick
+        run: |
+          version=$(jq -r .version typescript/package.json)
+          url=https://registry.npmjs.org/@fogproject%2fsdk
+          status=$(curl -sS --retry 3 -o npm.json -w '%{http_code}' "$url")
+          case $status in
+            200) ;;
+            404)
+              echo "::error::npm has no @fogproject/sdk yet. A person publishes the first version. See docs/publishing.md."
+              exit 1 ;;
+            *)
+              echo "::error::npm answered $status."
+              exit 1 ;;
+          esac
+          if jq -e --arg v "$version" '.versions | has($v)' npm.json >/dev/null; then
+            echo "@fogproject/sdk $version is on npm already. Nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir upload
+          mv "dist/fogproject-sdk-$version.tgz" upload/
+          {
+            echo "### Ready to publish"
+            (cd upload && sha256sum -- *) | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upload
+          path: upload/
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: files
+    if: needs.files.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: npm-sdk
+      url: https://www.npmjs.com/package/@fogproject/sdk
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upload
+          path: upload
+      # A version with a hyphen is a preview. Only a stable version moves "latest".
+      - name: Publish
+        run: |
+          file=$(echo ./upload/fogproject-sdk-*.tgz)
+          version=${file#./upload/fogproject-sdk-}
+          case ${version%.tgz} in
+            *-*) tag=preview ;;
+            *) tag=latest ;;
+          esac
+          npm publish "$file" --access public --tag "$tag" --ignore-scripts

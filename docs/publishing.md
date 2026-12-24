@@ -1,7 +1,8 @@
 # Publishing
 
-CI builds and checks the files. It does not publish them. A person publishes
-them, with the steps below.
+CI builds and checks the files. A GitHub release publishes the Python and npm
+packages, after a reviewer approves. A person publishes the PowerShell packages,
+and the first version on npm.
 
 **A published version number can never be used again**, on any of the three
 registries. This is also true after you delete, unlist or yank it. To fix a bad
@@ -41,6 +42,29 @@ Before you release:
   `spec/generators/v2/emit-ps.mjs` (`VERSION`, `PRERELEASE`),
   `python-v2/src/fogsdk_v2/_version.py`, and `typescript/package.json`.
   For `FogSdk.V2`, run the generator again after a change.
+
+## Release
+
+A release publishes each Python and npm package whose version its registry does
+not have. A version that is there already is skipped, so change the version of
+each package that you want to ship.
+
+1. Merge `dev` to `main`, and wait for the green `ci` run of that commit.
+2. Create the release on that commit. The tag is `release-` and the date, because
+   each package has its own version. The environments accept only a tag with that
+   start, or `main`.
+
+   ```sh
+   gh release create release-2026.12.24 -R FOGProject/fog-sdk --target <commit> --generate-notes
+   ```
+
+3. `publish to PyPI` and `publish to npm` start. Each shows the hashes of its
+   files, then waits for a reviewer: **Review deployments**, select the
+   environment, **Approve and deploy**.
+4. Publish the PowerShell packages by hand, with the steps below.
+
+If a run fails before the approval, correct the cause and run it again. To
+publish without a release, use **Run workflow** on `main`.
 
 ## PowerShell Gallery
 
@@ -92,12 +116,10 @@ Before you release:
    | Environment name | `pypi-fogsdk` | `pypi-fogsdk-v2` |
 
    A pending publisher does not reserve the name. The first upload does.
-2. **Publish.** Open
+2. **Publish.** Create a [release](#release). For one package without a release,
+   open
    [publish to PyPI](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-pypi.yml),
-   select **Run workflow** on `main`, and choose the package. The run takes the
-   files that CI built for that commit and shows their hashes. Then it waits
-   for a reviewer: **Review deployments**, select the environment, **Approve
-   and deploy**.
+   select **Run workflow** on `main`, and choose the package.
 3. **Check** <https://pypi.org/project/fogsdk/> and
    <https://pypi.org/project/fogsdk-v2/>. Then install into an empty
    environment:
@@ -126,7 +148,9 @@ Before you release:
    two-factor authentication. The scope `@fogproject` needs an
    [organization](https://docs.npmjs.com/creating-an-organization) named
    `fogproject` (the free plan for public packages).
-2. **Publish** the tarball
+2. **Publish the first version** by hand. npm trusts a workflow only for a
+   package that [exists](https://docs.npmjs.com/cli/v11/commands/npm-trust).
+   Publish the tarball
    ([scoped public packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
    [`npm publish`](https://docs.npmjs.com/cli/v11/commands/npm-publish)). npm
    asks for the second factor.
@@ -149,11 +173,31 @@ Before you release:
    publish of a package. One example in the registry has both tags with one
    preview version: `npm view @obsidianguard/sdk dist-tags`.
 
-   Nothing to do at the first publish. Publish the first stable version with
-   `--tag latest`, because `publishConfig` in `typescript/package.json` says
-   `preview`. That moves `latest` to the stable version.
+   Nothing to do at the first publish. The workflow gives a stable version the
+   tag `latest`, and a version with a hyphen the tag `preview`.
 
-4. **Undo.** Mark the version as
+4. **Trust the workflow**, one time, after the first version. There is no token
+   ([Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). On
+   npmjs.com, open the settings of the package, then **Trusted Publisher**, then
+   **GitHub Actions**:
+
+   | Field | Value |
+   |---|---|
+   | Organization or user | `FOGProject` |
+   | Repository | `fog-sdk` |
+   | Workflow filename | `publish-npm.yml` |
+   | Environment name | `npm-sdk` |
+   | Allowed actions | also allow `npm publish` |
+
+   npm allows only `npm stage publish` by default. The workflow uses
+   `npm publish`, because the reviewer on GitHub approves it. npm removes the
+   entry when no publish succeeds in 2 days, so add it just before a release.
+   Then, in **Publishing access**, select **Require two-factor authentication
+   and disallow tokens**.
+5. **Publish a later version.** Create a [release](#release), or use
+   **Run workflow** on `main` in
+   [publish to npm](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-npm.yml).
+6. **Undo.** Mark the version as
    [deprecated](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):
 
    ```sh
