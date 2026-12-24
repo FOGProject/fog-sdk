@@ -412,7 +412,7 @@ jobs:
             openssl rand -hex 16 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
             pwsh -NoProfile -File ci/pester.ps1'
 
-  # Builds the file of each client that a person would publish, and checks it.
+  # Builds the file of each client that a release or a person publishes, and checks it.
   # Nothing here can publish: no registry token and no id-token permission.
   packages:
     name: packages
