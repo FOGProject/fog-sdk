@@ -7,7 +7,7 @@ the warning at import.
 Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
 seconds.
 
-To install it, after the first publish:
+To install it:
 
 ```sh
 npm install @fogproject/sdk@preview
