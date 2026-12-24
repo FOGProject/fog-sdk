@@ -169,6 +169,8 @@ function Write-FgObject {
                 $data.PSObject.Properties.Add([psnoteproperty]::new($name, $Result[$name]))
             }
         }
+        # Except an etag that is no tag: the pipe would send it, or no If-Match (DT-2).
+        if ($data.ETag -cne $Result.ETag) { $data.ETag = $Result.ETag }
         Add-FgOrigin @{ Object = $data } $State (Get-FgKind $Path)
     }
     $data

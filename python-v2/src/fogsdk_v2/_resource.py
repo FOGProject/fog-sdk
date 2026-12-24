@@ -7,7 +7,7 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar, Generic, Literal, TypeVar, overload
 
 from ._body import json_body, query_string
@@ -46,7 +46,7 @@ class ListPage(Generic[T]):
     request_id: str | None
     status: int
     headers: Mapping[str, str]
-    extra: Mapping[str, Any]
+    extra: Mapping[str, Any] = field(default_factory=dict)
     """The other fields of the answer, such as `serverId` of a remote export."""
 
 

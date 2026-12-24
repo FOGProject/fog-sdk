@@ -623,6 +623,8 @@ export function read(document, config) {
   const operations = [...resources.values()].flatMap((resource) => resource.operations);
   const answered = reach(operations.map((op) => op.responseSchema));
   const sent = reach(operations.map((op) => op.requestSchema));
+  const asked = reach(operations.flatMap(({ query }) =>
+    [query.fields, query.sort, ...(query.filter ?? []).map((field) => field.type.name)]));
   for (const schema of schemas.values()) {
     if (schema.kind === 'object') {
       if (answered.has(schema.name) && sent.has(schema.name)) {
@@ -631,7 +633,7 @@ export function read(document, config) {
       schema.answer = answered.has(schema.name);
     }
     // The emitters read a sent enum as text.
-    if (schema.kind === 'enum' && schema.type !== 'string' && sent.has(schema.name)) {
+    if (schema.kind === 'enum' && schema.type !== 'string' && (sent.has(schema.name) || asked.has(schema.name))) {
       fail(`#/components/schemas/${schema.name}`, 'an integer enum in a request is not understood');
     }
     for (const property of schema.properties ?? []) {

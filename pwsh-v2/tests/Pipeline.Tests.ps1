@@ -54,6 +54,24 @@ Describe 'the pipeline' {
         $sent -join ',' | Should -Be '"a",,"c"'
     }
 
+    It 'DT-2 a get and the pipe use the header when the etag of the body is no tag: <Etag>' -ForEach @(
+        @{ Etag = $null }, @{ Etag = '' }, @{ Etag = 5 }
+    ) {
+        Add-Step $stub @{ Body = @{ id = 1; etag = $Etag }; Headers = @{ ETag = 'W/"1-gzip"' } } $Done
+        $read = Get-FgV2Host -Id 1
+        $read.ETag | Should -BeExactly 'W/"1-gzip"'
+        $read | Update-FgV2Host -Description x
+        $stub.Requests[1].Headers['If-Match'] | Should -BeExactly 'W/"1-gzip"'
+    }
+
+    It 'DT-2 a get and the pipe use the etag of the body before the header' {
+        Add-Step $stub @{ Body = @{ id = 1; etag = '"1"' }; Headers = @{ ETag = 'W/"1-gzip"' } } $Done
+        $read = Get-FgV2Host -Id 1
+        $read.ETag | Should -BeExactly '"1"'
+        $read | Update-FgV2Host -Description x
+        $stub.Requests[1].Headers['If-Match'] | Should -BeExactly '"1"'
+    }
+
     It 'an object of a list that has its own etag gives it' {
         Add-Step $stub (Get-Page @(@{ id = 1; etag = '"a"' }, @{ id = 2; etag = '"b"' })) $Done $Done
         Get-FgV2Host | Remove-FgV2Host -Confirm:$false

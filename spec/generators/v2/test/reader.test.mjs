@@ -217,6 +217,18 @@ test('an enum of whole numbers is understood in an answer only', () => {
   fails(kind({ type: 'number', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
   fails((d, p, s) => { s.Version = version; s.WidgetCreate.properties.version = ref('Version'); },
     'schemas/Version', /in a request/);
+  for (const name of ['fields', 'sort']) {
+    fails((d, p, s) => {
+      s.Version = version;
+      p['/widgets'].get.parameters = [cursor, { name, in: 'query', style: 'form', explode: false,
+        schema: { type: 'array', items: ref('Version') } }];
+    }, 'schemas/Version', /in a request/);
+  }
+  fails((d, p, s) => {
+    filtered(d, ref('TextFilter'));
+    s.Version = version;
+    s.TextOperators.properties.eq = ref('Version');
+  }, 'schemas/Version', /in a request/);
 });
 
 const exported = (d, p, s) => {

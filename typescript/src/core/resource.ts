@@ -33,8 +33,8 @@ export interface ListPage<T> {
   requestId: string | undefined;
   status: number;
   headers: Headers;
-  /** The other fields of the answer, such as `serverId` of a remote export. */
-  extra: Record<string, unknown>;
+  /** The other fields of the answer, such as `serverId` of a remote export. A page of the client always has it. */
+  extra?: Record<string, unknown> | undefined;
 }
 
 /** Iterates items. Pages are read when they are needed. */
