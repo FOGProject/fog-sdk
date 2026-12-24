@@ -124,7 +124,7 @@ $script:Rules = @{
         '5xx' = 'FogServerError'
     }
     posts = @{
-        keyless = @('/webhooks', '/webhooks/{id}/actions/rotate-secret', '/boot-pins', '/agent-tokens')
+        keyless = @()
         secrets = @{
             '/webhooks' = @('secret')
             '/webhooks/{id}/actions/rotate-secret' = @('secret')
@@ -136,6 +136,11 @@ $script:Rules = @{
     kinds = @{
         '/openapi' = 'Meta'
         '/server-information' = 'Server'
+        '/remote-export/hosts' = 'PeerExportHost'
+        '/remote-export/groups' = 'PeerExportGroup'
+        '/remote-export/group-memberships' = 'PeerExportGroupMembership'
+        '/remote-export/mac-address-associations' = 'PeerExportMacAddressAssociation'
+        '/remote-export/inventories' = 'PeerExportInventory'
         '/tasks' = 'Task'
         '/task-logs' = 'TaskLog'
         '/task-states' = 'TaskState'
@@ -161,6 +166,8 @@ $script:Rules = @{
         '/power-management-entries' = 'PowerManagementEntry'
         '/agent-wakes' = 'AgentWake'
         '/images' = 'Image'
+        '/images/{id}/actions/read-wim' = 'ImageWimFile'
+        '/images/{id}/actions/import-wim' = 'ImageWimImported'
         '/image-associations' = 'ImageAssociation'
         '/image-partition-types' = 'ImagePartitionType'
         '/image-types' = 'ImageType'
@@ -192,6 +199,7 @@ $script:Rules = @{
         '/hardware-manufacturer-aliases' = 'HardwareManufacturerAlias'
         '/hardware-models' = 'HardwareModel'
         '/hardware-model-rules' = 'HardwareModelRule'
+        '/hardware-model-image-associations' = 'HardwareModelImageAssociation'
         '/users' = 'User'
         '/user-groups' = 'UserGroup'
         '/roles' = 'Role'
@@ -311,6 +319,7 @@ $script:Completed = @{
         'Get-FgV2HardwareManufacturerAlias'
         'Get-FgV2HardwareModel'
         'Get-FgV2HardwareModelBundleAssociation'
+        'Get-FgV2HardwareModelImageAssociation'
         'Get-FgV2HardwareModelRule'
         'Get-FgV2HistoryEntry'
         'Get-FgV2HookEvent'
@@ -441,6 +450,7 @@ $script:Completed = @{
         'Get-FgV2HardwareManufacturerAlias'
         'Get-FgV2HardwareModel'
         'Get-FgV2HardwareModelBundleAssociation'
+        'Get-FgV2HardwareModelImageAssociation'
         'Get-FgV2HardwareModelRule'
         'Get-FgV2HistoryEntry'
         'Get-FgV2HookEvent'

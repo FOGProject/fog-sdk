@@ -86,9 +86,12 @@ A call that gets no answer is sent again, twice by default. A POST has an
 | `fog.boot_pins.create(body)` | `pin` |
 | `fog.agent_tokens.create(body)` | `token` |
 
-The server shows the secret once. These calls take no `Idempotency-Key`, and a
-key you give raises. A lost answer or a 5xx is not sent again: check what the
-server holds, then decide. `repr()` of the data shows the field as
+The server shows the secret once. These calls send an `Idempotency-Key`. A lost
+answer is asked for again with the same key, and FOG gives the same secret for
+24 hours. A FOG older than 1.9.0-beta.1897 refuses the key (422
+`idempotency.key_refused`): there, turn it off with `idempotency_key=False`. A call
+without a key is not sent again: check what the server holds, then decide.
+`repr()` of the data shows the field as
 `[redacted]`. `json.dumps` and `dict(data)` hold it.
 
 The other operations for agents are `fog.agent_tokens.list()` and `delete(id)`,

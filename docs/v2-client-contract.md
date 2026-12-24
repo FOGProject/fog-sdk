@@ -191,8 +191,11 @@ sent" means that no request leaves the client.
 - **RT-7** 429 `rate_limit.auth_failures` is never retried.
 - **RT-8** The caller can set the retry count to 0.
 - **RT-9** A POST that the document lists no `Idempotency-Key` header on refuses
-  one (422 `idempotency.key_refused`). The answer of each such operation holds a
-  secret. The generator writes the list of their paths into each client, and it
+  one (422 `idempotency.key_refused`). The pinned document has no such POST: the
+  operations that answer with a secret take a key too, and the same key gives
+  the same secret for 24 hours. A FOG older than 1.9.0-beta.1897 refuses the key
+  on them. The client raises that 422, and the caller turns the option off. The
+  rule stays for a document that has such a POST. The generator writes the list of their paths into each client, and it
   applies to `request()` and `resource()` too. On such a path:
   - the client makes no key;
   - a key the caller gives, as the option or as a header, raises and nothing is

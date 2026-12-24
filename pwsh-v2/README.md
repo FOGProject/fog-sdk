@@ -87,9 +87,12 @@ A call that gets no answer is sent again, twice by default. A POST has an
 | `New-FgV2BootPin` | `pin` |
 | `New-FgV2AgentToken` | `token` |
 
-The server shows the secret once. These calls take no `Idempotency-Key`. These
-functions have no `-IdempotencyKey`, and `Invoke-FgV2Request` refuses one. A lost answer or a 5xx is not sent again: check what the
-server holds, then decide. The default view and the text of the object leave
+The server shows the secret once. These calls send an `Idempotency-Key`. A lost
+answer is asked for again with the same key, and FOG gives the same secret for
+24 hours. A FOG older than 1.9.0-beta.1897 refuses the key (422
+`idempotency.key_refused`): there, turn it off with `-NoIdempotencyKey`. A call
+without a key is not sent again: check what the server holds, then decide.
+The default view and the text of the object leave
 the secret out; `$object.secret` reads it. `Format-List *`, `ConvertTo-Json`,
 `Export-*` and `Select-Object *` show it.
 

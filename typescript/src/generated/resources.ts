@@ -121,6 +121,13 @@ import type {
   HardwareModelCreate,
   HardwareModelField,
   HardwareModelFilter,
+  HardwareModelImageAssociation,
+  HardwareModelImageAssociationCreate,
+  HardwareModelImageAssociationField,
+  HardwareModelImageAssociationFilter,
+  HardwareModelImageAssociationPatch,
+  HardwareModelImageAssociationReplace,
+  HardwareModelImageAssociationSortField,
   HardwareModelPatch,
   HardwareModelReplace,
   HardwareModelRule,
@@ -247,6 +254,9 @@ import type {
   ImageVerificationField,
   ImageVerificationFilter,
   ImageVerificationSortField,
+  ImageWimFile,
+  ImageWimImport,
+  ImageWimImported,
   Inventory,
   InventoryCreate,
   InventoryField,
@@ -324,6 +334,11 @@ import type {
   OuiPatch,
   OuiReplace,
   OuiSortField,
+  PeerExportGroup,
+  PeerExportGroupMembership,
+  PeerExportHost,
+  PeerExportInventory,
+  PeerExportMacAddressAssociation,
   Plugin,
   PluginCreate,
   PluginField,
@@ -553,14 +568,39 @@ export interface ServerInformationResource {
   get(options?: CallOptions): Promise<Result<ServerInformation>>;
 }
 
+export interface RemoteExportHostsResource {
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. A host that waits for approval is not here. */
+  list: ListMethods<PeerExportHost, never, never, never>['list'];
+}
+
+export interface RemoteExportGroupsResource {
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. */
+  list: ListMethods<PeerExportGroup, never, never, never>['list'];
+}
+
+export interface RemoteExportGroupMembershipsResource {
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. */
+  list: ListMethods<PeerExportGroupMembership, never, never, never>['list'];
+}
+
+export interface RemoteExportMacAddressAssociationsResource {
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The addresses of a host that waits for approval are not here. An address that waits for approval on an approved host is here, with pending set to true. */
+  list: ListMethods<PeerExportMacAddressAssociation, never, never, never>['list'];
+}
+
+export interface RemoteExportInventoriesResource {
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it pulled from another server is not here yet. A later version adds the ID of the origin server and the ID of the origin host to the row. */
+  list: ListMethods<PeerExportInventory, never, never, never>['list'];
+}
+
 export interface TasksResource {
   /** List /tasks. */
   list: ListMethods<Task, TaskFilter, TaskField, TaskSortField>['list'];
   /** Get one object of /tasks/{id}. */
   get: GetMethods<Task, TaskField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`. */
   replace: ReplaceMethods<TaskReplace, Task>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`. */
   patch: PatchMethods<TaskPatch, Task>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Task, TaskPatch, Task>['modify'];
@@ -614,13 +654,13 @@ export interface TaskTypesResource {
 export interface ScheduledTasksResource {
   /** List /scheduled-tasks. */
   list: ListMethods<ScheduledTask, ScheduledTaskFilter, ScheduledTaskField, ScheduledTaskSortField>['list'];
-  /** Create an object in /scheduled-tasks. */
+  /** Create an object in /scheduled-tasks. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. */
   create: CreateMethods<ScheduledTaskCreate, ScheduledTask>['create'];
   /** Get one object of /scheduled-tasks/{id}. */
   get: GetMethods<ScheduledTask, ScheduledTaskField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. */
   replace: ReplaceMethods<ScheduledTaskReplace, ScheduledTask>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. */
   patch: PatchMethods<ScheduledTaskPatch, ScheduledTask>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ScheduledTask, ScheduledTaskPatch, ScheduledTask>['modify'];
@@ -698,7 +738,7 @@ export interface GroupsResource {
   modify: ModifyMethods<Group, GroupPatch, Group>['modify'];
   /** Delete an object. */
   delete: DeleteMethods['delete'];
-  /** Start a task. */
+  /** Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A start with `conflicts` as `replace` also needs `task.task`. A task with `firmwareFirst` also needs `tasktype.30`. */
   startTask(id: number, body: GroupTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
   /** Cancel. The answer is a 409 when nothing is active. It cancels the active task of every host of the group in one step. */
   cancelTasks(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
@@ -719,7 +759,7 @@ export interface HostsResource {
   modify: ModifyMethods<Host, HostPatch, Host>['modify'];
   /** Delete an object. */
   delete: DeleteMethods['delete'];
-  /** Start a task. */
+  /** Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`. */
   startTask(id: number, body: HostTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
   /** Cancel. The answer is a 409 when nothing is active. It cancels the active task of the host, whatever its id is. */
   cancelTask(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
@@ -942,6 +982,10 @@ export interface ImagesResource {
   delete: DeleteMethods['delete'];
   /** Check every copy of an image. It asks every storage node that holds the image to check its copy. The rows of /image-verifications show the results. */
   verify(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
+  /** List the editions of the WIM file in the folder of an image. It opens the image.wim in the folder of the image on the storage node, and lists its editions. The server stores none of them, so they are no object to read. It needs the edit permission. The answer is a 409 when the file cannot be used. */
+  readWim(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageWimFile>>;
+  /** Import one index of the WIM file in the folder of an image. It reads the applied size and the architecture from the file, so a write of the fields would not do. The image can deploy after a storage node has verified the file. When the file changes before that, the image needs a new import. The answer is a 409 when the file or the image is not ready. */
+  importWim(id: number, body: ImageWimImport, options?: CallOptions & PostOptions): Promise<Result<ImageWimImported>>;
 }
 
 export interface ImageAssociationsResource {
@@ -1441,6 +1485,23 @@ export interface HardwareModelRulesResource {
   delete: DeleteMethods['delete'];
 }
 
+export interface HardwareModelImageAssociationsResource {
+  /** List /hardware-model-image-associations. */
+  list: ListMethods<HardwareModelImageAssociation, HardwareModelImageAssociationFilter, HardwareModelImageAssociationField, HardwareModelImageAssociationSortField>['list'];
+  /** Create an object in /hardware-model-image-associations. */
+  create: CreateMethods<HardwareModelImageAssociationCreate, HardwareModelImageAssociation>['create'];
+  /** Get one object of /hardware-model-image-associations/{id}. */
+  get: GetMethods<HardwareModelImageAssociation, HardwareModelImageAssociationField>['get'];
+  /** Replace an object. The body holds every writable field. */
+  replace: ReplaceMethods<HardwareModelImageAssociationReplace, HardwareModelImageAssociation>['replace'];
+  /** Change the fields the body holds. */
+  patch: PatchMethods<HardwareModelImageAssociationPatch, HardwareModelImageAssociation>['patch'];
+  /** Gets, calls `change`, and patches its result with If-Match. */
+  modify: ModifyMethods<HardwareModelImageAssociation, HardwareModelImageAssociationPatch, HardwareModelImageAssociation>['modify'];
+  /** Delete an object. */
+  delete: DeleteMethods['delete'];
+}
+
 export interface UsersResource {
   /** List /users. */
   list: ListMethods<User, UserFilter, UserField, UserSortField>['list'];
@@ -1698,7 +1759,7 @@ export interface OuisResource {
 export interface WebhooksResource {
   /** List /webhooks. */
   list: ListMethods<Webhook, WebhookFilter, WebhookField, WebhookSortField>['list'];
-  /** Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url, delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  /** Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find the webhook in GET /webhooks by its url, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
   create: CreateMethods<WebhookCreate, WebhookIssued>['create'];
   /** Get one object of /webhooks/{id}. */
   get: GetMethods<Webhook, WebhookField>['get'];
@@ -1712,7 +1773,7 @@ export interface WebhooksResource {
   delete: DeleteMethods['delete'];
   /** Send a test event. It sends a test event to this webhook only. The server makes the event and the delivery, so a client has no fields to give. The answer is the delivery. */
   test(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
-  /** Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without a check: a second rotation drops the secret the receiver holds and ends those 24 hours. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  /** Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without the same Idempotency-Key: a second rotation drops the secret the receiver holds and ends those 24 hours. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
   rotateSecret(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookIssued>>;
 }
 
@@ -1771,7 +1832,7 @@ export interface ImageVerificationsResource {
 }
 
 export interface BootPinsResource {
-  /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task type: `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
   create: CreateMethods<BootPinCreate, BootPinIssued>['create'];
   /** Delete an object. */
   delete: PlainDeleteMethods['delete'];
@@ -1780,7 +1841,7 @@ export interface BootPinsResource {
 export interface AgentTokensResource {
   /** List /agent-tokens. */
   list: ListMethods<AgentToken, AgentTokenFilter, AgentTokenField, AgentTokenSortField>['list'];
-  /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost, find the token in GET /agent-tokens by its name, delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing. */
+  /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its name, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
   create: CreateMethods<AgentTokenCreate, AgentTokenIssued>['create'];
   /** Delete an object. */
   delete: PlainDeleteMethods['delete'];
@@ -1800,6 +1861,16 @@ export interface Resources {
   readonly openapi: OpenapiResource;
   /** /server-information */
   readonly serverInformation: ServerInformationResource;
+  /** /remote-export/hosts */
+  readonly remoteExportHosts: RemoteExportHostsResource;
+  /** /remote-export/groups */
+  readonly remoteExportGroups: RemoteExportGroupsResource;
+  /** /remote-export/group-memberships */
+  readonly remoteExportGroupMemberships: RemoteExportGroupMembershipsResource;
+  /** /remote-export/mac-address-associations */
+  readonly remoteExportMacAddressAssociations: RemoteExportMacAddressAssociationsResource;
+  /** /remote-export/inventories */
+  readonly remoteExportInventories: RemoteExportInventoriesResource;
   /** /tasks */
   readonly tasks: TasksResource;
   /** /task-logs */
@@ -1908,6 +1979,8 @@ export interface Resources {
   readonly hardwareModels: HardwareModelsResource;
   /** /hardware-model-rules */
   readonly hardwareModelRules: HardwareModelRulesResource;
+  /** /hardware-model-image-associations */
+  readonly hardwareModelImageAssociations: HardwareModelImageAssociationsResource;
   /** /users */
   readonly users: UsersResource;
   /** /user-groups */
@@ -1973,6 +2046,36 @@ export const resourceTable: ResourceTable = {
     path: '/server-information',
     operations: {
       get: { kind: 'read', method: 'GET', path: '' },
+    },
+  },
+  remoteExportHosts: {
+    path: '/remote-export/hosts',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  remoteExportGroups: {
+    path: '/remote-export/groups',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  remoteExportGroupMemberships: {
+    path: '/remote-export/group-memberships',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  remoteExportMacAddressAssociations: {
+    path: '/remote-export/mac-address-associations',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  remoteExportInventories: {
+    path: '/remote-export/inventories',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
     },
   },
   tasks: {
@@ -2241,7 +2344,7 @@ export const resourceTable: ResourceTable = {
   },
   images: {
     path: '/images',
-    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'storageGroupIds'],
+    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimRecovery', 'storageGroupIds'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2250,6 +2353,8 @@ export const resourceTable: ResourceTable = {
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
       verify: { kind: 'action', method: 'POST', path: '/{id}/actions/verify', id: true },
+      readWim: { kind: 'action', method: 'POST', path: '/{id}/actions/read-wim', id: true },
+      importWim: { kind: 'action', method: 'POST', path: '/{id}/actions/import-wim', id: true, body: true },
     },
   },
   imageAssociations: {
@@ -2601,6 +2706,18 @@ export const resourceTable: ResourceTable = {
   hardwareModelRules: {
     path: '/hardware-model-rules',
     writable: ['modelId', 'manufacturerId', 'source', 'mode', 'pattern'],
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+      create: { kind: 'create', method: 'POST', path: '', body: true },
+      get: { kind: 'get', method: 'GET', path: '/{id}', id: true },
+      replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
+      patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
+      delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+    },
+  },
+  hardwareModelImageAssociations: {
+    path: '/hardware-model-image-associations',
+    writable: ['modelId', 'imageId'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

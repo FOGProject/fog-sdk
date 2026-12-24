@@ -15,7 +15,8 @@ First version. It follows
 - `If-Match` and `modify()` for safe changes.
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
-  answers with a secret takes no `Idempotency-Key`.
+  answers with a secret takes an `Idempotency-Key`. A FOG older than
+  1.9.0-beta.1897 refuses the key.
 
 Fixed before the first publish:
 
