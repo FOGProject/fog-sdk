@@ -65,7 +65,9 @@ $ErrorActionPreference = 'Stop'
 
 # Pinned deliberately. The core version is the `--version:` argument, NOT an
 # npm version of the `autorest` CLI package -- `npx autorest@3.10.9` fails with
-# ETARGET, because 3.10.9 is @autorest/core.
+# ETARGET, because 3.10.9 is @autorest/core. $AutorestCli is that package: it
+# only starts the core.
+$AutorestCli = 'autorest@3.8.0'
 $AutorestCore = '3.10.9'
 $PowerShellGenerator = '@autorest/powershell@4.0.758'
 
@@ -139,7 +141,7 @@ $runReadme = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-autorest-$PID-r
 try {
     # --clear-output-folder because the surface is not committed: a stale file
     # left by a previous run would ship as though it had been generated.
-    & npx -y autorest "--version:$AutorestCore" --powershell `
+    & npx -y $AutorestCli "--version:$AutorestCore" --powershell `
         "--use:$PowerShellGenerator" $runReadme `
         "--output-folder=$OutputFolder" --clear-output-folder `
         *>&1 | Tee-Object -FilePath $log
