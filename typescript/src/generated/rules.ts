@@ -147,12 +147,7 @@ export const errorStatuses = {
 
 // The POSTs that refuse an Idempotency-Key, and the secret fields of answers.
 export const posts = {
-  keyless: [
-    '/webhooks',
-    '/webhooks/{id}/actions/rotate-secret',
-    '/boot-pins',
-    '/agent-tokens'
-  ],
+  keyless: [],
   secrets: {
     '/webhooks': [
       'secret'

@@ -475,6 +475,15 @@ function Hide-FgSecret {
     $data.PSObject.Methods.Add([psscriptmethod]::new('ToString', $text))
 }
 
+# The tag of the body, or the header as it is, W/ and all (DT-2). A web server
+# that compresses the answer changes the header.
+function Get-FgTag {
+    param([hashtable] $Source)
+    $tag = $null
+    if ((Get-FgMember $Source).TryGetValue('etag', [ref]$tag) -and $tag -is [string] -and $tag) { return $tag }
+    $Source.Headers['ETag']
+}
+
 function ConvertTo-FgResult {
     param($State, [hashtable] $Call, [hashtable] $Answer)
     $data = $null
@@ -496,7 +505,7 @@ function ConvertTo-FgResult {
     @{
         Data      = $data
         Text      = $text
-        ETag      = $Answer.Headers['ETag']
+        ETag      = Get-FgTag @{ Value = $data; Headers = $Answer.Headers }
         RequestId = $Answer.Headers['FOG-Request-Id']
         Status    = $Answer.Status
         Headers   = $Answer.Headers

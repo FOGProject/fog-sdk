@@ -79,8 +79,9 @@ Stainless and Speakeasy were studied through the SDKs they generate
 
 - **A POST without an `Idempotency-Key` is never retried.** OpenAI and Kiota
   retry it. A FOG POST can start an imaging task, which overwrites a disk.
-- **Some POSTs carry no key.** The server refuses one where the answer holds a
-  secret, and the document lists no `Idempotency-Key` header there. Such a POST
+- **A POST can carry no key.** Where the document lists no `Idempotency-Key`
+  header, the server refuses one. A FOG older than 1.9.0-beta.1897 did so where
+  the answer holds a secret; the pinned document has no such POST. Such a POST
   is sent again only after a 429, or a 503 with `Retry-After`.
 - **500, 502 and 504 are not retried.** The references retry them. FOG answers
   503 when a retry is safe.

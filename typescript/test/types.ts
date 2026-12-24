@@ -5,7 +5,7 @@
 
 import {
   FogClient, isKnownEvent, StaticToken, type FogEvent, type HostCreate, type HostPatch, type KnownFogEvent,
-  type ProblemCode, type SnapinFilesUpload,
+  type ListPage, type ProblemCode, type SnapinFilesUpload,
 } from '../src/index.js';
 
 export async function usage(token: string): Promise<void> {
@@ -73,3 +73,7 @@ export const noMatch = async (fog: FogClient): Promise<void> => {
   // @ts-expect-error no If-Match on this delete
   await fog.agentTokens.delete(1, { ifMatch: '"a"' });
 };
+
+// A page made by hand, such as in a test of a caller, needs no `extra`.
+export const madePage = (headers: Headers): ListPage<number> =>
+  ({ data: [1], total: 1, nextCursor: null, prevCursor: null, requestId: undefined, status: 200, headers });

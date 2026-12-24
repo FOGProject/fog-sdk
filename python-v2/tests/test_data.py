@@ -29,6 +29,11 @@ def host(etag: str | None = '"1"', **changes: Any) -> Answer:
     return Answer(200, {**HOST, **changes}, {"ETag": etag} if etag else {})
 
 
+def tagged(tag: str, header: str = '"x"', **changes: Any) -> Answer:
+    """A host with its tag in the body, and a header that a web server changed."""
+    return Answer(200, {**HOST, "etag": tag, **changes}, {"ETag": header})
+
+
 def test_dt_1_what_the_client_does_not_know_is_kept(fog: FogClient, stub: Stub) -> None:
     stub.script(Answer(200, {"id": 5, "newField": {"a": 1}, "biosExit": "new-value"}))
     assert fog.hosts.get(5).data == {"id": 5, "newField": {"a": 1}, "biosExit": "new-value"}
@@ -57,6 +62,28 @@ def test_dt_2_a_result(fog: FogClient, stub: Stub) -> None:
     stub.script(Answer(200, {}))
     result = fog.hosts.get(5)
     assert (result.etag, result.request_id) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("header", "body", "tag"),
+    [
+        # What a web server that compresses makes of the header.
+        ('W/"1"', {"etag": '"1"'}, '"1"'),
+        ('"1-gzip"', {"etag": '"1"'}, '"1"'),
+        (None, {"etag": '"1"'}, '"1"'),
+        ('W/"1-gzip"', {}, 'W/"1-gzip"'),
+        ('"1"', {"etag": ""}, '"1"'),
+        ('"1"', {"etag": None}, '"1"'),
+        ('"1"', {"etag": 5}, '"1"'),
+        ('"1"', [], '"1"'),
+    ],
+)
+def test_dt_2_the_etag_of_the_body_comes_first(
+    fog: FogClient, stub: Stub, header: str | None, body: Any, tag: str
+) -> None:
+    stub.script(Answer(200, body, {"ETag": header} if header else {}))
+    result = fog.hosts.get(5)
+    assert (result.etag, result.headers.get("ETag")) == (tag, header)
 
 
 def test_dt_3_conditional_calls(fog: FogClient, stub: Stub) -> None:
@@ -113,6 +140,42 @@ def test_dt_4_modify_patches_what_changed(fog: FogClient, stub: Stub) -> None:
     assert patch.headers["If-Match"] == '"1"'
     assert patch.json == {"description": "a!", "imageId": None}
     assert get.headers["X-A"] == patch.headers["X-A"] == "b"
+
+
+def test_dt_4_modify_sends_the_etag_of_the_body(fog: FogClient, stub: Stub) -> None:
+    stub.script(tagged('"1"', 'W/"1-gzip"'), tagged('"2"'))
+    result = fog.hosts.modify(5, lambda _: {"name": "b"})
+    assert stub.last.headers["If-Match"] == '"1"'
+    assert result.etag == '"2"'
+
+
+def test_dt_4_the_etag_that_change_was_given_is_not_sent_as_a_field(
+    fog: FogClient, stub: Stub
+) -> None:
+    # A resource with no list of fields takes the whole record back.
+    widgets = fog.resource("/ext/widgets")
+    stub.script(tagged('"1"'), tagged('"2"', name="b"))
+    widgets.modify(5, lambda record: {**record, "name": "b"})
+    assert stub.last.headers["If-Match"] == '"1"'
+    assert stub.last.json == {**HOST, "name": "b"}
+    # Nothing else in it: nothing to change.
+    stub.requests.clear()
+    stub.script(tagged('"1"'))
+    only_the_tag: Any = lambda record: {"etag": record["etag"]}  # noqa: E731
+    fog.hosts.modify(5, only_the_tag)
+    assert len(stub.requests) == 1
+    # The tag of the saved object is a new one, so it cannot be compared.
+    stub.script(tagged('"1"'), Drop, STALE, tagged('"2"', name="b"))
+    assert widgets.modify(5, lambda record: {**record, "name": "b"}).etag == '"2"'
+
+
+@pytest.mark.parametrize("read", [tagged('"1"'), host('"1"')], ids=["body", "header"])
+def test_dt_4_another_etag_raises(fog: FogClient, stub: Stub, read: Answer) -> None:
+    stub.script(read)
+    change: Any = lambda _: {"name": "a", "etag": '"0"'}  # noqa: E731
+    with pytest.raises(FogError, match="etag"):
+        fog.hosts.modify(5, change)
+    assert len(stub.requests) == 1
 
 
 def test_dt_4_an_empty_map_sends_nothing(fog: FogClient, stub: Stub) -> None:

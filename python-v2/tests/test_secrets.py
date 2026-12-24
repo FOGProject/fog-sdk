@@ -12,13 +12,14 @@ import pytest
 from stub import Answer, Drop, FakeClock, Stub, page, problem
 
 from fogsdk_v2 import FogApiError, FogClient, FogConnectionError, FogError
+from fogsdk_v2._generated import rules
 
 SECRET = "whsec_not_to_be_shown"
 ISSUED = Answer(201, {"id": 3, "secret": SECRET, "pin": SECRET, "token": SECRET})
 URL = "https://example.com/in"
 
 Call = Callable[..., Any]
-KEYLESS: list[tuple[str, str, Call]] = [
+ANSWERS: list[tuple[str, str, Call]] = [
     ("/webhooks", "secret", lambda fog, **o: fog.webhooks.create({"url": URL}, **o)),
     (
         "/webhooks/3/actions/rotate-secret",
@@ -36,10 +37,27 @@ KEYLESS: list[tuple[str, str, Call]] = [
     ("/webhooks", "secret", lambda fog, **o: fog.request("POST", "/webhooks", body={}, **o)),
     ("/webhooks", "secret", lambda fog, **o: fog.resource("/webhooks").create({"url": URL}, **o)),
 ]
-PATHS = [path for path, _, _ in KEYLESS]
 
 
-@pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
+def refuses(path: str) -> bool:
+    """Whether the document lists no key on it. That can be none of them."""
+    return path.replace("/3/", "/{id}/") in rules.KEYLESS_POSTS
+
+
+KEYLESS = [answer for answer in ANSWERS if refuses(answer[0])]
+KEYED = [answer for answer in ANSWERS if not refuses(answer[0])]
+
+
+@pytest.mark.parametrize(("path", "field", "call"), KEYED)
+def test_rt_4_a_post_that_answers_with_a_secret_sends_a_key(
+    fog: FogClient, stub: Stub, path: str, field: str, call: Call
+) -> None:
+    stub.script(Drop, ISSUED)
+    call(fog, idempotency_key="mine")
+    assert [r.headers["idempotency-key"] for r in stub.requests] == ["mine", "mine"]
+
+
+@pytest.mark.parametrize(("path", "field", "call"), KEYLESS)
 def test_rt_9_a_post_the_document_lists_no_key_on_sends_none(
     fog: FogClient, stub: Stub, path: str, field: str, call: Call
 ) -> None:
@@ -50,7 +68,7 @@ def test_rt_9_a_post_the_document_lists_no_key_on_sends_none(
     assert all("idempotency-key" not in r.headers for r in stub.requests)
 
 
-@pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
+@pytest.mark.parametrize(("path", "field", "call"), KEYLESS)
 def test_rt_9_a_key_the_caller_gives_is_refused(
     fog: FogClient, stub: Stub, path: str, field: str, call: Call
 ) -> None:
@@ -60,6 +78,7 @@ def test_rt_9_a_key_the_caller_gives_is_refused(
     assert stub.requests == []
 
 
+@pytest.mark.skipif(not refuses("/webhooks"), reason="the document lists a key on it")
 def test_rt_9_a_path_with_escapes_is_read_as_the_server_reads_it(
     fog: FogClient, stub: Stub
 ) -> None:
@@ -68,7 +87,7 @@ def test_rt_9_a_path_with_escapes_is_read_as_the_server_reads_it(
     assert not stub.requests
 
 
-@pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
+@pytest.mark.parametrize(("path", "field", "call"), KEYLESS)
 def test_rt_9_a_lost_connection_and_a_5xx_are_not_retried(
     fog: FogClient, stub: Stub, path: str, field: str, call: Call
 ) -> None:
@@ -81,7 +100,7 @@ def test_rt_9_a_lost_connection_and_a_5xx_are_not_retried(
         assert len(stub.requests) == 1
 
 
-@pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
+@pytest.mark.parametrize(("path", "field", "call"), KEYLESS)
 def test_rt_9_a_429_and_a_503_with_retry_after_are_retried(
     fog: FogClient, stub: Stub, clock: FakeClock, path: str, field: str, call: Call
 ) -> None:
@@ -93,7 +112,7 @@ def test_rt_9_a_429_and_a_503_with_retry_after_are_retried(
     assert len(stub.requests) == 4
 
 
-@pytest.mark.parametrize(("path", "field", "call"), KEYLESS, ids=PATHS)
+@pytest.mark.parametrize(("path", "field", "call"), ANSWERS)
 def test_dt_8_the_text_of_the_data_shows_no_secret(
     fog: FogClient, stub: Stub, path: str, field: str, call: Call
 ) -> None:

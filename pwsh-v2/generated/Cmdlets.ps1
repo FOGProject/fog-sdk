@@ -59,6 +59,223 @@ function Get-FgV2ServerInformation {
     Write-FgResource $PSCmdlet $PSBoundParameters 'GET' '/server-information'
 }
 
+function Get-FgV2PeerExportHost {
+    <#
+    .SYNOPSIS
+    Export a page of source-owned records.
+    .DESCRIPTION
+    GET /remote-export/hosts. Export a page of source-owned records. Reads records with verified local ownership, in
+    source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed
+    Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. A host
+    that waits for approval is not here.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2PeerExportHost
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/remote-export/hosts'
+}
+
+function Get-FgV2PeerExportGroup {
+    <#
+    .SYNOPSIS
+    Export a page of source-owned records.
+    .DESCRIPTION
+    GET /remote-export/groups. Export a page of source-owned records. Reads records with verified local ownership, in
+    source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed
+    Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2PeerExportGroup
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/remote-export/groups'
+}
+
+function Get-FgV2PeerExportGroupMembership {
+    <#
+    .SYNOPSIS
+    Export a page of source-owned records.
+    .DESCRIPTION
+    GET /remote-export/group-memberships. Export a page of source-owned records. Reads records with verified local
+    ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use
+    the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live
+    collection.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2PeerExportGroupMembership
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/remote-export/group-memberships'
+}
+
+function Get-FgV2PeerExportMacAddressAssociation {
+    <#
+    .SYNOPSIS
+    Export a page of source-owned records.
+    .DESCRIPTION
+    GET /remote-export/mac-address-associations. Export a page of source-owned records. Reads records with verified
+    local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and
+    totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a
+    live collection. The addresses of a host that waits for approval are not here. An address that waits for approval on
+    an approved host is here, with pending set to true.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2PeerExportMacAddressAssociation
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/remote-export/mac-address-associations'
+}
+
+function Get-FgV2PeerExportInventory {
+    <#
+    .SYNOPSIS
+    Export a page of source-owned records.
+    .DESCRIPTION
+    GET /remote-export/inventories. Export a page of source-owned records. Reads records with verified local ownership,
+    in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the
+    confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection.
+    The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it
+    pulled from another server is not here yet. A later version adds the ID of the origin server and the ID of the
+    origin host to the row.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2PeerExportInventory
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/remote-export/inventories'
+}
+
 function Get-FgV2Task {
     <#
     .SYNOPSIS
@@ -125,9 +342,13 @@ function Get-FgV2Task {
 function Set-FgV2Task {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. The caller also needs the permission of the task type,
+    `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
+    token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
     .DESCRIPTION
-    PUT /tasks/{id}. Replace an object. The body holds every writable field.
+    PUT /tasks/{id}. Replace an object. The body holds every writable field. The caller also needs the permission of the
+    task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
+    OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -234,9 +455,13 @@ function Set-FgV2Task {
 function Update-FgV2Task {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. The caller also needs the permission of the task type, `tasktype.` and its id:
+    `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A
+    task with `firmwareFirst` also needs `tasktype.30`.
     .DESCRIPTION
-    PATCH /tasks/{id}. Change the fields the body holds.
+    PATCH /tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task type,
+    `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
+    token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -346,7 +571,9 @@ function Edit-FgV2Task {
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
     GET /tasks/{id}. Get one object of /tasks/{id}.
-    PATCH /tasks/{id}. Change the fields the body holds.
+    PATCH /tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task type,
+    `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
+    token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -1308,9 +1535,12 @@ function Get-FgV2ScheduledTask {
 function New-FgV2ScheduledTask {
     <#
     .SYNOPSIS
-    Create an object in /scheduled-tasks.
+    Create an object in /scheduled-tasks. The caller also needs the permission of the task type, `tasktype.` and its id:
+    `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope.
     .DESCRIPTION
-    POST /scheduled-tasks. Create an object in /scheduled-tasks.
+    POST /scheduled-tasks. Create an object in /scheduled-tasks. The caller also needs the permission of the task type,
+    `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
+    token needs it as a scope.
     .PARAMETER Type
     The field type: text that Tab can complete.
     .PARAMETER TaskTypeId
@@ -1413,9 +1643,13 @@ function New-FgV2ScheduledTask {
 function Set-FgV2ScheduledTask {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. The caller also needs the permission of the task type,
+    `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
+    token needs it as a scope.
     .DESCRIPTION
-    PUT /scheduled-tasks/{id}. Replace an object. The body holds every writable field.
+    PUT /scheduled-tasks/{id}. Replace an object. The body holds every writable field. The caller also needs the
+    permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old
+    and the new one. An OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -1525,9 +1759,12 @@ function Set-FgV2ScheduledTask {
 function Update-FgV2ScheduledTask {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. The caller also needs the permission of the task type, `tasktype.` and its id:
+    `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope.
     .DESCRIPTION
-    PATCH /scheduled-tasks/{id}. Change the fields the body holds.
+    PATCH /scheduled-tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task
+    type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
+    OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -1640,7 +1877,9 @@ function Edit-FgV2ScheduledTask {
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
     GET /scheduled-tasks/{id}. Get one object of /scheduled-tasks/{id}.
-    PATCH /scheduled-tasks/{id}. Change the fields the body holds.
+    PATCH /scheduled-tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task
+    type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
+    OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -1841,6 +2080,10 @@ function New-FgV2MulticastSession {
     The field family: a whole number.
     .PARAMETER PredictedSecs
     The field predictedSecs: a whole number or $null.
+    .PARAMETER SiteId
+    The site of the session, null for all sites. Only a host of that site, or of no site, may join. A user who is
+    limited to sites may name one of their own. Without it, a create takes their only site, and is refused (400) when
+    they have several or none. A limited user never makes a session of all sites.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -1882,6 +2125,7 @@ function New-FgV2MulticastSession {
         $TransferStart,
         $Family,
         $PredictedSecs,
+        $SiteId,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -1894,7 +2138,8 @@ function New-FgV2MulticastSession {
             'name:string port:integer logPath:string image:string clients:integer sessClients:integer',
             'interface:string startTime:string percent:integer stateId:integer completeTime:string isDd:integer',
             'storageGroupId:integer shutdown maxWait:integer senderPid:integer senderNode:integer',
-            'senderStart:string anon5:string transferStart:string family:integer predictedSecs:integer'
+            'senderStart:string anon5:string transferStart:string family:integer predictedSecs:integer',
+            'siteId:integer'
         )
     }
 }
@@ -3407,9 +3652,14 @@ function Remove-FgV2Group {
 function Invoke-FgV2GroupStartTask {
     <#
     .SYNOPSIS
-    Start a task.
+    Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a
+    deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A start with
+    `conflicts` as `replace` also needs `task.task`. A task with `firmwareFirst` also needs `tasktype.30`.
     .DESCRIPTION
-    POST /groups/{id}/tasks. Start a task.
+    POST /groups/{id}/tasks. Start a task. The caller also needs the permission of the task type, `tasktype.` and its
+    id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a
+    scope. A start with `conflicts` as `replace` also needs `task.task`. A task with `firmwareFirst` also needs
+    `tasktype.30`.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER TaskTypeId
@@ -3431,12 +3681,16 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER FirmwareFirst
     Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a
     Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit.
-    true waits.
+    true waits. The setting does the same for a Deploy - No Snapins task and for a Multicast task, where the host
+    updates before it joins its session.
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
-    the image of the host.
+    Multicast only. A group never joins a session: it always starts one. The task is refused when `taskName` names an
+    unfinished archived session of an image the group deploys.
+    .PARAMETER Generation
+    Multicast only. Select an archived generation of the image the task deploys. `imageId` must name that image. A
+    multicast needs a capture manifest for it, and always starts a new session. Omit for Current.
     .PARAMETER ImageId
     The image every host receives.
     .PARAMETER Conflicts
@@ -3474,6 +3728,7 @@ function Invoke-FgV2GroupStartTask {
         $FirmwareFirst,
         $PassReset,
         $SessionJoin,
+        $Generation,
         $ImageId,
         $Conflicts,
         $SplitByStorageGroup,
@@ -3493,8 +3748,8 @@ function Invoke-FgV2GroupStartTask {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/groups/$Id/tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/groups/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
-            'cancelSnapins firmwareFirst passReset:string sessionJoin imageId:integer conflicts:string',
-            'splitByStorageGroup'
+            'cancelSnapins firmwareFirst passReset:string sessionJoin generation:integer imageId:integer',
+            'conflicts:string splitByStorageGroup'
         )
         }
     }
@@ -4262,9 +4517,13 @@ function Remove-FgV2Host {
 function Invoke-FgV2HostStartTask {
     <#
     .SYNOPSIS
-    Start a task.
+    Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a
+    deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with
+    `firmwareFirst` also needs `tasktype.30`.
     .DESCRIPTION
-    POST /hosts/{id}/tasks. Start a task.
+    POST /hosts/{id}/tasks. Start a task. The caller also needs the permission of the task type, `tasktype.` and its id:
+    `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A
+    task with `firmwareFirst` also needs `tasktype.30`.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER TaskTypeId
@@ -4286,14 +4545,17 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER FirmwareFirst
     Deploy only: install the approved firmware before the image. With the setting FOG_FIRMWARE_WITH_DEPLOY on before, a
     Deploy of an image that is not WIM does this without asking, but it does not wait for the firmware window or limit.
-    true waits.
+    true waits. The setting does the same for a Deploy - No Snapins task and for a Multicast task, where the host
+    updates before it joins its session.
     .PARAMETER PassReset
     Password reset only: the local account name.
     .PARAMETER SessionJoin
-    Multicast only: join the unfinished session that `taskName` names, instead of starting one. The session must have
-    the image of the host.
+    Multicast only: join the unfinished session that `taskName` names. An archived session must send the image of the
+    host, and so must a Current one. When no session matches, a new one starts. The task is refused when no Current
+    session matches and the name is on an archived session of another image.
     .PARAMETER Generation
-    Host unicast only. Select an archived generation of the assigned image. Omit for Current.
+    Deploy only, unicast or multicast. Select an archived generation of the image the task deploys. A multicast needs a
+    capture manifest for it, and always starts a new session. Omit for Current.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -8918,11 +9180,17 @@ function New-FgV2Image {
     The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
     PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
-    wim image cannot allow remote pull.
+    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
+    remote pull.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
+    .PARAMETER CleanBootEntries
+    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
+    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
+    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    .PARAMETER WimRecovery
+    Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IdempotencyKey
@@ -8966,6 +9234,8 @@ function New-FgV2Image {
         $ArchiveKeep,
         $Engine,
         $WimCompress,
+        $CleanBootEntries,
+        $WimRecovery,
         [object[]] $StorageGroupIds,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
@@ -8980,7 +9250,7 @@ function New-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'storageGroupIds:integer'
+            'cleanBootEntries wimRecovery storageGroupIds:integer'
         )
     }
 }
@@ -9037,11 +9307,17 @@ function Set-FgV2Image {
     The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
     PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
-    wim image cannot allow remote pull.
+    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
+    remote pull.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
+    .PARAMETER CleanBootEntries
+    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
+    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
+    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    .PARAMETER WimRecovery
+    Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9057,7 +9333,7 @@ function Set-FgV2Image {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -StorageGroupIds 1
+    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries $true -WimRecovery $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -9084,6 +9360,8 @@ function Set-FgV2Image {
         [Parameter(Mandatory)] [AllowNull()] $ArchiveKeep,
         [Parameter(Mandatory)] [AllowNull()] $Engine,
         [Parameter(Mandatory)] [AllowNull()] $WimCompress,
+        [Parameter(Mandatory)] [AllowNull()] $CleanBootEntries,
+        [Parameter(Mandatory)] [AllowNull()] $WimRecovery,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9103,7 +9381,7 @@ function Set-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'storageGroupIds:integer'
+            'cleanBootEntries wimRecovery storageGroupIds:integer'
         )
         }
     }
@@ -9161,11 +9439,17 @@ function Update-FgV2Image {
     The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
     PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
     without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no target-disk menu and no firmware-first step; any other task for it is refused with a 400. A
-    wim image cannot allow remote pull.
+    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
+    remote pull.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
+    .PARAMETER CleanBootEntries
+    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
+    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
+    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    .PARAMETER WimRecovery
+    Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9208,6 +9492,8 @@ function Update-FgV2Image {
         $ArchiveKeep,
         $Engine,
         $WimCompress,
+        $CleanBootEntries,
+        $WimRecovery,
         [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9227,7 +9513,7 @@ function Update-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'storageGroupIds:integer'
+            'cleanBootEntries wimRecovery storageGroupIds:integer'
         )
         }
     }
@@ -9278,7 +9564,7 @@ function Edit-FgV2Image {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/images/{id}' -Writable @(
             'name description path building size imageTypeId imagePartitionTypeId osId deployed format magnet',
             'protected compress isEnabled toReplicate srvSize archId sectorSize allowRemotePull archiveKeep',
-            'engine wimCompress storageGroupIds'
+            'engine wimCompress cleanBootEntries wimRecovery storageGroupIds'
         )
         }
     }
@@ -9373,6 +9659,115 @@ function Invoke-FgV2ImageVerify {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/verify" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/verify'
+        }
+    }
+}
+
+function Invoke-FgV2ImageReadWim {
+    <#
+    .SYNOPSIS
+    List the editions of the WIM file in the folder of an image. It opens the image.wim in the folder of the image on
+    the storage node, and lists its editions. The server stores none of them, so they are no object to read. It needs
+    the edit permission. The answer is a 409 when the file cannot be used.
+    .DESCRIPTION
+    POST /images/{id}/actions/read-wim. List the editions of the WIM file in the folder of an image. It opens the
+    image.wim in the folder of the image on the storage node, and lists its editions. The server stores none of them, so
+    they are no object to read. It needs the edit permission. The answer is a 409 when the file cannot be used.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageReadWim -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/read-wim" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/read-wim'
+        }
+    }
+}
+
+function Invoke-FgV2ImageImportWim {
+    <#
+    .SYNOPSIS
+    Import one index of the WIM file in the folder of an image. It reads the applied size and the architecture from the
+    file, so a write of the fields would not do. The image can deploy after a storage node has verified the file. When
+    the file changes before that, the image needs a new import. The answer is a 409 when the file or the image is not
+    ready.
+    .DESCRIPTION
+    POST /images/{id}/actions/import-wim. Import one index of the WIM file in the folder of an image. It reads the
+    applied size and the architecture from the file, so a write of the fields would not do. The image can deploy after a
+    storage node has verified the file. When the file changes before that, the image needs a new import. The answer is a
+    409 when the file or the image is not ready.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Index
+    An index of the file.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageImportWim -Id 1 -Index 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $Index,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/import-wim" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/import-wim' -Field @(
+            'index:integer'
+        )
         }
     }
 }
@@ -18869,9 +19264,12 @@ function New-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The field manufacturerId: a whole number.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
+    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
+    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with.
+    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
+    The list is open: a later release can add a value, so a client must accept a value it does not know.
     .PARAMETER Mode
     How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
     exact match beats every prefix, suffix or contains match.
@@ -18928,9 +19326,12 @@ function Set-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The field manufacturerId: a whole number.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
+    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
+    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with.
+    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
+    The list is open: a later release can add a value, so a client must accept a value it does not know.
     .PARAMETER Mode
     How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
     exact match beats every prefix, suffix or contains match.
@@ -18992,9 +19393,12 @@ function Update-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The field manufacturerId: a whole number.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
+    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
+    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with.
+    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
+    The list is open: a later release can add a value, so a client must accept a value it does not know.
     .PARAMETER Mode
     How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
     exact match beats every prefix, suffix or contains match.
@@ -19134,6 +19538,311 @@ function Remove-FgV2HardwareModelRule {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-model-rules/{id}'
+        }
+    }
+}
+
+function Get-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    List /hardware-model-image-associations. Get one object of /hardware-model-image-associations/{id}.
+    .DESCRIPTION
+    GET /hardware-model-image-associations. List /hardware-model-image-associations.
+    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IfNoneMatch
+    An ETag. When the object still has it, the function writes an object with NotModified = $true.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2HardwareModelImageAssociation -First 10
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName, ParameterSetName = 'Get')] [AllowNull()] $Id,
+        [Parameter(ParameterSetName = 'Get')] $IfNoneMatch,
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-image-associations'
+        Read-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-image-associations'
+    }
+}
+
+function New-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    Create an object in /hardware-model-image-associations.
+    .DESCRIPTION
+    POST /hardware-model-image-associations. Create an object in /hardware-model-image-associations.
+    .PARAMETER ModelId
+    The field modelId: a whole number.
+    .PARAMETER ImageId
+    The field imageId: a whole number.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    New-FgV2HardwareModelImageAssociation -ModelId 1 -ImageId 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)] [AllowNull()] $ModelId,
+        [Parameter(Mandatory)] [AllowNull()] $ImageId,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-image-associations" 'POST') {
+        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-model-image-associations' -Field @(
+            'modelId:integer imageId:integer'
+        )
+    }
+}
+
+function Set-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    Replace an object. The body holds every writable field.
+    .DESCRIPTION
+    PUT /hardware-model-image-associations/{id}. Replace an object. The body holds every writable field.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER ModelId
+    The field modelId: a whole number.
+    .PARAMETER ImageId
+    The field imageId: a whole number.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Set-FgV2HardwareModelImageAssociation -Id 1 -ModelId 1 -ImageId 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $ModelId,
+        [Parameter(Mandatory)] [AllowNull()] $ImageId,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-image-associations'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-image-associations/$Id" 'PUT') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-model-image-associations/{id}' -Field @(
+            'modelId:integer imageId:integer'
+        )
+        }
+    }
+}
+
+function Update-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    Change the fields the body holds.
+    .DESCRIPTION
+    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER ModelId
+    The field modelId: a whole number.
+    .PARAMETER ImageId
+    The field imageId: a whole number.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Update-FgV2HardwareModelImageAssociation -Id 1 -ModelId 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $ModelId,
+        $ImageId,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-image-associations'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-image-associations/$Id" 'PATCH') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-model-image-associations/{id}' -Field @(
+            'modelId:integer imageId:integer'
+        )
+        }
+    }
+}
+
+function Edit-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
+    .DESCRIPTION
+    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}.
+    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Change
+    Gets the object, and returns a hashtable of only the fields to change.
+    .PARAMETER PreconditionRetries
+    How often -Change is called again when the object changed meanwhile.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Edit-FgV2HardwareModelImageAssociation -Id 1 -Change { param($current) @{ modelId = 1 } }
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [scriptblock] $Change,
+        $PreconditionRetries,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-image-associations'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-image-associations/$Id" 'PATCH') {
+            Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-image-associations/{id}' -Writable @(
+            'modelId imageId'
+        )
+        }
+    }
+}
+
+function Remove-FgV2HardwareModelImageAssociation {
+    <#
+    .SYNOPSIS
+    Delete an object.
+    .DESCRIPTION
+    DELETE /hardware-model-image-associations/{id}. Delete an object.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IfMatch
+    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
+    changes nothing. A piped object that has an ETag gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Remove-FgV2HardwareModelImageAssociation -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-image-associations'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-image-associations/$Id" 'DELETE') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-model-image-associations/{id}'
         }
     }
 }
@@ -23986,13 +24695,15 @@ function Get-FgV2Webhook {
 function New-FgV2Webhook {
     <#
     .SYNOPSIS
-    Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url, delete it and
-    make it again. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a
-    request with one is a 422 and changes nothing.
+    Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find the webhook in GET
+    /webhooks by its url, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key:
+    the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth
+    client with the same scopes. The server keeps the answer encrypted.
     .DESCRIPTION
-    POST /webhooks. Create an object in /webhooks. If the answer is lost, find the webhook in GET /webhooks by its url,
-    delete it and make it again. The answer holds a secret that no later answer has. So this operation takes no
-    Idempotency-Key: a request with one is a 422 and changes nothing.
+    POST /webhooks. Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find
+    the webhook in GET /webhooks by its url, delete it and make it again. No other operation answers this secret. Send
+    an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the
+    same user or OAuth client with the same scopes. The server keeps the answer encrypted.
     .PARAMETER Url
     The field url: text.
     .PARAMETER Name
@@ -24005,6 +24716,9 @@ function New-FgV2Webhook {
     The version of the event bodies this webhook gets. `v2` is the bodies of this document, and what POST /webhooks
     gives a new webhook. `v1` is the bodies that the version 1 document describes, and what a webhook made in the web
     page or with version 1 has. A change applies from the next pass of the webhook sender.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -24026,6 +24740,7 @@ function New-FgV2Webhook {
         [object[]] $Events,
         $Enabled,
         $ApiVersion,
+        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -24317,17 +25032,23 @@ function Invoke-FgV2WebhookRotateSecret {
     <#
     .SYNOPSIS
     Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give.
-    It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without a
-    check: a second rotation drops the secret the receiver holds and ends those 24 hours. The answer holds a secret that
-    no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+    It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without the
+    same Idempotency-Key: a second rotation drops the secret the receiver holds and ends those 24 hours. No other
+    operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret
+    again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer
+    encrypted.
     .DESCRIPTION
     POST /webhooks/{id}/actions/rotate-secret. Make a new signing secret for a webhook. The server makes a new signing
     secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours.
-    Never send this request again without a check: a second rotation drops the secret the receiver holds and ends those
-    24 hours. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request
-    with one is a 422 and changes nothing.
+    Never send this request again without the same Idempotency-Key: a second rotation drops the secret the receiver
+    holds and ends those 24 hours. No other operation answers this secret. Send an Idempotency-Key: the same request
+    with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same
+    scopes. The server keeps the answer encrypted.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -24345,6 +25066,7 @@ function Invoke-FgV2WebhookRotateSecret {
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -25036,14 +25758,18 @@ function New-FgV2BootPin {
     <#
     .SYNOPSIS
     Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot
-    menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation
-    lists the PINs. The answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a
-    request with one is a 422 and changes nothing.
+    menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page of the web
+    interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task type:
+    `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an
+    Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same
+    user or OAuth client with the same scopes. The server keeps the answer encrypted.
     .DESCRIPTION
     POST /boot-pins. Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session
-    at the boot menu. If the answer is lost, revoke the PIN on the Boot PINs page of the web interface, or let it end.
-    No operation lists the PINs. The answer holds a secret that no later answer has. So this operation takes no
-    Idempotency-Key: a request with one is a 422 and changes nothing.
+    at the boot menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page
+    of the web interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task
+    type: `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an
+    Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same
+    user or OAuth client with the same scopes. The server keeps the answer encrypted.
     .PARAMETER ImageId
     The image the PIN deploys. Send this or `multicastSessionId`.
     .PARAMETER MulticastSessionId
@@ -25053,6 +25779,9 @@ function New-FgV2BootPin {
     uses the FOG_BOOT_PIN_MINUTES setting.
     .PARAMETER Unattended
     With `imageId` only: true starts the deploy with no question at the computer.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -25073,6 +25802,7 @@ function New-FgV2BootPin {
         $MulticastSessionId,
         $Minutes,
         $Unattended,
+        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -25179,13 +25909,16 @@ function New-FgV2AgentToken {
     <#
     .SYNOPSIS
     Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is
-    lost, find the token in GET /agent-tokens by its name, delete it and make it again. The answer holds a secret that
-    no later answer has. So this operation takes no Idempotency-Key: a request with one is a 422 and changes nothing.
+    lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its name, delete it and make it
+    again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the
+    same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps
+    the answer encrypted.
     .DESCRIPTION
     POST /agent-tokens. Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no
-    approval. If the answer is lost, find the token in GET /agent-tokens by its name, delete it and make it again. The
-    answer holds a secret that no later answer has. So this operation takes no Idempotency-Key: a request with one is a
-    422 and changes nothing.
+    approval. If the answer is lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its
+    name, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request
+    with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same
+    scopes. The server keeps the answer encrypted.
     .PARAMETER Name
     The field name: text.
     .PARAMETER ExpiresTime
@@ -25193,6 +25926,9 @@ function New-FgV2AgentToken {
     .PARAMETER Uses
     How many more agents the token approves. null is no limit, and 0 is none. A create that leaves it out makes a token
     for one agent.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
     .PARAMETER NoIdempotencyKey
     Sends no key. A call that gets no answer is then not sent again.
     .PARAMETER Header
@@ -25212,6 +25948,7 @@ function New-FgV2AgentToken {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         [Parameter(Mandatory)] [AllowNull()] $ExpiresTime,
         $Uses,
+        $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,

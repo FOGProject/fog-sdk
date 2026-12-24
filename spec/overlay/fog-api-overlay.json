@@ -97,6 +97,7 @@
       "hardwaremanufactureralias": "HardwareManufacturerAlias",
       "hardwaremodel": "HardwareModel",
       "hardwaremodelbundleassociation": "HardwareModelBundleAssociation",
+      "hardwaremodelimageassociation": "HardwareModelImageAssociation",
       "hardwaremodelrule": "HardwareModelRule",
       "hostautologout": "HostAutoLogout",
       "hostdirectory": "HostDirectory",
@@ -252,7 +253,7 @@
         "roleuserassociation", "roleusergroupassociation", "usergroupmember",
         "bundleassociation", "bundleitem", "groupbundleassociation",
         "groupsoftwareassociation", "hardwaremodelbundleassociation",
-        "softwareassociation", "syncpathassociation"
+        "hardwaremodelimageassociation", "softwareassociation", "syncpathassociation"
       ]
     },
     "3": {
@@ -490,7 +491,8 @@
       "$comment": "Classes in the 1.6 snapshot that 1.5 has no route for. A generated cmdlet for one of these has to fail clearly on 1.5 rather than 404 obscurely.",
       "classes": ["filedeletequeue", "role", "rolepermission", "roleuserassociation", "roleusergroupassociation", "usergroup", "usergroupmember", "hookevent", "notifyevent", "keysequence", "nodefailure", "architecture",
                   "agentwake", "bundle", "bundleassociation", "bundleitem", "groupbundleassociation", "groupsoftwareassociation",
-                  "hardwaremanufacturer", "hardwaremanufactureralias", "hardwaremodel", "hardwaremodelbundleassociation", "hardwaremodelrule",
+                  "hardwaremanufacturer", "hardwaremanufactureralias", "hardwaremodel", "hardwaremodelbundleassociation",
+                  "hardwaremodelimageassociation", "hardwaremodelrule",
                   "hostdirectory", "hostfactstate", "hostnetwork", "hostprinter", "hostsoftware", "hostspooler", "hostusersession",
                   "regprofile", "software", "softwareassociation", "softwarestatus", "syncpath", "syncpathassociation", "webhook"]
     }

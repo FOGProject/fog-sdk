@@ -92,6 +92,23 @@ test('one function for each operation, and the manifest names them', () => {
   assert.ok(manifest.includes("'Connect-FgV2Server'"));
 });
 
+test('a list offers only the query that its operation takes', () => {
+  const list = (more) => part(emitted((d) => {
+    d.components.schemas.WidgetExport = object({ id: { type: 'integer' } });
+    d.components.schemas.WidgetExportPage = object({
+      data: { type: 'array', items: ref('WidgetExport') }, page: ref('Page') });
+    const get = { ...d.paths['/widget-kinds'].get, operationId: 'Widget_PeerExport' };
+    get.responses = { 200: { content: { 'application/json': { schema: ref('WidgetExportPage') } } } };
+    get.parameters = [...get.parameters, ...more];
+    d.paths['/remote-export/widgets'] = { get };
+  }), 'Get-FgV2WidgetExport');
+  const names = (cmdlet) => [...cmdlet.matchAll(/\.PARAMETER (\w+)/g)].map((match) => match[1]);
+  const shared = ['Header', 'TimeoutSeconds', 'MaxRetries', 'Connection'];
+  assert.deepEqual(names(list([])), ['Limit', 'Cursor', 'First', 'ByPage', ...shared]);
+  const sort = { name: 'sort', in: 'query', style: 'form', explode: false, schema: { type: 'array', items: ref('Kind') } };
+  assert.deepEqual(names(list([sort])), ['Sort', 'Limit', 'Cursor', 'First', 'ByPage', ...shared]);
+});
+
 test('a field: its parameter, its name on the wire, and how its value is read', () => {
   const create = part(emitted(), 'New-FgV2Widget');
   assert.match(create, /^ {8}\[Parameter\(Mandatory\)\] \[AllowNull\(\)\] \$Name,$/m);

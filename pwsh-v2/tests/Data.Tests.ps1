@@ -56,6 +56,21 @@ Describe 'data' {
         (Get-FgV2Host -Id 1).etag | Should -Be 'mine'
     }
 
+    It 'DT-2 the ETag of the body comes first, and a header is taken as it is: <Header> <Body>' -ForEach @(
+        # What a web server that compresses makes of the header.
+        @{ Header = 'W/"1"'; Body = @{ etag = '"1"' }; Tag = '"1"' }
+        @{ Header = '"1-gzip"'; Body = @{ etag = '"1"' }; Tag = '"1"' }
+        @{ Header = 'W/"1-gzip"'; Body = @{ id = 1 }; Tag = 'W/"1-gzip"' }
+        @{ Header = '"1"'; Body = @{ etag = '' }; Tag = '"1"' }
+        @{ Header = '"1"'; Body = @{ etag = $null }; Tag = '"1"' }
+        @{ Header = '"1"'; Body = @{ etag = 5 }; Tag = '"1"' }
+    ) {
+        Add-Step $stub @{ Body = $Body; Headers = @{ ETag = $Header } }
+        $result = Invoke-FgV2Request GET /hosts/1
+        $result.ETag | Should -BeExactly $Tag
+        $result.Headers['ETag'] | Should -BeExactly $Header
+    }
+
     It 'DT-3 the conditional headers' {
         Add-Step $stub (Get-Read) (Get-Read) @{ Status = 204 } (Get-Read) (Get-Read)
         $null = Set-FgV2Resource /hosts 1 -Body @{ a = 1 } -IfMatch '"1"'
@@ -88,6 +103,37 @@ Describe 'data' {
         (Get-Call $stub) -join ',' | Should -Be 'GET /api/v2/hosts/1,PATCH /api/v2/hosts/1'
         $stub.Requests[1].Headers['If-Match'] | Should -Be '"1"'
         $stub.Requests[1].Text | Should -BeExactly '{"description":"a!"}'
+    }
+
+    It 'DT-4 it sends the ETag of the body' {
+        Add-Step $stub (Get-Read @{ etag = '"1"' } 'W/"1-gzip"') (Get-Read @{ etag = '"2"' } '"x"')
+        (Edit-FgV2Host -Id 1 -Change { @{ name = 'b' } }).ETag | Should -Be '"2"'
+        $stub.Requests[1].Headers['If-Match'] | Should -BeExactly '"1"'
+    }
+
+    It 'DT-4 the etag that -Change was given is not sent as a field' {
+        # A resource with no list of fields takes the whole record back.
+        $whole = { param($current) [ordered]@{ id = $current.id; etag = $current.etag; name = 'b' } }
+        Add-Step $stub (Get-Read @{ etag = '"1"' }) (Get-Read @{ etag = '"2"' })
+        $null = Edit-FgV2Resource /ext/widgets 1 -Change $whole
+        $stub.Requests[1].Headers['If-Match'] | Should -BeExactly '"1"'
+        $stub.Requests[1].Text | Should -BeExactly '{"id":1,"name":"b"}'
+        # Nothing else in it: nothing to change.
+        Add-Step $stub (Get-Read @{ etag = '"1"' })
+        $null = Edit-FgV2Host -Id 1 -Change { param($current) @{ etag = $current.etag } }
+        $stub.Requests.Count | Should -Be 3
+        # The tag of the saved object is a new one, so it cannot be compared.
+        Add-Step $stub (Get-Read @{ etag = '"1"' }) @{ Drop = $true } $Stale (Get-Read @{ etag = '"2"'; name = 'b' })
+        (Edit-FgV2Resource /ext/widgets 1 -Change $whole).ETag | Should -Be '"2"'
+    }
+
+    It 'DT-4 another etag raises: it sends the one of its own read' {
+        foreach ($read in @{ etag = '"1"' }, @{ }) {
+            Add-Step $stub (Get-Read $read)
+            (Get-Raised { Edit-FgV2Host -Id 1 -Change { @{ name = 'a'; etag = '"0"' } } }).Exception.Message |
+                Should -Match 'etag'
+        }
+        $stub.Requests.Count | Should -Be 2
     }
 
     It 'DT-4 a header with a condition raises and nothing is sent' {

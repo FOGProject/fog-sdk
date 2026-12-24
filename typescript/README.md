@@ -40,8 +40,10 @@ await fog.webhooks.test(3);
 ```
 
 An `ifMatch` that is `undefined` is not given: no `If-Match` is sent, and nothing
-guards the write. A `null` or a blank one raises. A list entry has no etag, so
-get the object first.
+guards the write. A `null` or a blank one raises. The `etag` of a result is the
+one in the body, or the `ETag` header when FOG sends none in the body. A list
+entry has an `etag` only when FOG sends one in the body. If it has none, get the
+object first.
 
 `ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
 `fog.resource('/ext/widgets')` reaches a plugin resource, and
@@ -60,9 +62,12 @@ the type of that event. The event types are the bodies of a webhook with
 | `fog.bootPins.create(body)` | `pin` |
 | `fog.agentTokens.create(body)` | `token` |
 
-The server shows the secret once. These calls take no `Idempotency-Key`, and a
-key you give raises. A lost answer or a 5xx is not sent again: check what the
-server holds, then decide. The field is not enumerable: `console.log` shows it
+The server shows the secret once. These calls send an `Idempotency-Key`. A lost
+answer is asked for again with the same key, and FOG gives the same secret for
+24 hours. A FOG older than 1.9.0-beta.1897 refuses the key (422
+`idempotency.key_refused`): there, turn it off with `idempotencyKey: false`. A call
+without a key is not sent again: check what the server holds, then decide.
+The field is not enumerable: `console.log` shows it
 as `[redacted]`, and `console.dir` and `console.table` leave it out.
 `data.secret` and `JSON.stringify` give it. A spread copy (`{ ...data }`),
 `Object.keys` and `structuredClone` do not.

@@ -76,6 +76,15 @@ _KEYLESS_POSTS = tuple(_template(path) for path in rules.KEYLESS_POSTS)
 _SECRET_ANSWERS = tuple((_template(path), fields) for path, fields in rules.SECRET_ANSWERS.items())
 
 
+def _tag(data: Any, headers: Mapping[str, str]) -> str | None:
+    """The tag of the body, or the header as it is, W/ and all (DT-2).
+
+    A web server that compresses the answer changes the header.
+    """
+    tag = data.get("etag") if isinstance(data, dict) else None
+    return tag if isinstance(tag, str) and tag else headers.get("ETag")
+
+
 def _did_no_work(failure: FogError) -> bool:
     """Whether the answer says that the server did nothing, so a POST with no key can go again."""
     if not isinstance(failure, FogApiError):
@@ -506,7 +515,7 @@ class Transport:
             data = _Hidden(data, secret_fields)
         return Result(
             data=data,
-            etag=received.headers.get("ETag"),
+            etag=_tag(data, received.headers),
             request_id=received.headers.get("FOG-Request-Id"),
             status=received.status,
             headers=received.headers,

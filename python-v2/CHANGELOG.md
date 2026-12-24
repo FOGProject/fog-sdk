@@ -15,7 +15,8 @@ First version. It follows
 - `if_match` and `modify()` for safe changes.
 - Webhook signature check.
 - Webhooks, boot PINs, agent tokens and agent sign-ups. An operation that
-  answers with a secret takes no `Idempotency-Key`.
+  answers with a secret takes an `Idempotency-Key`. A FOG older than
+  1.9.0-beta.1897 refuses the key.
 
 Fixed before the first publish:
 
@@ -26,3 +27,6 @@ Fixed before the first publish:
 - `dataclasses.asdict()` and `astuple()` work on a result with a one-time secret.
 - An error answer or a redirect whose body is cut off or too slow keeps its status. It is not a connection error.
 - A secret with a quote or a backslash is redacted in the quoted text of a failure too.
+- The etag of a result is the `etag` of the body, and the `ETag` header only when the body has none. `modify()` sends it, so it works behind a web server that compresses answers.
+- `modify()` takes out the `etag` that the change was given. Another `etag` raises.
+- A page of a list has `extra`: the other fields of the answer.

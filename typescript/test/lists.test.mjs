@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { client, page, stub } from './stub.mjs';
+import { client, json, page, stub } from './stub.mjs';
 
 const query = (request) => new URL(request.url, 'http://x').searchParams;
 const all = async (iterable) => {
@@ -35,6 +35,14 @@ test('PG-3 byPage() gives the pages with the total and the cursors', async (t) =
   const pages = await all(client(server).hosts.list().byPage());
   assert.deepEqual(pages.map((p) => [p.data.length, p.total, p.nextCursor, p.prevCursor]),
     [[2, 3, 'c2', null], [1, 3, null, null]]);
+});
+
+test('PG-3 a page gives the other fields of its answer', async (t) => {
+  const links = { self: '/x' };
+  const answer = { serverId: 'aa', version: 1, data: [], page: { total: 0, nextCursor: null, prevCursor: null }, links };
+  const server = await stub(t, json(200, answer));
+  const [only] = await all(client(server).resource('/remote-export/hosts').list().byPage());
+  assert.deepEqual(only.extra, { serverId: 'aa', version: 1, links });
 });
 
 test('PG-4 every page sends the same filter, sort, fields and limit', async (t) => {

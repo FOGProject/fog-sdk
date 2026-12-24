@@ -63,8 +63,9 @@ const type = (t) => {
 const declaration = (schema) => {
   const doc = comment(schema.description);
   if (schema.kind === 'enum') {
-    const values = schema.values.map(quote);
-    return `${doc}export type ${schema.name} =\n  | ${[...values, '(string & {})'].join('\n  | ')};\n`;
+    const values = schema.type === 'integer' ? schema.values : schema.values.map(quote);
+    const open = `(${schema.type === 'integer' ? 'number' : 'string'} & {})`;
+    return `${doc}export type ${schema.name} =\n  | ${[...values, open].join('\n  | ')};\n`;
   }
   if (schema.kind === 'union') return `${doc}export type ${schema.name} = ${schema.of.map(type).join(' | ')};\n`;
   if (schema.kind === 'map') return `${doc}export type ${schema.name} = Record<string, unknown>;\n`;

@@ -270,8 +270,8 @@ export function emit(model) {
             option('IfNoneMatch', ...onlyIn('Get')),
           ] : []),
           ...(list ? [
-            option('Filter', ...onlyIn('List', '[System.Collections.IDictionary]')),
-            option('Sort', ...onlyIn('List', '[object[]]')),
+            ...(query.filter ? [option('Filter', ...onlyIn('List', '[System.Collections.IDictionary]'))] : []),
+            ...(query.sort ? [option('Sort', ...onlyIn('List', '[object[]]'))] : []),
             option('Limit', ...onlyIn('List')),
             option('Cursor', ...onlyIn('List')),
             option('First', ...onlyIn('List')),

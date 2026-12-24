@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FogError, FogPreconditionFailedError } from '../dist/index.js';
-import { client, json, problem, stub } from './stub.mjs';
+import { client, drop, json, problem, stub } from './stub.mjs';
 
 const host = (tag, description = 'a') =>
   json(200, { id: 5, name: 'lab01', description, createdBy: 'fog', extra: 1 },
@@ -25,6 +25,28 @@ test('DT-2 a result gives its etag, requestId, status and headers', async (t) =>
   assert.deepEqual([found.etag, found.requestId, found.status], ['"v1"', 'r1', 200]);
   assert.equal(found.headers.get('etag'), '"v1"');
   assert.equal(found.data.name, 'lab01');
+});
+
+// What a web server that compresses makes of the header of the tag "v1".
+const compressed = (header, data) => json(200, { id: 5, name: 'lab01', etag: '"v1"', ...data }, { etag: header });
+
+test('DT-2 the etag of the body comes first, and a header is taken as it is', async (t) => {
+  for (const [header, body, tag] of [
+    ['W/"v1"', '"v1"', '"v1"'],
+    ['"v1-gzip"', '"v1"', '"v1"'],
+    ['W/"v1-gzip"', undefined, 'W/"v1-gzip"'],
+    ['"v1"', '', '"v1"'],
+    ['"v1"', null, '"v1"'],
+    ['"v1"', 5, '"v1"'],
+  ]) {
+    const server = await stub(t, compressed(header, { etag: body }));
+    const found = await client(server).hosts.get(5);
+    assert.equal(found.etag, tag, `${header} ${body}`);
+    assert.equal(found.headers.get('etag'), header);
+  }
+  const server = await stub(t, json(200, { id: 5, etag: '"v1"' }), json(200, [], { etag: '"v2"' }));
+  assert.equal((await client(server).hosts.get(5)).etag, '"v1"');
+  assert.equal((await client(server).request('GET', '/x')).etag, '"v2"');
 });
 
 test('DT-3 replace, patch and delete send ifMatch', async (t) => {
@@ -51,6 +73,39 @@ test('DT-4 modify() gets, changes and patches with If-Match', async (t) => {
   assert.equal(server.requests[1].headers['if-match'], '"v1"');
   assert.deepEqual(JSON.parse(server.requests[1].text), { description: 'a!' });
   assert.equal(saved.etag, '"v2"');
+});
+
+test('DT-4 modify() sends the etag of the body', async (t) => {
+  const server = await stub(t, compressed('W/"v1-gzip"'), compressed('"x"', { etag: '"v2"' }));
+  const saved = await client(server).hosts.modify(5, () => ({ name: 'b' }));
+  assert.equal(server.requests[1].headers['if-match'], '"v1"');
+  assert.equal(saved.etag, '"v2"');
+});
+
+test('DT-4 the etag that change was given is not sent as a field', async (t) => {
+  // A resource with no list of fields takes the whole record back.
+  const widget = (tag, name) => json(200, { id: 5, name, etag: tag });
+  const whole = (record) => ({ ...record, name: 'b' });
+  let server = await stub(t, widget('"v1"', 'a'), widget('"v2"', 'b'));
+  await client(server).resource('/ext/widgets').modify(5, whole);
+  assert.equal(server.requests[1].headers['if-match'], '"v1"');
+  assert.deepEqual(JSON.parse(server.requests[1].text), { id: 5, name: 'b' });
+  // Nothing else in it: nothing to change.
+  server = await stub(t, widget('"v1"', 'a'));
+  await client(server).hosts.modify(5, ({ etag }) => ({ etag }));
+  assert.equal(server.requests.length, 1);
+  // The tag of the saved object is a new one, so it cannot be compared.
+  server = await stub(t, widget('"v1"', 'a'), drop, stale, widget('"v2"', 'b'));
+  assert.equal((await client(server).resource('/ext/widgets').modify(5, whole)).etag, '"v2"');
+});
+
+test('DT-4 another etag raises: modify() sends the one of its own read', async (t) => {
+  for (const read of [{ id: 5, etag: '"v1"' }, { id: 5 }]) {
+    const server = await stub(t, json(200, read, { etag: '"v1"' }));
+    await assert.rejects(client(server).hosts.modify(5, () => ({ name: 'b', etag: '"v0"' })),
+      (error) => error instanceof FogError && /etag/.test(error.message));
+    assert.equal(server.requests.length, 1);
+  }
 });
 
 test('DT-4 a 412 raises by default', async (t) => {
