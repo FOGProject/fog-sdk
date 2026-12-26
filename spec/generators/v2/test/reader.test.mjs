@@ -282,6 +282,12 @@ test('an object can be sent and answered when each of its fields is always there
   fails(part({ a: { type: 'string' }, b: { type: 'string' } }, ['a']), 'schemas/Part', /in a request and in an answer/);
   fails(part({ a: { type: 'string', readOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
   fails(part({ a: { type: 'string', writeOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({}), 'schemas/Part', /in a request and in an answer/);
+  // A request body loses its read-only fields. The answer has them.
+  fails((d, p, s) => {
+    s.WidgetCreate = object({ name: { type: 'string' }, serial: { type: 'string', readOnly: true } }, ['name', 'serial']);
+    p['/widgets/{id}/actions/spin'].post.responses = { 200: json('WidgetCreate') };
+  }, 'schemas/WidgetCreate', /in a request and in an answer/);
 });
 
 test('what only another FOG server asks for is left out, and only when the config names it', () => {
@@ -294,11 +300,24 @@ test('what only another FOG server asks for is left out, and only when the confi
   schemas.WidgetAnswer = { oneOf: [ref('WidgetExport'), ref('OtherPage')] };
   get.parameters.push({ name: 'other', in: 'query', schema: { type: 'integer' } });
   get.responses[200] = json('WidgetAnswer');
-  const named = { parameter: 'other', answer: 'WidgetExport', schemas: ['WidgetAnswer', 'OtherPage'] };
-  assert.equal(JSON.stringify(read(document, { ...config, serverOnly: { '/remote-export/widgets': named } })), plain);
+  schemas.WidgetExport.properties.extra = ref('OtherPage');
+  const named = { parameter: 'other', answer: 'WidgetExport', properties: ['WidgetExport.extra'],
+    schemas: ['WidgetAnswer', 'OtherPage'] };
+  const without = (change, source = document) =>
+    read(source, { ...config, serverOnly: { '/remote-export/widgets': { ...named, ...change } } });
+  assert.equal(JSON.stringify(without({})), plain);
   assert.throws(() => read(document, config), /oneOf/);
-  assert.throws(() => read(document, { ...config, serverOnly: { '/remote-export/widgets': { ...named, parameter: 'more' } } }),
-    /oneOf/);
+  assert.throws(() => without({ parameter: 'more' }), /oneOf/);
+  // What the config names must still be true.
+  assert.throws(() => without({ answer: 'Widget' }), /not one of the answers/);
+  assert.throws(() => without({ properties: ['WidgetExport.gone'] }), /no property gone/);
+  assert.throws(() => without({ schemas: ['Gone'] }), /no such schema/);
+  const always = structuredClone(document);
+  always.components.schemas.WidgetExport.required = ['extra'];
+  assert.throws(() => without({}, always), /always sent/);
+  const required = structuredClone(document);
+  required.paths['/remote-export/widgets'].get.parameters.at(-1).required = true;
+  assert.throws(() => without({}, required), /is required/);
 });
 
 test('an action with two answers gives one type that is either of them', () => {
@@ -312,6 +331,13 @@ test('an action with two answers gives one type that is either of them', () => {
   assert.match(ts.emit(model).get('resources.ts'), /spin\([^)]*\): Promise<Result<WidgetSpinAnswer>>/);
   assert.match(emitters.py.emit(model).get('types.py'), /WidgetSpinAnswer: TypeAlias = .*Widget.*Page/);
   fails(spin({ 200: json('Widget'), 204: {} }), 'actions/spin', /beside one with no body/);
+  // Only an action, and never one that answers a secret, marked or not.
+  fails((d, p) => { p['/widgets'].get.responses = { 200: json('Page'), 202: json('Widget') }; },
+    '/widgets/get', /two success answers/);
+  fails((d, p, s) => {
+    spin({ 200: json('Widget'), 202: json('Page') })(d, p);
+    s.Page.properties.key = { type: 'string', format: 'password' };
+  }, 'actions/spin', /and a secret/);
 });
 
 test('the tag of an object is not a field of a request body: If-Match carries it', () => {

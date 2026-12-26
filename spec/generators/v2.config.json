@@ -71,7 +71,11 @@
     "5xx": "FogServerError"
   },
   "serverOnly": {
-    "/remote-export/hosts": { "parameter": "imageAssignments" },
+    "/remote-export/hosts": {
+      "parameter": "imageAssignments",
+      "properties": ["PeerExportHost.imageAssignment"],
+      "schemas": ["PeerExportHostImageAssignment"]
+    },
     "/remote-export/inventories": {
       "parameter": "observations",
       "answer": "PeerExportInventoryPage",
