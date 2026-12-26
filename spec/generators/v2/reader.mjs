@@ -110,12 +110,13 @@ const refName = (ref, kind, where) => {
 // Leaves out what only another FOG server asks for: a query parameter of a
 // remote export, and the other answer that it gives. The clients never send it,
 // so they always get the plain page. The config names each one, so a new one
-// still fails. When the document has the parameter, all that the config names
+// still fails. A path has one entry for each parameter. When the document has it, all that the config names
 // with it must be there as well.
 const withoutServerOnly = (document, serverOnly) => {
   const plain = structuredClone(document);
   const all = plain.components?.schemas ?? {};
-  for (const [path, { parameter, answer, properties = [], schemas = [] }] of Object.entries(serverOnly ?? {})) {
+  const entries = Object.entries(serverOnly ?? {}).flatMap(([path, asks]) => asks.map((ask) => [path, ask]));
+  for (const [path, { parameter, answer, properties = [], schemas = [] }] of entries) {
     const where = `#/paths/${path}/get`;
     const operation = plain.paths?.[path]?.get;
     const asked = operation?.parameters?.find((entry) => entry.name === parameter);
