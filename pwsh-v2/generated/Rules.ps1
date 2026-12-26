@@ -172,6 +172,11 @@ $script:Rules = @{
         '/images' = 'Image'
         '/images/{id}/actions/read-wim' = 'ImageWimFile'
         '/images/{id}/actions/import-wim' = 'ImageWimImported'
+        '/images/{id}/actions/create-wim-edition' = 'ImageWimEditionCreated'
+        '/images/{id}/actions/preview-engine' = 'ImageEnginePreview'
+        '/images/{id}/actions/change-engine' = 'ImageChangeEngineAnswer'
+        '/images/{id}/actions/retry-engine-change' = 'ImageEngineJobAnswer'
+        '/images/{id}/actions/cancel-engine-change' = 'ImageEngineCanceled'
         '/image-associations' = 'ImageAssociation'
         '/image-partition-types' = 'ImagePartitionType'
         '/image-types' = 'ImageType'
@@ -293,6 +298,7 @@ $script:Completed = @{
         'Update-FgV2HostUserSession'
     )
     Engine = @(
+        'Invoke-FgV2ImageChangeEngine'
         'New-FgV2Image'
         'Set-FgV2Image'
         'Update-FgV2Image'

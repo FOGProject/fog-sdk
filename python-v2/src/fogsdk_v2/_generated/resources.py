@@ -147,8 +147,10 @@ class RemoteExportInventoriesResource(
       and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId
       changes. The cursor pages a live collection. The inventory of a host that waits for
       approval is not here. The inventory that this server collects for a host it pulled from
-      another server is not here yet. A later version adds the ID of the origin server and the ID
-      of the origin host to the row.
+      another server is here only with observations=1. The same is true for a host of this server
+      whose last report did not have every hardware field. Hardware that another server collected
+      is never here. With observations=1, reads hardware collected by this server with the
+      canonical host reference and the collecting server ID. Tags are excluded.
     """
 
     _path = "/remote-export/inventories"
@@ -1190,7 +1192,8 @@ class ImagesResource(
     - `get`: Get one object of /images/{id}.
     - `replace`: Replace an object. The body holds every writable field.
     - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `delete`: Delete an object. While FOG changes the imaging engine of the image (`dataState`
+      is 2), the answer is a 409 and nothing is deleted.
     """
 
     _path = "/images"
@@ -1219,6 +1222,7 @@ class ImagesResource(
         "wimCompress",
         "cleanBootEntries",
         "wimRecovery",
+        "wimFastStartupOff",
         "storageGroupIds",
     )
 
@@ -1285,6 +1289,128 @@ class ImagesResource(
             "POST",
             self._at(id, "/actions/import-wim"),
             body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def create_wim_edition(
+        self,
+        id: int,
+        body: t.ImageWimEditionCreate,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageWimEditionCreated]:
+        """Make another image from the WIM file of an image. It makes another image of one index
+        of the WIM file of this image. The new image has no files of its own, so a create of
+        /images would not do. It needs the create and the edit permission. Only a unicast deploy
+        can use the new image. The answer is a 409 when the file or the image is not ready, or
+        when the name is used.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/create-wim-edition"),
+            body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def preview_engine(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageEnginePreview]:
+        """Check if the imaging engine of an image can change. It asks every enabled storage node
+        if it holds data of the image. The server stores no answer, so it is no object to read.
+        While FOG deletes the data of the image, `job` has the progress and no storage node is
+        asked. It needs the edit permission. With the delete permission too, it names what a
+        change with `deleteData` deletes.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/preview-engine"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def change_engine(
+        self,
+        id: int,
+        body: t.ImageEngineChange,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageChangeEngineAnswer]:
+        """Change the imaging engine of an image. It resets the capture settings, revokes the
+        boot PINs and ends open transfers, so a write of the engine field would not do. An image
+        with data needs `deleteData`: FOG then deletes its files and its archived generations
+        first, and the answer is a 202. That needs the edit and the delete permission. The answer
+        is a 409 when the image has data and `deleteData` is not true, is in use, or changed
+        after the preview.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/change-engine"),
+            body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def retry_engine_change(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageEngineJobAnswer]:
+        """Try the stopped imaging engine change of an image again. It starts a stopped delete of
+        the files again, also of files that came back, so a write of a field would not do. It
+        needs the edit and the delete permission. The answer is a 409 when the change is not
+        stopped.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/retry-engine-change"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def cancel_engine_change(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImageEngineCanceled]:
+        """Cancel the imaging engine change of an image. It ends the delete of the files. When
+        files are gone already, the image keeps its engine and waits for a new capture. The
+        answer is a 409 when a delete runs at this moment, or when no change is there.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/cancel-engine-change"),
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -1477,6 +1603,7 @@ class SnapinsResource(
         "rerunLimit",
         "fileMtime",
         "fileSource",
+        "allowRemotePull",
         "storageGroupIds",
     )
 
@@ -2290,7 +2417,7 @@ class HardwareModelsResource(
     """
 
     _path = "/hardware-models"
-    _writable = ("name", "description", "firmwarePolicy")
+    _writable = ("name", "description", "firmwarePolicy", "shutdown")
 
 
 class HardwareModelRulesResource(
@@ -2319,7 +2446,7 @@ class HardwareModelRulesResource(
     """
 
     _path = "/hardware-model-rules"
-    _writable = ("modelId", "manufacturerId", "source", "mode", "pattern")
+    _writable = ("modelId", "manufacturerId", "source", "mode", "pattern", "order", "conditions")
 
 
 class HardwareModelImageAssociationsResource(

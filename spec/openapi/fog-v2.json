@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "preview",
-        "x-fog-version": "1.9.0-beta.1897",
+        "x-fog-version": "1.9.0-beta.5646",
         "description": "Version 2 of the FOG API. It is a preview: it can change without a deprecation period. Version 1 stays supported.",
         "license": {
             "name": "GPL-3.0",
@@ -498,6 +498,22 @@
                     },
                     {
                         "$ref": "#/components/parameters/Cursor"
+                    },
+                    {
+                        "name": "imageAssignments",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PeerImageAssignmentVersion"
+                        },
+                        "description": "Request image references on each page after the host export advertises imageAssignments. The same token must be allowed to pull the image. An unavailable reference is omitted."
+                    },
+                    {
+                        "name": "snapinAssignments",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
+                        },
+                        "description": "Request ordered Snapin references after the host export advertises snapinAssignments. The same token must be allowed to pull every assigned Snapin: one that it may not pull omits the list of that host. The page then also holds the hosts that this server bound to another server."
                     }
                 ],
                 "responses": {
@@ -1288,13 +1304,21 @@
                     }
                 ],
                 "x-fog-permission": "host.view",
-                "description": "Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it pulled from another server is not here yet. A later version adds the ID of the origin server and the ID of the origin host to the row.",
+                "description": "Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it pulled from another server is here only with observations=1. The same is true for a host of this server whose last report did not have every hardware field. Hardware that another server collected is never here. With observations=1, reads hardware collected by this server with the canonical host reference and the collecting server ID. Tags are excluded.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Limit"
                     },
                     {
                         "$ref": "#/components/parameters/Cursor"
+                    },
+                    {
+                        "name": "observations",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PeerInventoryObservationVersion"
+                        },
+                        "description": "Use the observation representation if the host export advertises inventoryObservations."
                     }
                 ],
                 "responses": {
@@ -1303,7 +1327,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/PeerExportInventoryPage"
+                                    "$ref": "#/components/schemas/PeerExportInventoryResponse"
                                 }
                             }
                         },
@@ -39475,6 +39499,12 @@
                                 },
                                 "wimRecovery": {
                                     "$ref": "#/components/schemas/BooleanFilter"
+                                },
+                                "dataState": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
+                                },
+                                "wimFastStartupOff": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -40815,6 +40845,7 @@
                     }
                 ],
                 "x-fog-permission": "image.delete",
+                "description": "While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and nothing is deleted.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -41731,6 +41762,1515 @@
                     },
                     "400": {
                         "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/create-wim-edition": {
+            "post": {
+                "operationId": "Image_CreateWimEdition",
+                "summary": "Make another image from the WIM file of an image.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.create",
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.create",
+                "description": "It makes another image of one index of the WIM file of this image. The new image has no files of its own, so a create of /images would not do. It needs the create and the edit permission. Only a unicast deploy can use the new image. The answer is a 409 when the file or the image is not ready, or when the name is used.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImageWimEditionCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new image.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageWimEditionCreated"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/preview-engine": {
+            "post": {
+                "operationId": "Image_PreviewEngine",
+                "summary": "Check if the imaging engine of an image can change.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "It asks every enabled storage node if it holds data of the image. The server stores no answer, so it is no object to read. While FOG deletes the data of the image, `job` has the progress and no storage node is asked. It needs the edit permission. With the delete permission too, it names what a change with `deleteData` deletes.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer of the check. A refused check is a 200 too.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageEnginePreview"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/change-engine": {
+            "post": {
+                "operationId": "Image_ChangeEngine",
+                "summary": "Change the imaging engine of an image.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "It resets the capture settings, revokes the boot PINs and ends open transfers, so a write of the engine field would not do. An image with data needs `deleteData`: FOG then deletes its files and its archived generations first, and the answer is a 202. That needs the edit and the delete permission. The answer is a 409 when the image has data and `deleteData` is not true, is in use, or changed after the preview.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImageEngineChange"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The engine is changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageEngineChanged"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "FOG deletes the data later, and then changes the engine. The action preview-engine shows the progress.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageEngineJobAnswer"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/retry-engine-change": {
+            "post": {
+                "operationId": "Image_RetryEngineChange",
+                "summary": "Try the stopped imaging engine change of an image again.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.delete",
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.delete",
+                "description": "It starts a stopped delete of the files again, also of files that came back, so a write of a field would not do. It needs the edit and the delete permission. The answer is a 409 when the change is not stopped.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "FOG deletes the data later, and then changes the engine. The action preview-engine shows the progress.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageEngineJobAnswer"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/cancel-engine-change": {
+            "post": {
+                "operationId": "Image_CancelEngineChange",
+                "summary": "Cancel the imaging engine change of an image.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "It ends the delete of the files. When files are gone already, the image keeps its engine and waits for a new capture. The answer is a 409 when a delete runs at this moment, or when no change is there.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The change is canceled.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImageEngineCanceled"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -49958,6 +51498,9 @@
                                 },
                                 "fileSource": {
                                     "$ref": "#/components/schemas/TextFilter"
+                                },
+                                "allowRemotePull": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -87399,6 +88942,9 @@
                                 },
                                 "firmwarePolicy": {
                                     "$ref": "#/components/schemas/NameFilter"
+                                },
+                                "shutdown": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -89088,6 +90634,9 @@
                                 },
                                 "pattern": {
                                     "$ref": "#/components/schemas/TextFilter"
+                                },
+                                "order": {
+                                    "$ref": "#/components/schemas/IntegerFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -127295,6 +128844,8 @@
                             "network.dns": "The network.dns permission.",
                             "network.leaseimport": "The network.leaseimport permission.",
                             "network.vlan": "The network.vlan permission.",
+                            "nodeshare.*": "Every permission of nodeshare.",
+                            "nodeshare.switch": "The nodeshare.switch permission.",
                             "plugin.*": "Every permission of plugin.",
                             "plugin.create": "The plugin.create permission.",
                             "plugin.delete": "The plugin.delete permission.",
@@ -127346,6 +128897,8 @@
                             "snapin.delete": "The snapin.delete permission.",
                             "snapin.edit": "The snapin.edit permission.",
                             "snapin.view": "The snapin.view permission.",
+                            "snapintransfer.*": "Every permission of snapintransfer.",
+                            "snapintransfer.pull": "The snapintransfer.pull permission.",
                             "software.*": "Every permission of software.",
                             "software.create": "The software.create permission.",
                             "software.delete": "The software.delete permission.",
@@ -127426,7 +128979,7 @@
             "IdempotencyKey": {
                 "name": "Idempotency-Key",
                 "in": "header",
-                "description": "Makes a retry safe: the same key and request answers the first answer again for 24 hours.",
+                "description": "Makes a retry safe: the same key and request answers the first answer again for 24 hours. A token with another scope list gets a 422.",
                 "schema": {
                     "type": "string"
                 }
@@ -131034,7 +132587,7 @@
                         "type": "boolean"
                     },
                     "deploySnapins": {
-                        "description": "true for every snapin of the host, or the id of one.",
+                        "description": "true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable answers 400.",
                         "type": [
                             "boolean",
                             "integer"
@@ -131424,6 +132977,11 @@
                         "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
                         "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
+                    },
                     "etag": {
                         "readOnly": true,
                         "type": "string",
@@ -131607,6 +133165,11 @@
                     "firmwarePolicy": {
                         "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
                         "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
+                    },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
                     }
                 },
                 "additionalProperties": false,
@@ -131623,6 +133186,7 @@
                     "createdTime",
                     "createdBy",
                     "firmwarePolicy",
+                    "shutdown",
                     "etag"
                 ]
             },
@@ -131823,6 +133387,11 @@
                         "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
                         "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -131864,6 +133433,11 @@
                         "$ref": "#/components/schemas/HardwareModelFirmwarePolicy",
                         "description": "The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403."
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -131874,7 +133448,8 @@
                 "required": [
                     "name",
                     "description",
-                    "firmwarePolicy"
+                    "firmwarePolicy",
+                    "shutdown"
                 ]
             },
             "HardwareModelRule": {
@@ -131892,22 +133467,42 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
+                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
                     },
                     "source": {
                         "$ref": "#/components/schemas/HardwareModelRuleSource",
                         "maxLength": 20,
-                        "description": "The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
+                        "description": "The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
                     },
                     "mode": {
                         "$ref": "#/components/schemas/HardwareModelRuleMode",
                         "maxLength": 10,
-                        "description": "How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match."
+                        "description": "How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides."
                     },
                     "pattern": {
                         "type": "string",
                         "maxLength": 250,
-                        "description": "The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                        "description": "The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                    },
+                    "order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end."
+                    },
+                    "conditions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                        },
+                        "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     },
                     "etag": {
                         "readOnly": true,
@@ -131922,6 +133517,29 @@
                 ],
                 "description": "Without the `fields` parameter the answer holds every property."
             },
+            "HardwareModelRuleCondition": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "As `source` of the rule."
+                    },
+                    "mode": {
+                        "type": "string",
+                        "description": "As `mode` of the rule."
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "As `pattern` of the rule."
+                    }
+                },
+                "required": [
+                    "source",
+                    "mode",
+                    "pattern"
+                ],
+                "additionalProperties": false
+            },
             "HardwareModelRuleCreate": {
                 "type": "object",
                 "properties": {
@@ -131933,22 +133551,42 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
+                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
                     },
                     "source": {
                         "$ref": "#/components/schemas/HardwareModelRuleSource",
                         "maxLength": 20,
-                        "description": "The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
+                        "description": "The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
                     },
                     "mode": {
                         "$ref": "#/components/schemas/HardwareModelRuleMode",
                         "maxLength": 10,
-                        "description": "How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match."
+                        "description": "How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides."
                     },
                     "pattern": {
                         "type": "string",
                         "maxLength": 250,
-                        "description": "The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                        "description": "The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                    },
+                    "order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end."
+                    },
+                    "conditions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                        },
+                        "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     }
                 },
                 "additionalProperties": false,
@@ -131969,6 +133607,8 @@
                     "source",
                     "mode",
                     "pattern",
+                    "order",
+                    "conditions",
                     "etag"
                 ]
             },
@@ -132019,22 +133659,42 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
+                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
                     },
                     "source": {
                         "$ref": "#/components/schemas/HardwareModelRuleSource",
                         "maxLength": 20,
-                        "description": "The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
+                        "description": "The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
                     },
                     "mode": {
                         "$ref": "#/components/schemas/HardwareModelRuleMode",
                         "maxLength": 10,
-                        "description": "How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match."
+                        "description": "How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides."
                     },
                     "pattern": {
                         "type": "string",
                         "maxLength": 250,
-                        "description": "The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                        "description": "The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                    },
+                    "order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end."
+                    },
+                    "conditions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                        },
+                        "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     },
                     "etag": {
                         "type": "string",
@@ -132059,22 +133719,42 @@
                             "integer",
                             "null"
                         ],
-                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
+                        "description": "The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value."
                     },
                     "source": {
                         "$ref": "#/components/schemas/HardwareModelRuleSource",
                         "maxLength": 20,
-                        "description": "The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
+                        "description": "The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know."
                     },
                     "mode": {
                         "$ref": "#/components/schemas/HardwareModelRuleMode",
                         "maxLength": 10,
-                        "description": "How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match."
+                        "description": "How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides."
                     },
                     "pattern": {
                         "type": "string",
                         "maxLength": 250,
-                        "description": "The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                        "description": "The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400."
+                    },
+                    "order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "description": "The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end."
+                    },
+                    "conditions": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                        },
+                        "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     },
                     "etag": {
                         "type": "string",
@@ -132088,7 +133768,9 @@
                     "manufacturerId",
                     "source",
                     "mode",
-                    "pattern"
+                    "pattern",
+                    "order",
+                    "conditions"
                 ]
             },
             "HardwareModelRuleSortField": {
@@ -132125,12 +133807,14 @@
                     "createdTime",
                     "createdBy",
                     "firmwarePolicy",
+                    "shutdown",
                     "-id",
                     "-name",
                     "-description",
                     "-createdTime",
                     "-createdBy",
-                    "-firmwarePolicy"
+                    "-firmwarePolicy",
+                    "-shutdown"
                 ]
             },
             "HistoryEntry": {
@@ -135882,7 +137566,7 @@
                         "type": "boolean"
                     },
                     "deploySnapins": {
-                        "description": "true for every snapin of the host, or the id of one.",
+                        "description": "true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable answers 400.",
                         "type": [
                             "boolean",
                             "integer"
@@ -136421,7 +138105,7 @@
                         "$ref": "#/components/schemas/ImageEngine",
                         "maxLength": 16,
                         "default": "partclone",
-                        "description": "The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull."
+                        "description": "The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN."
                     },
                     "wimCompress": {
                         "$ref": "#/components/schemas/ImageWimCompress",
@@ -136450,6 +138134,25 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it."
+                    },
+                    "wimSourceId": {
+                        "readOnly": true,
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The id of the image that holds the WIM file of this image. Read-only: `POST /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the other image is outside your sites."
+                    },
+                    "dataState": {
+                        "readOnly": true,
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
+                    },
+                    "wimFastStartupOff": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it."
                     },
                     "etag": {
                         "readOnly": true,
@@ -136745,7 +138448,7 @@
                         "$ref": "#/components/schemas/ImageEngine",
                         "maxLength": 16,
                         "default": "partclone",
-                        "description": "The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull."
+                        "description": "The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN."
                     },
                     "wimCompress": {
                         "$ref": "#/components/schemas/ImageWimCompress",
@@ -136762,6 +138465,11 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it."
+                    },
+                    "wimFastStartupOff": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it."
                     },
                     "storageGroupIds": {
                         "type": "array",
@@ -136786,6 +138494,295 @@
                 "enum": [
                     "partclone",
                     "wim"
+                ]
+            },
+            "ImageEngineCanceled": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "type": "integer",
+                        "description": "The new `dataState` of the image."
+                    },
+                    "deleted": {
+                        "type": "boolean",
+                        "description": "True when files can be gone."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "state",
+                    "deleted"
+                ]
+            },
+            "ImageEngineChange": {
+                "type": "object",
+                "properties": {
+                    "engine": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The new engine."
+                    },
+                    "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The `token` of the preview-engine answer. The change is refused with a 409 when the image or a storage node changed after the preview."
+                    },
+                    "deleteData": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "True deletes the data of the image: its files on every storage node, and its archived generations. Send it only when `hasData` is true."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "engine",
+                    "token"
+                ]
+            },
+            "ImageEngineChanged": {
+                "type": "object",
+                "properties": {
+                    "engine": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine of the image now."
+                    },
+                    "from": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine before the change."
+                    },
+                    "generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The new generation of the image."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "engine",
+                    "from",
+                    "generation"
+                ]
+            },
+            "ImageEngineDelete": {
+                "type": "object",
+                "properties": {
+                    "node": {
+                        "type": "string",
+                        "description": "The name of the storage node."
+                    },
+                    "folder": {
+                        "type": "string",
+                        "description": "The full path of the folder on it."
+                    },
+                    "outside": {
+                        "type": "boolean",
+                        "description": "True when the storage node is in no storage group of the image."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "node",
+                    "folder",
+                    "outside"
+                ]
+            },
+            "ImageEngineJob": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine of the image now."
+                    },
+                    "to": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine after the change."
+                    },
+                    "state": {
+                        "type": "string",
+                        "description": "`queued`, `files`, `archives`, `settling` or `failed`. A client must accept a state it does not know.",
+                        "example": "files"
+                    },
+                    "started": {
+                        "type": "boolean",
+                        "description": "True when FOG started to delete, so files can be gone."
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "What FOG does now, or why it waits or stopped."
+                    },
+                    "needsHelp": {
+                        "type": "boolean",
+                        "description": "True when the change stopped. Retry it or cancel it."
+                    },
+                    "createdBy": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The user who started it. null when FOG has no record of it."
+                    },
+                    "created": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When it started. null when it is not known."
+                    },
+                    "updated": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When FOG last changed it. null when it is not known."
+                    },
+                    "canRetry": {
+                        "type": "boolean",
+                        "description": "Whether retry-engine-change can run now."
+                    },
+                    "canCancel": {
+                        "type": "boolean",
+                        "description": "Whether cancel-engine-change can run now."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "from",
+                    "to",
+                    "state",
+                    "started",
+                    "message",
+                    "needsHelp",
+                    "createdBy",
+                    "created",
+                    "updated",
+                    "canRetry",
+                    "canCancel"
+                ]
+            },
+            "ImageEngineJobAnswer": {
+                "type": "object",
+                "properties": {
+                    "job": {
+                        "$ref": "#/components/schemas/ImageEngineJob"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "job"
+                ]
+            },
+            "ImageEnginePreview": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine of the image now."
+                    },
+                    "to": {
+                        "$ref": "#/components/schemas/ImageEngine",
+                        "description": "The engine after the change."
+                    },
+                    "allowed": {
+                        "type": "boolean",
+                        "description": "True when the change can run. When hasData is true, the POST also needs deleteData."
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "Identifies the state that the preview saw. Send it with the change. Do not parse it. Empty when `allowed` is false."
+                    },
+                    "refusals": {
+                        "type": "array",
+                        "description": "Everything that stops the change.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageEngineRefusal"
+                        }
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "description": "What to check before the next capture. A warning stops nothing.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "schedules": {
+                        "type": "array",
+                        "description": "The names of the active schedules that cannot run with the new engine.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "notChecked": {
+                        "type": "array",
+                        "description": "The disabled storage nodes that FOG did not check. Old files can still be there. Delete them before you enable the node again.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "hasData": {
+                        "type": "boolean",
+                        "description": "True when the image has files or archived generations."
+                    },
+                    "willDelete": {
+                        "type": "array",
+                        "description": "The folders that a change with `deleteData` deletes. Empty without the delete permission, and while `job` is there.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageEngineDelete"
+                        }
+                    },
+                    "generations": {
+                        "type": "array",
+                        "description": "The archived generations that a change with `deleteData` deletes. Empty without the delete permission, and while `job` is there.",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    "job": {
+                        "description": "The change that deletes the data of the image now. null when there is none.",
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ImageEngineJob"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "from",
+                    "to",
+                    "allowed",
+                    "token",
+                    "refusals",
+                    "warnings",
+                    "schedules",
+                    "notChecked",
+                    "hasData",
+                    "willDelete",
+                    "generations",
+                    "job"
+                ]
+            },
+            "ImageEngineRefusal": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "The kind of the refusal. A client must accept a code it does not know.",
+                        "example": "protected"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "What stops the change, and what to do."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "code",
+                    "text"
                 ]
             },
             "ImageField": {
@@ -136821,6 +138818,9 @@
                     "wimIndex",
                     "wimAppliedBytes",
                     "wimRecovery",
+                    "wimSourceId",
+                    "dataState",
+                    "wimFastStartupOff",
                     "etag",
                     "storageGroupIds"
                 ]
@@ -137364,7 +139364,7 @@
                         "$ref": "#/components/schemas/ImageEngine",
                         "maxLength": 16,
                         "default": "partclone",
-                        "description": "The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull."
+                        "description": "The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN."
                     },
                     "wimCompress": {
                         "$ref": "#/components/schemas/ImageWimCompress",
@@ -137393,6 +139393,25 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it."
+                    },
+                    "wimSourceId": {
+                        "readOnly": true,
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The id of the image that holds the WIM file of this image. Read-only: `POST /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the other image is outside your sites."
+                    },
+                    "dataState": {
+                        "readOnly": true,
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
+                    },
+                    "wimFastStartupOff": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it."
                     },
                     "etag": {
                         "type": "string",
@@ -137526,7 +139545,7 @@
                         "$ref": "#/components/schemas/ImageEngine",
                         "maxLength": 16,
                         "default": "partclone",
-                        "description": "The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull."
+                        "description": "The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN."
                     },
                     "wimCompress": {
                         "$ref": "#/components/schemas/ImageWimCompress",
@@ -137555,6 +139574,25 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it."
+                    },
+                    "wimSourceId": {
+                        "readOnly": true,
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The id of the image that holds the WIM file of this image. Read-only: `POST /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the other image is outside your sites."
+                    },
+                    "dataState": {
+                        "readOnly": true,
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
+                    },
+                    "wimFastStartupOff": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it."
                     },
                     "etag": {
                         "type": "string",
@@ -137596,6 +139634,7 @@
                     "wimCompress",
                     "cleanBootEntries",
                     "wimRecovery",
+                    "wimFastStartupOff",
                     "storageGroupIds"
                 ]
             },
@@ -137776,6 +139815,8 @@
                     "wimIndex",
                     "wimAppliedBytes",
                     "wimRecovery",
+                    "dataState",
+                    "wimFastStartupOff",
                     "-id",
                     "-name",
                     "-description",
@@ -137799,7 +139840,9 @@
                     "-cleanBootEntries",
                     "-wimIndex",
                     "-wimAppliedBytes",
-                    "-wimRecovery"
+                    "-wimRecovery",
+                    "-dataState",
+                    "-wimFastStartupOff"
                 ]
             },
             "ImageType": {
@@ -138219,6 +140262,43 @@
                     "refusal"
                 ]
             },
+            "ImageWimEditionCreate": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The name of the new image.",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "example": "Win11 Pro"
+                    },
+                    "index": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "An index of the file.",
+                        "example": 6
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "index"
+                ]
+            },
+            "ImageWimEditionCreated": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The id of the new image."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "id"
+                ]
+            },
             "ImageWimFile": {
                 "type": "object",
                 "properties": {
@@ -138234,6 +140314,10 @@
                         "type": "integer",
                         "minimum": 0,
                         "description": "The size of image.wim."
+                    },
+                    "fileId": {
+                        "type": "string",
+                        "description": "Identifies the file that was read. Send it with the import. Do not parse it."
                     },
                     "index": {
                         "type": "integer",
@@ -138252,6 +140336,7 @@
                     "folder",
                     "nodeName",
                     "fileBytes",
+                    "fileId",
                     "index",
                     "editions"
                 ]
@@ -138264,6 +140349,10 @@
                         "minimum": 1,
                         "description": "An index of the file.",
                         "example": 6
+                    },
+                    "fileId": {
+                        "type": "string",
+                        "description": "The `fileId` of the read-wim answer. Recommended: the import is then refused with 409 when the folder or the file changed after the read."
                     }
                 },
                 "additionalProperties": false,
@@ -141624,6 +143713,28 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "imageAssignment": {
+                        "description": "null means the host explicitly has no image assignment.",
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PeerExportHostImageAssignment"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "snapinAssignmentIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "Source Snapin IDs in run order. An empty list means no assignments. The list is omitted when it is unavailable or incomplete."
+                    },
+                    "snapinHost": {
+                        "$ref": "#/components/schemas/PeerExportHostSnapinHost"
                     }
                 },
                 "additionalProperties": false,
@@ -141631,6 +143742,25 @@
                     "id",
                     "name"
                 ]
+            },
+            "PeerExportHostImageAssignment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "generation"
+                ],
+                "description": "An image ID in the source server namespace and its current generation."
             },
             "PeerExportHostPage": {
                 "type": "object",
@@ -141655,6 +143785,15 @@
                     },
                     "links": {
                         "$ref": "#/components/schemas/PageLinks"
+                    },
+                    "inventoryObservations": {
+                        "$ref": "#/components/schemas/PeerInventoryObservationVersion"
+                    },
+                    "imageAssignments": {
+                        "$ref": "#/components/schemas/PeerImageAssignmentVersion"
+                    },
+                    "snapinAssignments": {
+                        "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
                     }
                 },
                 "additionalProperties": false,
@@ -141664,6 +143803,36 @@
                     "data",
                     "page",
                     "links"
+                ]
+            },
+            "PeerExportHostSnapinHost": {
+                "type": "object",
+                "properties": {
+                    "serverId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "example": "21111111111111111111111111111112",
+                        "description": "The persistent origin ID of this server. Together with the collection and row ID, it identifies a record."
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/PeerExportHostSnapinHostType"
+                    },
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "serverId",
+                    "type",
+                    "id"
+                ]
+            },
+            "PeerExportHostSnapinHostType": {
+                "type": "string",
+                "enum": [
+                    "host"
                 ]
             },
             "PeerExportInventory": {
@@ -141851,6 +144020,16 @@
                     "links"
                 ]
             },
+            "PeerExportInventoryResponse": {
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/PeerExportInventoryPage"
+                    },
+                    {
+                        "$ref": "#/components/schemas/PeerInventoryObservationPage"
+                    }
+                ]
+            },
             "PeerExportMacAddressAssociation": {
                 "type": "object",
                 "properties": {
@@ -141916,6 +144095,217 @@
                 ]
             },
             "PeerExportVersion": {
+                "type": "integer",
+                "enum": [
+                    1
+                ]
+            },
+            "PeerImageAssignmentVersion": {
+                "type": "integer",
+                "enum": [
+                    1
+                ]
+            },
+            "PeerInventoryObservation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "host": {
+                        "$ref": "#/components/schemas/PeerInventoryObservationHost"
+                    },
+                    "observerServerId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                    },
+                    "collectedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "hardware": {
+                        "$ref": "#/components/schemas/PeerInventoryObservationHardware"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "host",
+                    "observerServerId",
+                    "collectedAt",
+                    "hardware"
+                ]
+            },
+            "PeerInventoryObservationHardware": {
+                "type": "object",
+                "properties": {
+                    "sysMan": {
+                        "type": "string"
+                    },
+                    "sysProduct": {
+                        "type": "string"
+                    },
+                    "sysVersion": {
+                        "type": "string"
+                    },
+                    "sysSerial": {
+                        "type": "string"
+                    },
+                    "sysUuid": {
+                        "type": "string"
+                    },
+                    "sysType": {
+                        "type": "string"
+                    },
+                    "biosVersion": {
+                        "type": "string"
+                    },
+                    "biosVendor": {
+                        "type": "string"
+                    },
+                    "biosDate": {
+                        "type": "string"
+                    },
+                    "mbMan": {
+                        "type": "string"
+                    },
+                    "mbProductName": {
+                        "type": "string"
+                    },
+                    "mbVersion": {
+                        "type": "string"
+                    },
+                    "mbSerial": {
+                        "type": "string"
+                    },
+                    "mbAsset": {
+                        "type": "string"
+                    },
+                    "cpuMan": {
+                        "type": "string"
+                    },
+                    "cpuVersion": {
+                        "type": "string"
+                    },
+                    "cpuCurrent": {
+                        "type": "string"
+                    },
+                    "cpuMax": {
+                        "type": "string"
+                    },
+                    "mem": {
+                        "type": "string"
+                    },
+                    "memSerials": {
+                        "type": "string"
+                    },
+                    "hdModel": {
+                        "type": "string"
+                    },
+                    "hdSerial": {
+                        "type": "string"
+                    },
+                    "hdFirmware": {
+                        "type": "string"
+                    },
+                    "caseMan": {
+                        "type": "string"
+                    },
+                    "caseVer": {
+                        "type": "string"
+                    },
+                    "caseSerial": {
+                        "type": "string"
+                    },
+                    "caseAsset": {
+                        "type": "string"
+                    },
+                    "gpuVendors": {
+                        "type": "string"
+                    },
+                    "gpuProducts": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+            },
+            "PeerInventoryObservationHost": {
+                "type": "object",
+                "properties": {
+                    "serverId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/PeerInventoryObservationHostType"
+                    },
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "serverId",
+                    "type",
+                    "id"
+                ]
+            },
+            "PeerInventoryObservationHostType": {
+                "type": "string",
+                "enum": [
+                    "host"
+                ]
+            },
+            "PeerInventoryObservationPage": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "$ref": "#/components/schemas/PeerExportVersion"
+                    },
+                    "serverId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "example": "21111111111111111111111111111112",
+                        "description": "The persistent origin ID of this server. Together with the collection and row ID, it identifies a record."
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PeerInventoryObservation"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/Page"
+                    },
+                    "links": {
+                        "$ref": "#/components/schemas/PageLinks"
+                    },
+                    "inventoryObservations": {
+                        "$ref": "#/components/schemas/PeerInventoryObservationVersion"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "version",
+                    "serverId",
+                    "data",
+                    "page",
+                    "links",
+                    "inventoryObservations"
+                ]
+            },
+            "PeerInventoryObservationVersion": {
+                "type": "integer",
+                "enum": [
+                    1
+                ]
+            },
+            "PeerSnapinAssignmentVersion": {
                 "type": "integer",
                 "enum": [
                     1
@@ -143004,6 +145394,7 @@
                     "image_restore.not_found",
                     "image_type.not_found",
                     "image_verification.not_found",
+                    "imagetransfer.engine_unsupported",
                     "imagetransfer.no_serving_node",
                     "imagetransfer.not_verified",
                     "inventory.not_found",
@@ -143054,6 +145445,7 @@
                     "snapin_group_association.not_found",
                     "snapin_job.not_found",
                     "snapin_task.not_found",
+                    "snapintransfer.no_serving_node",
                     "software.not_found",
                     "software_association.not_found",
                     "software_status.not_found",
@@ -145212,6 +147604,10 @@
                         "type": "string",
                         "maxLength": 255
                     },
+                    "allowRemotePull": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "readOnly": true,
                         "type": "string",
@@ -145461,6 +147857,10 @@
                         "type": "string",
                         "maxLength": 255
                     },
+                    "allowRemotePull": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "storageGroupIds": {
                         "type": "array",
                         "items": {
@@ -145505,6 +147905,7 @@
                     "rerunLimit",
                     "fileMtime",
                     "fileSource",
+                    "allowRemotePull",
                     "etag",
                     "storageGroupIds"
                 ]
@@ -145996,6 +148397,10 @@
                         "type": "string",
                         "maxLength": 255
                     },
+                    "allowRemotePull": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -146124,6 +148529,10 @@
                         "type": "string",
                         "maxLength": 255
                     },
+                    "allowRemotePull": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -146163,6 +148572,7 @@
                     "rerunLimit",
                     "fileMtime",
                     "fileSource",
+                    "allowRemotePull",
                     "storageGroupIds"
                 ]
             },
@@ -146195,6 +148605,7 @@
                     "rerunLimit",
                     "fileMtime",
                     "fileSource",
+                    "allowRemotePull",
                     "-id",
                     "-name",
                     "-description",
@@ -146220,7 +148631,8 @@
                     "-anon3",
                     "-rerunLimit",
                     "-fileMtime",
-                    "-fileSource"
+                    "-fileSource",
+                    "-allowRemotePull"
                 ]
             },
             "SnapinTask": {
@@ -148771,7 +151183,8 @@
                         "type": [
                             "integer",
                             "null"
-                        ]
+                        ],
+                        "description": "The image that was deployed, also when it uses the WIM file of another image."
                     },
                     "wol": {
                         "type": "boolean",
@@ -149218,7 +151631,8 @@
                         "type": [
                             "integer",
                             "null"
-                        ]
+                        ],
+                        "description": "The image that was deployed, also when it uses the WIM file of another image."
                     },
                     "wol": {
                         "type": "boolean",
@@ -149410,7 +151824,8 @@
                         "type": [
                             "integer",
                             "null"
-                        ]
+                        ],
+                        "description": "The image that was deployed, also when it uses the WIM file of another image."
                     },
                     "wol": {
                         "type": "boolean",
