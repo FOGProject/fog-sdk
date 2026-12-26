@@ -158,6 +158,13 @@ test('the size limits of a list change nothing in the generated code', () => {
   assert.deepEqual(list({ minItems: 1, maxItems: 3 }), list({}));
 });
 
+test('a list that can be null keeps the type of its entries', () => {
+  const list = (schema) => broken((d, p, s) => { s.Widget.properties.parts = schema; });
+  const model = JSON.stringify(list({ type: ['array', 'null'], items: ref('Page') })());
+  assert.ok(model.includes('{"kind":"union","of":[{"kind":"array","items":{"kind":"ref","name":"Page"}},'), model);
+  assert.throws(list({ type: ['array', 'null'] }), /array without items/);
+});
+
 test('an unknown key or nullable on an enum schema fails', () => {
   const kind = (extra) => (d, p, s) => { s.Kind = { type: 'string', enum: ['a'], ...extra }; };
   fails(kind({ nullable: true }), 'Kind/nullable', /unknown enum keyword/);
@@ -265,6 +272,48 @@ test('each remote export is a resource with a list', () => {
     '/remote-export/widgets/all/get', /unknown operation shape/);
 });
 
+test('an object can be sent and answered when each of its fields is always there', () => {
+  const part = (properties, required) => (d, p, s) => {
+    s.Part = object(properties, required);
+    s.Widget.properties.part = ref('Part');
+    s.WidgetCreate.properties.part = ref('Part');
+  };
+  broken(part({ a: { type: 'string' }, b: { type: 'string' } }, ['a', 'b']))();
+  fails(part({ a: { type: 'string' }, b: { type: 'string' } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({ a: { type: 'string', readOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({ a: { type: 'string', writeOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+});
+
+test('what only another FOG server asks for is left out, and only when the config names it', () => {
+  const document = probe();
+  exported(document, document.paths, document.components.schemas);
+  const plain = JSON.stringify(read(document, config));
+  const { schemas } = document.components;
+  const { get } = document.paths['/remote-export/widgets'];
+  schemas.OtherPage = object({ rows: { type: 'integer' } });
+  schemas.WidgetAnswer = { oneOf: [ref('WidgetExport'), ref('OtherPage')] };
+  get.parameters.push({ name: 'other', in: 'query', schema: { type: 'integer' } });
+  get.responses[200] = json('WidgetAnswer');
+  const named = { parameter: 'other', answer: 'WidgetExport', schemas: ['WidgetAnswer', 'OtherPage'] };
+  assert.equal(JSON.stringify(read(document, { ...config, serverOnly: { '/remote-export/widgets': named } })), plain);
+  assert.throws(() => read(document, config), /oneOf/);
+  assert.throws(() => read(document, { ...config, serverOnly: { '/remote-export/widgets': { ...named, parameter: 'more' } } }),
+    /oneOf/);
+});
+
+test('an action with two answers gives one type that is either of them', () => {
+  const spin = (answers) => (d, p) => {
+    p['/widgets/{id}/actions/spin'].post.responses = answers;
+  };
+  const document = probe();
+  spin({ 200: json('Widget'), 202: json('Page') })(document, document.paths);
+  const model = read(document, config);
+  assert.match(ts.emit(model).get('types.ts'), /export type WidgetSpinAnswer = Widget \| Page;/);
+  assert.match(ts.emit(model).get('resources.ts'), /spin\([^)]*\): Promise<Result<WidgetSpinAnswer>>/);
+  assert.match(emitters.py.emit(model).get('types.py'), /WidgetSpinAnswer: TypeAlias = .*Widget.*Page/);
+  fails(spin({ 200: json('Widget'), 204: {} }), 'actions/spin', /beside one with no body/);
+});
+
 test('the tag of an object is not a field of a request body: If-Match carries it', () => {
   const document = probe();
   const { Widget, WidgetPatch } = document.components.schemas;
@@ -301,14 +350,6 @@ test('a line break in an enum value or a property name fails', () => {
     fails((d, p, s) => { s.Kind = { type: 'string', enum: [bad] }; }, 'Kind/enum', /control character/);
     fails((d, p, s) => { s.Widget.properties[bad] = { type: 'string' }; }, 'Widget/properties', /control character/);
   }
-});
-
-test('an object schema used both in a request and in an answer fails', () => {
-  fails((d, p, s) => {
-    s.Part = object({});
-    s.Widget.properties.part = ref('Part');
-    s.WidgetCreate.properties.part = ref('Part');
-  }, 'schemas/Part', /request and in an answer/);
 });
 
 const delivery = (d) => {

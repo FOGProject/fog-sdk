@@ -51,6 +51,7 @@
     { "match": "request.conflict", "class": "FogConflictError" },
     { "match": "resource.duplicate", "class": "FogConflictError" },
     { "match": "imagetransfer.*", "class": "FogConflictError" },
+    { "match": "snapintransfer.*", "class": "FogConflictError" },
     { "match": "idempotency.*", "class": "FogIdempotencyError" },
     { "match": "rate_limit.*", "class": "FogRateLimitError" },
     { "match": "server.*", "class": "FogServerError" },
@@ -68,6 +69,21 @@
     "429": "FogRateLimitError",
     "4xx": "FogRequestError",
     "5xx": "FogServerError"
+  },
+  "serverOnly": {
+    "/remote-export/hosts": { "parameter": "imageAssignments" },
+    "/remote-export/inventories": {
+      "parameter": "observations",
+      "answer": "PeerExportInventoryPage",
+      "schemas": [
+        "PeerExportInventoryResponse",
+        "PeerInventoryObservationPage",
+        "PeerInventoryObservation",
+        "PeerInventoryObservationHost",
+        "PeerInventoryObservationHostType",
+        "PeerInventoryObservationHardware"
+      ]
+    }
   },
   "naming": {
     "operations": {
