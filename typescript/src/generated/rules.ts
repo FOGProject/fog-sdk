@@ -108,6 +108,10 @@ export const errorFamilies = [
     class: 'FogConflictError'
   },
   {
+    match: 'snapintransfer.*',
+    class: 'FogConflictError'
+  },
+  {
     match: 'idempotency.*',
     class: 'FogIdempotencyError'
   },

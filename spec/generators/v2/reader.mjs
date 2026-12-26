@@ -25,7 +25,7 @@ const OPERATION_KEYS = new Set([
 const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
   'format', 'default', 'description', 'minimum', 'maximum', 'maxLength', 'minLength', 'pattern', 'minItems',
-  'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
+  'maxItems', 'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
   'minProperties', 'maxProperties',
 ]);
 // Siblings of a $ref that are known to change no type. Any other would be
@@ -107,7 +107,43 @@ const refName = (ref, kind, where) => {
   return ref.slice(prefix.length);
 };
 
-export function read(document, config) {
+// Leaves out what only another FOG server asks for: a query parameter of a
+// remote export, and the other answer that it gives. The clients never send it,
+// so they always get the plain page. The config names each one, so a new one
+// still fails. When the document has the parameter, all that the config names
+// with it must be there as well.
+const withoutServerOnly = (document, serverOnly) => {
+  const plain = structuredClone(document);
+  const all = plain.components?.schemas ?? {};
+  for (const [path, { parameter, answer, properties = [], schemas = [] }] of Object.entries(serverOnly ?? {})) {
+    const where = `#/paths/${path}/get`;
+    const operation = plain.paths?.[path]?.get;
+    const asked = operation?.parameters?.find((entry) => entry.name === parameter);
+    if (!asked) continue;
+    if (asked.required) fail(`${where}/parameters`, `the parameter ${parameter} is required`);
+    operation.parameters = operation.parameters.filter((entry) => entry !== asked);
+    if (answer) {
+      const plainPage = `#/components/schemas/${answer}`;
+      const schema = operation.responses?.['200']?.content?.['application/json']?.schema;
+      const either = all[String(schema?.$ref).split('/').pop()]?.oneOf ?? [];
+      if (!either.some((one) => one.$ref === plainPage)) fail(`${where}/responses/200`, `${answer} is not one of the answers`);
+      schema.$ref = plainPage;
+    }
+    for (const [name, property] of properties.map((one) => one.split('.'))) {
+      if (!all[name]?.properties?.[property]) fail(`#/components/schemas/${name}`, `no property ${property}`);
+      if (all[name].required?.includes(property)) fail(`#/components/schemas/${name}`, `${property} is always sent`);
+      delete all[name].properties[property];
+    }
+    for (const name of schemas) {
+      if (!all[name]) fail(`#/components/schemas/${name}`, 'the config names it, and the document has no such schema');
+      delete all[name];
+    }
+  }
+  return plain;
+};
+
+export function read(source, config) {
+  const document = withoutServerOnly(source, config.serverOnly);
   if (!String(document.openapi).startsWith('3.1')) fail('#/openapi', `expected 3.1, got ${document.openapi}`);
   onlyKeys(document, ROOT_KEYS, '#', 'unknown top-level key');
   const components = document.components ?? {};
@@ -178,7 +214,11 @@ export function read(document, config) {
     if (Array.isArray(schema.type)) {
       if (schema.format === 'binary') fail(`${where}/format`, 'a binary format in a union with another type');
       if (!schema.type.length) fail(`${where}/type`, 'an empty list of types');
-      return { kind: 'union', of: schema.type.map((type) => typeOf({ type }, where)) };
+      // A list that can be null: what it holds belongs to the list.
+      return {
+        kind: 'union',
+        of: schema.type.map((type) => typeOf(type === 'array' ? { type, items: schema.items } : { type }, where)),
+      };
     }
     if (schema.type === 'array') {
       if (!schema.items) fail(where, 'array without items');
@@ -200,6 +240,9 @@ export function read(document, config) {
 
   const schemas = new Map();
   const schemaNames = new Map();
+  // One type for a request and an answer is right only when each field is
+  // always there, and can be sent.
+  const bothWays = new Set();
   for (const [name, schema] of Object.entries(rawSchemas)) {
     const where = `#/components/schemas/${name}`;
     const renamed = schemaName(name);
@@ -261,6 +304,7 @@ export function read(document, config) {
       // An object with no properties is free-form.
       const kind = schema.properties ? 'object' : 'map';
       schemas.set(renamed, { ...base, kind, properties, ...(one ? { exactlyOne: true } : {}) });
+      if (properties.length && properties.every((p) => p.required && !p.readOnly && !p.masked)) bothWays.add(renamed);
     } else {
       fail(where, `unknown component schema of type ${JSON.stringify(schema.type)}`);
     }
@@ -320,8 +364,11 @@ export function read(document, config) {
   // The success schema of an operation, or null for no content. Every error
   // answer must be the one Problem schema. `secret` is whether the server says
   // the success answer must not be stored.
-  const responses = (operation, where) => {
+  const passwords = (name) => Object.entries(document.components.schemas[name]?.properties ?? {})
+    .filter(([, property]) => property.format === 'password').map(([field]) => field);
+  const responses = (operation, where, isAction) => {
     let success;
+    const bodies = new Set();
     let secret = false;
     for (const [status, response] of Object.entries(operation.responses ?? {})) {
       const at = `${where}/responses/${status}`;
@@ -341,14 +388,27 @@ export function read(document, config) {
           if (content.length !== 1 || type !== 'application/json') fail(at, `unknown content type ${type}`);
           name = schemaName(bodyRef(media.schema, `${at}/content/${type}/schema`));
         }
-        if (success !== undefined && success !== name) fail(at, 'two success answers with different bodies');
+        if (success !== undefined && (success === null) !== (name === null)) {
+          fail(at, 'a success answer with a body beside one with no body');
+        }
         success = name;
+        bodies.add(name);
         secret ||= response.headers?.['Cache-Control'] !== undefined;
       } else if (status !== '304') {
         fail(at, 'unknown status');
       }
     }
     if (success === undefined) fail(where, 'no success answer');
+    // Two answers, such as done and started, are one named type: either of them.
+    if (bodies.size > 1) {
+      if (!isAction) fail(where, 'two success answers with different bodies');
+      if (secret || [...bodies].some((name) => passwords(name).length)) {
+        fail(where, 'two success answers with different bodies, and a secret');
+      }
+      success = `${operation.operationId.replace('_', '')}Answer`;
+      unique(schemaNames, success, `${where}/responses`);
+      schemas.set(success, { name: success, kind: 'union', of: [...bodies].map((name) => ({ kind: 'ref', name })) });
+    }
     return { responseSchema: success, secret };
   };
 
@@ -356,8 +416,7 @@ export function read(document, config) {
   // hide it only in the answer of a POST that says Cache-Control, so a mark on
   // any other answer stops here, not in somebody's console.
   const secretFields = (name, secret, method, where) => {
-    const fields = Object.entries(document.components.schemas[name]?.properties ?? {})
-      .filter(([, property]) => property.format === 'password').map(([field]) => field);
+    const fields = passwords(name);
     if (!secret && !fields.length) return fields;
     if (method !== 'post' || !secret || !fields.length) {
       fail(where, `only a post with Cache-Control and a format: password field is understood as a secret (${name})`);
@@ -454,7 +513,7 @@ export function read(document, config) {
         parameter(entry, `${where}/parameters/${index}`));
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
       if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
-      const { responseSchema, secret } = responses(operation, where);
+      const { responseSchema, secret } = responses(operation, where, shaped === 'action');
       const { requestSchema, multipart } = request(method, operation, where);
 
       let kind = shaped;
@@ -627,7 +686,7 @@ export function read(document, config) {
     [query.fields, query.sort, ...(query.filter ?? []).map((field) => field.type.name)]));
   for (const schema of schemas.values()) {
     if (schema.kind === 'object') {
-      if (answered.has(schema.name) && sent.has(schema.name)) {
+      if (answered.has(schema.name) && sent.has(schema.name) && !bothWays.has(schema.name)) {
         fail(`#/components/schemas/${schema.name}`, 'one object schema is in a request and in an answer');
       }
       schema.answer = answered.has(schema.name);
