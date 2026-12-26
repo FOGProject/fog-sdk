@@ -219,7 +219,12 @@ import type {
   ImageAssociationPatch,
   ImageAssociationReplace,
   ImageAssociationSortField,
+  ImageChangeEngineAnswer,
   ImageCreate,
+  ImageEngineCanceled,
+  ImageEngineChange,
+  ImageEngineJobAnswer,
+  ImageEnginePreview,
   ImageField,
   ImageFilter,
   ImageGeneration,
@@ -254,6 +259,8 @@ import type {
   ImageVerificationField,
   ImageVerificationFilter,
   ImageVerificationSortField,
+  ImageWimEditionCreate,
+  ImageWimEditionCreated,
   ImageWimFile,
   ImageWimImport,
   ImageWimImported,
@@ -589,7 +596,7 @@ export interface RemoteExportMacAddressAssociationsResource {
 }
 
 export interface RemoteExportInventoriesResource {
-  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it pulled from another server is not here yet. A later version adds the ID of the origin server and the ID of the origin host to the row. */
+  /** Export a page of source-owned records. Reads records with verified local ownership, in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection. The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it pulled from another server is here only with observations=1. The same is true for a host of this server whose last report did not have every hardware field. Hardware that another server collected is never here. With observations=1, reads hardware collected by this server with the canonical host reference and the collecting server ID. Tags are excluded. */
   list: ListMethods<PeerExportInventory, never, never, never>['list'];
 }
 
@@ -978,7 +985,7 @@ export interface ImagesResource {
   patch: PatchMethods<ImagePatch, Image>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Image, ImagePatch, Image>['modify'];
-  /** Delete an object. */
+  /** Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and nothing is deleted. */
   delete: DeleteMethods['delete'];
   /** Check every copy of an image. It asks every storage node that holds the image to check its copy. The rows of /image-verifications show the results. */
   verify(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
@@ -986,6 +993,16 @@ export interface ImagesResource {
   readWim(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageWimFile>>;
   /** Import one index of the WIM file in the folder of an image. It reads the applied size and the architecture from the file, so a write of the fields would not do. The image can deploy after a storage node has verified the file. When the file changes before that, the image needs a new import. The answer is a 409 when the file or the image is not ready. */
   importWim(id: number, body: ImageWimImport, options?: CallOptions & PostOptions): Promise<Result<ImageWimImported>>;
+  /** Make another image from the WIM file of an image. It makes another image of one index of the WIM file of this image. The new image has no files of its own, so a create of /images would not do. It needs the create and the edit permission. Only a unicast deploy can use the new image. The answer is a 409 when the file or the image is not ready, or when the name is used. */
+  createWimEdition(id: number, body: ImageWimEditionCreate, options?: CallOptions & PostOptions): Promise<Result<ImageWimEditionCreated>>;
+  /** Check if the imaging engine of an image can change. It asks every enabled storage node if it holds data of the image. The server stores no answer, so it is no object to read. While FOG deletes the data of the image, `job` has the progress and no storage node is asked. It needs the edit permission. With the delete permission too, it names what a change with `deleteData` deletes. */
+  previewEngine(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageEnginePreview>>;
+  /** Change the imaging engine of an image. It resets the capture settings, revokes the boot PINs and ends open transfers, so a write of the engine field would not do. An image with data needs `deleteData`: FOG then deletes its files and its archived generations first, and the answer is a 202. That needs the edit and the delete permission. The answer is a 409 when the image has data and `deleteData` is not true, is in use, or changed after the preview. */
+  changeEngine(id: number, body: ImageEngineChange, options?: CallOptions & PostOptions): Promise<Result<ImageChangeEngineAnswer>>;
+  /** Try the stopped imaging engine change of an image again. It starts a stopped delete of the files again, also of files that came back, so a write of a field would not do. It needs the edit and the delete permission. The answer is a 409 when the change is not stopped. */
+  retryEngineChange(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageEngineJobAnswer>>;
+  /** Cancel the imaging engine change of an image. It ends the delete of the files. When files are gone already, the image keeps its engine and waits for a new capture. The answer is a 409 when a delete runs at this moment, or when no change is there. */
+  cancelEngineChange(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageEngineCanceled>>;
 }
 
 export interface ImageAssociationsResource {
@@ -2344,7 +2361,7 @@ export const resourceTable: ResourceTable = {
   },
   images: {
     path: '/images',
-    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimRecovery', 'storageGroupIds'],
+    writable: ['name', 'description', 'path', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimRecovery', 'wimFastStartupOff', 'storageGroupIds'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2355,6 +2372,11 @@ export const resourceTable: ResourceTable = {
       verify: { kind: 'action', method: 'POST', path: '/{id}/actions/verify', id: true },
       readWim: { kind: 'action', method: 'POST', path: '/{id}/actions/read-wim', id: true },
       importWim: { kind: 'action', method: 'POST', path: '/{id}/actions/import-wim', id: true, body: true },
+      createWimEdition: { kind: 'action', method: 'POST', path: '/{id}/actions/create-wim-edition', id: true, body: true },
+      previewEngine: { kind: 'action', method: 'POST', path: '/{id}/actions/preview-engine', id: true },
+      changeEngine: { kind: 'action', method: 'POST', path: '/{id}/actions/change-engine', id: true, body: true },
+      retryEngineChange: { kind: 'action', method: 'POST', path: '/{id}/actions/retry-engine-change', id: true },
+      cancelEngineChange: { kind: 'action', method: 'POST', path: '/{id}/actions/cancel-engine-change', id: true },
     },
   },
   imageAssociations: {
@@ -2417,7 +2439,7 @@ export const resourceTable: ResourceTable = {
   },
   snapins: {
     path: '/snapins',
-    writable: ['name', 'description', 'file', 'args', 'reboot', 'shutdown', 'runWith', 'runWithArgs', 'protected', 'isEnabled', 'toReplicate', 'hide', 'beforeSoftware', 'os', 'timeout', 'returnCodes', 'packType', 'hash', 'size', 'anon3', 'rerunLimit', 'fileMtime', 'fileSource', 'storageGroupIds'],
+    writable: ['name', 'description', 'file', 'args', 'reboot', 'shutdown', 'runWith', 'runWithArgs', 'protected', 'isEnabled', 'toReplicate', 'hide', 'beforeSoftware', 'os', 'timeout', 'returnCodes', 'packType', 'hash', 'size', 'anon3', 'rerunLimit', 'fileMtime', 'fileSource', 'allowRemotePull', 'storageGroupIds'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2693,7 +2715,7 @@ export const resourceTable: ResourceTable = {
   },
   hardwareModels: {
     path: '/hardware-models',
-    writable: ['name', 'description', 'firmwarePolicy'],
+    writable: ['name', 'description', 'firmwarePolicy', 'shutdown'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -2705,7 +2727,7 @@ export const resourceTable: ResourceTable = {
   },
   hardwareModelRules: {
     path: '/hardware-model-rules',
-    writable: ['modelId', 'manufacturerId', 'source', 'mode', 'pattern'],
+    writable: ['modelId', 'manufacturerId', 'source', 'mode', 'pattern', 'order', 'conditions'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

@@ -1191,7 +1191,7 @@ export interface GroupTaskStart {
   shutdown?: boolean;
   debug?: boolean;
   wol?: boolean;
-  /** true for every snapin of the host, or the id of one. */
+  /** true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable answers 400. */
   deploySnapins?: boolean | number;
   snapinAbortOnFailure?: boolean;
   /** Capture only: cancel the queued snapins of the host first. */
@@ -1320,6 +1320,8 @@ export interface HardwareModel {
   createdBy: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy: HardwareModelFirmwarePolicy;
+  /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
+  shutdown: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -1380,6 +1382,8 @@ export interface HardwareModelCreate {
   description?: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy?: HardwareModelFirmwarePolicy;
+  /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
+  shutdown?: boolean;
 }
 
 export type HardwareModelField =
@@ -1389,6 +1393,7 @@ export type HardwareModelField =
   | 'createdTime'
   | 'createdBy'
   | 'firmwarePolicy'
+  | 'shutdown'
   | 'etag'
   | (string & {});
 
@@ -1457,6 +1462,8 @@ export interface HardwareModelPatch {
   description?: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy?: HardwareModelFirmwarePolicy;
+  /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
+  shutdown?: boolean;
 }
 
 export interface HardwareModelReplace {
@@ -1464,34 +1471,53 @@ export interface HardwareModelReplace {
   description: string;
   /** The firmware policy of the model. It only tightens. A host gets the stricter of this value and the FOG_FIRMWARE_APPROVAL setting, compared as off, then required, then none. `inherit` uses the setting. `none` lets the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit (or .create); without it the answer is a 403. */
   firmwarePolicy: HardwareModelFirmwarePolicy;
+  /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
+  shutdown: boolean;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
 export interface HardwareModelRule {
   id: number;
   modelId: number;
-  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
   manufacturerId: number | null;
-  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
+  /** The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
-  /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
+  /** How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides. */
   mode: HardwareModelRuleMode;
-  /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
+  /** The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
   pattern: string;
+  /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
+  order: number | null;
+  /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
+  conditions: HardwareModelRuleCondition[] | null;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
 
+export interface HardwareModelRuleCondition {
+  /** As `source` of the rule. */
+  source: string;
+  /** As `mode` of the rule. */
+  mode: string;
+  /** As `pattern` of the rule. */
+  pattern: string;
+}
+
 export interface HardwareModelRuleCreate {
   modelId: number;
-  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
   manufacturerId: number | null;
-  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
+  /** The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
-  /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
+  /** How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides. */
   mode: HardwareModelRuleMode;
-  /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
+  /** The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
   pattern: string;
+  /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
+  order?: number | null;
+  /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
+  conditions?: HardwareModelRuleCondition[] | null;
 }
 
 export type HardwareModelRuleField =
@@ -1501,6 +1527,8 @@ export type HardwareModelRuleField =
   | 'source'
   | 'mode'
   | 'pattern'
+  | 'order'
+  | 'conditions'
   | 'etag'
   | (string & {});
 
@@ -1519,26 +1547,34 @@ export type HardwareModelRuleMode =
 
 export interface HardwareModelRulePatch {
   modelId?: number;
-  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
   manufacturerId?: number | null;
-  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
+  /** The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source?: HardwareModelRuleSource;
-  /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
+  /** How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides. */
   mode?: HardwareModelRuleMode;
-  /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
+  /** The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
   pattern?: string;
+  /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
+  order?: number | null;
+  /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
+  conditions?: HardwareModelRuleCondition[] | null;
 }
 
 export interface HardwareModelRuleReplace {
   modelId: number;
-  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
+  /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
   manufacturerId: number | null;
-  /** The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
+  /** The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it does not know. */
   source: HardwareModelRuleSource;
-  /** How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An exact match beats every prefix, suffix or contains match. */
+  /** How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. No mode beats another: order decides. */
   mode: HardwareModelRuleMode;
-  /** The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
+  /** The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one is refused with a 400. */
   pattern: string;
+  /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
+  order: number | null;
+  /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
+  conditions: HardwareModelRuleCondition[] | null;
 }
 
 export type HardwareModelRuleSortField =
@@ -1569,12 +1605,14 @@ export type HardwareModelSortField =
   | 'createdTime'
   | 'createdBy'
   | 'firmwarePolicy'
+  | 'shutdown'
   | '-id'
   | '-name'
   | '-description'
   | '-createdTime'
   | '-createdBy'
   | '-firmwarePolicy'
+  | '-shutdown'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -2755,7 +2793,7 @@ export interface HostTaskStart {
   shutdown?: boolean;
   debug?: boolean;
   wol?: boolean;
-  /** true for every snapin of the host, or the id of one. */
+  /** true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable answers 400. */
   deploySnapins?: boolean | number;
   snapinAbortOnFailure?: boolean;
   /** Capture only: cancel the queued snapins of the host first. */
@@ -2931,7 +2969,7 @@ export interface Image {
   generation: number;
   allowRemotePull: boolean;
   archiveKeep: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN. */
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
@@ -2943,6 +2981,12 @@ export interface Image {
   wimAppliedBytes: number;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery: boolean;
+  /** The id of the image that holds the WIM file of this image. Read-only: `POST /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the other image is outside your sites. */
+  wimSourceId: number | null;
+  /** Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now. */
+  dataState: boolean;
+  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  wimFastStartupOff: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
   /** The whole list. A write replaces it. */
@@ -3021,7 +3065,7 @@ export interface ImageCreate {
   sectorSize?: number | null;
   allowRemotePull?: boolean;
   archiveKeep?: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN. */
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
@@ -3029,6 +3073,8 @@ export interface ImageCreate {
   cleanBootEntries?: boolean;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery?: boolean;
+  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -3037,6 +3083,103 @@ export type ImageEngine =
   | 'partclone'
   | 'wim'
   | (string & {});
+
+export interface ImageEngineCanceled {
+  /** The new `dataState` of the image. */
+  state: number;
+  /** True when files can be gone. */
+  deleted: boolean;
+}
+
+export interface ImageEngineChange {
+  /** The new engine. */
+  engine: ImageEngine;
+  /** The `token` of the preview-engine answer. The change is refused with a 409 when the image or a storage node changed after the preview. */
+  token: string;
+  /** True deletes the data of the image: its files on every storage node, and its archived generations. Send it only when `hasData` is true. */
+  deleteData?: boolean;
+}
+
+export interface ImageEngineChanged {
+  /** The engine of the image now. */
+  engine: ImageEngine;
+  /** The engine before the change. */
+  from: ImageEngine;
+  /** The new generation of the image. */
+  generation: number;
+}
+
+export interface ImageEngineDelete {
+  /** The name of the storage node. */
+  node: string;
+  /** The full path of the folder on it. */
+  folder: string;
+  /** True when the storage node is in no storage group of the image. */
+  outside: boolean;
+}
+
+export interface ImageEngineJob {
+  /** The engine of the image now. */
+  from: ImageEngine;
+  /** The engine after the change. */
+  to: ImageEngine;
+  /** `queued`, `files`, `archives`, `settling` or `failed`. A client must accept a state it does not know. */
+  state: string;
+  /** True when FOG started to delete, so files can be gone. */
+  started: boolean;
+  /** What FOG does now, or why it waits or stopped. */
+  message: string;
+  /** True when the change stopped. Retry it or cancel it. */
+  needsHelp: boolean;
+  /** The user who started it. null when FOG has no record of it. */
+  createdBy: string | null;
+  /** When it started. null when it is not known. */
+  created: string | null;
+  /** When FOG last changed it. null when it is not known. */
+  updated: string | null;
+  /** Whether retry-engine-change can run now. */
+  canRetry: boolean;
+  /** Whether cancel-engine-change can run now. */
+  canCancel: boolean;
+}
+
+export interface ImageEngineJobAnswer {
+  job: ImageEngineJob;
+}
+
+export interface ImageEnginePreview {
+  /** The engine of the image now. */
+  from: ImageEngine;
+  /** The engine after the change. */
+  to: ImageEngine;
+  /** True when the change can run. When hasData is true, the POST also needs deleteData. */
+  allowed: boolean;
+  /** Identifies the state that the preview saw. Send it with the change. Do not parse it. Empty when `allowed` is false. */
+  token: string;
+  /** Everything that stops the change. */
+  refusals: ImageEngineRefusal[];
+  /** What to check before the next capture. A warning stops nothing. */
+  warnings: string[];
+  /** The names of the active schedules that cannot run with the new engine. */
+  schedules: string[];
+  /** The disabled storage nodes that FOG did not check. Old files can still be there. Delete them before you enable the node again. */
+  notChecked: string[];
+  /** True when the image has files or archived generations. */
+  hasData: boolean;
+  /** The folders that a change with `deleteData` deletes. Empty without the delete permission, and while `job` is there. */
+  willDelete: ImageEngineDelete[];
+  /** The archived generations that a change with `deleteData` deletes. Empty without the delete permission, and while `job` is there. */
+  generations: number[];
+  /** The change that deletes the data of the image now. null when there is none. */
+  job: ImageEngineJob | null;
+}
+
+export interface ImageEngineRefusal {
+  /** The kind of the refusal. A client must accept a code it does not know. */
+  code: string;
+  /** What stops the change, and what to do. */
+  text: string;
+}
 
 export type ImageField =
   | 'id'
@@ -3069,6 +3212,9 @@ export type ImageField =
   | 'wimIndex'
   | 'wimAppliedBytes'
   | 'wimRecovery'
+  | 'wimSourceId'
+  | 'dataState'
+  | 'wimFastStartupOff'
   | 'etag'
   | 'storageGroupIds'
   | (string & {});
@@ -3232,7 +3378,7 @@ export interface ImagePatch {
   sectorSize?: number | null;
   allowRemotePull?: boolean;
   archiveKeep?: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN. */
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
@@ -3240,6 +3386,8 @@ export interface ImagePatch {
   cleanBootEntries?: boolean;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery?: boolean;
+  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -3266,7 +3414,7 @@ export interface ImageReplace {
   sectorSize: number | null;
   allowRemotePull: boolean;
   archiveKeep: number | null;
-  /** The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow remote pull. */
+  /** The imaging engine of the image. It is set when the image is created, and an image created without it uses partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login or a boot PIN. */
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
@@ -3274,6 +3422,8 @@ export interface ImageReplace {
   cleanBootEntries: boolean;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery: boolean;
+  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  wimFastStartupOff: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -3376,6 +3526,8 @@ export type ImageSortField =
   | 'wimIndex'
   | 'wimAppliedBytes'
   | 'wimRecovery'
+  | 'dataState'
+  | 'wimFastStartupOff'
   | '-id'
   | '-name'
   | '-description'
@@ -3400,6 +3552,8 @@ export type ImageSortField =
   | '-wimIndex'
   | '-wimAppliedBytes'
   | '-wimRecovery'
+  | '-dataState'
+  | '-wimFastStartupOff'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3568,6 +3722,18 @@ export interface ImageWimEdition {
   refusal: string;
 }
 
+export interface ImageWimEditionCreate {
+  /** The name of the new image. */
+  name: string;
+  /** An index of the file. */
+  index: number;
+}
+
+export interface ImageWimEditionCreated {
+  /** The id of the new image. */
+  id: number;
+}
+
 export interface ImageWimFile {
   /** The folder of the image on the storage node. */
   folder: string;
@@ -3575,6 +3741,8 @@ export interface ImageWimFile {
   nodeName: string;
   /** The size of image.wim. */
   fileBytes: number;
+  /** Identifies the file that was read. Send it with the import. Do not parse it. */
+  fileId: string;
   /** The index that the image deploys. 0: the image has no imported file. */
   index: number;
   editions: ImageWimEdition[];
@@ -3583,6 +3751,8 @@ export interface ImageWimFile {
 export interface ImageWimImport {
   /** An index of the file. */
   index: number;
+  /** The `fileId` of the read-wim answer. Recommended: the import is then refused with 409 when the folder or the file changed after the read. */
+  fileId?: string;
 }
 
 export interface ImageWimImported {
@@ -4691,6 +4861,9 @@ export interface PeerExportHostPage {
   data: PeerExportHost[];
   page: Page;
   links: PageLinks;
+  inventoryObservations: PeerInventoryObservationVersion;
+  imageAssignments: PeerImageAssignmentVersion;
+  snapinAssignments: PeerSnapinAssignmentVersion;
 }
 
 export interface PeerExportInventory {
@@ -4758,6 +4931,18 @@ export interface PeerExportMacAddressAssociationPage {
 }
 
 export type PeerExportVersion =
+  | 1
+  | (number & {});
+
+export type PeerImageAssignmentVersion =
+  | 1
+  | (number & {});
+
+export type PeerInventoryObservationVersion =
+  | 1
+  | (number & {});
+
+export type PeerSnapinAssignmentVersion =
   | 1
   | (number & {});
 
@@ -5167,6 +5352,7 @@ export type ProblemCode =
   | 'image_restore.not_found'
   | 'image_type.not_found'
   | 'image_verification.not_found'
+  | 'imagetransfer.engine_unsupported'
   | 'imagetransfer.no_serving_node'
   | 'imagetransfer.not_verified'
   | 'inventory.not_found'
@@ -5217,6 +5403,7 @@ export type ProblemCode =
   | 'snapin_group_association.not_found'
   | 'snapin_job.not_found'
   | 'snapin_task.not_found'
+  | 'snapintransfer.no_serving_node'
   | 'software.not_found'
   | 'software_association.not_found'
   | 'software_status.not_found'
@@ -5918,6 +6105,7 @@ export interface Snapin {
   rerunLimit: number;
   fileMtime: number;
   fileSource: string;
+  allowRemotePull: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
   /** The whole list. A write replaces it. */
@@ -5991,6 +6179,7 @@ export interface SnapinCreate {
   rerunLimit?: number;
   fileMtime?: number;
   fileSource?: string;
+  allowRemotePull?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -6022,6 +6211,7 @@ export type SnapinField =
   | 'rerunLimit'
   | 'fileMtime'
   | 'fileSource'
+  | 'allowRemotePull'
   | 'etag'
   | 'storageGroupIds'
   | (string & {});
@@ -6170,6 +6360,7 @@ export interface SnapinPatch {
   rerunLimit?: number;
   fileMtime?: number;
   fileSource?: string;
+  allowRemotePull?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
 }
@@ -6198,6 +6389,7 @@ export interface SnapinReplace {
   rerunLimit: number;
   fileMtime: number;
   fileSource: string;
+  allowRemotePull: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
 }
@@ -6229,6 +6421,7 @@ export type SnapinSortField =
   | 'rerunLimit'
   | 'fileMtime'
   | 'fileSource'
+  | 'allowRemotePull'
   | '-id'
   | '-name'
   | '-description'
@@ -6255,6 +6448,7 @@ export type SnapinSortField =
   | '-rerunLimit'
   | '-fileMtime'
   | '-fileSource'
+  | '-allowRemotePull'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -7137,6 +7331,7 @@ export interface Task {
   shutdown: boolean;
   passReset: string;
   isDebug: number;
+  /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId: number | null;
   wol: boolean;
   bypassBitlocker: boolean;
@@ -7300,6 +7495,7 @@ export interface TaskPatch {
   shutdown?: boolean;
   passReset?: string;
   isDebug?: number;
+  /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId?: number | null;
   wol?: boolean;
   bypassBitlocker?: boolean;
@@ -7326,6 +7522,7 @@ export interface TaskReplace {
   shutdown: boolean;
   passReset: string;
   isDebug: number;
+  /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId: number | null;
   wol: boolean;
   bypassBitlocker: boolean;
@@ -8102,6 +8299,8 @@ export type WebhookSubscription =
   | 'task.*'
   | (string & {});
 
+export type ImageChangeEngineAnswer = ImageEngineChanged | ImageEngineJobAnswer;
+
 export interface TaskFilter {
   id?: IntegerFilter;
   name?: TextFilter;
@@ -8525,6 +8724,8 @@ export interface ImageFilter {
   wimIndex?: IntegerFilter;
   wimAppliedBytes?: IntegerFilter;
   wimRecovery?: BooleanFilter;
+  dataState?: BooleanFilter;
+  wimFastStartupOff?: BooleanFilter;
 }
 
 export interface ImageAssociationFilter {
@@ -8589,6 +8790,7 @@ export interface SnapinFilter {
   rerunLimit?: IntegerFilter;
   fileMtime?: IntegerFilter;
   fileSource?: TextFilter;
+  allowRemotePull?: BooleanFilter;
 }
 
 export interface SnapinAssociationFilter {
@@ -8829,6 +9031,7 @@ export interface HardwareModelFilter {
   createdTime?: DateFilter;
   createdBy?: TextFilter;
   firmwarePolicy?: NameFilter;
+  shutdown?: BooleanFilter;
 }
 
 export interface HardwareModelRuleFilter {
@@ -8838,6 +9041,7 @@ export interface HardwareModelRuleFilter {
   source?: TextFilter;
   mode?: TextFilter;
   pattern?: TextFilter;
+  order?: IntegerFilter;
 }
 
 export interface HardwareModelImageAssociationFilter {
