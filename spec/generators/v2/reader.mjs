@@ -25,7 +25,7 @@ const OPERATION_KEYS = new Set([
 const SCHEMA_KEYS = new Set([
   'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', '$ref', 'readOnly', 'writeOnly',
   'format', 'default', 'description', 'minimum', 'maximum', 'maxLength', 'minLength', 'pattern', 'minItems',
-  'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
+  'maxItems', 'x-fog-sql-default', 'x-fog-sensitive', 'example', 'anyOf', 'const', 'unevaluatedProperties',
   'minProperties', 'maxProperties',
 ]);
 // Siblings of a $ref that are known to change no type. Any other would be

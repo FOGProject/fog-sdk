@@ -151,6 +151,13 @@ test('an unknown schema, parameter, content type or status fails', () => {
     'requestBody', /unknown content type/);
 });
 
+test('the size limits of a list change nothing in the generated code', () => {
+  const list = (limits) => broken((d, p, s) => {
+    s.Widget.properties.parts = { type: 'array', items: { type: 'integer' }, ...limits };
+  })();
+  assert.deepEqual(list({ minItems: 1, maxItems: 3 }), list({}));
+});
+
 test('an unknown key or nullable on an enum schema fails', () => {
   const kind = (extra) => (d, p, s) => { s.Kind = { type: 'string', enum: ['a'], ...extra }; };
   fails(kind({ nullable: true }), 'Kind/nullable', /unknown enum keyword/);
