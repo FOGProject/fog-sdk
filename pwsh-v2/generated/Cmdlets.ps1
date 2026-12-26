@@ -240,8 +240,10 @@ function Get-FgV2PeerExportInventory {
     in source ID order. The standard token, user permissions, and site boundary apply to rows and totals. Use the
     confirmed Remote FOG pairing to verify the source and stop if serverId changes. The cursor pages a live collection.
     The inventory of a host that waits for approval is not here. The inventory that this server collects for a host it
-    pulled from another server is not here yet. A later version adds the ID of the origin server and the ID of the
-    origin host to the row.
+    pulled from another server is here only with observations=1. The same is true for a host of this server whose last
+    report did not have every hardware field. Hardware that another server collected is never here. With observations=1,
+    reads hardware collected by this server with the canonical host reference and the collecting server ID. Tags are
+    excluded.
     .PARAMETER Limit
     The number of objects the server gives in one page.
     .PARAMETER Cursor
@@ -378,7 +380,7 @@ function Set-FgV2Task {
     .PARAMETER IsDebug
     The field isDebug: a whole number.
     .PARAMETER ImageId
-    The field imageId: a whole number or $null.
+    The image that was deployed, also when it uses the WIM file of another image.
     .PARAMETER Wol
     The field wol: $true or $false.
     .PARAMETER BypassBitlocker
@@ -491,7 +493,7 @@ function Update-FgV2Task {
     .PARAMETER IsDebug
     The field isDebug: a whole number.
     .PARAMETER ImageId
-    The field imageId: a whole number or $null.
+    The image that was deployed, also when it uses the WIM file of another image.
     .PARAMETER Wol
     The field wol: $true or $false.
     .PARAMETER BypassBitlocker
@@ -3673,7 +3675,8 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER Wol
     The field wol: $true or $false.
     .PARAMETER DeploySnapins
-    true for every snapin of the host, or the id of one.
+    true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single
+    Snapin task must name one snapin. For both, a value that is not usable answers 400.
     .PARAMETER SnapinAbortOnFailure
     The field snapinAbortOnFailure: $true or $false.
     .PARAMETER CancelSnapins
@@ -4537,7 +4540,8 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER Wol
     The field wol: $true or $false.
     .PARAMETER DeploySnapins
-    true for every snapin of the host, or the id of one.
+    true for every snapin of the host, or the id of one. An All Snapins task without it runs every snapin. A Single
+    Snapin task must name one snapin. For both, a value that is not usable answers 400.
     .PARAMETER SnapinAbortOnFailure
     The field snapinAbortOnFailure: $true or $false.
     .PARAMETER CancelSnapins
@@ -9177,11 +9181,12 @@ function New-FgV2Image {
     .PARAMETER ArchiveKeep
     The field archiveKeep: a whole number or $null.
     .PARAMETER Engine
-    The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
-    PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
-    without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
-    remote pull.
+    The imaging engine of the image. It is set when the image is created, and an image created without it uses
+    partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes
+    it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and
+    deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a
+    registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login
+    or a boot PIN.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
@@ -9191,6 +9196,9 @@ function New-FgV2Image {
     stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
+    .PARAMETER WimFastStartupOff
+    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IdempotencyKey
@@ -9236,6 +9244,7 @@ function New-FgV2Image {
         $WimCompress,
         $CleanBootEntries,
         $WimRecovery,
+        $WimFastStartupOff,
         [object[]] $StorageGroupIds,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
@@ -9250,7 +9259,7 @@ function New-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery storageGroupIds:integer'
+            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
     }
 }
@@ -9304,11 +9313,12 @@ function Set-FgV2Image {
     .PARAMETER ArchiveKeep
     The field archiveKeep: a whole number or $null.
     .PARAMETER Engine
-    The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
-    PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
-    without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
-    remote pull.
+    The imaging engine of the image. It is set when the image is created, and an image created without it uses
+    partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes
+    it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and
+    deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a
+    registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login
+    or a boot PIN.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
@@ -9318,6 +9328,9 @@ function Set-FgV2Image {
     stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
+    .PARAMETER WimFastStartupOff
+    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9333,7 +9346,7 @@ function Set-FgV2Image {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries $true -WimRecovery $true -StorageGroupIds 1
+    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries $true -WimRecovery $true -WimFastStartupOff $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -9362,6 +9375,7 @@ function Set-FgV2Image {
         [Parameter(Mandatory)] [AllowNull()] $WimCompress,
         [Parameter(Mandatory)] [AllowNull()] $CleanBootEntries,
         [Parameter(Mandatory)] [AllowNull()] $WimRecovery,
+        [Parameter(Mandatory)] [AllowNull()] $WimFastStartupOff,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9381,7 +9395,7 @@ function Set-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery storageGroupIds:integer'
+            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -9436,11 +9450,12 @@ function Update-FgV2Image {
     .PARAMETER ArchiveKeep
     The field archiveKeep: a whole number or $null.
     .PARAMETER Engine
-    The imaging engine of the image: partclone or wim. It is set when the image is created and cannot change later: a
-    PUT that names a different engine is refused with a 400. Any other value is refused with a 400. An image created
-    without it uses partclone. A wim image is captured and deployed through WinPE: only a unicast deploy or capture of a
-    registered host, with no firmware-first step; any other task for it is refused with a 400. A wim image cannot allow
-    remote pull.
+    The imaging engine of the image. It is set when the image is created, and an image created without it uses
+    partclone. A PUT or a PATCH that names a different engine is refused with a 400. The action change-engine changes
+    it. An image with data needs `deleteData` in that request, which deletes the data first. A wim image is captured and
+    deployed through WinPE. A task for it that is made through the API is only a unicast deploy or capture of a
+    registered host, with no firmware-first step. An unregistered computer deploys it from the boot menu, with a login
+    or a boot PIN.
     .PARAMETER WimCompress
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
@@ -9450,6 +9465,9 @@ function Update-FgV2Image {
     stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
+    .PARAMETER WimFastStartupOff
+    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. A partclone image ignores it.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9494,6 +9512,7 @@ function Update-FgV2Image {
         $WimCompress,
         $CleanBootEntries,
         $WimRecovery,
+        $WimFastStartupOff,
         [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -9513,7 +9532,7 @@ function Update-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery storageGroupIds:integer'
+            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -9564,7 +9583,7 @@ function Edit-FgV2Image {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/images/{id}' -Writable @(
             'name description path building size imageTypeId imagePartitionTypeId osId deployed format magnet',
             'protected compress isEnabled toReplicate srvSize archId sectorSize allowRemotePull archiveKeep',
-            'engine wimCompress cleanBootEntries wimRecovery storageGroupIds'
+            'engine wimCompress cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds'
         )
         }
     }
@@ -9573,9 +9592,11 @@ function Edit-FgV2Image {
 function Remove-FgV2Image {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and
+    nothing is deleted.
     .DESCRIPTION
-    DELETE /images/{id}. Delete an object.
+    DELETE /images/{id}. Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the
+    answer is a 409 and nothing is deleted.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -9730,6 +9751,9 @@ function Invoke-FgV2ImageImportWim {
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Index
     An index of the file.
+    .PARAMETER FileId
+    The `fileId` of the read-wim answer. Recommended: the import is then refused with 409 when the folder or the file
+    changed after the read.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -9751,6 +9775,7 @@ function Invoke-FgV2ImageImportWim {
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
         [Parameter(Mandatory)] [AllowNull()] $Index,
+        $FileId,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -9766,8 +9791,291 @@ function Invoke-FgV2ImageImportWim {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/import-wim" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/import-wim' -Field @(
-            'index:integer'
+            'index:integer fileId:string'
         )
+        }
+    }
+}
+
+function Invoke-FgV2ImageCreateWimEdition {
+    <#
+    .SYNOPSIS
+    Make another image from the WIM file of an image. It makes another image of one index of the WIM file of this image.
+    The new image has no files of its own, so a create of /images would not do. It needs the create and the edit
+    permission. Only a unicast deploy can use the new image. The answer is a 409 when the file or the image is not
+    ready, or when the name is used.
+    .DESCRIPTION
+    POST /images/{id}/actions/create-wim-edition. Make another image from the WIM file of an image. It makes another
+    image of one index of the WIM file of this image. The new image has no files of its own, so a create of /images
+    would not do. It needs the create and the edit permission. Only a unicast deploy can use the new image. The answer
+    is a 409 when the file or the image is not ready, or when the name is used.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Name
+    The name of the new image.
+    .PARAMETER Index
+    An index of the file.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageCreateWimEdition -Id 1 -Name 'text' -Index 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $Name,
+        [Parameter(Mandatory)] [AllowNull()] $Index,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/create-wim-edition" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/create-wim-edition' -Field @(
+            'name:string index:integer'
+        )
+        }
+    }
+}
+
+function Invoke-FgV2ImagePreviewEngine {
+    <#
+    .SYNOPSIS
+    Check if the imaging engine of an image can change. It asks every enabled storage node if it holds data of the
+    image. The server stores no answer, so it is no object to read. While FOG deletes the data of the image, `job` has
+    the progress and no storage node is asked. It needs the edit permission. With the delete permission too, it names
+    what a change with `deleteData` deletes.
+    .DESCRIPTION
+    POST /images/{id}/actions/preview-engine. Check if the imaging engine of an image can change. It asks every enabled
+    storage node if it holds data of the image. The server stores no answer, so it is no object to read. While FOG
+    deletes the data of the image, `job` has the progress and no storage node is asked. It needs the edit permission.
+    With the delete permission too, it names what a change with `deleteData` deletes.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImagePreviewEngine -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/preview-engine" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/preview-engine'
+        }
+    }
+}
+
+function Invoke-FgV2ImageChangeEngine {
+    <#
+    .SYNOPSIS
+    Change the imaging engine of an image. It resets the capture settings, revokes the boot PINs and ends open
+    transfers, so a write of the engine field would not do. An image with data needs `deleteData`: FOG then deletes its
+    files and its archived generations first, and the answer is a 202. That needs the edit and the delete permission.
+    The answer is a 409 when the image has data and `deleteData` is not true, is in use, or changed after the preview.
+    .DESCRIPTION
+    POST /images/{id}/actions/change-engine. Change the imaging engine of an image. It resets the capture settings,
+    revokes the boot PINs and ends open transfers, so a write of the engine field would not do. An image with data needs
+    `deleteData`: FOG then deletes its files and its archived generations first, and the answer is a 202. That needs the
+    edit and the delete permission. The answer is a 409 when the image has data and `deleteData` is not true, is in use,
+    or changed after the preview.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Engine
+    The new engine.
+    .PARAMETER Token
+    The `token` of the preview-engine answer. The change is refused with a 409 when the image or a storage node changed
+    after the preview.
+    .PARAMETER DeleteData
+    True deletes the data of the image: its files on every storage node, and its archived generations. Send it only when
+    `hasData` is true.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageChangeEngine -Id 1 -Engine 'partclone' -Token 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $Engine,
+        [Parameter(Mandatory)] [AllowNull()] $Token,
+        $DeleteData,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/change-engine" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/change-engine' -Field @(
+            'engine:string token:string deleteData'
+        )
+        }
+    }
+}
+
+function Invoke-FgV2ImageRetryEngineChange {
+    <#
+    .SYNOPSIS
+    Try the stopped imaging engine change of an image again. It starts a stopped delete of the files again, also of
+    files that came back, so a write of a field would not do. It needs the edit and the delete permission. The answer is
+    a 409 when the change is not stopped.
+    .DESCRIPTION
+    POST /images/{id}/actions/retry-engine-change. Try the stopped imaging engine change of an image again. It starts a
+    stopped delete of the files again, also of files that came back, so a write of a field would not do. It needs the
+    edit and the delete permission. The answer is a 409 when the change is not stopped.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageRetryEngineChange -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/retry-engine-change" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/retry-engine-change'
+        }
+    }
+}
+
+function Invoke-FgV2ImageCancelEngineChange {
+    <#
+    .SYNOPSIS
+    Cancel the imaging engine change of an image. It ends the delete of the files. When files are gone already, the
+    image keeps its engine and waits for a new capture. The answer is a 409 when a delete runs at this moment, or when
+    no change is there.
+    .DESCRIPTION
+    POST /images/{id}/actions/cancel-engine-change. Cancel the imaging engine change of an image. It ends the delete of
+    the files. When files are gone already, the image keeps its engine and waits for a new capture. The answer is a 409
+    when a delete runs at this moment, or when no change is there.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageCancelEngineChange -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/cancel-engine-change" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/cancel-engine-change'
         }
     }
 }
@@ -11335,6 +11643,8 @@ function New-FgV2Snapin {
     The field fileMtime: a whole number.
     .PARAMETER FileSource
     The field fileSource: text.
+    .PARAMETER AllowRemotePull
+    The field allowRemotePull: $true or $false.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IdempotencyKey
@@ -11379,6 +11689,7 @@ function New-FgV2Snapin {
         $RerunLimit,
         $FileMtime,
         $FileSource,
+        $AllowRemotePull,
         [object[]] $StorageGroupIds,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
@@ -11392,7 +11703,7 @@ function New-FgV2Snapin {
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
             'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
-            'fileMtime:integer fileSource:string storageGroupIds:integer'
+            'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
     }
 }
@@ -11451,6 +11762,8 @@ function Set-FgV2Snapin {
     The field fileMtime: a whole number.
     .PARAMETER FileSource
     The field fileSource: text.
+    .PARAMETER AllowRemotePull
+    The field allowRemotePull: $true or $false.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -11466,7 +11779,7 @@ function Set-FgV2Snapin {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Snapin -Id 1 -Name 'text' -Description 'text' -File 'text' -ArgsField 'text' -Reboot $true -Shutdown $true -RunWith 'text' -RunWithArgs 'text' -Protected 1 -IsEnabled $true -ToReplicate $true -Hide $true -BeforeSoftware $true -Os 'windows' -Timeout 1 -ReturnCodes 'text' -PackType $true -Hash 'text' -Size 1 -Anon3 'text' -RerunLimit 1 -FileMtime 1 -FileSource 'text' -StorageGroupIds 1
+    Set-FgV2Snapin -Id 1 -Name 'text' -Description 'text' -File 'text' -ArgsField 'text' -Reboot $true -Shutdown $true -RunWith 'text' -RunWithArgs 'text' -Protected 1 -IsEnabled $true -ToReplicate $true -Hide $true -BeforeSoftware $true -Os 'windows' -Timeout 1 -ReturnCodes 'text' -PackType $true -Hash 'text' -Size 1 -Anon3 'text' -RerunLimit 1 -FileMtime 1 -FileSource 'text' -AllowRemotePull $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -11494,6 +11807,7 @@ function Set-FgV2Snapin {
         [Parameter(Mandatory)] [AllowNull()] $RerunLimit,
         [Parameter(Mandatory)] [AllowNull()] $FileMtime,
         [Parameter(Mandatory)] [AllowNull()] $FileSource,
+        [Parameter(Mandatory)] [AllowNull()] $AllowRemotePull,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -11512,7 +11826,7 @@ function Set-FgV2Snapin {
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
             'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
-            'fileMtime:integer fileSource:string storageGroupIds:integer'
+            'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
         }
     }
@@ -11572,6 +11886,8 @@ function Update-FgV2Snapin {
     The field fileMtime: a whole number.
     .PARAMETER FileSource
     The field fileSource: text.
+    .PARAMETER AllowRemotePull
+    The field allowRemotePull: $true or $false.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -11615,6 +11931,7 @@ function Update-FgV2Snapin {
         $RerunLimit,
         $FileMtime,
         $FileSource,
+        $AllowRemotePull,
         [object[]] $StorageGroupIds,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -11633,7 +11950,7 @@ function Update-FgV2Snapin {
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
             'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
             'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
-            'fileMtime:integer fileSource:string storageGroupIds:integer'
+            'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
         }
     }
@@ -11684,7 +12001,7 @@ function Edit-FgV2Snapin {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/snapins/{id}' -Writable @(
             'name description file args reboot shutdown runWith runWithArgs protected isEnabled toReplicate hide',
             'beforeSoftware os timeout returnCodes packType hash size anon3 rerunLimit fileMtime fileSource',
-            'storageGroupIds'
+            'allowRemotePull storageGroupIds'
         )
         }
     }
@@ -18945,6 +19262,9 @@ function New-FgV2HardwareModel {
     the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting
     is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as
     hardwaremodel.edit (or .create); without it the answer is a 403.
+    .PARAMETER Shutdown
+    Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
+    hosts.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -18967,6 +19287,7 @@ function New-FgV2HardwareModel {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         $Description,
         $FirmwarePolicy,
+        $Shutdown,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -18976,7 +19297,7 @@ function New-FgV2HardwareModel {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-models' -Field @(
-            'name:string description:string firmwarePolicy:string'
+            'name:string description:string firmwarePolicy:string shutdown'
         )
     }
 }
@@ -18999,6 +19320,9 @@ function Set-FgV2HardwareModel {
     the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting
     is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as
     hardwaremodel.edit (or .create); without it the answer is a 403.
+    .PARAMETER Shutdown
+    Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
+    hosts.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19012,7 +19336,7 @@ function Set-FgV2HardwareModel {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2HardwareModel -Id 1 -Name 'text' -Description 'text' -FirmwarePolicy 'inherit'
+    Set-FgV2HardwareModel -Id 1 -Name 'text' -Description 'text' -FirmwarePolicy 'inherit' -Shutdown $true
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -19020,6 +19344,7 @@ function Set-FgV2HardwareModel {
         [Parameter(Mandatory)] [AllowNull()] $Name,
         [Parameter(Mandatory)] [AllowNull()] $Description,
         [Parameter(Mandatory)] [AllowNull()] $FirmwarePolicy,
+        [Parameter(Mandatory)] [AllowNull()] $Shutdown,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -19034,7 +19359,7 @@ function Set-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-models/{id}' -Field @(
-            'name:string description:string firmwarePolicy:string'
+            'name:string description:string firmwarePolicy:string shutdown'
         )
         }
     }
@@ -19058,6 +19383,9 @@ function Update-FgV2HardwareModel {
     the host take inventory and flashes nothing. A value that is looser than the setting has no effect while the setting
     is stricter. An excluded release is never allowed. A change needs the firmware.approve permission as well as
     hardwaremodel.edit (or .create); without it the answer is a 403.
+    .PARAMETER Shutdown
+    Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
+    hosts.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19079,6 +19407,7 @@ function Update-FgV2HardwareModel {
         $Name,
         $Description,
         $FirmwarePolicy,
+        $Shutdown,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -19093,7 +19422,7 @@ function Update-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-models/{id}' -Field @(
-            'name:string description:string firmwarePolicy:string'
+            'name:string description:string firmwarePolicy:string shutdown'
         )
         }
     }
@@ -19142,7 +19471,7 @@ function Edit-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-models/{id}' -Writable @(
-            'name description firmwarePolicy'
+            'name description firmwarePolicy shutdown'
         )
         }
     }
@@ -19264,19 +19593,34 @@ function New-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
-    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
-    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine.
+    To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is
+    refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
-    The list is open: a later release can add a value, so a client must accept a value it does not know.
+    The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it
+    does not know.
     .PARAMETER Mode
-    How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
-    exact match beats every prefix, suffix or contains match.
+    How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an
+    ordinary character. No mode beats another: order decides.
     .PARAMETER Pattern
-    The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper
-    case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and
-    a shorter one is refused with a 400.
+    The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the
+    ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4
+    characters after that, and a shorter one is refused with a 400.
+    .PARAMETER Order
+    The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the
+    first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is
+    the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule
+    that has one. A write of null puts the rule at the end.
+    .PARAMETER Conditions
+    The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when
+    all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees
+    the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first.
+    To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty
+    list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are
+    refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions
+    that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions
+    cannot be read. Such a rule matches no machine.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -19301,6 +19645,8 @@ function New-FgV2HardwareModelRule {
         [Parameter(Mandatory)] [AllowNull()] $Source,
         [Parameter(Mandatory)] [AllowNull()] $Mode,
         [Parameter(Mandatory)] [AllowNull()] $Pattern,
+        $Order,
+        $Conditions,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -19310,7 +19656,8 @@ function New-FgV2HardwareModelRule {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-model-rules' -Field @(
-            'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
+            'modelId:integer manufacturerId:integer source:string mode:string pattern:string order:integer',
+            'conditions'
         )
     }
 }
@@ -19326,19 +19673,34 @@ function Set-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
-    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
-    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine.
+    To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is
+    refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
-    The list is open: a later release can add a value, so a client must accept a value it does not know.
+    The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it
+    does not know.
     .PARAMETER Mode
-    How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
-    exact match beats every prefix, suffix or contains match.
+    How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an
+    ordinary character. No mode beats another: order decides.
     .PARAMETER Pattern
-    The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper
-    case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and
-    a shorter one is refused with a 400.
+    The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the
+    ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4
+    characters after that, and a shorter one is refused with a 400.
+    .PARAMETER Order
+    The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the
+    first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is
+    the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule
+    that has one. A write of null puts the rule at the end.
+    .PARAMETER Conditions
+    The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when
+    all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees
+    the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first.
+    To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty
+    list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are
+    refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions
+    that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions
+    cannot be read. Such a rule matches no machine.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19352,7 +19714,7 @@ function Set-FgV2HardwareModelRule {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2HardwareModelRule -Id 1 -ModelId 1 -ManufacturerId 1 -Source 'sysproduct' -Mode 'exact' -Pattern 'text'
+    Set-FgV2HardwareModelRule -Id 1 -ModelId 1 -ManufacturerId 1 -Source 'sysproduct' -Mode 'exact' -Pattern 'text' -Order 1 -Conditions @{ }
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -19362,6 +19724,8 @@ function Set-FgV2HardwareModelRule {
         [Parameter(Mandatory)] [AllowNull()] $Source,
         [Parameter(Mandatory)] [AllowNull()] $Mode,
         [Parameter(Mandatory)] [AllowNull()] $Pattern,
+        [Parameter(Mandatory)] [AllowNull()] $Order,
+        [Parameter(Mandatory)] [AllowNull()] $Conditions,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -19376,7 +19740,8 @@ function Set-FgV2HardwareModelRule {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-model-rules/{id}' -Field @(
-            'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
+            'modelId:integer manufacturerId:integer source:string mode:string pattern:string order:integer',
+            'conditions'
         )
         }
     }
@@ -19393,19 +19758,34 @@ function Update-FgV2HardwareModelRule {
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
-    The manufacturer whose machines the rule matches. null is any manufacturer: the rule is then tried only when no rule
-    of the machine's own manufacturer matches. To ask for it, a create or an edit sends null or 0. A create that leaves
-    the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine.
+    To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is
+    refused with a 422. A PATCH that leaves it out keeps the stored value.
     .PARAMETER Source
-    The inventory string the pattern is compared with. sysserial is the serial number and caseasset is the asset tag.
-    The list is open: a later release can add a value, so a client must accept a value it does not know.
+    The inventory string that the pattern of the first condition is compared with. sysserial is the serial number and
+    caseasset is the asset tag. The list is open: a later release can add a value, so a client must accept a value it
+    does not know.
     .PARAMETER Mode
-    How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is an ordinary character. An
-    exact match beats every prefix, suffix or contains match.
+    How the pattern of the first condition is compared. The comparison is literal: a %, an _ or a * in the pattern is an
+    ordinary character. No mode beats another: order decides.
     .PARAMETER Pattern
-    The pattern. The server stores it trimmed, with each run of white space as one space and the ASCII letters in upper
-    case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4 characters after that, and
-    a shorter one is refused with a 400.
+    The pattern of the first condition. The server stores it trimmed, with each run of white space as one space and the
+    ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains pattern needs at least 4
+    characters after that, and a shorter one is refused with a 400.
+    .PARAMETER Order
+    The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the
+    first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is
+    the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule
+    that has one. A write of null puts the rule at the end.
+    .PARAMETER Conditions
+    The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when
+    all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees
+    the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first.
+    To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty
+    list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are
+    refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions
+    that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions
+    cannot be read. Such a rule matches no machine.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19429,6 +19809,8 @@ function Update-FgV2HardwareModelRule {
         $Source,
         $Mode,
         $Pattern,
+        $Order,
+        $Conditions,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -19443,7 +19825,8 @@ function Update-FgV2HardwareModelRule {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-model-rules/{id}' -Field @(
-            'modelId:integer manufacturerId:integer source:string mode:string pattern:string'
+            'modelId:integer manufacturerId:integer source:string mode:string pattern:string order:integer',
+            'conditions'
         )
         }
     }
@@ -19492,7 +19875,7 @@ function Edit-FgV2HardwareModelRule {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-model-rules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-model-rules/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-model-rules/{id}' -Writable @(
-            'modelId manufacturerId source mode pattern'
+            'modelId manufacturerId source mode pattern order conditions'
         )
         }
     }

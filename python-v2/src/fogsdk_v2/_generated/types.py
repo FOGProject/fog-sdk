@@ -198,6 +198,7 @@ __all__ = [
     "HardwareModelPatch",
     "HardwareModelReplace",
     "HardwareModelRule",
+    "HardwareModelRuleCondition",
     "HardwareModelRuleCreate",
     "HardwareModelRuleField",
     "HardwareModelRuleFilter",
@@ -327,8 +328,17 @@ __all__ = [
     "ImageAssociationPatch",
     "ImageAssociationReplace",
     "ImageAssociationSortField",
+    "ImageChangeEngineAnswer",
     "ImageCreate",
     "ImageEngine",
+    "ImageEngineCanceled",
+    "ImageEngineChange",
+    "ImageEngineChanged",
+    "ImageEngineDelete",
+    "ImageEngineJob",
+    "ImageEngineJobAnswer",
+    "ImageEnginePreview",
+    "ImageEngineRefusal",
     "ImageField",
     "ImageFilter",
     "ImageFormat",
@@ -385,6 +395,8 @@ __all__ = [
     "ImageVerificationState",
     "ImageWimCompress",
     "ImageWimEdition",
+    "ImageWimEditionCreate",
+    "ImageWimEditionCreated",
     "ImageWimFile",
     "ImageWimImport",
     "ImageWimImported",
@@ -515,6 +527,9 @@ __all__ = [
     "PeerExportMacAddressAssociationPage",
     "PeerExportMacAddressAssociationPartial",
     "PeerExportVersion",
+    "PeerImageAssignmentVersion",
+    "PeerInventoryObservationVersion",
+    "PeerSnapinAssignmentVersion",
     "Plugin",
     "PluginCreate",
     "PluginField",
@@ -1171,7 +1186,17 @@ HardwareModelBundleAssociationSortField: TypeAlias = (
 )
 
 HardwareModelField: TypeAlias = (
-    Literal["id", "name", "description", "createdTime", "createdBy", "firmwarePolicy", "etag"] | str
+    Literal[
+        "id",
+        "name",
+        "description",
+        "createdTime",
+        "createdBy",
+        "firmwarePolicy",
+        "shutdown",
+        "etag",
+    ]
+    | str
 )
 
 HardwareModelFirmwarePolicy: TypeAlias = Literal["inherit", "off", "required", "none"] | str
@@ -1186,7 +1211,18 @@ HardwareModelImageAssociationSortField: TypeAlias = (
 )
 
 HardwareModelRuleField: TypeAlias = (
-    Literal["id", "modelId", "manufacturerId", "source", "mode", "pattern", "etag"] | str
+    Literal[
+        "id",
+        "modelId",
+        "manufacturerId",
+        "source",
+        "mode",
+        "pattern",
+        "order",
+        "conditions",
+        "etag",
+    ]
+    | str
 )
 
 HardwareModelRuleMode: TypeAlias = Literal["exact", "prefix", "suffix", "contains"] | str
@@ -1219,12 +1255,14 @@ HardwareModelSortField: TypeAlias = (
         "createdTime",
         "createdBy",
         "firmwarePolicy",
+        "shutdown",
         "-id",
         "-name",
         "-description",
         "-createdTime",
         "-createdBy",
         "-firmwarePolicy",
+        "-shutdown",
     ]
     | str
 )
@@ -1802,6 +1840,9 @@ ImageField: TypeAlias = (
         "wimIndex",
         "wimAppliedBytes",
         "wimRecovery",
+        "wimSourceId",
+        "dataState",
+        "wimFastStartupOff",
         "etag",
         "storageGroupIds",
     ]
@@ -1948,6 +1989,8 @@ ImageSortField: TypeAlias = (
         "wimIndex",
         "wimAppliedBytes",
         "wimRecovery",
+        "dataState",
+        "wimFastStartupOff",
         "-id",
         "-name",
         "-description",
@@ -1972,6 +2015,8 @@ ImageSortField: TypeAlias = (
         "-wimIndex",
         "-wimAppliedBytes",
         "-wimRecovery",
+        "-dataState",
+        "-wimFastStartupOff",
     ]
     | str
 )
@@ -2385,6 +2430,12 @@ PeerExportGroupMembershipHostType: TypeAlias = Literal["host"] | str
 
 PeerExportVersion: TypeAlias = Literal[1] | int
 
+PeerImageAssignmentVersion: TypeAlias = Literal[1] | int
+
+PeerInventoryObservationVersion: TypeAlias = Literal[1] | int
+
+PeerSnapinAssignmentVersion: TypeAlias = Literal[1] | int
+
 PluginField: TypeAlias = (
     Literal[
         "id",
@@ -2589,6 +2640,7 @@ ProblemCode: TypeAlias = (
         "image_restore.not_found",
         "image_type.not_found",
         "image_verification.not_found",
+        "imagetransfer.engine_unsupported",
         "imagetransfer.no_serving_node",
         "imagetransfer.not_verified",
         "inventory.not_found",
@@ -2639,6 +2691,7 @@ ProblemCode: TypeAlias = (
         "snapin_group_association.not_found",
         "snapin_job.not_found",
         "snapin_task.not_found",
+        "snapintransfer.no_serving_node",
         "software.not_found",
         "software_association.not_found",
         "software_status.not_found",
@@ -2953,6 +3006,7 @@ SnapinField: TypeAlias = (
         "rerunLimit",
         "fileMtime",
         "fileSource",
+        "allowRemotePull",
         "etag",
         "storageGroupIds",
     ]
@@ -3030,6 +3084,7 @@ SnapinSortField: TypeAlias = (
         "rerunLimit",
         "fileMtime",
         "fileSource",
+        "allowRemotePull",
         "-id",
         "-name",
         "-description",
@@ -3056,6 +3111,7 @@ SnapinSortField: TypeAlias = (
         "-rerunLimit",
         "-fileMtime",
         "-fileSource",
+        "-allowRemotePull",
     ]
     | str
 )
@@ -5060,7 +5116,10 @@ class GroupTaskStart(_GroupTaskStartRequired, total=False):
     debug: bool
     wol: bool
     deploySnapins: bool | int
-    """true for every snapin of the host, or the id of one."""
+    """true for every snapin of the host, or the id of one. An All Snapins task without it runs
+    every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable
+    answers 400.
+    """
     snapinAbortOnFailure: bool
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
@@ -5190,6 +5249,10 @@ class HardwareModel(TypedDict):
     never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit
     (or .create); without it the answer is a 403.
     """
+    shutdown: bool
+    """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
+    to the tasks of registered hosts.
+    """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -5254,6 +5317,10 @@ class HardwareModelCreate(_HardwareModelCreateRequired, total=False):
     never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit
     (or .create); without it the answer is a 403.
     """
+    shutdown: bool
+    """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
+    to the tasks of registered hosts.
+    """
 
 
 class HardwareModelImageAssociation(TypedDict):
@@ -5307,6 +5374,10 @@ class HardwareModelPatch(TypedDict, total=False):
     never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit
     (or .create); without it the answer is a 403.
     """
+    shutdown: bool
+    """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
+    to the tasks of registered hosts.
+    """
 
 
 class HardwareModelReplace(TypedDict):
@@ -5320,6 +5391,10 @@ class HardwareModelReplace(TypedDict):
     never allowed. A change needs the firmware.approve permission as well as hardwaremodel.edit
     (or .create); without it the answer is a 403.
     """
+    shutdown: bool
+    """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
+    to the tasks of registered hosts.
+    """
 
 
 class HardwareModelRule(TypedDict):
@@ -5328,24 +5403,44 @@ class HardwareModelRule(TypedDict):
     id: int
     modelId: int
     manufacturerId: int | None
-    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
-    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
-    create or an edit sends null or 0. A create that leaves the field out or sends an empty
-    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule then
+    applies to every machine. To ask for it, a create or an edit sends null or 0. A create that
+    leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it
+    out keeps the stored value.
     """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with. sysserial is the serial number and
-    caseasset is the asset tag. The list is open: a later release can add a value, so a client
-    must accept a value it does not know.
+    """The inventory string that the pattern of the first condition is compared with. sysserial
+    is the serial number and caseasset is the asset tag. The list is open: a later release can
+    add a value, so a client must accept a value it does not know.
     """
     mode: HardwareModelRuleMode
-    """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
-    an ordinary character. An exact match beats every prefix, suffix or contains match.
+    """How the pattern of the first condition is compared. The comparison is literal: a %, an _
+    or a * in the pattern is an ordinary character. No mode beats another: order decides.
     """
     pattern: str
-    """The pattern. The server stores it trimmed, with each run of white space as one space and
-    the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains
-    pattern needs at least 4 characters after that, and a shorter one is refused with a 400.
+    """The pattern of the first condition. The server stores it trimmed, with each run of white
+    space as one space and the ASCII letters in upper case. The comparison ignores case. A
+    prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one
+    is refused with a 400.
+    """
+    order: int | None
+    """The place of the rule in the one list of the rules of all models. FOG tries the rules from
+    1 up and stops at the first match. A write puts the rule at that place, and the rules from
+    there on move down. A number past the end is the end. A create without it adds the rule at
+    the end. null is a rule without a number: it stands after every rule that has one. A write of
+    null puts the rule at the end.
+    """
+    conditions: list[HardwareModelRuleCondition] | None
+    """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
+    first. The rule matches when all of them match. null is a rule with one condition. A client
+    that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
+    conditions, so the first one can be another than the one sent as the first. To change one of
+    them when somebody else can edit the rule too, use If-Match, or send all four fields with an
+    empty list for no other condition. The same condition twice, more than 5 conditions, and an
+    entry with another key are refused with a 400. null or an empty list removes them. A PATCH
+    that leaves the field out keeps them. Conditions that cannot be read go only with an empty
+    list or a new one. The answer is null too when the stored conditions cannot be read. Such a
+    rule matches no machine.
     """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
@@ -5354,27 +5449,59 @@ class HardwareModelRule(TypedDict):
     """
 
 
-class HardwareModelRuleCreate(TypedDict):
+class HardwareModelRuleCondition(TypedDict):
+    source: str
+    """As `source` of the rule."""
+    mode: str
+    """As `mode` of the rule."""
+    pattern: str
+    """As `pattern` of the rule."""
+
+
+class _HardwareModelRuleCreateRequired(TypedDict):
     modelId: int
     manufacturerId: int | None
-    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
-    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
-    create or an edit sends null or 0. A create that leaves the field out or sends an empty
-    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule then
+    applies to every machine. To ask for it, a create or an edit sends null or 0. A create that
+    leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it
+    out keeps the stored value.
     """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with. sysserial is the serial number and
-    caseasset is the asset tag. The list is open: a later release can add a value, so a client
-    must accept a value it does not know.
+    """The inventory string that the pattern of the first condition is compared with. sysserial
+    is the serial number and caseasset is the asset tag. The list is open: a later release can
+    add a value, so a client must accept a value it does not know.
     """
     mode: HardwareModelRuleMode
-    """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
-    an ordinary character. An exact match beats every prefix, suffix or contains match.
+    """How the pattern of the first condition is compared. The comparison is literal: a %, an _
+    or a * in the pattern is an ordinary character. No mode beats another: order decides.
     """
     pattern: str
-    """The pattern. The server stores it trimmed, with each run of white space as one space and
-    the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains
-    pattern needs at least 4 characters after that, and a shorter one is refused with a 400.
+    """The pattern of the first condition. The server stores it trimmed, with each run of white
+    space as one space and the ASCII letters in upper case. The comparison ignores case. A
+    prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one
+    is refused with a 400.
+    """
+
+
+class HardwareModelRuleCreate(_HardwareModelRuleCreateRequired, total=False):
+    order: int | None
+    """The place of the rule in the one list of the rules of all models. FOG tries the rules from
+    1 up and stops at the first match. A write puts the rule at that place, and the rules from
+    there on move down. A number past the end is the end. A create without it adds the rule at
+    the end. null is a rule without a number: it stands after every rule that has one. A write of
+    null puts the rule at the end.
+    """
+    conditions: list[HardwareModelRuleCondition] | None
+    """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
+    first. The rule matches when all of them match. null is a rule with one condition. A client
+    that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
+    conditions, so the first one can be another than the one sent as the first. To change one of
+    them when somebody else can edit the rule too, use If-Match, or send all four fields with an
+    empty list for no other condition. The same condition twice, more than 5 conditions, and an
+    entry with another key are refused with a 400. null or an empty list removes them. A PATCH
+    that leaves the field out keeps them. Conditions that cannot be read go only with an empty
+    list or a new one. The answer is null too when the stored conditions cannot be read. Such a
+    rule matches no machine.
     """
 
 
@@ -5387,48 +5514,88 @@ class HardwareModelRuleList(TypedDict):
 class HardwareModelRulePatch(TypedDict, total=False):
     modelId: int
     manufacturerId: int | None
-    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
-    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
-    create or an edit sends null or 0. A create that leaves the field out or sends an empty
-    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule then
+    applies to every machine. To ask for it, a create or an edit sends null or 0. A create that
+    leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it
+    out keeps the stored value.
     """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with. sysserial is the serial number and
-    caseasset is the asset tag. The list is open: a later release can add a value, so a client
-    must accept a value it does not know.
+    """The inventory string that the pattern of the first condition is compared with. sysserial
+    is the serial number and caseasset is the asset tag. The list is open: a later release can
+    add a value, so a client must accept a value it does not know.
     """
     mode: HardwareModelRuleMode
-    """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
-    an ordinary character. An exact match beats every prefix, suffix or contains match.
+    """How the pattern of the first condition is compared. The comparison is literal: a %, an _
+    or a * in the pattern is an ordinary character. No mode beats another: order decides.
     """
     pattern: str
-    """The pattern. The server stores it trimmed, with each run of white space as one space and
-    the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains
-    pattern needs at least 4 characters after that, and a shorter one is refused with a 400.
+    """The pattern of the first condition. The server stores it trimmed, with each run of white
+    space as one space and the ASCII letters in upper case. The comparison ignores case. A
+    prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one
+    is refused with a 400.
+    """
+    order: int | None
+    """The place of the rule in the one list of the rules of all models. FOG tries the rules from
+    1 up and stops at the first match. A write puts the rule at that place, and the rules from
+    there on move down. A number past the end is the end. A create without it adds the rule at
+    the end. null is a rule without a number: it stands after every rule that has one. A write of
+    null puts the rule at the end.
+    """
+    conditions: list[HardwareModelRuleCondition] | None
+    """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
+    first. The rule matches when all of them match. null is a rule with one condition. A client
+    that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
+    conditions, so the first one can be another than the one sent as the first. To change one of
+    them when somebody else can edit the rule too, use If-Match, or send all four fields with an
+    empty list for no other condition. The same condition twice, more than 5 conditions, and an
+    entry with another key are refused with a 400. null or an empty list removes them. A PATCH
+    that leaves the field out keeps them. Conditions that cannot be read go only with an empty
+    list or a new one. The answer is null too when the stored conditions cannot be read. Such a
+    rule matches no machine.
     """
 
 
 class HardwareModelRuleReplace(TypedDict):
     modelId: int
     manufacturerId: int | None
-    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule is
-    then tried only when no rule of the machine's own manufacturer matches. To ask for it, a
-    create or an edit sends null or 0. A create that leaves the field out or sends an empty
-    string is refused with a 422. A PATCH that leaves it out keeps the stored value.
+    """The manufacturer whose machines the rule matches. null is any manufacturer: the rule then
+    applies to every machine. To ask for it, a create or an edit sends null or 0. A create that
+    leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it
+    out keeps the stored value.
     """
     source: HardwareModelRuleSource
-    """The inventory string the pattern is compared with. sysserial is the serial number and
-    caseasset is the asset tag. The list is open: a later release can add a value, so a client
-    must accept a value it does not know.
+    """The inventory string that the pattern of the first condition is compared with. sysserial
+    is the serial number and caseasset is the asset tag. The list is open: a later release can
+    add a value, so a client must accept a value it does not know.
     """
     mode: HardwareModelRuleMode
-    """How the pattern is compared. The comparison is literal: a %, an _ or a * in the pattern is
-    an ordinary character. An exact match beats every prefix, suffix or contains match.
+    """How the pattern of the first condition is compared. The comparison is literal: a %, an _
+    or a * in the pattern is an ordinary character. No mode beats another: order decides.
     """
     pattern: str
-    """The pattern. The server stores it trimmed, with each run of white space as one space and
-    the ASCII letters in upper case. The comparison ignores case. A prefix, suffix or contains
-    pattern needs at least 4 characters after that, and a shorter one is refused with a 400.
+    """The pattern of the first condition. The server stores it trimmed, with each run of white
+    space as one space and the ASCII letters in upper case. The comparison ignores case. A
+    prefix, suffix or contains pattern needs at least 4 characters after that, and a shorter one
+    is refused with a 400.
+    """
+    order: int | None
+    """The place of the rule in the one list of the rules of all models. FOG tries the rules from
+    1 up and stops at the first match. A write puts the rule at that place, and the rules from
+    there on move down. A number past the end is the end. A create without it adds the rule at
+    the end. null is a rule without a number: it stands after every rule that has one. A write of
+    null puts the rule at the end.
+    """
+    conditions: list[HardwareModelRuleCondition] | None
+    """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
+    first. The rule matches when all of them match. null is a rule with one condition. A client
+    that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
+    conditions, so the first one can be another than the one sent as the first. To change one of
+    them when somebody else can edit the rule too, use If-Match, or send all four fields with an
+    empty list for no other condition. The same condition twice, more than 5 conditions, and an
+    entry with another key are refused with a 400. null or an empty list removes them. A PATCH
+    that leaves the field out keeps them. Conditions that cannot be read go only with an empty
+    list or a new one. The answer is null too when the stored conditions cannot be read. Such a
+    rule matches no machine.
     """
 
 
@@ -6349,7 +6516,10 @@ class HostTaskStart(_HostTaskStartRequired, total=False):
     debug: bool
     wol: bool
     deploySnapins: bool | int
-    """true for every snapin of the host, or the id of one."""
+    """true for every snapin of the host, or the id of one. An All Snapins task without it runs
+    every snapin. A Single Snapin task must name one snapin. For both, a value that is not usable
+    answers 400.
+    """
     snapinAbortOnFailure: bool
     cancelSnapins: bool
     """Capture only: cancel the queued snapins of the host first."""
@@ -6522,12 +6692,13 @@ class Image(TypedDict):
     allowRemotePull: bool
     archiveKeep: int | None
     engine: ImageEngine
-    """The imaging engine of the image: partclone or wim. It is set when the image is created and
-    cannot change later: a PUT that names a different engine is refused with a 400. Any other
-    value is refused with a 400. An image created without it uses partclone. A wim image is
-    captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
-    allow remote pull.
+    """The imaging engine of the image. It is set when the image is created, and an image created
+    without it uses partclone. A PUT or a PATCH that names a different engine is refused with a
+    400. The action change-engine changes it. An image with data needs `deleteData` in that
+    request, which deletes the data first. A wim image is captured and deployed through WinPE. A
+    task for it that is made through the API is only a unicast deploy or capture of a registered
+    host, with no firmware-first step. An unregistered computer deploys it from the boot menu,
+    with a login or a boot PIN.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
@@ -6551,6 +6722,21 @@ class Image(TypedDict):
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
+    """
+    wimSourceId: int | None
+    """The id of the image that holds the WIM file of this image. Read-only: `POST
+    /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the
+    other image is outside your sites.
+    """
+    dataState: bool
+    """Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed,
+    and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG
+    deletes the files of this image and then changes its engine. No deploy and no capture can
+    run. Any other value: the image cannot be used now.
+    """
+    wimFastStartupOff: bool
+    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. A partclone image ignores it.
     """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
@@ -6622,12 +6808,13 @@ class ImageCreate(_ImageCreateRequired, total=False):
     allowRemotePull: bool
     archiveKeep: int | None
     engine: ImageEngine
-    """The imaging engine of the image: partclone or wim. It is set when the image is created and
-    cannot change later: a PUT that names a different engine is refused with a 400. Any other
-    value is refused with a 400. An image created without it uses partclone. A wim image is
-    captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
-    allow remote pull.
+    """The imaging engine of the image. It is set when the image is created, and an image created
+    without it uses partclone. A PUT or a PATCH that names a different engine is refused with a
+    400. The action change-engine changes it. An image with data needs `deleteData` in that
+    request, which deletes the data first. A wim image is captured and deployed through WinPE. A
+    task for it that is made through the API is only a unicast deploy or capture of a registered
+    host, with no firmware-first step. An unregistered computer deploys it from the boot menu,
+    with a login or a boot PIN.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
@@ -6644,8 +6831,129 @@ class ImageCreate(_ImageCreateRequired, total=False):
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
     """
+    wimFastStartupOff: bool
+    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. A partclone image ignores it.
+    """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
+
+
+class ImageEngineCanceled(TypedDict):
+    state: int
+    """The new `dataState` of the image."""
+    deleted: bool
+    """True when files can be gone."""
+
+
+class _ImageEngineChangeRequired(TypedDict):
+    engine: ImageEngine
+    """The new engine."""
+    token: str
+    """The `token` of the preview-engine answer. The change is refused with a 409 when the image
+    or a storage node changed after the preview.
+    """
+
+
+class ImageEngineChange(_ImageEngineChangeRequired, total=False):
+    deleteData: bool
+    """True deletes the data of the image: its files on every storage node, and its archived
+    generations. Send it only when `hasData` is true.
+    """
+
+
+_ImageEngineChangedKeys = TypedDict("_ImageEngineChangedKeys", {"from": "ImageEngine"})
+
+
+class ImageEngineChanged(_ImageEngineChangedKeys):
+    engine: ImageEngine
+    """The engine of the image now."""
+    generation: int
+    """The new generation of the image."""
+
+
+class ImageEngineDelete(TypedDict):
+    node: str
+    """The name of the storage node."""
+    folder: str
+    """The full path of the folder on it."""
+    outside: bool
+    """True when the storage node is in no storage group of the image."""
+
+
+_ImageEngineJobKeys = TypedDict("_ImageEngineJobKeys", {"from": "ImageEngine"})
+
+
+class ImageEngineJob(_ImageEngineJobKeys):
+    to: ImageEngine
+    """The engine after the change."""
+    state: str
+    """`queued`, `files`, `archives`, `settling` or `failed`. A client must accept a state it
+    does not know.
+    """
+    started: bool
+    """True when FOG started to delete, so files can be gone."""
+    message: str
+    """What FOG does now, or why it waits or stopped."""
+    needsHelp: bool
+    """True when the change stopped. Retry it or cancel it."""
+    createdBy: str | None
+    """The user who started it. null when FOG has no record of it."""
+    created: str | None
+    """When it started. null when it is not known."""
+    updated: str | None
+    """When FOG last changed it. null when it is not known."""
+    canRetry: bool
+    """Whether retry-engine-change can run now."""
+    canCancel: bool
+    """Whether cancel-engine-change can run now."""
+
+
+class ImageEngineJobAnswer(TypedDict):
+    job: ImageEngineJob
+
+
+_ImageEnginePreviewKeys = TypedDict("_ImageEnginePreviewKeys", {"from": "ImageEngine"})
+
+
+class ImageEnginePreview(_ImageEnginePreviewKeys):
+    to: ImageEngine
+    """The engine after the change."""
+    allowed: bool
+    """True when the change can run. When hasData is true, the POST also needs deleteData."""
+    token: str
+    """Identifies the state that the preview saw. Send it with the change. Do not parse it. Empty
+    when `allowed` is false.
+    """
+    refusals: list[ImageEngineRefusal]
+    """Everything that stops the change."""
+    warnings: list[str]
+    """What to check before the next capture. A warning stops nothing."""
+    schedules: list[str]
+    """The names of the active schedules that cannot run with the new engine."""
+    notChecked: list[str]
+    """The disabled storage nodes that FOG did not check. Old files can still be there. Delete
+    them before you enable the node again.
+    """
+    hasData: bool
+    """True when the image has files or archived generations."""
+    willDelete: list[ImageEngineDelete]
+    """The folders that a change with `deleteData` deletes. Empty without the delete permission,
+    and while `job` is there.
+    """
+    generations: list[int]
+    """The archived generations that a change with `deleteData` deletes. Empty without the delete
+    permission, and while `job` is there.
+    """
+    job: ImageEngineJob | None
+    """The change that deletes the data of the image now. null when there is none."""
+
+
+class ImageEngineRefusal(TypedDict):
+    code: str
+    """The kind of the refusal. A client must accept a code it does not know."""
+    text: str
+    """What stops the change, and what to do."""
 
 
 class ImageGeneration(TypedDict):
@@ -6751,12 +7059,13 @@ class ImagePatch(TypedDict, total=False):
     allowRemotePull: bool
     archiveKeep: int | None
     engine: ImageEngine
-    """The imaging engine of the image: partclone or wim. It is set when the image is created and
-    cannot change later: a PUT that names a different engine is refused with a 400. Any other
-    value is refused with a 400. An image created without it uses partclone. A wim image is
-    captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
-    allow remote pull.
+    """The imaging engine of the image. It is set when the image is created, and an image created
+    without it uses partclone. A PUT or a PATCH that names a different engine is refused with a
+    400. The action change-engine changes it. An image with data needs `deleteData` in that
+    request, which deletes the data first. A wim image is captured and deployed through WinPE. A
+    task for it that is made through the API is only a unicast deploy or capture of a registered
+    host, with no firmware-first step. An unregistered computer deploys it from the boot menu,
+    with a login or a boot PIN.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
@@ -6772,6 +7081,10 @@ class ImagePatch(TypedDict, total=False):
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
+    """
+    wimFastStartupOff: bool
+    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. A partclone image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6802,12 +7115,13 @@ class ImageReplace(TypedDict):
     allowRemotePull: bool
     archiveKeep: int | None
     engine: ImageEngine
-    """The imaging engine of the image: partclone or wim. It is set when the image is created and
-    cannot change later: a PUT that names a different engine is refused with a 400. Any other
-    value is refused with a 400. An image created without it uses partclone. A wim image is
-    captured and deployed through WinPE: only a unicast deploy or capture of a registered host,
-    with no firmware-first step; any other task for it is refused with a 400. A wim image cannot
-    allow remote pull.
+    """The imaging engine of the image. It is set when the image is created, and an image created
+    without it uses partclone. A PUT or a PATCH that names a different engine is refused with a
+    400. The action change-engine changes it. An image with data needs `deleteData` in that
+    request, which deletes the data first. A wim image is captured and deployed through WinPE. A
+    task for it that is made through the API is only a unicast deploy or capture of a registered
+    host, with no firmware-first step. An unregistered computer deploys it from the boot menu,
+    with a login or a boot PIN.
     """
     wimCompress: ImageWimCompress
     """The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value
@@ -6823,6 +7137,10 @@ class ImageReplace(TypedDict):
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
+    """
+    wimFastStartupOff: bool
+    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. A partclone image ignores it.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -6967,6 +7285,18 @@ class ImageWimEdition(TypedDict):
     """Why this index cannot be imported. Empty when it can."""
 
 
+class ImageWimEditionCreate(TypedDict):
+    name: str
+    """The name of the new image."""
+    index: int
+    """An index of the file."""
+
+
+class ImageWimEditionCreated(TypedDict):
+    id: int
+    """The id of the new image."""
+
+
 class ImageWimFile(TypedDict):
     folder: str
     """The folder of the image on the storage node."""
@@ -6974,14 +7304,23 @@ class ImageWimFile(TypedDict):
     """The storage node that holds the file."""
     fileBytes: int
     """The size of image.wim."""
+    fileId: str
+    """Identifies the file that was read. Send it with the import. Do not parse it."""
     index: int
     """The index that the image deploys. 0: the image has no imported file."""
     editions: list[ImageWimEdition]
 
 
-class ImageWimImport(TypedDict):
+class _ImageWimImportRequired(TypedDict):
     index: int
     """An index of the file."""
+
+
+class ImageWimImport(_ImageWimImportRequired, total=False):
+    fileId: str
+    """The `fileId` of the read-wim answer. Recommended: the import is then refused with 409 when
+    the folder or the file changed after the read.
+    """
 
 
 class ImageWimImported(TypedDict):
@@ -7820,6 +8159,9 @@ class PeerExportHostPage(TypedDict):
     data: list[PeerExportHost]
     page: Page
     links: PageLinks
+    inventoryObservations: PeerInventoryObservationVersion
+    imageAssignments: PeerImageAssignmentVersion
+    snapinAssignments: PeerSnapinAssignmentVersion
 
 
 class PeerExportInventory(TypedDict):
@@ -8642,6 +8984,7 @@ class Snapin(TypedDict):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    allowRemotePull: bool
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -8706,6 +9049,7 @@ class SnapinCreate(_SnapinCreateRequired, total=False):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    allowRemotePull: bool
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -8820,6 +9164,7 @@ class SnapinPatch(TypedDict, total=False):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    allowRemotePull: bool
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -8848,6 +9193,7 @@ class SnapinReplace(TypedDict):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    allowRemotePull: bool
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
 
@@ -9504,6 +9850,7 @@ class Task(TypedDict):
     passReset: str
     isDebug: int
     imageId: int | None
+    """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
     diskSelect: bool
@@ -9588,6 +9935,7 @@ class TaskPatch(TypedDict, total=False):
     passReset: str
     isDebug: int
     imageId: int | None
+    """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
     diskSelect: bool
@@ -9620,6 +9968,7 @@ class TaskReplace(TypedDict):
     passReset: str
     isDebug: int
     imageId: int | None
+    """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
     diskSelect: bool
@@ -11159,6 +11508,8 @@ class ImageFilter(TypedDict, total=False):
     wimIndex: IntegerFilter
     wimAppliedBytes: IntegerFilter
     wimRecovery: BooleanFilter
+    dataState: BooleanFilter
+    wimFastStartupOff: BooleanFilter
 
 
 class _ImagePartialRequired(TypedDict):
@@ -11197,6 +11548,9 @@ class ImagePartial(_ImagePartialRequired, total=False):
     wimIndex: int
     wimAppliedBytes: int
     wimRecovery: bool
+    wimSourceId: int | None
+    dataState: bool
+    wimFastStartupOff: bool
     etag: str
     storageGroupIds: list[int]
 
@@ -11328,6 +11682,7 @@ class SnapinFilter(TypedDict, total=False):
     rerunLimit: IntegerFilter
     fileMtime: IntegerFilter
     fileSource: TextFilter
+    allowRemotePull: BooleanFilter
 
 
 class _SnapinPartialRequired(TypedDict):
@@ -11362,6 +11717,7 @@ class SnapinPartial(_SnapinPartialRequired, total=False):
     rerunLimit: int
     fileMtime: int
     fileSource: str
+    allowRemotePull: bool
     etag: str
     storageGroupIds: list[int]
 
@@ -12011,6 +12367,7 @@ class HardwareModelFilter(TypedDict, total=False):
     createdTime: DateFilter
     createdBy: TextFilter
     firmwarePolicy: NameFilter
+    shutdown: BooleanFilter
 
 
 class _HardwareModelPartialRequired(TypedDict):
@@ -12025,6 +12382,7 @@ class HardwareModelPartial(_HardwareModelPartialRequired, total=False):
     createdTime: str | None
     createdBy: str
     firmwarePolicy: HardwareModelFirmwarePolicy
+    shutdown: bool
     etag: str
 
 
@@ -12035,6 +12393,7 @@ class HardwareModelRuleFilter(TypedDict, total=False):
     source: TextFilter
     mode: TextFilter
     pattern: TextFilter
+    order: IntegerFilter
 
 
 class _HardwareModelRulePartialRequired(TypedDict):
@@ -12049,6 +12408,8 @@ class HardwareModelRulePartial(_HardwareModelRulePartialRequired, total=False):
     source: HardwareModelRuleSource
     mode: HardwareModelRuleMode
     pattern: str
+    order: int | None
+    conditions: list[HardwareModelRuleCondition] | None
     etag: str
 
 
@@ -12761,6 +13122,8 @@ SnapinFilesUpload: TypeAlias = _SnapinFilesUpload1 | _SnapinFilesUpload2
 """One of the two properties."""
 
 TextFilter: TypeAlias = str | TextFilterOperators
+
+ImageChangeEngineAnswer: TypeAlias = ImageEngineChanged | ImageEngineJobAnswer
 
 KnownFogEvent: TypeAlias = (
     EventTaskCompleted

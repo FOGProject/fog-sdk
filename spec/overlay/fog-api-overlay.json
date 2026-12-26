@@ -311,6 +311,7 @@
     "agent":         "Approval of agent enrollments between FOG servers.",
     "bootpin":       "Revokes one boot PIN. FOG keeps no readable PIN object.",
     "imagetransfer": "One FOG server reads the images of another one.",
+    "snapintransfer": "One FOG server reads the snapins of another one.",
     "initrd":        "The list of available initrds, tier 5 route initrdUpdate.",
     "kernel":        "The list of available kernels, tier 5 route kernelUpdate.",
     "logfile":       "Reads a server log, tier 5 route logfiles.",

@@ -71,6 +71,7 @@ export SnapinassociationApi
 export SnapingroupassociationApi
 export SnapinjobApi
 export SnapintaskApi
+export SnapintransferApi
 export SoftwareApi
 export SoftwareassociationApi
 export SoftwarestatusApi
@@ -167,6 +168,7 @@ export HardwaremodelimageassociationJoin
 export HardwaremodelimageassociationPage
 export HardwaremodelimageassociationUpdate
 export Hardwaremodelrule
+export HardwaremodelruleConditionsInner
 export HardwaremodelruleJoin
 export HardwaremodelrulePage
 export HardwaremodelruleUpdate
@@ -216,7 +218,18 @@ export HostusersessionJoin
 export HostusersessionPage
 export HostusersessionUpdate
 export Image
+export ImageCancelEngineChange200Response
+export ImageChangeEngine200Response
+export ImageChangeEngine202Response
+export ImageChangeEngine202ResponseJob
+export ImageChangeEngineRequest
+export ImageCreateWimEdition201Response
+export ImageCreateWimEditionRequest
 export ImageDeleteGeneration202Response
+export ImageGetEngineChange200Response
+export ImageGetEngineChange200ResponseJob
+export ImageGetEngineChange200ResponseRefusalsInner
+export ImageGetEngineChange200ResponseWillDeleteInner
 export ImageGetIntegrity200Response
 export ImageGetIntegrity200ResponseRowsInner
 export ImageGetIntegrity200ResponseRowsInnerFailuresInner
@@ -394,6 +407,10 @@ export Snapintask
 export SnapintaskJoin
 export SnapintaskPage
 export SnapintaskUpdate
+export SnapintransferGrant201Response
+export SnapintransferGrant201ResponseSnapin
+export SnapintransferList200Response
+export SnapintransferList200ResponseDataInner
 export Software
 export SoftwareJoin
 export SoftwarePage
@@ -868,12 +885,16 @@ api.HostusersessionApi
     hostusersession_patch(id*: StrictInt, hostusersession_update*: Annotated[HostusersessionUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hostusersession
     hostusersession_update(id*: StrictInt, hostusersession_update*: Annotated[HostusersessionUpdate], if_match: Annotated[Optional[StrictStr]]) -> Hostusersession
 api.ImageApi
+    image_cancel_engine_change(id*: StrictInt, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageCancelEngineChange200Response
+    image_change_engine(id*: StrictInt, image_change_engine_request*: ImageChangeEngineRequest, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageChangeEngine200Response
     image_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     image_create(image*: Annotated[Image], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Image
+    image_create_wim_edition(id*: StrictInt, image_create_wim_edition_request*: ImageCreateWimEditionRequest, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageCreateWimEdition201Response
     image_delete(id*: StrictInt, if_match: Annotated[Optional[StrictStr]]) -> None
     image_delete_generation(id*: StrictInt, gen*: Annotated[StrictInt]) -> ImageDeleteGeneration202Response
     image_export() -> GroupExport200Response
     image_get(id*: StrictInt, if_none_match: Annotated[Optional[StrictStr]], fields: Annotated[Optional[StrictStr]]) -> Image
+    image_get_engine_change(id*: StrictInt) -> ImageGetEngineChange200Response
     image_get_integrity(id*: StrictInt) -> ImageGetIntegrity200Response
     image_get_wim(id*: StrictInt) -> ImageGetWim200Response
     image_import(group_export200_response*: GroupExport200Response, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> GroupImport202Response
@@ -886,6 +907,7 @@ api.ImageApi
     image_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
     image_patch(id*: StrictInt, image_update*: Annotated[ImageUpdate], if_match: Annotated[Optional[StrictStr]]) -> Image
     image_restore_generation(id*: StrictInt, gen*: Annotated[StrictInt], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageRestoreGeneration202Response
+    image_retry_engine_change(id*: StrictInt, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> ImageChangeEngine202Response
     image_search(item*: Annotated[StrictStr], start: Annotated[Optional[Annotated[int, Field(strict=True, ge=0)]]], length: Annotated[Optional[StrictInt]]) -> ImagePage
     image_update(id*: StrictInt, image_update*: Annotated[ImageUpdate], if_match: Annotated[Optional[StrictStr]]) -> Image
     image_update_generation(id*: StrictInt, gen*: Annotated[StrictInt], image_update_generation_request*: ImageUpdateGenerationRequest) -> ImageUpdateGeneration200Response
@@ -917,8 +939,8 @@ api.ImagetransferApi
     imagetransfer_get_firmware_cache(file: Optional[StrictStr]) -> ImagetransferGetFirmwareCache200Response
     imagetransfer_get_shared_settings() -> ImagetransferGetSharedSettings200Response
     imagetransfer_get_versions() -> ImagetransferGetVersions200Response
-    imagetransfer_grant(id*: StrictInt) -> ImagetransferGrant201Response
-    imagetransfer_list() -> ImagetransferList200Response
+    imagetransfer_grant(id*: StrictInt, engines: Annotated[Optional[StrictStr]]) -> ImagetransferGrant201Response
+    imagetransfer_list(engines: Annotated[Optional[StrictStr]]) -> ImagetransferList200Response
 api.ImagetypeApi
     imagetype_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     imagetype_create(imagetype*: Annotated[Imagetype], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Imagetype
@@ -1317,6 +1339,9 @@ api.SnapintaskApi
     snapintask_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
     snapintask_patch(id*: StrictInt, snapintask_update*: Annotated[SnapintaskUpdate], if_match: Annotated[Optional[StrictStr]]) -> Snapintask
     snapintask_update(id*: StrictInt, snapintask_update*: Annotated[SnapintaskUpdate], if_match: Annotated[Optional[StrictStr]]) -> Snapintask
+api.SnapintransferApi
+    snapintransfer_grant(id*: StrictInt) -> SnapintransferGrant201Response
+    snapintransfer_list(after: Optional[Annotated[int, Field(strict=True, ge=1)]], limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]]) -> SnapintransferList200Response
 api.SoftwareApi
     software_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     software_create(software*: Annotated[Software], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Software
@@ -1968,6 +1993,7 @@ models.Hardwaremodel
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
     firmware_policy in ['', 'off', 'required', 'none']
@@ -1978,6 +2004,7 @@ models.HardwaremodelJoin
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     ids: List[StrictInt]*
     firmware_policy in ['', 'off', 'required', 'none']
@@ -1992,6 +2019,7 @@ models.HardwaremodelUpdate
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
     firmware_policy in ['', 'off', 'required', 'none']
@@ -2046,9 +2074,16 @@ models.Hardwaremodelrule
     source: Annotated[str, Field(strict=True, max_length=20)]*
     mode: Annotated[str, Field(strict=True, max_length=10)]*
     pattern: Annotated[str, Field(strict=True, max_length=250)]*
+    order: Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]]
+    conditions: Optional[Annotated[List[HardwaremodelruleConditionsInner], Field(max_length=4)]]
+    conditions_key: Optional[Annotated[str, Field(strict=True, max_length=64)]] as conditionsKey
     additional_properties: Dict[str, Any]
     source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
+models.HardwaremodelruleConditionsInner
+    source: StrictStr*
+    mode: StrictStr*
+    pattern: StrictStr*
 models.HardwaremodelruleJoin
     id: Optional[StrictInt]
     model_id: Optional[StrictInt] as modelID
@@ -2056,6 +2091,9 @@ models.HardwaremodelruleJoin
     source: Optional[Annotated[str, Field(strict=True, max_length=20)]]
     mode: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     pattern: Optional[Annotated[str, Field(strict=True, max_length=250)]]
+    order: Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]]
+    conditions: Optional[Annotated[List[HardwaremodelruleConditionsInner], Field(max_length=4)]]
+    conditions_key: Optional[Annotated[str, Field(strict=True, max_length=64)]] as conditionsKey
     ids: List[StrictInt]*
     source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
@@ -2070,6 +2108,9 @@ models.HardwaremodelruleUpdate
     source: Optional[Annotated[str, Field(strict=True, max_length=20)]]
     mode: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     pattern: Optional[Annotated[str, Field(strict=True, max_length=250)]]
+    order: Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]]
+    conditions: Optional[Annotated[List[HardwaremodelruleConditionsInner], Field(max_length=4)]]
+    conditions_key: Optional[Annotated[str, Field(strict=True, max_length=64)]] as conditionsKey
     additional_properties: Dict[str, Any]
     source in ['sysproduct', 'sysversion', 'mbproductname', 'sysserial', 'caseasset']
     mode in ['exact', 'prefix', 'suffix', 'contains']
@@ -2812,6 +2853,9 @@ models.Image
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
+    wim_source_id: Optional[StrictInt] as wimSourceID
+    data_state: Optional[StrictBool] as dataState
+    wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2827,9 +2871,80 @@ models.Image
     additional_properties: Dict[str, Any]
     engine in ['partclone', 'wim']
     wim_compress in ['none', 'fast', 'max']
+models.ImageCancelEngineChange200Response
+    state: Optional[StrictInt]
+    deleted: Optional[StrictBool]
+models.ImageChangeEngine200Response
+    engine: Optional[StrictStr]
+    var_from: Optional[StrictStr] as from
+    generation: Optional[StrictInt]
+    engine in ['partclone', 'wim']
+    var_from in ['partclone', 'wim']
+models.ImageChangeEngine202Response
+    job: Optional[ImageChangeEngine202ResponseJob]
+models.ImageChangeEngine202ResponseJob
+    var_from: Optional[StrictStr] as from
+    to: Optional[StrictStr]
+    state: Optional[StrictStr]
+    started: Optional[StrictBool]
+    message: Optional[StrictStr]
+    needs_help: Optional[StrictBool] as needsHelp
+    created_by: Optional[StrictStr] as createdBy
+    created: Optional[StrictStr]
+    updated: Optional[StrictStr]
+    can_retry: Optional[StrictBool] as canRetry
+    can_cancel: Optional[StrictBool] as canCancel
+    var_from in ['partclone', 'wim']
+    to in ['partclone', 'wim']
+models.ImageChangeEngineRequest
+    engine: StrictStr*
+    token: Annotated[str, Field(min_length=1, strict=True)]*
+    delete_data: Optional[StrictBool] as deleteData
+    engine in ['partclone', 'wim']
+models.ImageCreateWimEdition201Response
+    id: Optional[StrictInt]
+models.ImageCreateWimEditionRequest
+    name: Annotated[str, Field(min_length=1, strict=True, max_length=40)]*
+    index: Annotated[int, Field(strict=True, ge=1)]*
 models.ImageDeleteGeneration202Response
     title: Optional[StrictStr]
     msg: Optional[StrictStr]
+models.ImageGetEngineChange200Response
+    var_from: Optional[StrictStr] as from
+    to: Optional[StrictStr]
+    allowed: Optional[StrictBool]
+    token: Optional[StrictStr]
+    refusals: Optional[List[ImageGetEngineChange200ResponseRefusalsInner]]
+    warnings: Optional[List[StrictStr]]
+    schedules: Optional[List[StrictStr]]
+    not_checked: Optional[List[StrictStr]] as notChecked
+    has_data: Optional[StrictBool] as hasData
+    will_delete: Optional[List[ImageGetEngineChange200ResponseWillDeleteInner]] as willDelete
+    generations: Optional[List[StrictInt]]
+    job: Optional[ImageGetEngineChange200ResponseJob]
+    var_from in ['partclone', 'wim']
+    to in ['partclone', 'wim']
+models.ImageGetEngineChange200ResponseJob
+    var_from: Optional[StrictStr] as from
+    to: Optional[StrictStr]
+    state: Optional[StrictStr]
+    started: Optional[StrictBool]
+    message: Optional[StrictStr]
+    needs_help: Optional[StrictBool] as needsHelp
+    created_by: Optional[StrictStr] as createdBy
+    created: Optional[StrictStr]
+    updated: Optional[StrictStr]
+    can_retry: Optional[StrictBool] as canRetry
+    can_cancel: Optional[StrictBool] as canCancel
+    var_from in ['partclone', 'wim']
+    to in ['partclone', 'wim']
+models.ImageGetEngineChange200ResponseRefusalsInner
+    code: Optional[StrictStr]
+    text: Optional[StrictStr]
+models.ImageGetEngineChange200ResponseWillDeleteInner
+    node: Optional[StrictStr]
+    folder: Optional[StrictStr]
+    outside: Optional[StrictBool]
 models.ImageGetIntegrity200Response
     rows: Optional[List[ImageGetIntegrity200ResponseRowsInner]]
 models.ImageGetIntegrity200ResponseRowsInner
@@ -2862,6 +2977,7 @@ models.ImageGetWim200Response
     folder: Optional[StrictStr]
     node_name: Optional[StrictStr] as nodeName
     file_bytes: Optional[StrictInt] as fileBytes
+    file_id: Optional[StrictStr] as fileId
     index: Optional[StrictInt]
     editions: Optional[List[ImageGetWim200ResponseEditionsInner]]
 models.ImageGetWim200ResponseEditionsInner
@@ -2878,6 +2994,7 @@ models.ImageImportWim202Response
     generation: Optional[StrictInt]
 models.ImageImportWimRequest
     index: Annotated[int, Field(strict=True, ge=1)]*
+    file_id: Optional[StrictStr] as fileId
 models.ImageIssuePin201Response
     id: Optional[StrictInt]
     pin: Optional[StrictStr]
@@ -2916,6 +3033,9 @@ models.ImageJoin
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
+    wim_source_id: Optional[StrictInt] as wimSourceID
+    data_state: Optional[StrictBool] as dataState
+    wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -2993,6 +3113,9 @@ models.ImageUpdate
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
+    wim_source_id: Optional[StrictInt] as wimSourceID
+    data_state: Optional[StrictBool] as dataState
+    wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
@@ -3101,6 +3224,8 @@ models.ImagetransferGetSharedSettings200ResponseSettingsInner
 models.ImagetransferGetVersions200Response
     version: StrictStr*
     channel: StrictStr*
+    commit: Optional[StrictStr]
+    commit_time: Optional[StrictStr] as commitTime
     has_build: StrictBool* as hasBuild
     files: List[ImagetransferGetVersions200ResponseFilesInner]*
 models.ImagetransferGetVersions200ResponseFilesInner
@@ -4181,6 +4306,7 @@ models.Scheduledtask
     image_id: Optional[StrictInt] as imageID
     cancel_snapins: Optional[StrictBool] as cancelSnapins
     group: Optional[Any]
+    host: Optional[Any]
     tasktype: Optional[Any]
     runtime: Optional[Any]
     starttime: Optional[Any]
@@ -4189,6 +4315,7 @@ models.Scheduledtask
     host_link: Optional[StrictStr] as hostLink
     image_link: Optional[StrictStr] as imageLink
     additional_properties: Dict[str, Any]
+    is_group_task in ['0', '1']
 models.ScheduledtaskJoin
     id: Optional[StrictInt]
     name: Optional[Annotated[str, Field(strict=True, max_length=240)]]
@@ -4213,6 +4340,7 @@ models.ScheduledtaskJoin
     image_id: Optional[StrictInt] as imageID
     cancel_snapins: Optional[StrictBool] as cancelSnapins
     group: Optional[Any]
+    host: Optional[Any]
     tasktype: Optional[Any]
     runtime: Optional[Any]
     starttime: Optional[Any]
@@ -4221,6 +4349,7 @@ models.ScheduledtaskJoin
     host_link: Optional[StrictStr] as hostLink
     image_link: Optional[StrictStr] as imageLink
     ids: List[StrictInt]*
+    is_group_task in ['0', '1']
 models.ScheduledtaskPage
     data: Optional[List[Scheduledtask]]
     page: Optional[ImagetransferList200ResponsePage]
@@ -4249,6 +4378,7 @@ models.ScheduledtaskUpdate
     image_id: Optional[StrictInt] as imageID
     cancel_snapins: Optional[StrictBool] as cancelSnapins
     group: Optional[Any]
+    host: Optional[Any]
     tasktype: Optional[Any]
     runtime: Optional[Any]
     starttime: Optional[Any]
@@ -4257,6 +4387,7 @@ models.ScheduledtaskUpdate
     host_link: Optional[StrictStr] as hostLink
     image_link: Optional[StrictStr] as imageLink
     additional_properties: Dict[str, Any]
+    is_group_task in ['0', '1']
 models.Setting
     id: Optional[StrictInt]
     name: Annotated[str, Field(strict=True, max_length=255)]*
@@ -4372,6 +4503,7 @@ models.Snapin
     rerun_limit: Optional[StrictInt] as rerunLimit
     file_mtime: Optional[StrictInt] as fileMtime
     file_source: Optional[Annotated[str, Field(strict=True, max_length=255)]] as fileSource
+    allow_remote_pull: Optional[StrictBool] as allowRemotePull
     storagegroupname: Optional[Any]
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
@@ -4405,6 +4537,7 @@ models.SnapinJoin
     rerun_limit: Optional[StrictInt] as rerunLimit
     file_mtime: Optional[StrictInt] as fileMtime
     file_source: Optional[Annotated[str, Field(strict=True, max_length=255)]] as fileSource
+    allow_remote_pull: Optional[StrictBool] as allowRemotePull
     storagegroupname: Optional[Any]
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
@@ -4442,6 +4575,7 @@ models.SnapinUpdate
     rerun_limit: Optional[StrictInt] as rerunLimit
     file_mtime: Optional[StrictInt] as fileMtime
     file_source: Optional[Annotated[str, Field(strict=True, max_length=255)]] as fileSource
+    allow_remote_pull: Optional[StrictBool] as allowRemotePull
     storagegroupname: Optional[Any]
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
@@ -4626,6 +4760,28 @@ models.SnapintaskUpdate
     state: Optional[Any]
     snapinjob: Optional[Any]
     additional_properties: Dict[str, Any]
+models.SnapintransferGrant201Response
+    snapin: SnapintransferGrant201ResponseSnapin*
+    url: StrictStr*
+    pin: StrictStr*
+    token: StrictStr*
+    expires: Optional[datetime]*
+models.SnapintransferGrant201ResponseSnapin
+    id: Annotated[int, Field(strict=True, ge=1)]*
+    name: StrictStr*
+    size: Annotated[int, Field(strict=True, ge=0)]*
+    sha512: Annotated[str, Field(strict=True)]*
+    has_arguments: StrictBool* as hasArguments
+models.SnapintransferList200Response
+    data: List[SnapintransferList200ResponseDataInner]*
+    next: Optional[StrictInt]*
+models.SnapintransferList200ResponseDataInner
+    id: Annotated[int, Field(strict=True, ge=1)]*
+    name: StrictStr*
+    size: Annotated[int, Field(strict=True, ge=0)]*
+    sha512: Annotated[str, Field(strict=True)]*
+    has_arguments: StrictBool* as hasArguments
+    transferable: StrictBool*
 models.Software
     id: Optional[StrictInt]
     name: Annotated[str, Field(strict=True, max_length=200)]*
@@ -5421,6 +5577,10 @@ models.Task
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     firmware_stage: Optional[StrictBool] as firmwareStage
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_generation: Optional[StrictInt] as wimGeneration
+    wim_edition_id: Optional[StrictInt] as wimEditionID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5477,6 +5637,10 @@ models.TaskJoin
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     firmware_stage: Optional[StrictBool] as firmwareStage
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_generation: Optional[StrictInt] as wimGeneration
+    wim_edition_id: Optional[StrictInt] as wimEditionID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
@@ -5586,6 +5750,10 @@ models.TaskUpdate
     archive_generation: Optional[StrictInt] as archiveGeneration
     firmware_by_setting: Optional[StrictBool] as firmwareBySetting
     firmware_stage: Optional[StrictBool] as firmwareStage
+    wim_index: Optional[StrictInt] as wimIndex
+    wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
+    wim_generation: Optional[StrictInt] as wimGeneration
+    wim_edition_id: Optional[StrictInt] as wimEditionID
     mainlink: Optional[StrictStr]
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     storagenode_link: Optional[StrictStr] as storagenodeLink
