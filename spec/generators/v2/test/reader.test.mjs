@@ -303,11 +303,19 @@ test('what only another FOG server asks for is left out, and only when the confi
   schemas.WidgetExport.properties.extra = ref('OtherPage');
   const named = { parameter: 'other', answer: 'WidgetExport', properties: ['WidgetExport.extra'],
     schemas: ['WidgetAnswer', 'OtherPage'] };
-  const without = (change, source = document) =>
-    read(source, { ...config, serverOnly: { '/remote-export/widgets': { ...named, ...change } } });
+  const without = (change, source = document, more = []) =>
+    read(source, { ...config, serverOnly: { '/remote-export/widgets': [{ ...named, ...change }, ...more] } });
   assert.equal(JSON.stringify(without({})), plain);
   assert.throws(() => read(document, config), /oneOf/);
   assert.throws(() => without({ parameter: 'more' }), /oneOf/);
+  // A second parameter of the same path has an entry of its own.
+  const two = structuredClone(document);
+  two.paths['/remote-export/widgets'].get.parameters.push({ name: 'third', in: 'query', schema: { type: 'integer' } });
+  two.components.schemas.Third = object({ rows: { type: 'integer' } });
+  two.components.schemas.WidgetExport.properties.third = ref('Third');
+  const third = { parameter: 'third', properties: ['WidgetExport.third'], schemas: ['Third'] };
+  assert.equal(JSON.stringify(without({}, two, [third])), plain);
+  assert.throws(() => without({}, two), /third|unknown|parameter/);
   // What the config names must still be true.
   assert.throws(() => without({ answer: 'Widget' }), /not one of the answers/);
   assert.throws(() => without({ properties: ['WidgetExport.gone'] }), /no property gone/);
