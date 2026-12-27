@@ -484,6 +484,7 @@ export SystemFostaskprogress200Response
 export SystemFostaskprogressRequest
 export SystemGetBandwidth200Response
 export SystemGetInfo200Response
+export SystemGetInfo200ResponseApiVersionsInner
 export SystemGetInfo200ResponsePaging
 export SystemGetPref200Response
 export SystemGetSavedFilter200Response
@@ -2849,7 +2850,7 @@ models.Image
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
-    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    clean_boot_entries: Optional[StrictInt] as cleanBootEntries
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
@@ -2871,6 +2872,7 @@ models.Image
     additional_properties: Dict[str, Any]
     engine in ['partclone', 'wim']
     wim_compress in ['none', 'fast', 'max']
+    clean_boot_entries in [0, 1, 2]
 models.ImageCancelEngineChange200Response
     state: Optional[StrictInt]
     deleted: Optional[StrictBool]
@@ -3029,7 +3031,7 @@ models.ImageJoin
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
-    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    clean_boot_entries: Optional[StrictInt] as cleanBootEntries
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
@@ -3051,6 +3053,7 @@ models.ImageJoin
     ids: List[StrictInt]*
     engine in ['partclone', 'wim']
     wim_compress in ['none', 'fast', 'max']
+    clean_boot_entries in [0, 1, 2]
 models.ImageListGenerations200Response
     generations: Optional[List[ImageListGenerations200ResponseGenerationsInner]]
     restores: Optional[List[ImageListGenerations200ResponseRestoresInner]]
@@ -3109,7 +3112,7 @@ models.ImageUpdate
     archive_keep: Optional[StrictInt] as archiveKeep
     engine: Optional[Annotated[str, Field(strict=True, max_length=16)]]
     wim_compress: Optional[Annotated[str, Field(strict=True, max_length=8)]] as wimCompress
-    clean_boot_entries: Optional[StrictBool] as cleanBootEntries
+    clean_boot_entries: Optional[StrictInt] as cleanBootEntries
     wim_index: Optional[StrictInt] as wimIndex
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
@@ -3131,6 +3134,7 @@ models.ImageUpdate
     additional_properties: Dict[str, Any]
     engine in ['partclone', 'wim']
     wim_compress in ['none', 'fast', 'max']
+    clean_boot_entries in [0, 1, 2]
 models.ImageUpdateGeneration200Response
     id: Optional[StrictInt]
     generation: Optional[StrictInt]
@@ -5462,6 +5466,10 @@ models.SystemGetInfo200Response
     version: Optional[StrictStr]
     paging: Optional[SystemGetInfo200ResponsePaging]
     msg: Optional[StrictStr]
+    api_versions: Optional[List[SystemGetInfo200ResponseApiVersionsInner]] as apiVersions
+models.SystemGetInfo200ResponseApiVersionsInner
+    version: Optional[StrictStr]
+    stability: Optional[StrictStr]
 models.SystemGetInfo200ResponsePaging
     max_rows: Optional[StrictInt] as maxRows
     expand_max_items: Optional[StrictInt] as expandMaxItems

@@ -9191,14 +9191,16 @@ function New-FgV2Image {
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER CleanBootEntries
-    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
-    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
-    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy
+    removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no
+    connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER WimFastStartupOff
-    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
-    that setting. A partclone image ignores it.
+    Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image
+    sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IdempotencyKey
@@ -9259,7 +9261,7 @@ function New-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
     }
 }
@@ -9323,14 +9325,16 @@ function Set-FgV2Image {
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER CleanBootEntries
-    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
-    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
-    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy
+    removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no
+    connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER WimFastStartupOff
-    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
-    that setting. A partclone image ignores it.
+    Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image
+    sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9346,7 +9350,7 @@ function Set-FgV2Image {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries $true -WimRecovery $true -WimFastStartupOff $true -StorageGroupIds 1
+    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries 0 -WimRecovery $true -WimFastStartupOff $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -9395,7 +9399,7 @@ function Set-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -9460,14 +9464,16 @@ function Update-FgV2Image {
     The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An
     image created without it uses max. The next capture uses a changed value. A partclone image ignores it.
     .PARAMETER CleanBootEntries
-    Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this
-    deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left
-    stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it.
+    UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy
+    removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no
+    connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it.
     .PARAMETER WimRecovery
     Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it.
     .PARAMETER WimFastStartupOff
-    Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
-    that setting. A partclone image ignores it.
+    Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change
+    that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image
+    sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
     .PARAMETER IfMatch
@@ -9532,7 +9538,7 @@ function Update-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
             'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
             'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -19517,6 +19523,104 @@ function Remove-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/hardware-models/{id}'
+        }
+    }
+}
+
+function Get-FgV2HardwareModelFirmwareMinimums {
+    <#
+    .SYNOPSIS
+    List the firmware minimum versions for a hardware model.
+    .DESCRIPTION
+    GET /hardware-models/{id}/firmware-minimums. List the firmware minimum versions for a hardware model.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2HardwareModelFirmwareMinimums -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
+        Write-FgResource $PSCmdlet $PSBoundParameters 'GET' '/hardware-models/{id}/firmware-minimums'
+    }
+}
+
+function Invoke-FgV2HardwareModelSetFirmwareMinimum {
+    <#
+    .SYNOPSIS
+    Set or remove the minimum version for one device GUID. Requires hardwaremodel.edit and firmware.approve. A null
+    version removes the minimum for that GUID.
+    .DESCRIPTION
+    POST /hardware-models/{id}/firmware-minimums. Set or remove the minimum version for one device GUID. Requires
+    hardwaremodel.edit and firmware.approve. A null version removes the minimum for that GUID.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Guid
+    The field guid: text.
+    .PARAMETER Version
+    The field version: text or $null.
+    .PARAMETER VersionFormat
+    The fwupd VersionFormat. Required when setting a version.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2HardwareModelSetFirmwareMinimum -Id 1 -Guid 'text' -Version 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $Guid,
+        [Parameter(Mandatory)] [AllowNull()] $Version,
+        $VersionFormat,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id/firmware-minimums" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-models/{id}/firmware-minimums' -Field @(
+            'guid:string version:string versionFormat:string'
+        )
         }
     }
 }

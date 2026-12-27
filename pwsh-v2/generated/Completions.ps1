@@ -369,6 +369,7 @@ $script:CompletedBy = @{
         EndReason = 'HostUserSessionEndReason'
     }
     'New-FgV2Image' = @{
+        CleanBootEntries = 'ImageCleanBootEntries'
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
         WimCompress = 'ImageWimCompress'
@@ -451,6 +452,7 @@ $script:CompletedBy = @{
         EndReason = 'HostUserSessionEndReason'
     }
     'Set-FgV2Image' = @{
+        CleanBootEntries = 'ImageCleanBootEntries'
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
         WimCompress = 'ImageWimCompress'
@@ -533,6 +535,7 @@ $script:CompletedBy = @{
         EndReason = 'HostUserSessionEndReason'
     }
     'Update-FgV2Image' = @{
+        CleanBootEntries = 'ImageCleanBootEntries'
         Engine = 'ImageEngine'
         Format = 'ImageFormat'
         WimCompress = 'ImageWimCompress'
@@ -654,6 +657,7 @@ $script:Enums = @{
     HostUserSessionSortField = @('id', 'hostId', 'sessionKey', 'username', 'domain', 'sid', 'type', 'state', 'remoteHost', 'startedAt', 'endReason', '-id', '-hostId', '-sessionKey', '-username', '-domain', '-sid', '-type', '-state', '-remoteHost', '-startedAt', '-endReason')
     ImageAssociationField = @('id', 'imageId', 'storageGroupId', 'primary', 'newest', 'newestSince', 'etag')
     ImageAssociationSortField = @('id', 'imageId', 'storageGroupId', 'primary', 'newest', '-id', '-imageId', '-storageGroupId', '-primary', '-newest')
+    ImageCleanBootEntries = @('0', '1', '2')
     ImageEngine = @('partclone', 'wim')
     ImageField = @('id', 'name', 'description', 'path', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'generation', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimIndex', 'wimAppliedBytes', 'wimRecovery', 'wimSourceId', 'dataState', 'wimFastStartupOff', 'etag', 'storageGroupIds')
     ImageFormat = @('partclone-gzip', 'partimage', 'partclone-gzip-split', 'partclone-uncompressed', 'partclone-uncompressed-split', 'partclone-zstd', 'partclone-zstd-split')

@@ -74,6 +74,8 @@ import type {
   FileDeletionPatch,
   FileDeletionReplace,
   FileDeletionSortField,
+  FirmwareMinimumChange,
+  FirmwareMinimumList,
   Group,
   GroupBundleAssociation,
   GroupBundleAssociationCreate,
@@ -1483,6 +1485,10 @@ export interface HardwareModelsResource {
   modify: ModifyMethods<HardwareModel, HardwareModelPatch, HardwareModel>['modify'];
   /** Delete an object. */
   delete: DeleteMethods['delete'];
+  /** List the firmware minimum versions for a hardware model. */
+  getFirmwareMinimums(id: number, options?: CallOptions): Promise<Result<FirmwareMinimumList>>;
+  /** Set or remove the minimum version for one device GUID. Requires hardwaremodel.edit and firmware.approve. A null version removes the minimum for that GUID. */
+  setFirmwareMinimum(id: number, body: FirmwareMinimumChange, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface HardwareModelRulesResource {
@@ -2723,6 +2729,8 @@ export const resourceTable: ResourceTable = {
       replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+      getFirmwareMinimums: { kind: 'read', method: 'GET', path: '/{id}/firmware-minimums', id: true },
+      setFirmwareMinimum: { kind: 'action', method: 'POST', path: '/{id}/firmware-minimums', id: true, body: true },
     },
   },
   hardwareModelRules: {

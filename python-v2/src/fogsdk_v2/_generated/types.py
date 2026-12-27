@@ -121,6 +121,9 @@ __all__ = [
     "FileDeletionPathType",
     "FileDeletionReplace",
     "FileDeletionSortField",
+    "FirmwareMinimum",
+    "FirmwareMinimumChange",
+    "FirmwareMinimumList",
     "FogEvent",
     "Group",
     "GroupBundleAssociation",
@@ -329,6 +332,7 @@ __all__ = [
     "ImageAssociationReplace",
     "ImageAssociationSortField",
     "ImageChangeEngineAnswer",
+    "ImageCleanBootEntries",
     "ImageCreate",
     "ImageEngine",
     "ImageEngineCanceled",
@@ -1805,6 +1809,8 @@ ImageAssociationSortField: TypeAlias = (
     ]
     | str
 )
+
+ImageCleanBootEntries: TypeAlias = Literal[0, 1, 2] | int
 
 ImageEngine: TypeAlias = Literal["partclone", "wim"] | str
 
@@ -4913,6 +4919,26 @@ class FileDeletionReplace(TypedDict):
     pathType: FileDeletionPathType
 
 
+class FirmwareMinimum(TypedDict):
+    guid: str
+    version: str
+    versionFormat: str
+
+
+class _FirmwareMinimumChangeRequired(TypedDict):
+    guid: str
+    version: str | None
+
+
+class FirmwareMinimumChange(_FirmwareMinimumChangeRequired, total=False):
+    versionFormat: str
+    """The fwupd VersionFormat. Required when setting a version."""
+
+
+class FirmwareMinimumList(TypedDict):
+    minimums: list[FirmwareMinimum]
+
+
 class Group(TypedDict):
     """Without the `fields` parameter the answer holds every property."""
 
@@ -6705,11 +6731,11 @@ class Image(TypedDict):
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
     """
-    cleanBootEntries: bool
-    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
-    entry is dead when this deploy removed its partition, or when its boot file is missing from
-    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
-    wim image and a deploy of only some partitions ignore it.
+    cleanBootEntries: ImageCleanBootEntries
+    """UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries
+    whose partition this deploy removed or whose boot file is missing from the disk. 2 also
+    removes known OS entries whose partition is on no connected disk, including a disk unplugged
+    during the deploy. A WIM image and a partial image deploy ignore it.
     """
     wimIndex: int
     """The index of the WIM file that a deploy applies. Read-only: an import (`POST
@@ -6735,8 +6761,11 @@ class Image(TypedDict):
     run. Any other value: the image cannot be used now.
     """
     wimFastStartupOff: bool
-    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
-    deploy then does not change that setting. A partclone image ignores it.
+    """Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. It applies to both engines; the name keeps `wim`
+    for compatibility. The deploy of a partclone image sends FOS the kernel argument
+    `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
@@ -6821,19 +6850,22 @@ class ImageCreate(_ImageCreateRequired, total=False):
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
     """
-    cleanBootEntries: bool
-    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
-    entry is dead when this deploy removed its partition, or when its boot file is missing from
-    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
-    wim image and a deploy of only some partitions ignore it.
+    cleanBootEntries: ImageCleanBootEntries
+    """UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries
+    whose partition this deploy removed or whose boot file is missing from the disk. 2 also
+    removes known OS entries whose partition is on no connected disk, including a disk unplugged
+    during the deploy. A WIM image and a partial image deploy ignore it.
     """
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
     """
     wimFastStartupOff: bool
-    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
-    deploy then does not change that setting. A partclone image ignores it.
+    """Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. It applies to both engines; the name keeps `wim`
+    for compatibility. The deploy of a partclone image sends FOS the kernel argument
+    `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -7072,19 +7104,22 @@ class ImagePatch(TypedDict, total=False):
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
     """
-    cleanBootEntries: bool
-    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
-    entry is dead when this deploy removed its partition, or when its boot file is missing from
-    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
-    wim image and a deploy of only some partitions ignore it.
+    cleanBootEntries: ImageCleanBootEntries
+    """UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries
+    whose partition this deploy removed or whose boot file is missing from the disk. 2 also
+    removes known OS entries whose partition is on no connected disk, including a disk unplugged
+    during the deploy. A WIM image and a partial image deploy ignore it.
     """
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
     """
     wimFastStartupOff: bool
-    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
-    deploy then does not change that setting. A partclone image ignores it.
+    """Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. It applies to both engines; the name keeps `wim`
+    for compatibility. The deploy of a partclone image sends FOS the kernel argument
+    `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -7128,19 +7163,22 @@ class ImageReplace(TypedDict):
     is refused with a 400. An image created without it uses max. The next capture uses a changed
     value. A partclone image ignores it.
     """
-    cleanBootEntries: bool
-    """Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An
-    entry is dead when this deploy removed its partition, or when its boot file is missing from
-    the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A
-    wim image and a deploy of only some partitions ignore it.
+    cleanBootEntries: ImageCleanBootEntries
+    """UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries
+    whose partition this deploy removed or whose boot file is missing from the disk. 2 also
+    removes known OS entries whose partition is on no connected disk, including a disk unplugged
+    during the deploy. A WIM image and a partial image deploy ignore it.
     """
     wimRecovery: bool
     """Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone
     image ignores it.
     """
     wimFastStartupOff: bool
-    """Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the
-    deploy then does not change that setting. A partclone image ignores it.
+    """Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the
+    deploy then does not change that setting. It applies to both engines; the name keeps `wim`
+    for compatibility. The deploy of a partclone image sends FOS the kernel argument
+    `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
+    `wimfaststartupoff` to WinPE.
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
@@ -11504,7 +11542,7 @@ class ImageFilter(TypedDict, total=False):
     archiveKeep: IntegerFilter
     engine: TextFilter
     wimCompress: TextFilter
-    cleanBootEntries: BooleanFilter
+    cleanBootEntries: IntegerFilter
     wimIndex: IntegerFilter
     wimAppliedBytes: IntegerFilter
     wimRecovery: BooleanFilter
@@ -11544,7 +11582,7 @@ class ImagePartial(_ImagePartialRequired, total=False):
     archiveKeep: int | None
     engine: ImageEngine
     wimCompress: ImageWimCompress
-    cleanBootEntries: bool
+    cleanBootEntries: ImageCleanBootEntries
     wimIndex: int
     wimAppliedBytes: int
     wimRecovery: bool

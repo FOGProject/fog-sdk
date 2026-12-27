@@ -207,6 +207,7 @@ $script:Rules = @{
         '/hardware-manufacturers' = 'HardwareManufacturer'
         '/hardware-manufacturer-aliases' = 'HardwareManufacturerAlias'
         '/hardware-models' = 'HardwareModel'
+        '/hardware-models/{id}/firmware-minimums' = 'FirmwareMinimumList'
         '/hardware-model-rules' = 'HardwareModelRule'
         '/hardware-model-image-associations' = 'HardwareModelImageAssociation'
         '/users' = 'User'
@@ -273,6 +274,11 @@ $script:Completed = @{
         'New-FgV2Host'
         'Set-FgV2Host'
         'Update-FgV2Host'
+    )
+    CleanBootEntries = @(
+        'New-FgV2Image'
+        'Set-FgV2Image'
+        'Update-FgV2Image'
     )
     Config = @(
         'New-FgV2Printer'
