@@ -12,7 +12,7 @@
 // Exit 0 with a warning when it refuses the old document for the same reason:
 // then the pull request did not add the gap.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { emitters } from '../generators/v2/generate.mjs';
 import { read } from '../generators/v2/reader.mjs';
@@ -79,4 +79,5 @@ function main([newFile, oldFile]) {
   else if (!problems.length) console.log('The v2 generator knows all of the document.');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
+// The real path: started through a link, it would do nothing and pass.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main(process.argv.slice(2));
