@@ -59,12 +59,13 @@ Describe 'the package' {
         [System.IO.File]::ReadAllText("$Root/README.md").Substring(0, 300) | Should -Match 'preview'
     }
 
-    It 'PK-2 the import says preview once, and the variable silences it' {
+    It 'PK-2 the import says preview once while the API is one, and the variable silences it' {
+        $once = if (& $Module { $script:Rules.preview }) { 1 } else { 0 }
         $shell = (Get-Process -Id $PID).Path
         $file = "$TestDrive/import.ps1"
         Set-Content $file "Import-Module '$ModulePath'; Import-Module '$ModulePath' -Force"
         try {
-            foreach ($case in @{ Value = $null; Count = 1 }, @{ Value = '0'; Count = 0 }) {
+            foreach ($case in @{ Value = $null; Count = $once }, @{ Value = '0'; Count = 0 }) {
                 $env:FOG_SDK_SILENCE_PREVIEW = $case.Value
                 $said = & $shell -NoProfile -NonInteractive -File $file *>&1 | Out-String -Width 400
                 [regex]::Matches($said, 'is a preview').Count | Should -Be $case.Count
