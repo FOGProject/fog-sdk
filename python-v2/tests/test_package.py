@@ -14,6 +14,7 @@ import pytest
 
 import fogsdk_v2
 from fogsdk_v2 import types
+from fogsdk_v2._generated.rules import PREVIEW
 
 ROOT = Path(__file__).parents[1]
 PACKAGE = ROOT / "src/fogsdk_v2"
@@ -35,9 +36,12 @@ def imported(code: str, **environment: str) -> str:
     return done.stderr
 
 
-def test_pk_2_the_import_says_preview_once() -> None:
+def test_pk_2_the_import_says_preview_once_while_the_api_is_one() -> None:
     code = "import fogsdk_v2\nimport fogsdk_v2.types\nfrom fogsdk_v2 import FogClient"
     said = imported(code)
+    if not PREVIEW:
+        assert said == ""
+        return
     assert said.count("FutureWarning: fogsdk_v2 is a preview") == 1
     # It points at the import and not at this package.
     assert said.startswith("<string>:1:")
