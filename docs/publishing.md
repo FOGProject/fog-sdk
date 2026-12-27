@@ -1,8 +1,8 @@
 # Publishing
 
-CI builds and checks the files. A GitHub release publishes the Python and npm
-packages, after a reviewer approves. A person publishes the PowerShell packages,
-and the first version on npm.
+CI builds and checks the files. A GitHub release publishes the packages to all
+three registries, after a reviewer approves. A person publishes the first
+version on npm.
 
 **A published version number can never be used again**, on any of the three
 registries. This is also true after you delete, unlist or yank it. To fix a bad
@@ -45,9 +45,9 @@ Before you release:
 
 ## Release
 
-A release publishes each Python and npm package whose version its registry does
-not have. A version that is there already is skipped, so change the version of
-each package that you want to ship.
+A release publishes each package whose version its registry does not have. A
+version that is there already is skipped, so change the version of each package
+that you want to ship.
 
 1. Merge `dev` to `main`, and wait for the green `ci` run of that commit.
 2. Create the release on that commit. The tag is `release-` and the date, because
@@ -58,9 +58,9 @@ each package that you want to ship.
    gh release create release-2026.12.24 -R FOGProject/fog-sdk --target <commit> --generate-notes
    ```
 
-3. `publish to PyPI` and `publish to npm` start. Each shows the hashes of its
-   files, then waits for a reviewer: **Review deployments**, select the
-   environment, **Approve and deploy**. Before you approve, check that the commit
+3. `publish to PyPI`, `publish to npm` and `publish to PowerShell Gallery`
+   start. Each shows the hashes of its files, then waits for a reviewer:
+   **Review deployments**, select the environment, **Approve and deploy**. Before you approve, check that the commit
    is on `main`. A tag can point to any commit, and the workflow comes from the
    tag. This command must answer `behind` or `identical`:
 
@@ -68,29 +68,31 @@ each package that you want to ship.
    gh api repos/FOGProject/fog-sdk/compare/main...<commit> --jq .status
    ```
 
-4. Publish the PowerShell packages by hand, with the steps below.
-
 If a run fails, correct the cause and run it again. To
 publish without a release, use **Run workflow** on `main`.
 
 ## PowerShell Gallery
 
-1. **Account and key.** Create a
+1. **Account and key.** The Gallery has no Trusted Publishing
+   ([request](https://github.com/PowerShell/PowerShellGallery/issues/353)), so
+   the workflow uses an API key. Create a
    [PowerShell Gallery account](https://learn.microsoft.com/en-us/powershell/gallery/how-to/publishing-packages/publishing-a-package).
    Then create an
    [API key](https://learn.microsoft.com/en-us/powershell/gallery/how-to/managing-profile/creating-apikeys)
    with the permission "Push new or update packages" and the glob
-   pattern `FogSdk*`. A key has an expiry.
-2. **Publish** with
-   [`Publish-PSResource`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.psresourceget/publish-psresource),
-   from PowerShell 7, one file at a time. The prompt keeps the key out of your
-   history.
+   pattern `FogSdk*`. Store it in the GitHub environment `powershell-gallery`.
+   This command asks for the key, so it does not enter your history:
 
-   ```powershell
-   Publish-PSResource -NupkgPath ./dist/FogSdk.0.2.0.nupkg -Repository PSGallery -ApiKey (Read-Host -MaskInput 'API key')
-   Publish-PSResource -NupkgPath ./dist/FogSdk.V2.0.1.0-alpha1.nupkg -Repository PSGallery -ApiKey (Read-Host -MaskInput 'API key')
+   ```sh
+   gh secret set PSGALLERY_API_KEY -R FOGProject/fog-sdk --env powershell-gallery
    ```
 
+   A key lasts 365 days at most. The Gallery sends an e-mail 10 days before it
+   expires. Then create a new key and run the command again.
+2. **Publish.** Create a [release](#release). For one package without a release,
+   open
+   [publish to PowerShell Gallery](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-psgallery.yml),
+   select **Run workflow** on `main`, and choose the package.
 3. **Check.**
 
    ```powershell
