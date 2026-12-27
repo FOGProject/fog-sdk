@@ -13,15 +13,28 @@
 const Module = require('module');
 
 const edits = [
-    // js-yaml: it searched the list of all earlier objects for each object.
-    ['index = objects.indexOf(object);',
-        'var seen = objects.seen || (objects.seen = new Map()); index = seen.has(object) ? seen.get(object) : -1;'],
-    ['objects.push(object);',
-        'seen.set(object, objects.length); objects.push(object);'],
-    ['duplicatesIndexes.indexOf(index) === -1',
-        '!(duplicatesIndexes.seen || (duplicatesIndexes.seen = new Set())).has(index)'],
-    ['duplicatesIndexes.push(index);',
-        'duplicatesIndexes.seen.add(index); duplicatesIndexes.push(index);'],
+    // js-yaml: it searched the list of all earlier objects for each object. One edit
+    // for the whole block, because a part of it would give a wrong result.
+    [`index = objects.indexOf(object);
+    if (index !== -1) {
+      if (duplicatesIndexes.indexOf(index) === -1) {
+        duplicatesIndexes.push(index);
+      }
+    } else {
+      objects.push(object);
+`,
+        `var seen = objects.seen || (objects.seen = new Map());
+    var found = duplicatesIndexes.seen || (duplicatesIndexes.seen = new Set());
+    index = seen.has(object) ? seen.get(object) : -1;
+    if (index !== -1) {
+      if (!found.has(index)) {
+        found.add(index);
+        duplicatesIndexes.push(index);
+      }
+    } else {
+      seen.set(object, objects.length);
+      objects.push(object);
+`],
     // vscode-jsonrpc: it copied all of a message again for each chunk of it.
     ['this.buffer = Buffer.concat([this.buffer.slice(0, this.index), toAppend], newSize);',
         'this.buffer = Buffer.concat([this.buffer.slice(0, this.index), toAppend], 2 * newSize);'],
