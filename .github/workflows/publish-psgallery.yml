@@ -1,0 +1,126 @@
+# Publishes the PowerShell modules to the PowerShell Gallery. A GitHub release or
+# a person starts it, and a reviewer of the environment approves it. The Gallery
+# has no Trusted Publishing, so the environment holds an API key that can only
+# push FogSdk*. See docs/publishing.md.
+#
+# It builds nothing: it publishes the files that ci built and checked for the
+# same commit of main. It skips a version that the Gallery has already, and a
+# package whose changelog still says "not published yet".
+name: publish to PowerShell Gallery
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish
+        required: true
+        type: choice
+        options:
+          - FogSdk
+          - FogSdk.V2
+
+permissions: {}
+
+# No concurrency group: a run that waits for a reviewer would hold it, and GitHub
+# cancels the older of two waiting runs. The registry refuses a version twice.
+
+jobs:
+  files:
+    name: take the checked files
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # A release takes both packages.
+      PACKAGES: ${{ inputs.package || 'FogSdk FogSdk.V2' }}
+    outputs:
+      packages: ${{ steps.pick.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the packages of the green ci run
+        run: ci/release-files dist
+      - name: Keep the file of each version that the Gallery does not have
+        id: pick
+        run: |
+          picked=()
+          for package in $PACKAGES; do
+            file=$(echo dist/"$package".[0-9]*.nupkg)
+            version=${file#dist/"$package".}
+            version=${version%.nupkg}
+            # One approval covers both packages. So the changelog inside the
+            # package decides whether it is ready.
+            changelog=$(unzip -p "$file" CHANGELOG.md)
+            if ! grep -qxF "## $version" <<< "$changelog"; then
+              echo "::warning::$package $version is not published: its changelog has no line \"## $version\". Take out \"(not published yet)\" when it is ready."
+              echo "$package $version is held back by its changelog." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            # An unlisted version answers 200 too.
+            status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' \
+              "https://www.powershellgallery.com/api/v2/Packages(Id='$package',Version='$version')")
+            case $status in
+              200)
+                echo "$package $version is on the PowerShell Gallery already. Nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+                continue ;;
+              404) ;;
+              *)
+                echo "::error::The PowerShell Gallery answered $status for $package $version."
+                exit 1 ;;
+            esac
+            mkdir -p "upload/$package"
+            mv "$file" "upload/$package/"
+            picked+=("$package")
+            {
+              echo "### Ready to publish: $package $version"
+              (cd "upload/$package" && sha256sum -- *) | sed 's/^/    /'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "packages=$(jq -cn '$ARGS.positional' --args -- "${picked[@]}")" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.packages != '[]'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upload
+          path: upload/
+          if-no-files-found: error
+
+  publish:
+    name: publish ${{ matrix.package }}
+    needs: files
+    if: needs.files.outputs.packages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.files.outputs.packages) }}
+    environment:
+      name: powershell-gallery
+      url: https://www.powershellgallery.com/packages/${{ matrix.package }}
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upload
+          path: upload
+      - name: Publish
+        shell: pwsh
+        env:
+          PACKAGE: ${{ matrix.package }}
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:PSGALLERY_API_KEY) {
+            throw 'The environment powershell-gallery has no secret PSGALLERY_API_KEY. See docs/publishing.md.'
+          }
+          Import-Module Microsoft.PowerShell.PSResourceGet -MinimumVersion 1.1.0
+          $file = @(Get-ChildItem -LiteralPath "upload/$env:PACKAGE" -Filter *.nupkg)
+          if ($file.Count -ne 1) { throw "${env:PACKAGE}: $($file.Count) files." }
+          Publish-PSResource -NupkgPath $file[0].FullName -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY

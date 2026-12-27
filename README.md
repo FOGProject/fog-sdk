@@ -6,14 +6,14 @@ hand-written layer they need: PowerShell and Python for API v1, and TypeScript
 ([`python-v2/`](python-v2/README.md), `fogsdk-v2`) and PowerShell
 ([`pwsh-v2/`](pwsh-v2/README.md), `FogSdk.V2`) for the v2 preview.
 
-> **Status:** the v2 clients are a preview. The PowerShell packages are not
+> **Status:** the v2 clients are a preview. `FogSdk.V2` is not
 > published yet.
 
 ## The clients
 
 | Client | Language | API | State | Install |
 |---|---|---|---|---|
-| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.2.0 | `Install-PSResource FogSdk` (not published yet) |
+| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.2.0 | `Install-PSResource FogSdk` |
 | [`fogsdk`](python/PACKAGE.md) | Python | v1 | 0.2.0 | `pip install fogsdk` |
 | [`FogSdk.V2`](pwsh-v2/README.md) | PowerShell | v2 | preview | `Install-PSResource FogSdk.V2 -Prerelease` (not published yet) |
 | [`fogsdk-v2`](python-v2/README.md) | Python | v2 | preview | `pip install --pre fogsdk-v2` |
