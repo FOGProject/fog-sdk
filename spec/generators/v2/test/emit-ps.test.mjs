@@ -120,6 +120,18 @@ test('a field: its parameter, its name on the wire, and how its value is read', 
   assert.doesNotMatch(create, /ValidateSet/);
 });
 
+test('a field of an enum of whole numbers is sent as a number, and Tab completes it', () => {
+  const files = emitted((d, s) => {
+    s.Level = { type: 'integer', enum: [0, 1, 2] };
+    s.WidgetCreate = object({ level: ref('Level'), kind: ref('Kind') }, ['level']);
+  });
+  const create = part(files, 'New-FgV2Widget');
+  assert.match(create, /'level:integer kind:string'/);
+  assert.match(create, /The field level: a whole number that Tab can complete\./);
+  assert.match(create, /^ {4}New-FgV2Widget -Level 0$/m);
+  assert.match(files.get('Completions.ps1'), /Level = @\('0', '1', '2'\)/);
+});
+
 test('every parameter has help: the text of the document, or what it takes', () => {
   const files = emitted();
   for (const [text] of files.get('Cmdlets.ps1').matchAll(/^function [\s\S]*?^\}$/gm)) {
@@ -145,6 +157,34 @@ test('a function with an id takes objects of its own kind from the pipeline', ()
   assert.match(part(files, 'Remove-FgV2Widget'), /ValueFromPipelineByPropertyName\)\] \[Alias\('ETag'\)\] \$IfMatch,$/m);
   assert.doesNotMatch(part(files, 'New-FgV2Widget'), /Pipe/);
   assert.match(files.get('Rules.ps1'), /'\/widget-kinds' = 'Widget'/);
+});
+
+test('a part of one object is read and changed by functions that take its id', () => {
+  const files = emitted((d, s) => {
+    s.PartList = object({ parts: { type: 'array', items: text } }, ['parts']);
+    s.PartChange = object({ code: text, size: { type: ['string', 'null'] } }, ['code', 'size']);
+    d.paths['/widget-kinds/{id}/spare-parts'] = {
+      get: { operationId: 'WidgetKind_GetSpareParts', parameters: [id], responses: { 200: answer('PartList') } },
+      post: { operationId: 'WidgetKind_SetSparePart', parameters: [id], requestBody: body('PartChange'),
+        responses: { 204: {} } },
+    };
+  });
+  const read = part(files, 'Get-FgV2WidgetSpareParts');
+  assert.match(read, /ValueFromPipelineByPropertyName.*\$Id,$/m);
+  assert.match(read, /^ {8}Assert-FgPiped .* '\/widget-kinds'$/m);
+  assert.match(read, /^ {8}Write-FgResource \$PSCmdlet \$PSBoundParameters 'GET' '\/widget-kinds\/\{id\}\/spare-parts'$/m);
+  assert.match(read, /^ {4}Get-FgV2WidgetSpareParts -Id 1$/m);
+  assert.doesNotMatch(read, /ShouldProcess/);
+  const change = part(files, 'Invoke-FgV2WidgetSetSparePart');
+  assert.match(change, /SupportsShouldProcess/);
+  assert.match(change, /^ {8}\[Parameter\(Mandatory\)\] \[AllowNull\(\)\] \$Size,$/m);
+  assert.match(change, /'code:string size:string'/);
+  // The document lists no Idempotency-Key there.
+  assert.doesNotMatch(change, /\$IdempotencyKey/);
+  assert.match(files.get('Rules.ps1'), /'\/widget-kinds\/\{id\}\/spare-parts' = 'PartList'/);
+  for (const name of ['Get-FgV2WidgetSpareParts', 'Invoke-FgV2WidgetSetSparePart']) {
+    assert.ok(files.get('../FogSdk.V2.psd1').includes(`'${name}'`), name);
+  }
 });
 
 test('what changes something asks, and a delete has a high impact', () => {

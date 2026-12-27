@@ -482,6 +482,10 @@ export function read(source, config) {
       if (method === 'post' && action) {
         return { segment, kind: 'action', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
       }
+      // What belongs to one object, read as a whole.
+      if (method === 'get' && parts.length === 3 && literal(parts[2])) {
+        return { segment, kind: 'part', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
+      }
     }
     return fail(where, 'unknown operation shape');
   };
@@ -518,11 +522,13 @@ export function read(source, config) {
       const { requestSchema, multipart } = request(method, operation, where);
 
       let kind = shaped;
-      if (shaped === 'collection' || shaped === 'export') {
+      if (shaped === 'collection' || shaped === 'export' || shaped === 'part') {
         const answer = schemas.get(responseSchema);
         const paged = [config.paging.items, config.paging.page].every((name) =>
           answer?.properties?.some((property) => property.name === name));
         if (shaped === 'export' && !paged) fail(where, 'unknown operation shape');
+        // The clients read the pages of a resource only, not those of a part of one object.
+        if (shaped === 'part' && paged) fail(where, 'unknown operation shape');
         kind = paged ? 'list' : 'read';
       }
       parameterRules(kind, operation.parameters ?? [], where);
@@ -532,7 +538,7 @@ export function read(source, config) {
       const expected = shaped === 'export' ? EXPORT : CRUD[kind];
       if (expected && action !== expected) fail(`${where}/operationId`, `expected ${group}_${expected}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
-      if (['get', 'create', 'replace', 'patch'].includes(kind) && !responseSchema) fail(where, 'no response body');
+      if (['get', 'create', 'replace', 'patch', 'read'].includes(kind) && !responseSchema) fail(where, 'no response body');
 
       let itemSchema = responseSchema;
       if (kind === 'list') {
@@ -692,9 +698,9 @@ export function read(source, config) {
       }
       schema.answer = answered.has(schema.name);
     }
-    // The emitters read a sent enum as text.
-    if (schema.kind === 'enum' && schema.type !== 'string' && (sent.has(schema.name) || asked.has(schema.name))) {
-      fail(`#/components/schemas/${schema.name}`, 'an integer enum in a request is not understood');
+    // The emitters read an enum of the query as text.
+    if (schema.kind === 'enum' && schema.type !== 'string' && asked.has(schema.name)) {
+      fail(`#/components/schemas/${schema.name}`, 'an integer enum in a query is not understood');
     }
     for (const property of schema.properties ?? []) {
       delete property.readOnly;

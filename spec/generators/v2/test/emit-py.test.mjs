@@ -99,6 +99,26 @@ test('resources: names in snake_case, and the text of the document', () => {
   assert.match(resources, /Says 'all' \\\\ of it\./);
 });
 
+test('a part of one object is read and changed by methods of its resource', () => {
+  const resources = emitted((d, s) => {
+    s.PartList = object({ parts: { type: 'array', items: text } }, ['parts']);
+    s.PartChange = object({ code: text }, ['code']);
+    d.paths['/widget-kinds/{id}/spare-parts'] = {
+      get: { operationId: 'WidgetKind_GetSpareParts', parameters: [id], responses: { 200: answer('PartList') } },
+      post: { operationId: 'WidgetKind_SetSparePart', parameters: [id], requestBody: body('PartChange'),
+        responses: { 204: {} } },
+    };
+  }).get('resources.py');
+  const [, read, change] = /( {4}def get_spare_parts\([\s\S]*?)\n( {4}def set_spare_part\([\s\S]*?\n {8}\)\n)/.exec(resources);
+  assert.match(read, /^ {8}self,\n {8}id: int,\n {8}\*,\n {8}timeout: /m);
+  assert.match(read, /\) -> Result\[t\.PartList\]:/);
+  assert.match(read, /_transport\.send\(\n {12}"GET",\n {12}self\._at\(id, "\/spare-parts"\),/);
+  assert.doesNotMatch(read, /idempotency_key/);
+  assert.match(change, /^ {8}id: int,\n {8}body: t\.PartChange,$/m);
+  assert.match(change, /\) -> Result\[None\]:/);
+  assert.match(change, /self\._write\(\n {12}"POST",\n {12}self\._at\(id, "\/spare-parts"\),\n {12}body,/);
+});
+
 test('no line is longer than the formatter allows', () => {
   const name = 'WidgetLongName';
   const long = '/remote-export/mac-address-associations';

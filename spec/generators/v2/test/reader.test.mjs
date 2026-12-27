@@ -127,6 +127,53 @@ test('an unknown operation shape fails', () => {
   fails((d, p) => { p['/widgets'].get['x-speakeasy-pagination'] = {}; }, 'x-speakeasy', /unknown operation key/);
 });
 
+// A part of one object: read as a whole, and changed by a POST that answers nothing.
+const parted = (d, p, s) => {
+  s.Part = object({ code: { type: 'string', format: 'uuid' } }, ['code']);
+  s.PartList = object({ parts: { type: 'array', items: ref('Part') } }, ['parts']);
+  s.PartChange = object({ code: { type: 'string', format: 'uuid' }, size: { type: ['string', 'null'] } }, ['code', 'size']);
+  p['/widgets/{id}/parts'] = {
+    get: { operationId: 'Widget_GetParts', parameters: [id], responses: { 200: json('PartList'), 404: failure } },
+    post: { operationId: 'Widget_SetPart', parameters: [id], requestBody: body('PartChange'), responses: { 204: {} } },
+  };
+};
+
+test('a part of one object is read and changed by methods of its resource', () => {
+  const model = broken(parted)();
+  const [widgets] = model.resources;
+  assert.equal(model.resources.length, 1);
+  assert.equal(widgets.noun, 'Widget');
+  assert.deepEqual(widgets.operations.slice(-2).map((op) =>
+    [op.kind, op.name, op.method, op.subPath, op.hasId, op.requestSchema, op.responseSchema]), [
+    ['read', 'GetParts', 'GET', '/{id}/parts', true, null, 'PartList'],
+    ['action', 'SetPart', 'POST', '/{id}/parts', true, 'PartChange', null],
+  ]);
+  // The document lists no Idempotency-Key there, so the clients send none.
+  assert.deepEqual(model.posts.keyless, ['/widgets/{id}/parts']);
+  const resources = ts.emit(model).get('resources.ts');
+  assert.match(resources, /^ {2}getParts\(id: number, options\?: CallOptions\): Promise<Result<PartList>>;$/m);
+  assert.match(resources,
+    /^ {2}setPart\(id: number, body: PartChange, options\?: CallOptions & PostOptions\): Promise<Result<void>>;$/m);
+  assert.match(resources, /^ {6}getParts: \{ kind: 'read', method: 'GET', path: '\/\{id\}\/parts', id: true \},$/m);
+});
+
+test('another shape on a part of one object fails', () => {
+  const changed = (change) => (d, p, s) => { parted(d, p, s); change(p['/widgets/{id}/parts'], p, s); };
+  const where = '/widgets/{id}/parts';
+  fails(changed((item) => { item.get.responses[200] = json('WidgetList'); }), `${where}/get`, /unknown operation shape/);
+  for (const method of ['put', 'patch', 'delete']) {
+    fails(changed((item) => { item[method] = { ...item.post, operationId: 'Widget_Other' }; }),
+      `${where}/${method}`, /unknown operation shape/);
+  }
+  for (const path of [`${where}/all`, `${where}/{id}`, '/widgets/{id}/actions/spin']) {
+    fails(changed((item, p) => { p[path] = { get: { ...item.get, operationId: 'Widget_Other' } }; }),
+      `${path}/get`, /unknown operation shape/);
+  }
+  fails(changed((item) => { item.get.parameters = [id, cursor]; }), `${where}/get/parameters`, /do not handle/);
+  fails(changed((item) => { item.get.parameters = []; }), `${where}/get`, /id parameter/);
+  fails(changed((item) => { item.get.responses = { 204: {} }; }), `${where}/get`, /no response body/);
+});
+
 test('a name clash after casing fails', () => {
   fails((d, p, s) => { s.widget_create = object({}); }, 'schemas/widget_create', /clashes/);
   fails((d, p) => {
@@ -216,33 +263,33 @@ test('the security of an operation is a Bearer token, or client credentials with
     '#/security/0', /scope/);
 });
 
-test('an enum of whole numbers is understood in an answer only', () => {
+test('an enum of whole numbers is understood in an answer and in a request body, not in a query', () => {
   const version = { type: 'integer', enum: [1, 2] };
   const document = probe();
   document.components.schemas.Version = version;
   document.components.schemas.Widget.properties.version = ref('Version');
+  document.components.schemas.WidgetCreate.properties.version = ref('Version');
   const model = read(document, config);
   assert.match(ts.emit(model).get('types.ts'), /^export type Version =\n {2}\| 1\n {2}\| 2\n {2}\| \(number & \{\}\);$/m);
+  assert.match(ts.emit(model).get('types.ts'), /export interface WidgetCreate \{[^}]*version\?: Version;/);
   assert.match(emitters.py.emit(model).get('types.py'), /^Version: TypeAlias = Literal\[1, 2\] \| int$/m);
   const kind = (schema) => (d, p, s) => { s.Kind = schema; };
   fails(kind({ type: 'integer', enum: ['1'] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'integer', enum: [1.5] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'string', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'number', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
-  fails((d, p, s) => { s.Version = version; s.WidgetCreate.properties.version = ref('Version'); },
-    'schemas/Version', /in a request/);
   for (const name of ['fields', 'sort']) {
     fails((d, p, s) => {
       s.Version = version;
       p['/widgets'].get.parameters = [cursor, { name, in: 'query', style: 'form', explode: false,
         schema: { type: 'array', items: ref('Version') } }];
-    }, 'schemas/Version', /in a request/);
+    }, 'schemas/Version', /in a query/);
   }
   fails((d, p, s) => {
     filtered(d, ref('TextFilter'));
     s.Version = version;
     s.TextOperators.properties.eq = ref('Version');
-  }, 'schemas/Version', /in a request/);
+  }, 'schemas/Version', /in a query/);
 });
 
 const exported = (d, p, s) => {
