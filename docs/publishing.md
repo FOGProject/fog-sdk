@@ -93,6 +93,10 @@ publish without a release, use **Run workflow** on `main`.
    open
    [publish to PowerShell Gallery](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-psgallery.yml),
    select **Run workflow** on `main`, and choose the package.
+
+   The workflow skips a package while its changelog says "not published yet".
+   `FogSdk.V2` says so until API v2 is frozen. If a push fails, use **Re-run all
+   jobs**: it asks the Gallery again which versions it has.
 3. **Check.**
 
    ```powershell

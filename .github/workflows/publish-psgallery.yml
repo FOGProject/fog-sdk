@@ -4,7 +4,8 @@
 # push FogSdk*. See docs/publishing.md.
 #
 # It builds nothing: it publishes the files that ci built and checked for the
-# same commit of main. A version that the Gallery has already is skipped.
+# same commit of main. It skips a version that the Gallery has already, and a
+# package whose changelog still says "not published yet".
 name: publish to PowerShell Gallery
 
 on:
@@ -54,6 +55,14 @@ jobs:
             file=$(echo dist/"$package".[0-9]*.nupkg)
             version=${file#dist/"$package".}
             version=${version%.nupkg}
+            # One approval covers both packages. So the changelog inside the
+            # package decides whether it is ready.
+            changelog=$(unzip -p "$file" CHANGELOG.md)
+            if ! grep -qxF "## $version" <<< "$changelog"; then
+              echo "::warning::$package $version is not published: its changelog has no line \"## $version\". Take out \"(not published yet)\" when it is ready."
+              echo "$package $version is held back by its changelog." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             # An unlisted version answers 200 too.
             status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' \
               "https://www.powershellgallery.com/api/v2/Packages(Id='$package',Version='$version')")
