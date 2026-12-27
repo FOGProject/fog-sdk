@@ -18,13 +18,11 @@ release, publish a new version.
 | `fogsdk-v2` | PyPI | `fogsdk_v2-<version>-py3-none-any.whl`, `fogsdk_v2-<version>.tar.gz` |
 | `@fogproject/sdk` | npm | `fogproject-sdk-<version>.tgz` |
 
-Publish the files that CI built and checked. Take them from the run of the
-commit that you release
-([`gh run download`](https://cli.github.com/manual/gh_run_download)):
+Publish the files that CI built and checked. This finds them for a commit of
+`main`, and checks them:
 
 ```sh
-gh run download <run-id> -R FOGProject/fog-sdk -n packages -D dist
-python3 ci/check-packages.py dist
+GITHUB_REPOSITORY=FOGProject/fog-sdk GITHUB_SHA=<commit> ci/release-files dist
 ```
 
 To build one locally, run `./make.sh --client <name> --target Package`. The
@@ -51,8 +49,8 @@ that you want to ship.
 
 1. Merge `dev` to `main` with a merge commit, when `ci` of that pull request is
    green. `ci` does not run again on `main`: the workflows publish the packages
-   that the pull request built. If `main` has a change that `dev` does not have,
-   they stop. Then select **Run workflow** on `main` in
+   that a run of `dev` or `main` built from the same files. If there is no such
+   run, they stop. Then select **Run workflow** on `main` in
    [ci](https://github.com/FOGProject/fog-sdk/actions/workflows/ci.yml) first.
 2. Create the release on that commit. The tag is `release-` and the date, because
    each package has its own version. The environments accept only a tag with that

@@ -420,8 +420,14 @@ jobs:
     needs: [v1-python, v1-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.artifact.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The name says which files this run built from: the git tree of the checkout.
+      # ci/release-files asks for the tree of the commit that it publishes.
+      - id: artifact
+        run: echo "name=packages-$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -468,7 +474,7 @@ jobs:
         run: ./ci/install-modules.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages
+          name: ${{ steps.artifact.outputs.name }}
           path: dist/*
           if-no-files-found: error
 
@@ -481,7 +487,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages
+          name: ${{ needs.packages.outputs.artifact }}
           path: dist
       - uses: ./ci/ps-modules
         with:
