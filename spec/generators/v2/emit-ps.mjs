@@ -198,7 +198,10 @@ export function emit(model) {
   };
 
   const add = (where, name, { ops, synopsis, attributes = [], parameters, example: sample, body }) => {
-    if (functions.has(name) || HAND_WRITTEN.includes(name)) throw new ReadError(where, `two functions ${name}`);
+    // PowerShell reads the name of a function without case.
+    if ([...functions.keys(), ...HAND_WRITTEN].some((other) => other.toLowerCase() === name.toLowerCase())) {
+      throw new ReadError(where, `two functions ${name}`);
+    }
     const seen = new Set();
     for (const { name: own, help: text } of parameters) {
       if (!text) throw new ReadError(where, `${own} has no help`);

@@ -68,6 +68,9 @@ const SENT = {
 };
 // The action of a list under /remote-export, one path for each kind of record.
 const EXPORT = 'PeerExport';
+// The methods of a resource that no operation of the document names: the clients
+// add them, so an operation of that name would be lost.
+const ADDED = ['modify'];
 const CRUD = { list: 'List', create: 'Create', get: 'Get', replace: 'Replace', patch: 'Patch', delete: 'Delete' };
 const ROOT_KEYS = new Set([
   'openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'webhooks', 'components',
@@ -603,7 +606,9 @@ export function read(source, config) {
     unique(accessors, resource.accessor, `#/paths${resource.path}`);
     const names = new Map();
     for (const operation of resource.operations) {
-      unique(names, operation.name, `#/paths/${operation.path}/${operation.method.toLowerCase()}`);
+      const where = `#/paths/${operation.path}/${operation.method.toLowerCase()}`;
+      if (ADDED.includes(caseKey(operation.name))) fail(where, `the clients add a method ${operation.name} themselves`);
+      unique(names, operation.name, where);
     }
     const typed = resource.operations.find((op) => op.kind === 'list' || op.kind === 'get');
     resource.noun = typed?.itemSchema ?? groups.get(segment);

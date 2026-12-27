@@ -187,6 +187,31 @@ test('a part of one object is read and changed by functions that take its id', (
   }
 });
 
+test('two functions whose names differ only in case fail', () => {
+  const named = (operationId) => (d, s) => {
+    s.WidgetSparePart = object({ id: { type: 'integer' } });
+    s.SparePartList = object({ data: { type: 'array', items: ref('WidgetSparePart') }, page: ref('Page') });
+    d.paths['/spare-parts'] = { get: { operationId: 'SparePart_List', parameters: [cursor],
+      responses: { 200: answer('SparePartList') } } };
+    d.paths['/widget-kinds/{id}/parts'] = { get: { operationId, parameters: [id], responses: { 200: answer('Widget') } } };
+  };
+  emitted(named('WidgetKind_GetParts'));
+  fails(named('WidgetKind_GetSparepart'), /two functions Get-FgV2WidgetSparePart/i);
+  // One that the core writes by hand.
+  fails((d, s) => {
+    s.ConNection = s.Widget;
+    delete s.Widget;
+    s.WidgetList.properties.data.items = ref('ConNection');
+    for (const item of Object.values(d.paths)) {
+      for (const { responses } of Object.values(item)) {
+        for (const [status, { content }] of Object.entries(responses)) {
+          if (content?.['application/json'].schema.$ref.endsWith('/Widget')) responses[status] = answer('ConNection');
+        }
+      }
+    }
+  }, /two functions Get-FgV2ConNection/);
+});
+
 test('what changes something asks, and a delete has a high impact', () => {
   const files = emitted();
   for (const name of ['New-FgV2Widget', 'Edit-FgV2Widget', 'Invoke-FgV2WidgetSpinUp']) {

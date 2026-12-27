@@ -174,6 +174,13 @@ test('another shape on a part of one object fails', () => {
   fails(changed((item) => { item.get.responses = { 204: {} }; }), `${where}/get`, /no response body/);
 });
 
+test('a read or an action with the name of a method that the clients add fails', () => {
+  fails((d, p) => { p['/widgets/{id}/actions/spin'].post.operationId = 'Widget_Modify'; },
+    '/actions/spin/post', /the clients add a method Modify/);
+  fails((d, p, s) => { parted(d, p, s); p['/widgets/{id}/parts'].get.operationId = 'Widget_Modify'; },
+    '/parts/get', /the clients add a method Modify/);
+});
+
 test('a name clash after casing fails', () => {
   fails((d, p, s) => { s.widget_create = object({}); }, 'schemas/widget_create', /clashes/);
   fails((d, p) => {
