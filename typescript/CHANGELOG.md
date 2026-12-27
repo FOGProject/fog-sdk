@@ -1,6 +1,33 @@
 # Changelog: @fogproject/sdk (TypeScript, API v2)
 
-This package is a preview. FOG API v2 can change, and so can this package.
+FOG API v2 is stable. FOG adds to it, and does not remove or change what is
+there. This package follows [semantic versioning](https://semver.org).
+
+## 1.0.0
+
+The first stable version, for the API v2 of FOG 1.9.
+
+### Breaks
+
+- These are true or false. They were a number: `protected` of an image and a
+  snapin, `isDebug` of a task, `isDefault` of a module, and `default` of a PXE
+  menu option.
+- `success` and `failure` of an iPXE entry are true or false. They were text.
+- `cleanBootEntries` of an image and `diskSelect` of a task are 0, 1 or 2. They
+  were true or false.
+- The filters of all these fields changed in the same way.
+- FOG has a fixed list of modules. You cannot create or delete one, or change
+  its `name`, `shortName` or `description`. The type `ModuleCreate` is gone.
+- A replace (PUT) needs more fields: `wimFastStartupOff` for an image,
+  `allowRemotePull` for a snapin, `shutdown` for a hardware model, and `order`
+  and `conditions` for a hardware model rule.
+
+### Added
+
+- Images: change the imaging engine (preview, start, retry, cancel), and create
+  an image from one edition of a WIM file. `dataState` says whether an image
+  waits for data, and `captureFacts` describes its last capture.
+- Hardware models: read and set the firmware minimums.
 
 ## 0.1.0-preview.1
 

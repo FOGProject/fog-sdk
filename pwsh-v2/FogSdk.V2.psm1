@@ -1,7 +1,7 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 #
-# Preview PowerShell client for the FOG Project API v2. Everything that sends is
+# PowerShell client for the FOG Project API v2. Everything that sends is
 # in core/. The functions of the resources are in generated/.
 
 Set-StrictMode -Version 3

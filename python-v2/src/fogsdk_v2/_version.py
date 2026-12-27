@@ -4,7 +4,7 @@
 import platform
 
 # The SDK's own version. The package metadata is read from this line.
-__version__ = "0.1.0a1"
+__version__ = "1.0.0"
 
 
 def user_agent(app_id: str | None) -> str:

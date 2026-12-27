@@ -114,7 +114,7 @@ Invoke-WebRequest -Uri 'https://fog.example.com/fog/api/v1/imagetransfer/firmwar
 
 ## Other modules
 
-For API v2 there is a separate preview module, `FogSdk.V2`.
+For API v2 there is a separate module, `FogSdk.V2`.
 
 [FogApi](https://github.com/darksidemilk/FogApi) is the friendly module for
 daily work. Source, changelog and issues:

@@ -22,6 +22,16 @@ OPTIONAL = {
     "Storagenode": "storagegroupID",
 }
 
+# FOG stores 0, 1 or 2 in these. It answers true or false for 0 and 1, and the
+# number 2, but the document says boolean. A client that checks the type refuses
+# the 2, and the whole answer with it. So these have no type.
+UNTYPED = {
+    "Imageassociation": "newest",
+    "ImageassociationUpdate": "newest",
+    "Task": "diskselect",
+    "TaskUpdate": "diskselect",
+}
+
 
 def main(source, out):
     document = json.loads(Path(source).read_text(encoding="utf-8"))
@@ -32,6 +42,16 @@ def main(source, out):
         required = schemas.get(name, {}).get("required", [])
         if field in required:
             required.remove(field)
+
+    for name, field in UNTYPED.items():
+        schemas.get(name, {}).get("properties", {}).get(field, {}).pop("type", None)
+
+    # The generated client sends the default of each field that a script does not
+    # set. In an update that would reset the field, so an update has no defaults.
+    for name, schema in schemas.items():
+        if name.endswith("Update"):
+            for field in schema.get("properties", {}).values():
+                field.pop("default", None)
 
     # POST /host/{id}/task has a schema of its own now. Its body stays
     # TaskRequest, with the added fields, and HostTaskRequest is a subclass, so

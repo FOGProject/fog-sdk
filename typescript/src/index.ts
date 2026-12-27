@@ -1,8 +1,6 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 //
-// Preview: the v2 API, and this package, can change without notice.
-//
 // Every public name is listed here or is a generated type. Nothing else is.
 
 import { preview } from './generated/rules.js';

@@ -44,9 +44,7 @@ def expected() -> dict[str, str]:
     v1_ps = source("spec/generators/autorest-readme.md", r"^module-version:\s*(\S+)")
     v1_py = json.loads((REPO / "spec/generators/openapi-generator-config.json").read_text())[
         "packageVersion"]
-    ps_version = source("spec/generators/v2/emit-ps.mjs", r"^const VERSION = '([^']+)'")
-    ps_label = source("spec/generators/v2/emit-ps.mjs", r"^const PRERELEASE = '([^']+)'")
-    v2_ps = f"{ps_version}-{ps_label}"
+    v2_ps = source("spec/generators/v2/emit-ps.mjs", r"^const VERSION = '([^']+)'")
     v2_py = source("python-v2/src/fogsdk_v2/_version.py", r'^__version__ = "([^"]+)"')
     ts = json.loads((REPO / "typescript/package.json").read_text())["version"]
     return {
@@ -69,25 +67,22 @@ def source_problems() -> list[str]:
     wanted = expected()
     version = {re.match(r"(FogSdk\.V2|FogSdk|fogsdk_v2|fogsdk|fogproject-sdk)", n).group(1): v
                for n, v in wanted.items()}
-    clients = {  # folder: (file name prefix, row of the README table, is a preview)
-        "pwsh": ("FogSdk", "FogSdk", False),
-        "python": ("fogsdk", "fogsdk", False),
-        "pwsh-v2": ("FogSdk.V2", "FogSdk.V2", True),
-        "python-v2": ("fogsdk_v2", "fogsdk-v2", True),
-        "typescript": ("fogproject-sdk", "@fogproject/sdk", True),
+    clients = {  # folder: (file name prefix, row of the README table)
+        "pwsh": ("FogSdk", "FogSdk"),
+        "python": ("fogsdk", "fogsdk"),
+        "pwsh-v2": ("FogSdk.V2", "FogSdk.V2"),
+        "python-v2": ("fogsdk_v2", "fogsdk-v2"),
+        "typescript": ("fogproject-sdk", "@fogproject/sdk"),
     }
     found = []
-    for folder, (prefix, row, preview) in clients.items():
+    for folder, (prefix, row) in clients.items():
         # The newest entry is the first "## " heading.
         newest = source(f"{folder}/CHANGELOG.md", r"^## (\S+)")
         if newest != version[prefix]:
             found.append(f"{folder}/CHANGELOG.md starts at {newest}, the source says {version[prefix]}")
         state = source("README.md", rf"^\| \[`{re.escape(row)}`\][^|]*\|[^|]*\|[^|]*\|\s*([^|]+?)\s*\|")
-        want = "preview" if preview else version[prefix]
-        if state != want:
-            found.append(f"README.md says {state} for {row}, expected {want}")
-        if preview and "-" not in version[prefix] and not re.search(r"\d(a|b|rc)\d", version[prefix]):
-            found.append(f"README.md says preview for {row}, {version[prefix]} is not a pre-release")
+        if state != version[prefix]:
+            found.append(f"README.md says {state} for {row}, expected {version[prefix]}")
     return found
 
 

@@ -6,8 +6,8 @@
   "documentVersion": "1.9.0-beta.5646",
   "classes": {
     "Modeler/MissingType": {
-      "count": 315,
-      "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source."
+      "count": 317,
+      "why": "FOG's computed fields carry readOnly and a description but no type, deliberately. They are computed in Route::getter() rather than derived from a column, so there is no type source to read: macs is an array, imagename a string, inventory an object. OpenAPI::_entitySchema() records the reasoning -- asserting a type would be a guess, and a wrong type makes a generated client fail to deserialise, which is worse than an untyped field. Revisit only with a real type source. Two more are Task.diskselect and Imageassociation.newest: a directive in autorest-readme.md takes out their type."
     },
     "PreCheck/SchemaMissingType": {
       "count": 78,

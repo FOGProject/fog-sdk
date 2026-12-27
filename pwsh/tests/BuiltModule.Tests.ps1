@@ -165,6 +165,35 @@ if ($Scope -eq 'global') { . ([scriptblock]::Create((Get-Content -Raw $File))) }
         }
     }
 
+    # FOG 1.8 and later send the number 2 in these fields, which the document
+    # calls boolean. See the directives in spec/generators/autorest-readme.md.
+    It 'shows <Value> in <Field> of <Name>' -ForEach @(
+        foreach ($one in @{ Name = 'Get-FgTask'; Field = 'diskselect' }, @{ Name = 'Get-FgImageassociation'; Field = 'newest' }) {
+            foreach ($value in $true, $false, 2) { $one + @{ Value = $value } }
+        }
+    ) {
+        $script:Reply.Text = @{ id = 5; $Field = $Value } | ConvertTo-Json -Compress
+        try { $null = Invoke-Answered '200' "(& $Name -Id 5).$Field" } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $script:Output[-1] | Should -BeOfType $Value.GetType()
+        $script:Output[-1] | Should -Be $Value
+    }
+
+    It 'sends a changed answer with a 2 in <Field>, and leaves the 2 out' -ForEach @(
+        @{ Get = 'Get-FgTask'; Update = 'Update-FgTask'; Field = 'diskselect'; Change = 'Name'; Value = 'y' }
+        @{ Get = 'Get-FgImageassociation'; Update = 'Update-FgImageassociation'; Field = 'newest'; Change = 'ImageId'; Value = 7 }
+    ) {
+        $script:Reply.Text = @{ id = 5; $Field = 2 } | ConvertTo-Json -Compress
+        try {
+            $sent = Invoke-Answered '200' "`$one = $Get -Id 5; `$one.$Change = '$Value'; $Update -Id 5 -Body `$one"
+        } finally { $script:Reply.Text = $null }
+        $script:Problems | Should -BeNullOrEmpty
+        $sent | Should -Match '^GET,(PATCH|PUT)$'
+        $body = $script:Bodies.ToArray()[-1] | ConvertFrom-Json -AsHashtable
+        $body[$body.Keys.Where({ $_ -eq $Change })[0]] | Should -Be $Value
+        $body.Keys | Should -Not -Contain $Field
+    }
+
     Context 'the retries of <Name>' -ForEach @(
         @{ Name = 'a create'; Method = 'POST'; Call = 'New-FgHost -Name x' }
         @{ Name = 'a task start'; Method = 'POST'; Call = 'New-FgHostTask -Id 5 -Body @{ taskTypeId = 1 }' }

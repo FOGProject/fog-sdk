@@ -15,15 +15,14 @@ const root = new URL('..', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const manifest = JSON.parse(read('package.json'));
 
-test('PK-1 the version is the SDK\'s own and is a prerelease', () => {
+test('PK-1 the version is the SDK\'s own, and is stable when the API is', () => {
   assert.equal(VERSION, manifest.version);
-  assert.match(manifest.version, /^0\.\d+\.\d+-preview\.\d+$/);
-  assert.equal(manifest.publishConfig.tag, 'preview');
+  assert.match(manifest.version, preview ? /^\d+\.\d+\.\d+-preview\.\d+$/ : /^\d+\.\d+\.\d+$/);
+  assert.equal(manifest.publishConfig.tag, preview ? 'preview' : undefined);
 });
 
-test('PK-2 the package text says preview', () => {
-  assert.match(manifest.description, /preview/i);
-  assert.match(read('README.md'), /preview/i);
+test('PK-2 the package text says preview while the API is one', () => {
+  for (const text of [manifest.description, read('README.md')]) assert.equal(/preview/i.test(text), preview);
 });
 
 test('PK-2 the first import warns once while the API is a preview, and can be silenced', () => {

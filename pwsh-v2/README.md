@@ -1,17 +1,15 @@
-# FogSdk.V2 (preview)
+# FogSdk.V2
 
-PowerShell module for the FOG Project API v2. It is a **preview**: FOG API v2
-can change, and so can this module. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence
-the warning at import.
+PowerShell module for the FOG Project API v2. It needs FOG 1.9.
 
 Windows PowerShell 5.1 (with .NET Framework 4.7.1 or later) or PowerShell 7. It
 is all PowerShell: nothing is compiled, and it needs no other module. Every time
 is in seconds.
 
-To install it, after the first publish:
+To install it:
 
 ```powershell
-Install-PSResource FogSdk.V2 -Prerelease
+Install-PSResource FogSdk.V2
 ```
 
 To import it from a checkout of this repository:
