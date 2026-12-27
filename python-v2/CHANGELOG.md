@@ -13,7 +13,8 @@ The first stable version, for the API v2 of FOG 1.9.
   snapin, `isDebug` of a task, `isDefault` of a module, and `default` of a PXE
   menu option.
 - `success` and `failure` of an iPXE entry are true or false. They were text.
-- `cleanBootEntries` of an image is 0, 1 or 2. It was true or false.
+- `cleanBootEntries` of an image and `diskSelect` of a task are 0, 1 or 2. They
+  were true or false.
 - The filters of all these fields changed in the same way.
 - FOG has a fixed list of modules. You cannot create or delete one, or change
   its `name`, `shortName` or `description`. The type `ModuleCreate` is gone.
@@ -24,7 +25,8 @@ The first stable version, for the API v2 of FOG 1.9.
 ### Added
 
 - Images: change the imaging engine (preview, start, retry, cancel), and create
-  an image from one edition of a WIM file.
+  an image from one edition of a WIM file. `dataState` says whether an image
+  waits for data, and `captureFacts` describes its last capture.
 - Hardware models: read and set the firmware minimums.
 
 ## 0.1.0a1

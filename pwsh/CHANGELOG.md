@@ -2,6 +2,14 @@
 
 ## 0.3.0
 
+### Breaks
+
+- `dataState` of an image is 0, 1 or 2. It was true or false.
+
+### Added
+
+- `captureFacts` of an image.
+
 ### Fixed
 
 - `diskselect` of a task and `newest` of an image association show the 2 that

@@ -18,6 +18,7 @@
 - Images: `image_change_engine`, `image_get_engine_change`,
   `image_retry_engine_change`, `image_cancel_engine_change` and
   `image_create_wim_edition`.
+- `data_state` and `capture_facts` of an image.
 - `snapintransfer_list` and `snapintransfer_grant`.
 - `imagetransfer_list` and `imagetransfer_grant` take `engines`.
 
