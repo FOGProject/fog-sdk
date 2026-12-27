@@ -22,7 +22,7 @@ namespace: FogSdk
 
 # The version of the module is its own, not the one of FOG. This is the one
 # place that holds it.
-module-version: 0.2.0
+module-version: 0.3.0
 
 # The online help link of a cmdlet is this text, then fogsdk/<cmdlet>. No
 # online page for one cmdlet exists, so the `#` makes each link open the
@@ -130,6 +130,16 @@ directive:
           if (!$.TaskRequest.properties[field]) { $.TaskRequest.properties[field] = $.HostTaskRequest.properties[field]; }
         }
         delete $.HostTaskRequest;
+      }
+      return $;
+  # FOG stores 0, 1 or 2 in these. It answers true or false for 0 and 1, and the
+  # number 2, but the document says boolean. The module then shows an empty value.
+  # Without a type it shows what FOG sent. The Python client does the same.
+  - from: openapi-document
+    where: $.components.schemas
+    transform: >-
+      for (const [name, field] of [['Task', 'diskselect'], ['Imageassociation', 'newest']]) {
+        if ($[name] && $[name].properties[field]) { delete $[name].properties[field].type; }
       }
       return $;
   - from: openapi-document

@@ -27,6 +27,16 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(json.loads(text), json.loads(found.to_json()))
 
 
+class ThirdValueTest(unittest.TestCase):
+    def test_an_answer_with_the_number_2_in_a_boolean_field_is_read(self):
+        """FOG 1.8 and later send it. See UNTYPED in builders/v1compat.py."""
+        for value in (True, False, 2):
+            task = fogsdk.Task.from_dict({"id": 1, "hostID": 1, "stateID": 1, "typeID": 1, "diskselect": value})
+            self.assertIs(value, task.diskselect)
+            link = {"imageID": 1, "storagegroupID": 1, "newest": value}
+            self.assertIs(value, fogsdk.Imageassociation.from_dict(link).newest)
+
+
 class HostTaskTest(unittest.TestCase):
     def setUp(self):
         self.seen = seen = []

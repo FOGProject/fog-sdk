@@ -3174,7 +3174,7 @@ models.Imageassociation
     image_id: StrictInt* as imageID
     storagegroup_id: StrictInt* as storagegroupID
     primary: Optional[StrictBool]
-    newest: Optional[StrictBool]
+    newest: Optional[Any]
     newest_since: Optional[datetime] as newestSince
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     image_link: Optional[StrictStr] as imageLink
@@ -3186,7 +3186,7 @@ models.ImageassociationJoin
     image_id: Optional[StrictInt] as imageID
     storagegroup_id: Optional[StrictInt] as storagegroupID
     primary: Optional[StrictBool]
-    newest: Optional[StrictBool]
+    newest: Optional[Any]
     newest_since: Optional[datetime] as newestSince
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     image_link: Optional[StrictStr] as imageLink
@@ -3202,7 +3202,7 @@ models.ImageassociationUpdate
     image_id: Optional[StrictInt] as imageID
     storagegroup_id: Optional[StrictInt] as storagegroupID
     primary: Optional[StrictBool]
-    newest: Optional[StrictBool]
+    newest: Optional[Any]
     newest_since: Optional[datetime] as newestSince
     storagegroup_link: Optional[StrictStr] as storagegroupLink
     image_link: Optional[StrictStr] as imageLink
@@ -5591,7 +5591,7 @@ models.Task
     image_id: Optional[StrictInt] as imageID
     wol: Optional[StrictBool]
     bypassbitlocker: Optional[StrictBool]
-    diskselect: Optional[StrictBool]
+    diskselect: Optional[Any]
     state_changed_time: Optional[datetime] as stateChangedTime
     mac: Optional[Annotated[str, Field(strict=True, max_length=17)]]
     token_hash: Optional[Annotated[str, Field(strict=True, max_length=64)]] as tokenHash
@@ -5651,7 +5651,7 @@ models.TaskJoin
     image_id: Optional[StrictInt] as imageID
     wol: Optional[StrictBool]
     bypassbitlocker: Optional[StrictBool]
-    diskselect: Optional[StrictBool]
+    diskselect: Optional[Any]
     state_changed_time: Optional[datetime] as stateChangedTime
     mac: Optional[Annotated[str, Field(strict=True, max_length=17)]]
     token_hash: Optional[Annotated[str, Field(strict=True, max_length=64)]] as tokenHash
@@ -5764,7 +5764,7 @@ models.TaskUpdate
     image_id: Optional[StrictInt] as imageID
     wol: Optional[StrictBool]
     bypassbitlocker: Optional[StrictBool]
-    diskselect: Optional[StrictBool]
+    diskselect: Optional[Any]
     state_changed_time: Optional[datetime] as stateChangedTime
     mac: Optional[Annotated[str, Field(strict=True, max_length=17)]]
     token_hash: Optional[Annotated[str, Field(strict=True, max_length=64)]] as tokenHash

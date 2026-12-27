@@ -8,6 +8,11 @@
 - `is_group_task` of a scheduled task takes only `'0'` or `'1'`. The client
   refuses other text, such as `'no'`.
 
+### Fixed
+
+- FOG can send 2 for `diskselect` of a task and `newest` of an image
+  association. The client refused the whole answer.
+
 ### Added
 
 - Images: `image_change_engine`, `image_get_engine_change`,

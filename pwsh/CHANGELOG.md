@@ -1,5 +1,12 @@
 # Changelog: FogSdk (PowerShell, API v1)
 
+## 0.3.0
+
+### Fixed
+
+- `diskselect` of a task and `newest` of an image association show the 2 that
+  FOG can send. The value was empty.
+
 ## 0.2.0
 
 No version of this module was published before. The changes below break a

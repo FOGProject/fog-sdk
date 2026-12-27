@@ -10,7 +10,7 @@ hand-written layer they need: PowerShell and Python for API v1, and TypeScript
 
 | Client | Language | API | State | Install |
 |---|---|---|---|---|
-| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.2.0 | `Install-PSResource FogSdk` |
+| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.3.0 | `Install-PSResource FogSdk` |
 | [`fogsdk`](python/PACKAGE.md) | Python | v1 | 0.3.0 | `pip install fogsdk` |
 | [`FogSdk.V2`](pwsh-v2/README.md) | PowerShell | v2 | 1.0.0 | `Install-PSResource FogSdk.V2` |
 | [`fogsdk-v2`](python-v2/README.md) | Python | v2 | 1.0.0 | `pip install fogsdk-v2` |
