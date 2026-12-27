@@ -138,7 +138,12 @@ $runReadme = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-autorest-$PID-r
     '(?m)^\s*input-file:.*$', "input-file: $($document -replace '\\', '/')" |
     Set-Content -LiteralPath $runReadme -Encoding utf8
 
+# Makes the run about eight times faster, with the same output. See the file.
+$nodeOptions = $env:NODE_OPTIONS
+$faster = (Join-Path $PSScriptRoot 'faster-autorest.cjs') -replace '\\', '/'
+
 try {
+    $env:NODE_OPTIONS = "$nodeOptions --require `"$faster`"".Trim()
     # --clear-output-folder because the surface is not committed: a stale file
     # left by a previous run would ship as though it had been generated.
     & npx -y $AutorestCli "--version:$AutorestCore" --powershell `
@@ -146,6 +151,7 @@ try {
         "--output-folder=$OutputFolder" --clear-output-folder `
         *>&1 | Tee-Object -FilePath $log
 } finally {
+    $env:NODE_OPTIONS = $nodeOptions
     Remove-Item -LiteralPath $runReadme -ErrorAction SilentlyContinue
 }
 
