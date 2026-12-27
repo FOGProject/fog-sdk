@@ -1,6 +1,24 @@
 # Changelog: @fogproject/sdk (TypeScript, API v2)
 
-This package is a preview. FOG API v2 can change, and so can this package.
+FOG API v2 is stable. FOG adds to it, and does not remove or change what is
+there. This package follows [semantic versioning](https://semver.org).
+
+## 1.0.0
+
+The first stable version, for the API v2 of FOG 1.9.
+
+### Breaks
+
+- `cleanBootEntries` of an image is 0, 1 or 2. It was true or false.
+- `isDefault` of a module is true or false. It was a number.
+- The create and the delete of a module are gone. FOG has a fixed list of
+  modules.
+
+### Added
+
+- Images: change the capture engine (preview, start, retry, cancel), and create
+  an image from one edition of a WIM file.
+- Hardware models: read and set the firmware minimums.
 
 ## 0.1.0-preview.1
 

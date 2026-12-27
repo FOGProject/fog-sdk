@@ -47,16 +47,21 @@ Describe 'the package' {
         @($rules | Where-Object { $named -cnotcontains $_ }) | Should -BeNullOrEmpty
     }
 
-    It 'PK-1 the version is a prerelease of its own' {
-        $Manifest.ModuleVersion | Should -Match '^0\.\d+\.\d+$'
-        $Manifest.PrivateData.PSData.Prerelease | Should -Match '^(alpha|beta|rc)\d+$'
-        & $Module { $script:Version } | Should -Be "$($Manifest.ModuleVersion)-$($Manifest.PrivateData.PSData.Prerelease)"
+    It 'PK-1 the version is its own, and is stable when the API is' {
+        $preview = [bool](& $Module { $script:Rules.preview })
+        $label = $Manifest.PrivateData.PSData['Prerelease']
+        $Manifest.ModuleVersion | Should -Match '^\d+\.\d+\.\d+$'
+        [bool]$label | Should -Be $preview
+        $version = if ($label) { "$($Manifest.ModuleVersion)-$label" } else { $Manifest.ModuleVersion }
+        & $Module { $script:Version } | Should -Be $version
     }
 
-    It 'PK-2 the package text says preview' {
-        $Manifest.Description | Should -Match 'Preview'
-        $Manifest.PrivateData.PSData.Tags | Should -Contain 'preview'
-        [System.IO.File]::ReadAllText("$Root/README.md").Substring(0, 300) | Should -Match 'preview'
+    It 'PK-2 the package text says preview while the API is one' {
+        $preview = [bool](& $Module { $script:Rules.preview })
+        $readme = [System.IO.File]::ReadAllText("$Root/README.md").Substring(0, 300)
+        foreach ($text in $Manifest.Description, ($Manifest.PrivateData.PSData.Tags -join ' '), $readme) {
+            $text -match 'preview' | Should -Be $preview
+        }
     }
 
     It 'PK-2 the import says preview once while the API is one, and the variable silences it' {

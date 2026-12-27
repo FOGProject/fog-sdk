@@ -5,12 +5,12 @@
 
 @{
     RootModule             = 'FogSdk.V2.psm1'
-    ModuleVersion          = '0.1.0'
+    ModuleVersion          = '1.0.0'
     GUID                   = 'b21d6b0f-6c0e-4b8f-9a0c-3f5a8d1f7e52'
     Author                 = 'FOG Project'
     CompanyName            = 'FOG Project'
     Copyright              = '(c) 2026 FOG Project. MIT License.'
-    Description            = 'Preview PowerShell client for the FOG Project API v2. The API and this module can change.'
+    Description            = 'PowerShell client for the FOG Project API v2.'
     PowerShellVersion      = '5.1'
     CompatiblePSEditions   = @('Desktop', 'Core')
     # Windows PowerShell only: the first version whose HttpClient has its own TLS settings.
@@ -478,8 +478,7 @@
     AliasesToExport        = @()
     PrivateData            = @{
         PSData = @{
-            Prerelease = 'alpha1'
-            Tags       = @('FOG', 'FOGProject', 'imaging', 'preview')
+            Tags       = @('FOG', 'FOGProject', 'imaging')
             LicenseUri = 'https://github.com/FOGProject/fog-sdk/blob/main/LICENSE'
             ProjectUri = 'https://github.com/FOGProject/fog-sdk'
         }

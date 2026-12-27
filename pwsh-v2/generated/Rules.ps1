@@ -4,7 +4,7 @@
 # Copyright (c) 2026 FOG Project
 
 $script:Rules = @{
-    version = '0.1.0-alpha1'
+    version = '1.0.0'
     preview = $false
     paging = @{
         items = 'data'

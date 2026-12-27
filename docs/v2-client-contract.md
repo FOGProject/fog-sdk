@@ -412,7 +412,8 @@ document, and `verifyWebhook` checks its signature the same way.
 
 ## Packages
 
-- **PK-1** The package version is the SDK's own, and is a prerelease.
+- **PK-1** The package version is the SDK's own. It is a prerelease while the pinned
+  document has `x-fog-stability: preview`, and stable when it is `stable`.
 - **PK-2** The package text says "preview" while the package is a prerelease.
   The first import says it while the pinned document has
   `x-fog-stability: preview`: once, in the language's own warning channel. Any
