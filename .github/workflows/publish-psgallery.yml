@@ -4,7 +4,7 @@
 # push FogSdk*. See docs/publishing.md.
 #
 # It builds nothing: it publishes the files that ci built and checked for the
-# same commit of main. It skips a version that the Gallery has already, and a
+# same files. It skips a version that the Gallery has already, and a
 # package whose changelog still says "not published yet".
 name: publish to PowerShell Gallery
 

@@ -2,11 +2,10 @@
 # It publishes nothing and has no secret.
 name: ci
 
-# Not on a push to dev: the pull request from dev to main tests the same commit.
+# Not on a push. The pull request from dev to main tests what lands on main, and
+# ci/release-files publishes the packages of that run.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

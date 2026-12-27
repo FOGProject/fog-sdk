@@ -3,7 +3,7 @@
 # environment (Trusted Publishing), so there is no token. See docs/publishing.md.
 #
 # It builds nothing: it publishes the file that ci built and checked for the
-# same commit of main. A version that npm has already is skipped.
+# same files. A version that npm has already is skipped.
 name: publish to npm
 
 on:

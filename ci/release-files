@@ -2,17 +2,37 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 #
-# Downloads the packages that ci built for this commit of main, and checks them.
-# The publish workflows use it. A commit with no green ci run on main fails.
+# Downloads the packages that ci built and tested for this commit of main, and
+# checks them. The publish workflows use it.
+#
+# ci does not run again on main. The pull request from dev to main tested the
+# same files, so this takes the packages of that run. It does so only when the
+# files of the merge and of dev are the same, to the byte (one git tree). For any
+# other commit of main, run ci on main by hand first.
 #
 # Usage: ci/release-files <folder>   (needs GH_TOKEN with actions: read)
 set -euo pipefail
 
-run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
-  --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+api=repos/$GITHUB_REPOSITORY
+# The newest green ci run of a commit, of a branch of this repository.
+green() {
+  gh api -X GET "$api/actions/workflows/ci.yml/runs" -f head_sha="$1" -f branch="$2" -f status=success \
+    | jq -r --arg repo "$GITHUB_REPOSITORY" --arg event "$3" \
+      '[.workflow_runs[] | select(.head_repository.full_name == $repo and .event == $event)][0].id // empty'
+}
+
+run=$(green "$GITHUB_SHA" main workflow_dispatch)
 if [ -z "$run" ]; then
-  echo "::error::No green ci run on main for $GITHUB_SHA. Wait for it, then run this again."
+  commit=$(gh api "$api/git/commits/$GITHUB_SHA")
+  dev=$(jq -r 'if (.parents | length) == 2 then .parents[1].sha else empty end' <<< "$commit")
+  if [ -n "$dev" ] && [ "$(gh api "$api/git/commits/$dev" --jq .tree.sha)" = "$(jq -r .tree.sha <<< "$commit")" ]; then
+    run=$(green "$dev" dev pull_request)
+  fi
+fi
+if [ -z "$run" ]; then
+  echo "::error::No green ci run has the files of $GITHUB_SHA. Run the workflow ci on main, then run this again."
   exit 1
 fi
+echo "The packages are from https://github.com/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 gh run download "$run" -R "$GITHUB_REPOSITORY" -n packages -D "$1"
 python3 ci/check-packages.py "$1"
