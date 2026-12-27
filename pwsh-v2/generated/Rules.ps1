@@ -4,8 +4,8 @@
 # Copyright (c) 2026 FOG Project
 
 $script:Rules = @{
-    version = '0.1.0-alpha1'
-    preview = $true
+    version = '1.0.0'
+    preview = $false
     paging = @{
         items = 'data'
         page = 'page'
@@ -292,6 +292,10 @@ $script:Completed = @{
         'New-FgV2Software'
         'Set-FgV2Software'
         'Update-FgV2Software'
+    )
+    DiskSelect = @(
+        'Set-FgV2Task'
+        'Update-FgV2Task'
     )
     EfiExit = @(
         'New-FgV2Host'

@@ -4,20 +4,17 @@ Generated API clients for [FOG Project](https://fogproject.org), plus the
 hand-written layer they need: PowerShell and Python for API v1, and TypeScript
 ([`typescript/`](typescript/README.md), `@fogproject/sdk`), Python
 ([`python-v2/`](python-v2/README.md), `fogsdk-v2`) and PowerShell
-([`pwsh-v2/`](pwsh-v2/README.md), `FogSdk.V2`) for the v2 preview.
-
-> **Status:** the v2 clients are a preview. `FogSdk.V2` is not
-> published yet.
+([`pwsh-v2/`](pwsh-v2/README.md), `FogSdk.V2`) for API v2.
 
 ## The clients
 
 | Client | Language | API | State | Install |
 |---|---|---|---|---|
-| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.2.0 | `Install-PSResource FogSdk` |
-| [`fogsdk`](python/PACKAGE.md) | Python | v1 | 0.2.0 | `pip install fogsdk` |
-| [`FogSdk.V2`](pwsh-v2/README.md) | PowerShell | v2 | preview | `Install-PSResource FogSdk.V2 -Prerelease` (not published yet) |
-| [`fogsdk-v2`](python-v2/README.md) | Python | v2 | preview | `pip install --pre fogsdk-v2` |
-| [`@fogproject/sdk`](typescript/README.md) | TypeScript | v2 | preview | `npm install @fogproject/sdk@preview` |
+| [`FogSdk`](pwsh/PACKAGE.md) | PowerShell | v1 | 0.3.0 | `Install-PSResource FogSdk` |
+| [`fogsdk`](python/PACKAGE.md) | Python | v1 | 0.3.0 | `pip install fogsdk` |
+| [`FogSdk.V2`](pwsh-v2/README.md) | PowerShell | v2 | 1.0.0 | `Install-PSResource FogSdk.V2` |
+| [`fogsdk-v2`](python-v2/README.md) | Python | v2 | 1.0.0 | `pip install fogsdk-v2` |
+| [`@fogproject/sdk`](typescript/README.md) | TypeScript | v2 | 1.0.0 | `npm install @fogproject/sdk` |
 
 `./make.sh --client <name> --target Package` writes the package of a client into
 `dist/`. The names are `pwsh`, `python`, `pwsh-v2`, `python-v2` and

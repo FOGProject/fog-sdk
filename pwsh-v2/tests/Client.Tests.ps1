@@ -300,7 +300,7 @@ Describe 'the client' {
         $null = Get-FgV2Host -Id 1
         $null = Connect-Stub @{ AppId = 'my-app/2' }
         $null = Get-FgV2Host -Id 1
-        $own = 'fog-sdk-powershell/0\.1\.0-alpha1 PowerShell/[0-9.]+\S* \((windows|linux|macos)\)$'
+        $own = 'fog-sdk-powershell/\d+\.\d+\.\d+(-[a-z0-9]+)? PowerShell/[0-9.]+\S* \((windows|linux|macos)\)$'
         $stub.Requests[0].Headers['User-Agent'] | Should -Match "^$own"
         $stub.Requests[1].Headers['User-Agent'] | Should -Match "^my-app/2 $own"
         (Get-Raised { Connect-Stub @{ AppId = "a`nb" } }).Exception | Should -BeOfType ([FogError])

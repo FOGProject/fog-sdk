@@ -1,15 +1,13 @@
-# fogsdk-v2 (preview)
+# fogsdk-v2
 
-Python client for the FOG Project API v2. It is a **preview**: FOG API v2 can
-change, and so can this package. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence the
-warning at import.
+Python client for the FOG Project API v2. It needs FOG 1.9.
 
 Python 3.10 or later. The one dependency is `httpx`. Every time is in seconds.
 
 To install it:
 
 ```sh
-pip install --pre fogsdk-v2
+pip install fogsdk-v2
 ```
 
 To install it from a checkout of this repository:

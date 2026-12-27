@@ -1833,25 +1833,21 @@ class PrinterAssociationsResource(
 
 class ModulesResource(
     ListMethods[t.Module, t.ModulePartial, t.ModuleFilter, t.ModuleField, t.ModuleSortField],
-    CreateMethods[t.ModuleCreate, t.Module],
     GetMethods[t.Module, t.ModulePartial, t.ModuleField],
     ReplaceMethods[t.ModuleReplace, t.Module],
     PatchMethods[t.ModulePatch, t.Module],
     ModifyMethods[t.ModulePatch, t.Module],
-    DeleteMethods,
 ):
     """/modules
 
     - `list`: List /modules.
-    - `create`: Create an object in /modules.
     - `get`: Get one object of /modules/{id}.
     - `replace`: Replace an object. The body holds every writable field.
     - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
     """
 
     _path = "/modules"
-    _writable = ("name", "shortName", "description", "isDefault")
+    _writable = ("isDefault",)
 
 
 class ModuleAssociationsResource(

@@ -19,8 +19,7 @@ export const header = [
 ].join('\n');
 
 // The version of the module is its own, not the one of FOG.
-const VERSION = '0.1.0';
-const PRERELEASE = 'alpha1';
+const VERSION = '1.0.0';
 const GUID = 'b21d6b0f-6c0e-4b8f-9a0c-3f5a8d1f7e52';
 
 // The functions the core writes by hand.
@@ -434,7 +433,7 @@ export function emit(model) {
   const rules = [
     header,
     `$script:Rules = ${literal({
-      version: `${VERSION}-${PRERELEASE}`, preview: model.preview, paging: model.paging, ...model.rules,
+      version: VERSION, preview: model.preview, paging: model.paging, ...model.rules,
       errorFamilies: model.errorFamilies, errorStatuses: model.errorStatuses, posts: model.posts,
       eventTypes: known.map((event) => event.type),
       kinds,
@@ -466,7 +465,7 @@ export function emit(model) {
     Author                 = 'FOG Project'
     CompanyName            = 'FOG Project'
     Copyright              = '(c) 2026 FOG Project. MIT License.'
-    Description            = 'Preview PowerShell client for the FOG Project API v2. The API and this module can change.'
+    Description            = 'PowerShell client for the FOG Project API v2.'
     PowerShellVersion      = '5.1'
     CompatiblePSEditions   = @('Desktop', 'Core')
     # Windows PowerShell only: the first version whose HttpClient has its own TLS settings.
@@ -479,8 +478,7 @@ ${exported.map((name) => `        ${quote(name)}`).join('\n')}
     AliasesToExport        = @()
     PrivateData            = @{
         PSData = @{
-            Prerelease = '${PRERELEASE}'
-            Tags       = @('FOG', 'FOGProject', 'imaging', 'preview')
+            Tags       = @('FOG', 'FOGProject', 'imaging')
             LicenseUri = 'https://github.com/FOGProject/fog-sdk/blob/main/LICENSE'
             ProjectUri = 'https://github.com/FOGProject/fog-sdk'
         }

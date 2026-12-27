@@ -3,9 +3,9 @@
     "info": {
         "title": "FOG Project API",
         "version": "2.0.0",
-        "x-fog-stability": "preview",
-        "x-fog-version": "1.9.0-beta.5831",
-        "description": "Version 2 of the FOG API. It is a preview: it can change without a deprecation period. Version 1 stays supported.",
+        "x-fog-stability": "stable",
+        "x-fog-version": "1.9.0-beta.5885",
+        "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "license": {
             "name": "GPL-3.0",
             "identifier": "GPL-3.0-only"
@@ -1620,7 +1620,7 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "isDebug": {
-                                    "$ref": "#/components/schemas/IntegerFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "imageId": {
                                     "$ref": "#/components/schemas/IntegerFilter"
@@ -1632,7 +1632,7 @@
                                     "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "diskSelect": {
-                                    "$ref": "#/components/schemas/BooleanFilter"
+                                    "$ref": "#/components/schemas/IntegerFilter"
                                 },
                                 "stateChangedTime": {
                                     "$ref": "#/components/schemas/DateFilter"
@@ -39453,7 +39453,7 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "protected": {
-                                    "$ref": "#/components/schemas/IntegerFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "compress": {
                                     "$ref": "#/components/schemas/IntegerFilter"
@@ -39501,7 +39501,7 @@
                                     "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "dataState": {
-                                    "$ref": "#/components/schemas/BooleanFilter"
+                                    "$ref": "#/components/schemas/IntegerFilter"
                                 },
                                 "wimFastStartupOff": {
                                     "$ref": "#/components/schemas/BooleanFilter"
@@ -51455,7 +51455,7 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "protected": {
-                                    "$ref": "#/components/schemas/IntegerFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "isEnabled": {
                                     "$ref": "#/components/schemas/BooleanFilter"
@@ -62222,7 +62222,7 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "isDefault": {
-                                    "$ref": "#/components/schemas/IntegerFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -62320,278 +62320,6 @@
                             },
                             "RateLimit": {
                                 "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Retry-After": {
-                                "$ref": "#/components/headers/RetryAfter"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "An internal error. The body holds the request id, not the cause.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "503": {
-                        "description": "The API is off, or the server is busy.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    }
-                }
-            },
-            "post": {
-                "operationId": "Module_Create",
-                "summary": "Create an object in /modules.",
-                "tags": [
-                    "modules"
-                ],
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "clientCredentials": [
-                            "module.create"
-                        ]
-                    }
-                ],
-                "x-fog-permission": "module.create",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/IdempotencyKey"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/ModuleCreate"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "The new object.",
-                        "headers": {
-                            "Location": {
-                                "$ref": "#/components/headers/Location"
-                            },
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Idempotent-Replayed": {
-                                "$ref": "#/components/headers/IdempotentReplayed"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Module"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid. Or: A rule of the server refuses the request, and `detail` says why.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Idempotent-Replayed": {
-                                "$ref": "#/components/headers/IdempotentReplayed"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "No Bearer token, or a bad one.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "WWW-Authenticate": {
-                                "$ref": "#/components/headers/WWWAuthenticate"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Idempotent-Replayed": {
-                                "$ref": "#/components/headers/IdempotentReplayed"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "It conflicts with the stored state.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Retry-After": {
-                                "$ref": "#/components/headers/RetryAfter"
-                            },
-                            "Idempotent-Replayed": {
-                                "$ref": "#/components/headers/IdempotentReplayed"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "A field or a query parameter is not valid. `errors` names each one.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Idempotent-Replayed": {
-                                "$ref": "#/components/headers/IdempotentReplayed"
                             }
                         }
                     },
@@ -63303,294 +63031,6 @@
                     },
                     "400": {
                         "description": "The body is not a JSON object. Or: A rule of the server refuses the request, and `detail` says why.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "No Bearer token, or a bad one.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "WWW-Authenticate": {
-                                "$ref": "#/components/headers/WWWAuthenticate"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "No such object, or it is outside the caller's sites.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "It conflicts with the stored state.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "412": {
-                        "description": "The object changed since the tag was read, or the If-Match is not a strong tag (W/\"...\" never matches).",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "A field or a query parameter is not valid. `errors` names each one.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Retry-After": {
-                                "$ref": "#/components/headers/RetryAfter"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "An internal error. The body holds the request id, not the cause.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "503": {
-                        "description": "The API is off, or the server is busy.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        },
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            },
-                            "Retry-After": {
-                                "$ref": "#/components/headers/RetryAfter"
-                            }
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "Module_Delete",
-                "summary": "Delete an object.",
-                "tags": [
-                    "modules"
-                ],
-                "security": [
-                    {
-                        "bearerAuth": []
-                    },
-                    {
-                        "clientCredentials": [
-                            "module.delete"
-                        ]
-                    }
-                ],
-                "x-fog-permission": "module.delete",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Id"
-                    },
-                    {
-                        "$ref": "#/components/parameters/IfMatch"
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "Deleted.",
-                        "headers": {
-                            "FOG-Request-Id": {
-                                "$ref": "#/components/headers/RequestId"
-                            },
-                            "FOG-API-Stability": {
-                                "$ref": "#/components/headers/Stability"
-                            },
-                            "RateLimit-Policy": {
-                                "$ref": "#/components/headers/RateLimitPolicy"
-                            },
-                            "RateLimit": {
-                                "$ref": "#/components/headers/RateLimit"
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "The request has a body that is not a JSON object. The operation takes no body.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -103358,10 +102798,10 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "success": {
-                                    "$ref": "#/components/schemas/TextFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "failure": {
-                                    "$ref": "#/components/schemas/TextFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "file": {
                                     "$ref": "#/components/schemas/TextFilter"
@@ -106733,7 +106173,7 @@
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
                                 "default": {
-                                    "$ref": "#/components/schemas/IntegerFilter"
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "regMenu": {
                                     "$ref": "#/components/schemas/IntegerFilter"
@@ -129539,7 +128979,7 @@
                 }
             },
             "Stability": {
-                "description": "`preview`: version 2 can change without notice.",
+                "description": "`stable`: version 2 changes by additions, and the release notes name each bug fix that changes an answer.",
                 "schema": {
                     "type": "string"
                 }
@@ -129658,7 +129098,6 @@
                         "description": "The other hosts that have a MAC address of this computer, when that is why the request waits. A host you may not see is not here, so the list can be empty."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -129677,8 +129116,7 @@
                 "required": [
                     "id",
                     "name"
-                ],
-                "additionalProperties": false
+                ]
             },
             "AgentEnrollmentDecision": {
                 "type": "object",
@@ -129699,7 +129137,6 @@
                         "description": "`issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "hostId",
@@ -129740,7 +129177,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -129829,7 +129265,6 @@
                         "description": "Whether the token still approves a sign-up."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -129927,7 +129362,6 @@
                         "description": "The token. It is shown once, in this answer only."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "token"
@@ -129950,7 +129384,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -130038,7 +129471,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -130133,7 +129565,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -130330,7 +129761,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -130391,7 +129821,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -130538,7 +129967,6 @@
                         "description": "The PIN. It is shown once, in this answer only."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "pin"
@@ -130584,7 +130012,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -130614,7 +130041,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -130666,7 +130092,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -130810,7 +130235,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -130880,7 +130304,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -131025,7 +130448,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -132014,7 +131436,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -132085,7 +131506,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -132250,7 +131670,6 @@
                         "type": "string"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "guid",
                     "version",
@@ -132291,7 +131710,6 @@
                         }
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "minimums"
                 ]
@@ -132395,7 +131813,6 @@
                         "description": "The whole list. A write replaces it."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -132425,7 +131842,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -132477,7 +131893,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -132677,7 +132092,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -132935,7 +132349,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -132999,7 +132412,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -133241,7 +132653,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -133269,7 +132680,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -133318,7 +132728,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -133425,7 +132834,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -133561,7 +132969,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -133593,7 +133000,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -133647,7 +133053,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -133792,7 +133197,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -133839,7 +133243,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -133919,7 +133322,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -134083,13 +133485,34 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
                 "description": "Without the `fields` parameter the answer holds every property."
             },
             "HardwareModelRuleCondition": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "As `source` of the rule."
+                    },
+                    "mode": {
+                        "type": "string",
+                        "description": "As `mode` of the rule."
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "As `pattern` of the rule."
+                    }
+                },
+                "required": [
+                    "source",
+                    "mode",
+                    "pattern"
+                ]
+            },
+            "HardwareModelRuleConditionInput": {
                 "type": "object",
                 "properties": {
                     "source": {
@@ -134156,7 +133579,7 @@
                         ],
                         "maxItems": 4,
                         "items": {
-                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                            "$ref": "#/components/schemas/HardwareModelRuleConditionInput"
                         },
                         "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     }
@@ -134200,7 +133623,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -134264,7 +133686,7 @@
                         ],
                         "maxItems": 4,
                         "items": {
-                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                            "$ref": "#/components/schemas/HardwareModelRuleConditionInput"
                         },
                         "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     },
@@ -134324,7 +133746,7 @@
                         ],
                         "maxItems": 4,
                         "items": {
-                            "$ref": "#/components/schemas/HardwareModelRuleCondition"
+                            "$ref": "#/components/schemas/HardwareModelRuleConditionInput"
                         },
                         "description": "The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine."
                     },
@@ -134443,7 +133865,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -134480,7 +133901,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -134538,7 +133958,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -134581,7 +134000,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -134991,7 +134409,6 @@
                         "description": "Read-only. The groups of the host. `hostIds` of a group writes them."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -135038,7 +134455,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -135086,7 +134502,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -135517,7 +134932,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -135572,7 +134986,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -135857,7 +135270,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -135919,7 +135331,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -136089,7 +135500,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -136153,7 +135563,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -136244,7 +135653,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -136833,7 +136241,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -136920,7 +136327,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -137560,7 +136966,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -137677,7 +137082,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -137970,7 +137374,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -138026,7 +137429,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -138248,7 +137650,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -138368,7 +137769,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -138625,8 +138025,8 @@
                         "type": "string"
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "compress": {
                         "type": [
@@ -138717,14 +138117,18 @@
                     },
                     "dataState": {
                         "readOnly": true,
-                        "type": "boolean",
-                        "default": false,
+                        "type": "integer",
+                        "default": 0,
                         "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
                     },
                     "wimFastStartupOff": {
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE."
+                    },
+                    "captureFacts": {
+                        "readOnly": true,
+                        "$ref": "#/components/schemas/ImageCaptureFacts"
                     },
                     "etag": {
                         "readOnly": true,
@@ -138741,7 +138145,6 @@
                         "description": "The whole list. A write replaces it."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -138787,7 +138190,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -138821,7 +138223,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -138928,6 +138329,237 @@
                     "-newest"
                 ]
             },
+            "ImageCaptureFacts": {
+                "type": "object",
+                "properties": {
+                    "known": {
+                        "type": "boolean",
+                        "description": "Whether the server has the facts of the current files of the image. It is false for a WIM image."
+                    },
+                    "disks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageCaptureFactsDisk"
+                        },
+                        "description": "The disks that were captured. Empty when `known` is false."
+                    }
+                },
+                "required": [
+                    "known",
+                    "disks"
+                ],
+                "description": "What the last capture stored for each disk and partition. The computer that was captured supplied the facts, so use them for display only."
+            },
+            "ImageCaptureFactsDisk": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The number of the disk."
+                    },
+                    "size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "description": "The size in bytes. null is not known."
+                    },
+                    "partitions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageCaptureFactsDiskPartition"
+                        }
+                    }
+                },
+                "required": [
+                    "number",
+                    "size",
+                    "partitions"
+                ]
+            },
+            "ImageCaptureFactsDiskInput": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The number of the disk."
+                    },
+                    "size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "description": "The size in bytes. null is not known."
+                    },
+                    "partitions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageCaptureFactsDiskPartitionInput"
+                        }
+                    }
+                },
+                "required": [
+                    "number",
+                    "size",
+                    "partitions"
+                ],
+                "additionalProperties": false
+            },
+            "ImageCaptureFactsDiskPartition": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The number of the partition."
+                    },
+                    "size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "description": "The size in bytes. null is not known."
+                    },
+                    "fs": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The file system, for example ntfs. The list of words is open, so a client must accept a word it does not know. null is not known."
+                    },
+                    "encryption": {
+                        "type": "string",
+                        "description": "The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer server can answer another word, so a client must accept a word it does not know."
+                    },
+                    "method": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer another word, so a client must accept a word it does not know. null is not known."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the capture used this method, or an empty string. The computer that was captured supplied this text. It is not trusted: escape it before you show it."
+                    },
+                    "resize": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether a deploy can resize the partition. null is not known."
+                    },
+                    "encrypted": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether the stored data is encrypted. null is not known."
+                    }
+                },
+                "required": [
+                    "number",
+                    "size",
+                    "fs",
+                    "encryption",
+                    "method",
+                    "reason",
+                    "resize",
+                    "encrypted"
+                ]
+            },
+            "ImageCaptureFactsDiskPartitionInput": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The number of the partition."
+                    },
+                    "size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "description": "The size in bytes. null is not known."
+                    },
+                    "fs": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The file system, for example ntfs. The list of words is open, so a client must accept a word it does not know. null is not known."
+                    },
+                    "encryption": {
+                        "type": "string",
+                        "description": "The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer server can answer another word, so a client must accept a word it does not know."
+                    },
+                    "method": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer another word, so a client must accept a word it does not know. null is not known."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the capture used this method, or an empty string. The computer that was captured supplied this text. It is not trusted: escape it before you show it."
+                    },
+                    "resize": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether a deploy can resize the partition. null is not known."
+                    },
+                    "encrypted": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether the stored data is encrypted. null is not known."
+                    }
+                },
+                "required": [
+                    "number",
+                    "size",
+                    "fs",
+                    "encryption",
+                    "method",
+                    "reason",
+                    "resize",
+                    "encrypted"
+                ],
+                "additionalProperties": false
+            },
+            "ImageCaptureFactsInput": {
+                "type": "object",
+                "properties": {
+                    "known": {
+                        "type": "boolean",
+                        "description": "Whether the server has the facts of the current files of the image. It is false for a WIM image."
+                    },
+                    "disks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImageCaptureFactsDiskInput"
+                        },
+                        "description": "The disks that were captured. Empty when `known` is false."
+                    }
+                },
+                "required": [
+                    "known",
+                    "disks"
+                ],
+                "additionalProperties": false,
+                "description": "What the last capture stored for each disk and partition. The computer that was captured supplied the facts, so use them for display only."
+            },
             "ImageCleanBootEntries": {
                 "type": "integer",
                 "enum": [
@@ -138981,8 +138613,8 @@
                         "type": "string"
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "compress": {
                         "type": [
@@ -139088,7 +138720,6 @@
                         "description": "True when files can be gone."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "state",
                     "deleted"
@@ -139135,7 +138766,6 @@
                         "description": "The new generation of the image."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "engine",
                     "from",
@@ -139158,7 +138788,6 @@
                         "description": "True when the storage node is in no storage group of the image."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "node",
                     "folder",
@@ -139225,7 +138854,6 @@
                         "description": "Whether cancel-engine-change can run now."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "from",
                     "to",
@@ -139247,7 +138875,6 @@
                         "$ref": "#/components/schemas/ImageEngineJob"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "job"
                 ]
@@ -139330,7 +138957,6 @@
                         ]
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "from",
                     "to",
@@ -139359,7 +138985,6 @@
                         "description": "What stops the change, and what to do."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "code",
                     "text"
@@ -139401,6 +139026,7 @@
                     "wimSourceId",
                     "dataState",
                     "wimFastStartupOff",
+                    "captureFacts",
                     "etag",
                     "storageGroupIds"
                 ]
@@ -139473,7 +139099,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -139510,7 +139135,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -139682,7 +139306,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -139711,7 +139334,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -139760,7 +139382,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -139892,8 +139513,8 @@
                         "type": "string"
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "compress": {
                         "type": [
@@ -139984,14 +139605,18 @@
                     },
                     "dataState": {
                         "readOnly": true,
-                        "type": "boolean",
-                        "default": false,
+                        "type": "integer",
+                        "default": 0,
                         "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
                     },
                     "wimFastStartupOff": {
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE."
+                    },
+                    "captureFacts": {
+                        "readOnly": true,
+                        "$ref": "#/components/schemas/ImageCaptureFactsInput"
                     },
                     "etag": {
                         "type": "string",
@@ -140073,8 +139698,8 @@
                         "type": "string"
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "compress": {
                         "type": [
@@ -140165,14 +139790,18 @@
                     },
                     "dataState": {
                         "readOnly": true,
-                        "type": "boolean",
-                        "default": false,
+                        "type": "integer",
+                        "default": 0,
                         "description": "Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now."
                     },
                     "wimFastStartupOff": {
                         "type": "boolean",
                         "default": false,
                         "description": "Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE."
+                    },
+                    "captureFacts": {
+                        "readOnly": true,
+                        "$ref": "#/components/schemas/ImageCaptureFactsInput"
                     },
                     "etag": {
                         "type": "string",
@@ -140268,7 +139897,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -140329,7 +139957,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -140447,7 +140074,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -140496,7 +140122,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -140664,7 +140289,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -140688,8 +140312,7 @@
                 "required": [
                     "count",
                     "items"
-                ],
-                "additionalProperties": false
+                ]
             },
             "ImageVerificationFailuresItem": {
                 "type": "object",
@@ -140704,8 +140327,7 @@
                 "required": [
                     "path",
                     "problem"
-                ],
-                "additionalProperties": false
+                ]
             },
             "ImageVerificationFailuresItemProblem": {
                 "type": "string",
@@ -140754,7 +140376,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -140832,7 +140453,6 @@
                         "description": "Why this index cannot be imported. Empty when it can."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "index",
                     "name",
@@ -140874,7 +140494,6 @@
                         "description": "The id of the new image."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ]
@@ -140911,7 +140530,6 @@
                         }
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "folder",
                     "nodeName",
@@ -140963,7 +140581,6 @@
                         "description": "The new generation of the image."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "index",
                     "name",
@@ -141165,7 +140782,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -141377,7 +140993,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -141841,12 +141456,10 @@
                         "maxLength": 17
                     },
                     "success": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "failure": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "file": {
                         "type": "string"
@@ -141861,7 +141474,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -141881,12 +141493,10 @@
                         "maxLength": 17
                     },
                     "success": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "failure": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "file": {
                         "type": "string"
@@ -141927,7 +141537,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -141952,12 +141561,10 @@
                         "maxLength": 17
                     },
                     "success": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "failure": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "file": {
                         "type": "string"
@@ -141991,12 +141598,10 @@
                         "maxLength": 17
                     },
                     "success": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "failure": {
-                        "type": "string",
-                        "maxLength": 2
+                        "type": "boolean"
                     },
                     "file": {
                         "type": "string"
@@ -142064,7 +141669,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -142113,7 +141717,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -142224,7 +141827,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -142260,7 +141862,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -142390,19 +141991,22 @@
                         "type": "integer"
                     },
                     "name": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 50
                     },
                     "shortName": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 30
                     },
                     "description": {
+                        "readOnly": true,
                         "type": "string"
                     },
                     "isDefault": {
-                        "type": "integer",
-                        "default": 1
+                        "type": "boolean",
+                        "default": true
                     },
                     "etag": {
                         "readOnly": true,
@@ -142411,7 +142015,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -142441,7 +142044,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -142493,7 +142095,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -142568,31 +142169,6 @@
                     "-state"
                 ]
             },
-            "ModuleCreate": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "maxLength": 50
-                    },
-                    "shortName": {
-                        "type": "string",
-                        "maxLength": 30
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "isDefault": {
-                        "type": "integer",
-                        "default": 1
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "shortName"
-                ]
-            },
             "ModuleField": {
                 "type": "string",
                 "enum": [
@@ -142620,7 +142196,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -142635,19 +142210,22 @@
                         "type": "integer"
                     },
                     "name": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 50
                     },
                     "shortName": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 30
                     },
                     "description": {
+                        "readOnly": true,
                         "type": "string"
                     },
                     "isDefault": {
-                        "type": "integer",
-                        "default": 1
+                        "type": "boolean",
+                        "default": true
                     },
                     "etag": {
                         "type": "string",
@@ -142665,19 +142243,22 @@
                         "type": "integer"
                     },
                     "name": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 50
                     },
                     "shortName": {
+                        "readOnly": true,
                         "type": "string",
                         "maxLength": 30
                     },
                     "description": {
+                        "readOnly": true,
                         "type": "string"
                     },
                     "isDefault": {
-                        "type": "integer",
-                        "default": 1
+                        "type": "boolean",
+                        "default": true
                     },
                     "etag": {
                         "type": "string",
@@ -142687,9 +142268,6 @@
                 },
                 "additionalProperties": false,
                 "required": [
-                    "name",
-                    "shortName",
-                    "description",
                     "isDefault"
                 ]
             },
@@ -142859,7 +142437,6 @@
                         "description": "Read-only. The tasks in the session. A task start adds them."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -143037,7 +142614,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -143467,7 +143043,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -143532,7 +143107,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -143647,7 +143221,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -143690,7 +143263,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -143776,7 +143348,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -143837,7 +143408,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -143936,7 +143506,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -143985,7 +143554,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -144083,7 +143651,6 @@
                         ]
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "limit",
                     "returned",
@@ -144108,7 +143675,6 @@
                         ]
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "next",
                     "prev"
@@ -144125,7 +143691,6 @@
                         "type": "string"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "name"
@@ -144150,7 +143715,6 @@
                         "$ref": "#/components/schemas/PeerExportGroupMembershipHost"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "ownerServerId",
@@ -144174,7 +143738,6 @@
                         "minimum": 1
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "serverId",
                     "type",
@@ -144203,7 +143766,6 @@
                         "minimum": 1
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "serverId",
                     "type",
@@ -144241,7 +143803,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144275,7 +143836,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144317,7 +143877,6 @@
                         "$ref": "#/components/schemas/PeerExportHostSnapinHost"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "name"
@@ -144335,7 +143894,6 @@
                         "minimum": 0
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "generation"
@@ -144376,7 +143934,6 @@
                         "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144402,7 +143959,6 @@
                         "minimum": 1
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "serverId",
                     "type",
@@ -144528,7 +144084,6 @@
                         "description": "When the computer last reported its hardware to this server, in UTC. The agent sends its hardware when it changes or when the server asks, so an old time does not mean that the host is gone. A change of a tag or of the firmware identity does not move it. It is null when this server has no such report."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "hostId",
@@ -144591,7 +144146,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144601,7 +144155,7 @@
                 ]
             },
             "PeerExportInventoryResponse": {
-                "oneOf": [
+                "anyOf": [
                     {
                         "$ref": "#/components/schemas/PeerExportInventoryPage"
                     },
@@ -144631,7 +144185,6 @@
                         "type": "boolean"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "hostId",
@@ -144665,7 +144218,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144709,7 +144261,6 @@
                         "$ref": "#/components/schemas/PeerInventoryObservationHardware"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "host",
@@ -144809,7 +144360,6 @@
                         "type": "string"
                     }
                 },
-                "additionalProperties": false,
                 "minProperties": 1
             },
             "PeerInventoryObservationHost": {
@@ -144828,7 +144378,6 @@
                         "minimum": 1
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "serverId",
                     "type",
@@ -144869,7 +144418,6 @@
                         "$ref": "#/components/schemas/PeerInventoryObservationVersion"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "serverId",
@@ -144942,7 +144490,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -145009,7 +144556,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -145195,7 +144741,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -145280,7 +144825,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -145460,7 +145004,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -145504,7 +145047,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -145538,7 +145080,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -145731,7 +145272,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -146065,7 +145605,6 @@
                         "type": "string"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "field",
                     "code",
@@ -146090,8 +145629,8 @@
                         "type": "string"
                     },
                     "default": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "regMenu": {
                         "type": "integer",
@@ -146141,7 +145680,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -146161,8 +145699,8 @@
                         "type": "string"
                     },
                     "default": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "regMenu": {
                         "type": "integer",
@@ -146246,7 +145784,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -146271,8 +145808,8 @@
                         "type": "string"
                     },
                     "default": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "regMenu": {
                         "type": "integer",
@@ -146341,8 +145878,8 @@
                         "type": "string"
                     },
                     "default": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "regMenu": {
                         "type": "integer",
@@ -146512,7 +146049,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -146608,7 +146144,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -146867,7 +146402,6 @@
                         "description": "The whole list. A write replaces it."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -146930,7 +146464,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -147007,7 +146540,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -147055,7 +146587,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -147289,7 +146820,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -147432,7 +146962,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -147745,7 +147274,6 @@
                         ]
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "version",
                     "ip",
@@ -147786,7 +147314,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -147843,7 +147370,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -147959,7 +147485,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -148006,7 +147531,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -148123,8 +147647,8 @@
                         "maxLength": 200
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "isEnabled": {
                         "type": "boolean",
@@ -148203,7 +147727,6 @@
                         "description": "The whole list. A write replaces it."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -148235,7 +147758,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -148267,7 +147789,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -148376,8 +147897,8 @@
                         "maxLength": 200
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "isEnabled": {
                         "type": "boolean",
@@ -148539,7 +148060,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -148571,7 +148091,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -148682,7 +148201,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -148735,7 +148253,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -148848,7 +148365,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -148916,8 +148432,8 @@
                         "maxLength": 200
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "isEnabled": {
                         "type": "boolean",
@@ -149048,8 +148564,8 @@
                         "maxLength": 200
                     },
                     "protected": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "isEnabled": {
                         "type": "boolean",
@@ -149275,7 +148791,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -149368,7 +148883,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -149653,7 +149167,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -149694,7 +149207,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -149758,7 +149270,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -150023,7 +149534,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -150366,7 +149876,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -150441,7 +149950,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -150591,7 +150099,6 @@
                         "type": "string"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "url"
@@ -150607,7 +150114,6 @@
                         }
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "tasks"
                 ]
@@ -150637,7 +150143,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -150689,7 +150194,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -150889,7 +150393,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -151077,7 +150580,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -151498,7 +151000,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -151528,7 +151029,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -151560,7 +151060,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -151610,7 +151109,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -151756,8 +151254,8 @@
                         "maxLength": 250
                     },
                     "isDebug": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "imageId": {
                         "type": [
@@ -151775,8 +151273,9 @@
                         "default": false
                     },
                     "diskSelect": {
-                        "type": "boolean",
-                        "default": false
+                        "$ref": "#/components/schemas/TaskDiskSelect",
+                        "default": 0,
+                        "description": "Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits."
                     },
                     "stateChangedTime": {
                         "type": [
@@ -151830,11 +151329,18 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
                 "description": "Without the `fields` parameter the answer holds every property."
+            },
+            "TaskDiskSelect": {
+                "type": "integer",
+                "enum": [
+                    0,
+                    1,
+                    2
+                ]
             },
             "TaskField": {
                 "type": "string",
@@ -151893,7 +151399,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -151996,7 +151501,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -152041,7 +151545,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -152204,8 +151707,8 @@
                         "maxLength": 250
                     },
                     "isDebug": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "imageId": {
                         "type": [
@@ -152223,8 +151726,9 @@
                         "default": false
                     },
                     "diskSelect": {
-                        "type": "boolean",
-                        "default": false
+                        "$ref": "#/components/schemas/TaskDiskSelect",
+                        "default": 0,
+                        "description": "Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits."
                     },
                     "stateChangedTime": {
                         "type": [
@@ -152397,8 +151901,8 @@
                         "maxLength": 250
                     },
                     "isDebug": {
-                        "type": "integer",
-                        "default": 0
+                        "type": "boolean",
+                        "default": false
                     },
                     "imageId": {
                         "type": [
@@ -152416,8 +151920,9 @@
                         "default": false
                     },
                     "diskSelect": {
-                        "type": "boolean",
-                        "default": false
+                        "$ref": "#/components/schemas/TaskDiskSelect",
+                        "default": 0,
+                        "description": "Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits."
                     },
                     "stateChangedTime": {
                         "type": [
@@ -152578,7 +152083,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -152635,7 +152139,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -152770,7 +152273,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -152859,7 +152361,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -153102,7 +152603,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -153221,7 +152721,6 @@
                         "description": "The whole list. A write replaces it."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -153288,7 +152787,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -153438,7 +152936,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -153678,7 +153175,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -153727,7 +153223,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -153835,7 +153330,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -153904,7 +153398,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -153939,7 +153432,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -154045,7 +153537,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -154080,7 +153571,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -154153,7 +153643,6 @@
                         "example": "\"9f2c1d5e7a8b4c3d9f2c1d5e7a8b4c3d\""
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id"
                 ],
@@ -154186,7 +153675,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",
@@ -154324,7 +153812,6 @@
                         "description": "The signing secret of the webhook. It is shown once, in this answer only."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "id",
                     "secret"
@@ -154347,7 +153834,6 @@
                         "$ref": "#/components/schemas/PageLinks"
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "data",
                     "page",

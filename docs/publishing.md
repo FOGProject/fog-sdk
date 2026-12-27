@@ -18,13 +18,11 @@ release, publish a new version.
 | `fogsdk-v2` | PyPI | `fogsdk_v2-<version>-py3-none-any.whl`, `fogsdk_v2-<version>.tar.gz` |
 | `@fogproject/sdk` | npm | `fogproject-sdk-<version>.tgz` |
 
-Publish the files that CI built and checked. Take them from the run of the
-commit that you release
-([`gh run download`](https://cli.github.com/manual/gh_run_download)):
+Publish the files that CI built and checked. This finds them for a commit of
+`main`, and checks them:
 
 ```sh
-gh run download <run-id> -R FOGProject/fog-sdk -n packages -D dist
-python3 ci/check-packages.py dist
+GITHUB_REPOSITORY=FOGProject/fog-sdk GITHUB_SHA=<commit> ci/release-files dist
 ```
 
 To build one locally, run `./make.sh --client <name> --target Package`. The
@@ -39,7 +37,7 @@ Before you release:
 - Each version is in one place:
   `spec/generators/autorest-readme.md` (`module-version`),
   `spec/generators/openapi-generator-config.json` (`packageVersion`),
-  `spec/generators/v2/emit-ps.mjs` (`VERSION`, `PRERELEASE`),
+  `spec/generators/v2/emit-ps.mjs` (`VERSION`),
   `python-v2/src/fogsdk_v2/_version.py`, and `typescript/package.json`.
   For `FogSdk.V2`, run the generator again after a change.
 
@@ -49,7 +47,11 @@ A release publishes each package whose version its registry does not have. A
 version that is there already is skipped, so change the version of each package
 that you want to ship.
 
-1. Merge `dev` to `main`, and wait for the green `ci` run of that commit.
+1. Merge `dev` to `main` with a merge commit, when `ci` of that pull request is
+   green. `ci` does not run again on `main`: the workflows publish the packages
+   that a run of `dev` or `main` built from the same files. If there is no such
+   run, they stop. Then select **Run workflow** on `main` in
+   [ci](https://github.com/FOGProject/fog-sdk/actions/workflows/ci.yml) first.
 2. Create the release on that commit. The tag is `release-` and the date, because
    each package has its own version. The environments accept only a tag with that
    start, or `main`.
@@ -94,14 +96,14 @@ publish without a release, use **Run workflow** on `main`.
    [publish to PowerShell Gallery](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-psgallery.yml),
    select **Run workflow** on `main`, and choose the package.
 
-   The workflow skips a package while its changelog says "not published yet".
-   `FogSdk.V2` says so until API v2 is frozen. If a push fails, use **Re-run all
-   jobs**: it asks the Gallery again which versions it has.
+   The workflow skips a package while its changelog says "not published yet". If
+   a push fails, use **Re-run all jobs**: it asks the Gallery again which versions
+   it has.
 3. **Check.**
 
    ```powershell
    Find-PSResource -Name FogSdk -Repository PSGallery
-   Find-PSResource -Name FogSdk.V2 -Prerelease -Repository PSGallery
+   Find-PSResource -Name FogSdk.V2 -Repository PSGallery
    ```
 
 4. **Undo.** You cannot delete a package.
@@ -138,15 +140,8 @@ publish without a release, use **Run workflow** on `main`.
    environment:
 
    ```sh
-   python3 -m venv venv && venv/bin/pip install fogsdk==0.2.0 fogsdk-v2==0.1.0a1
+   python3 -m venv venv && venv/bin/pip install fogsdk fogsdk-v2
    ```
-
-   `fogsdk-v2` has no stable version yet. While that is so,
-   `pip install fogsdk-v2` also installs the preview, without `--pre`. The
-   [version rules](https://packaging.python.org/en/latest/specifications/version-specifiers/#handling-of-pre-releases)
-   say that an installer takes a pre-release when no other version satisfies
-   the request. Nothing to do here: the preview warning at import tells the
-   user. To stop it for a while, yank the version.
 
 4. **Undo.** [Yank the release](https://docs.pypi.org/project-management/yanking/):
    open `https://pypi.org/manage/project/<name>/releases/`, select **Options**,
@@ -170,7 +165,7 @@ publish without a release, use **Run workflow** on `main`.
 
    ```sh
    npm login
-   npm publish ./dist/fogproject-sdk-0.1.0-preview.1.tgz --access public --tag preview
+   npm publish ./dist/fogproject-sdk-<version>.tgz --access public
    ```
 
 3. **Check.**
@@ -179,15 +174,8 @@ publish without a release, use **Run workflow** on `main`.
    npm view @fogproject/sdk dist-tags versions
    ```
 
-   After the first publish, `latest` can show the preview version too, next to
-   `preview`. Then `npm install @fogproject/sdk` installs the preview.
-   The [npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag)
-   says that `--tag` does not set `latest`, and says nothing about the first
-   publish of a package. One example in the registry has both tags with one
-   preview version: `npm view @obsidianguard/sdk dist-tags`.
-
-   Nothing to do at the first publish. The workflow gives a stable version the
-   tag `latest`, and a version with a hyphen the tag `preview`.
+   The workflow gives a stable version the tag `latest`, and a version with a
+   hyphen the tag `preview`.
 
 4. **Trust the workflow**, one time, after the first version. There is no token
    ([Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). On
@@ -215,7 +203,7 @@ publish without a release, use **Run workflow** on `main`.
    [deprecated](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):
 
    ```sh
-   npm deprecate @fogproject/sdk@0.1.0-preview.1 "Do not use. <reason>"
+   npm deprecate @fogproject/sdk@<version> "Do not use. <reason>"
    ```
 
    [Unpublishing](https://docs.npmjs.com/policies/unpublish) is possible in the

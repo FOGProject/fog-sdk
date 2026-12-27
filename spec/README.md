@@ -24,6 +24,7 @@ spec/
     ├── dump-openapi.php          Produces the snapshot from a fogproject checkout.
     ├── check-pins                Dumps the pinned commit again and compares.
     ├── update-pins               Pins the newest FOG development commit.
+    ├── check-document.mjs        Does the v2 generator know what a FOG change adds?
     ├── propose-pins              Opens the pull request of the nightly job.
     ├── Build-FogApiSpec.ps1      snapshot + overlay -> fog-api-spec.json
     ├── check-spec                Builds fog-api-spec.json again and compares.
@@ -92,6 +93,16 @@ person does:
 3. Merge the pull request.
 4. Raise the version of each client that changed, and publish it. See
    [`docs/publishing.md`](../docs/publishing.md).
+
+A pull request of fogproject that changes the v2 document runs
+`spec/tools/check-document.mjs` of `dev`. The check does not block the merge. It
+is red in two cases:
+
+- The v2 generator refuses a new item.
+- A new operation or field does not reach a client.
+
+Teach `spec/generators/v2` here and merge that to `dev`. Then run the check
+again. A gap that is merged stops the nightly job.
 
 If a v1 build stops on changed generator warnings, the job is red and opens no
 pull request. Run `spec/tools/update-pins` on a branch of your own and read the

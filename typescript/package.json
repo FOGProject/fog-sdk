@@ -1,7 +1,7 @@
 {
   "name": "@fogproject/sdk",
-  "version": "0.1.0-preview.1",
-  "description": "Preview TypeScript client for the FOG Project API v2.",
+  "version": "1.0.0",
+  "description": "TypeScript client for the FOG Project API v2.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,8 +26,7 @@
     "CHANGELOG.md"
   ],
   "publishConfig": {
-    "access": "public",
-    "tag": "preview"
+    "access": "public"
   },
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && node scripts/version.mjs && tsc -p tsconfig.json",

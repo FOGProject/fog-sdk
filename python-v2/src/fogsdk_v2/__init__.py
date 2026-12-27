@@ -1,9 +1,6 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
-"""Preview Python client for the FOG Project API v2.
-
-The v2 API, and this package, can change without notice.
-"""
+"""Python client for the FOG Project API v2."""
 
 import os as _os
 import warnings as _warnings

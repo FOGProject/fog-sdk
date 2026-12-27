@@ -14,13 +14,15 @@ import pytest
 
 import fogsdk_v2
 from fogsdk_v2 import types
+from fogsdk_v2._generated.rules import PREVIEW
 
 ROOT = Path(__file__).parents[1]
 PACKAGE = ROOT / "src/fogsdk_v2"
 
 
-def test_pk_1_the_version_is_a_prerelease_of_its_own() -> None:
-    assert re.fullmatch(r"0\.\d+\.\d+(a|b|rc)\d+", fogsdk_v2.__version__)
+def test_pk_1_the_version_is_its_own_and_stable_when_the_api_is() -> None:
+    label = r"(a|b|rc)\d+" if PREVIEW else ""
+    assert re.fullmatch(rf"\d+\.\d+\.\d+{label}", fogsdk_v2.__version__)
 
 
 def imported(code: str, **environment: str) -> str:
@@ -35,9 +37,12 @@ def imported(code: str, **environment: str) -> str:
     return done.stderr
 
 
-def test_pk_2_the_import_says_preview_once() -> None:
+def test_pk_2_the_import_says_preview_once_while_the_api_is_one() -> None:
     code = "import fogsdk_v2\nimport fogsdk_v2.types\nfrom fogsdk_v2 import FogClient"
     said = imported(code)
+    if not PREVIEW:
+        assert said == ""
+        return
     assert said.count("FutureWarning: fogsdk_v2 is a preview") == 1
     # It points at the import and not at this package.
     assert said.startswith("<string>:1:")
@@ -45,11 +50,16 @@ def test_pk_2_the_import_says_preview_once() -> None:
     assert "preview" in imported(code, FOG_SDK_SILENCE_PREVIEW="")
 
 
-def test_pk_2_the_package_text_says_preview() -> None:
+def test_pk_2_the_package_text_says_preview_while_the_api_is_one() -> None:
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^description = ".*[Pp]review', project, re.MULTILINE)
-    assert "preview" in (ROOT / "README.md").read_text(encoding="utf-8")[:200]
-    assert "Preview" in (fogsdk_v2.__doc__ or "")
+    description = re.search(r"^description = .*", project, re.MULTILINE)
+    assert description
+    for text in (
+        description.group(),
+        (ROOT / "README.md").read_text(encoding="utf-8")[:200],
+        fogsdk_v2.__doc__ or "",
+    ):
+        assert ("preview" in text.lower()) is PREVIEW
 
 
 def test_pk_3_the_package_ships_its_types() -> None:

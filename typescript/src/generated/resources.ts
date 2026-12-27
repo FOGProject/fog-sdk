@@ -301,7 +301,6 @@ import type {
   ModuleAssociationPatch,
   ModuleAssociationReplace,
   ModuleAssociationSortField,
-  ModuleCreate,
   ModuleField,
   ModuleFilter,
   ModulePatch,
@@ -1202,8 +1201,6 @@ export interface PrinterAssociationsResource {
 export interface ModulesResource {
   /** List /modules. */
   list: ListMethods<Module, ModuleFilter, ModuleField, ModuleSortField>['list'];
-  /** Create an object in /modules. */
-  create: CreateMethods<ModuleCreate, Module>['create'];
   /** Get one object of /modules/{id}. */
   get: GetMethods<Module, ModuleField>['get'];
   /** Replace an object. The body holds every writable field. */
@@ -1212,8 +1209,6 @@ export interface ModulesResource {
   patch: PatchMethods<ModulePatch, Module>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Module, ModulePatch, Module>['modify'];
-  /** Delete an object. */
-  delete: DeleteMethods['delete'];
 }
 
 export interface ModuleAssociationsResource {
@@ -2525,14 +2520,12 @@ export const resourceTable: ResourceTable = {
   },
   modules: {
     path: '/modules',
-    writable: ['name', 'shortName', 'description', 'isDefault'],
+    writable: ['isDefault'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
-      create: { kind: 'create', method: 'POST', path: '', body: true },
       get: { kind: 'get', method: 'GET', path: '/{id}', id: true },
       replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
-      delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
     },
   },
   moduleAssociations: {

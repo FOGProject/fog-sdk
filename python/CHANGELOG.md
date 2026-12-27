@@ -1,5 +1,30 @@
 # Changelog: fogsdk (Python, API v1)
 
+## 0.3.0
+
+### Breaks
+
+- `clean_boot_entries` of an image is 0, 1 or 2. It was true or false.
+- `is_group_task` of a scheduled task takes only `'0'` or `'1'`. The client
+  refuses other text, such as `'no'`.
+
+### Fixed
+
+- An update sends only the fields that you set. Before,
+  `ImageUpdate(name="x")` also sent the defaults, such as `protected: 0` and
+  `engine: "partclone"`, and FOG stored them.
+- FOG can send 2 for `diskselect` of a task and `newest` of an image
+  association. The client refused the whole answer.
+
+### Added
+
+- Images: `image_change_engine`, `image_get_engine_change`,
+  `image_retry_engine_change`, `image_cancel_engine_change` and
+  `image_create_wim_edition`.
+- `data_state` and `capture_facts` of an image.
+- `snapintransfer_list` and `snapintransfer_grant`.
+- `imagetransfer_list` and `imagetransfer_grant` take `engines`.
+
 ## 0.2.0
 
 No version of this package was published before. The changes below break a

@@ -412,10 +412,13 @@ document, and `verifyWebhook` checks its signature the same way.
 
 ## Packages
 
-- **PK-1** The package version is the SDK's own, and is a prerelease.
-- **PK-2** The package text and the first import say "preview". The import says
-  it once, in the language's own warning channel. Any non-empty
-  `FOG_SDK_SILENCE_PREVIEW` silences it.
+- **PK-1** The package version is the SDK's own. It is a prerelease while the pinned
+  document has `x-fog-stability: preview`, and stable when it is `stable`.
+- **PK-2** The package text says "preview" while the package is a prerelease.
+  The first import says it while the pinned document has
+  `x-fog-stability: preview`: once, in the language's own warning channel. Any
+  non-empty `FOG_SDK_SILENCE_PREVIEW` silences it. A document that is `stable`
+  gives no warning.
 - **PK-3** The Python package ships `py.typed`; the TypeScript package ships
   its types.
 

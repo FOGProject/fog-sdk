@@ -3,7 +3,7 @@
 // MIT License
 // Copyright (c) 2026 FOG Project
 
-export const preview = true;
+export const preview = false;
 
 export const paging = {
   items: 'data',

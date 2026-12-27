@@ -1,8 +1,6 @@
-# @fogproject/sdk (preview)
+# @fogproject/sdk
 
-TypeScript client for the FOG Project API v2. It is a **preview**: FOG API v2
-can change, and so can this package. Set `FOG_SDK_SILENCE_PREVIEW=1` to silence
-the warning at import.
+TypeScript client for the FOG Project API v2. It needs FOG 1.9.
 
 Node 20.18.1 or later. ESM only. No runtime dependencies. Every time is in
 seconds.
@@ -10,7 +8,7 @@ seconds.
 To install it:
 
 ```sh
-npm install @fogproject/sdk@preview
+npm install @fogproject/sdk
 ```
 
 To build it from a checkout of this repository:
