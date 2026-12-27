@@ -3,7 +3,7 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 
-PREVIEW = True
+PREVIEW = False
 
 PAGING_ITEMS = "data"
 PAGING_PAGE = "page"

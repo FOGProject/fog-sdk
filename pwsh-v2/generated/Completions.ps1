@@ -486,6 +486,9 @@ $script:CompletedBy = @{
     'Set-FgV2SoftwareStatus' = @{
         Status = 'SoftwareStatusStatus'
     }
+    'Set-FgV2Task' = @{
+        DiskSelect = 'TaskDiskSelect'
+    }
     'Set-FgV2TaskType' = @{
         Access = 'TaskTypeAccess'
         Type = 'TaskTypeType'
@@ -568,6 +571,9 @@ $script:CompletedBy = @{
     }
     'Update-FgV2SoftwareStatus' = @{
         Status = 'SoftwareStatusStatus'
+    }
+    'Update-FgV2Task' = @{
+        DiskSelect = 'TaskDiskSelect'
     }
     'Update-FgV2TaskType' = @{
         Access = 'TaskTypeAccess'
@@ -659,7 +665,7 @@ $script:Enums = @{
     ImageAssociationSortField = @('id', 'imageId', 'storageGroupId', 'primary', 'newest', '-id', '-imageId', '-storageGroupId', '-primary', '-newest')
     ImageCleanBootEntries = @('0', '1', '2')
     ImageEngine = @('partclone', 'wim')
-    ImageField = @('id', 'name', 'description', 'path', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'generation', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimIndex', 'wimAppliedBytes', 'wimRecovery', 'wimSourceId', 'dataState', 'wimFastStartupOff', 'etag', 'storageGroupIds')
+    ImageField = @('id', 'name', 'description', 'path', 'createdTime', 'createdBy', 'building', 'size', 'imageTypeId', 'imagePartitionTypeId', 'osId', 'deployed', 'format', 'magnet', 'protected', 'compress', 'isEnabled', 'toReplicate', 'srvSize', 'archId', 'sectorSize', 'generation', 'allowRemotePull', 'archiveKeep', 'engine', 'wimCompress', 'cleanBootEntries', 'wimIndex', 'wimAppliedBytes', 'wimRecovery', 'wimSourceId', 'dataState', 'wimFastStartupOff', 'captureFacts', 'etag', 'storageGroupIds')
     ImageFormat = @('partclone-gzip', 'partimage', 'partclone-gzip-split', 'partclone-uncompressed', 'partclone-uncompressed-split', 'partclone-zstd', 'partclone-zstd-split')
     ImageGenerationField = @('id', 'imageId', 'generation', 'nodeId', 'state', 'bytes', 'created', 'protected', 'label', 'etag')
     ImageGenerationSortField = @('id', 'imageId', 'generation', 'nodeId', 'state', 'bytes', 'created', 'protected', 'label', '-id', '-imageId', '-generation', '-nodeId', '-state', '-bytes', '-created', '-protected', '-label')
@@ -752,6 +758,7 @@ $script:Enums = @{
     SyncPathAssociationSortField = @('id', 'syncPathId', 'storageGroupId', 'primary', '-id', '-syncPathId', '-storageGroupId', '-primary')
     SyncPathField = @('id', 'name', 'path', 'isEnabled', 'toReplicate', 'deleteOnTarget', 'createdTime', 'createdBy', 'etag')
     SyncPathSortField = @('id', 'name', 'path', 'isEnabled', 'toReplicate', 'deleteOnTarget', 'createdTime', 'createdBy', '-id', '-name', '-path', '-isEnabled', '-toReplicate', '-deleteOnTarget', '-createdTime', '-createdBy')
+    TaskDiskSelect = @('0', '1', '2')
     TaskField = @('id', 'name', 'checkInTime', 'hostId', 'stateId', 'createdTime', 'createdBy', 'isForced', 'scheduledStartTime', 'typeId', 'pct', 'bpm', 'timeElapsed', 'timeRemaining', 'dataCopied', 'percent', 'dataTotal', 'storageGroupId', 'storageNodeId', 'nfsLastMemberId', 'shutdown', 'passReset', 'isDebug', 'imageId', 'wol', 'bypassBitlocker', 'diskSelect', 'stateChangedTime', 'mac', 'multicastSessionId', 'linkMbps', 'firmwareFirst', 'bootIp', 'bootTime', 'secretsServed', 'etag')
     TaskLogField = @('id', 'taskId', 'stateId', 'ip', 'createdTime', 'createdBy', 'type', 'text', 'hostId', 'hostName', 'taskTypeName', 'imageName', 'mac', 'taskTypeId', 'imageId', 'storageGroupId', 'storageNodeId', 'etag')
     TaskLogSortField = @('id', 'taskId', 'stateId', 'ip', 'createdTime', 'createdBy', 'type', 'text', 'hostName', 'taskTypeName', 'imageName', 'mac', '-id', '-taskId', '-stateId', '-ip', '-createdTime', '-createdBy', '-type', '-text', '-hostName', '-taskTypeName', '-imageName', '-mac')

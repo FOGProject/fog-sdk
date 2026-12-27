@@ -202,6 +202,7 @@ __all__ = [
     "HardwareModelReplace",
     "HardwareModelRule",
     "HardwareModelRuleCondition",
+    "HardwareModelRuleConditionInput",
     "HardwareModelRuleCreate",
     "HardwareModelRuleField",
     "HardwareModelRuleFilter",
@@ -331,6 +332,12 @@ __all__ = [
     "ImageAssociationPatch",
     "ImageAssociationReplace",
     "ImageAssociationSortField",
+    "ImageCaptureFacts",
+    "ImageCaptureFactsDisk",
+    "ImageCaptureFactsDiskInput",
+    "ImageCaptureFactsDiskPartition",
+    "ImageCaptureFactsDiskPartitionInput",
+    "ImageCaptureFactsInput",
     "ImageChangeEngineAnswer",
     "ImageCleanBootEntries",
     "ImageCreate",
@@ -452,7 +459,6 @@ __all__ = [
     "ModuleAssociationPatch",
     "ModuleAssociationReplace",
     "ModuleAssociationSortField",
-    "ModuleCreate",
     "ModuleField",
     "ModuleFilter",
     "ModuleList",
@@ -750,6 +756,7 @@ __all__ = [
     "SyncPathPartial",
     "SyncPathSortField",
     "Task",
+    "TaskDiskSelect",
     "TaskField",
     "TaskFilter",
     "TaskList",
@@ -1849,6 +1856,7 @@ ImageField: TypeAlias = (
         "wimSourceId",
         "dataState",
         "wimFastStartupOff",
+        "captureFacts",
         "etag",
         "storageGroupIds",
     ]
@@ -3518,6 +3526,8 @@ SyncPathSortField: TypeAlias = (
     ]
     | str
 )
+
+TaskDiskSelect: TypeAlias = Literal[0, 1, 2] | int
 
 TaskField: TypeAlias = (
     Literal[
@@ -5484,6 +5494,15 @@ class HardwareModelRuleCondition(TypedDict):
     """As `pattern` of the rule."""
 
 
+class HardwareModelRuleConditionInput(TypedDict):
+    source: str
+    """As `source` of the rule."""
+    mode: str
+    """As `mode` of the rule."""
+    pattern: str
+    """As `pattern` of the rule."""
+
+
 class _HardwareModelRuleCreateRequired(TypedDict):
     modelId: int
     manufacturerId: int | None
@@ -5517,7 +5536,7 @@ class HardwareModelRuleCreate(_HardwareModelRuleCreateRequired, total=False):
     the end. null is a rule without a number: it stands after every rule that has one. A write of
     null puts the rule at the end.
     """
-    conditions: list[HardwareModelRuleCondition] | None
+    conditions: list[HardwareModelRuleConditionInput] | None
     """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
     first. The rule matches when all of them match. null is a rule with one condition. A client
     that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
@@ -5567,7 +5586,7 @@ class HardwareModelRulePatch(TypedDict, total=False):
     the end. null is a rule without a number: it stands after every rule that has one. A write of
     null puts the rule at the end.
     """
-    conditions: list[HardwareModelRuleCondition] | None
+    conditions: list[HardwareModelRuleConditionInput] | None
     """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
     first. The rule matches when all of them match. null is a rule with one condition. A client
     that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
@@ -5611,7 +5630,7 @@ class HardwareModelRuleReplace(TypedDict):
     the end. null is a rule without a number: it stands after every rule that has one. A write of
     null puts the rule at the end.
     """
-    conditions: list[HardwareModelRuleCondition] | None
+    conditions: list[HardwareModelRuleConditionInput] | None
     """The conditions of the rule after the first one. `source`, `mode` and `pattern` are the
     first. The rule matches when all of them match. null is a rule with one condition. A client
     that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the
@@ -6707,7 +6726,7 @@ class Image(TypedDict):
     """
     format: ImageFormat
     magnet: str
-    protected: int
+    protected: bool
     compress: int | None
     isEnabled: bool
     toReplicate: bool
@@ -6754,7 +6773,7 @@ class Image(TypedDict):
     /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the
     other image is outside your sites.
     """
-    dataState: bool
+    dataState: int
     """Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed,
     and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG
     deletes the files of this image and then changes its engine. No deploy and no capture can
@@ -6767,6 +6786,7 @@ class Image(TypedDict):
     `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends
     `wimfaststartupoff` to WinPE.
     """
+    captureFacts: ImageCaptureFacts
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -6809,6 +6829,104 @@ class ImageAssociationReplace(TypedDict):
     primary: bool
 
 
+class ImageCaptureFacts(TypedDict):
+    """What the last capture stored for each disk and partition. The computer that was captured
+    supplied the facts, so use them for display only.
+    """
+
+    known: bool
+    """Whether the server has the facts of the current files of the image. It is false for a WIM
+    image.
+    """
+    disks: list[ImageCaptureFactsDisk]
+    """The disks that were captured. Empty when `known` is false."""
+
+
+class ImageCaptureFactsDisk(TypedDict):
+    number: int
+    """The number of the disk."""
+    size: int | None
+    """The size in bytes. null is not known."""
+    partitions: list[ImageCaptureFactsDiskPartition]
+
+
+class ImageCaptureFactsDiskInput(TypedDict):
+    number: int
+    """The number of the disk."""
+    size: int | None
+    """The size in bytes. null is not known."""
+    partitions: list[ImageCaptureFactsDiskPartitionInput]
+
+
+class ImageCaptureFactsDiskPartition(TypedDict):
+    number: int
+    """The number of the partition."""
+    size: int | None
+    """The size in bytes. null is not known."""
+    fs: str | None
+    """The file system, for example ntfs. The list of words is open, so a client must accept a
+    word it does not know. null is not known.
+    """
+    encryption: str
+    """The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer
+    server can answer another word, so a client must accept a word it does not know.
+    """
+    method: str | None
+    """How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes
+    raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer
+    another word, so a client must accept a word it does not know. null is not known.
+    """
+    reason: str
+    """Why the capture used this method, or an empty string. The computer that was captured
+    supplied this text. It is not trusted: escape it before you show it.
+    """
+    resize: bool | None
+    """Whether a deploy can resize the partition. null is not known."""
+    encrypted: bool | None
+    """Whether the stored data is encrypted. null is not known."""
+
+
+class ImageCaptureFactsDiskPartitionInput(TypedDict):
+    number: int
+    """The number of the partition."""
+    size: int | None
+    """The size in bytes. null is not known."""
+    fs: str | None
+    """The file system, for example ntfs. The list of words is open, so a client must accept a
+    word it does not know. null is not known.
+    """
+    encryption: str
+    """The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer
+    server can answer another word, so a client must accept a word it does not know.
+    """
+    method: str | None
+    """How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes
+    raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer
+    another word, so a client must accept a word it does not know. null is not known.
+    """
+    reason: str
+    """Why the capture used this method, or an empty string. The computer that was captured
+    supplied this text. It is not trusted: escape it before you show it.
+    """
+    resize: bool | None
+    """Whether a deploy can resize the partition. null is not known."""
+    encrypted: bool | None
+    """Whether the stored data is encrypted. null is not known."""
+
+
+class ImageCaptureFactsInput(TypedDict):
+    """What the last capture stored for each disk and partition. The computer that was captured
+    supplied the facts, so use them for display only.
+    """
+
+    known: bool
+    """Whether the server has the facts of the current files of the image. It is false for a WIM
+    image.
+    """
+    disks: list[ImageCaptureFactsDiskInput]
+    """The disks that were captured. Empty when `known` is false."""
+
+
 class _ImageCreateRequired(TypedDict):
     name: str
     path: str
@@ -6827,7 +6945,7 @@ class ImageCreate(_ImageCreateRequired, total=False):
     """
     format: ImageFormat
     magnet: str
-    protected: int
+    protected: bool
     compress: int | None
     isEnabled: bool
     toReplicate: bool
@@ -7081,7 +7199,7 @@ class ImagePatch(TypedDict, total=False):
     """
     format: ImageFormat
     magnet: str
-    protected: int
+    protected: bool
     compress: int | None
     isEnabled: bool
     toReplicate: bool
@@ -7140,7 +7258,7 @@ class ImageReplace(TypedDict):
     """
     format: ImageFormat
     magnet: str
-    protected: int
+    protected: bool
     compress: int | None
     isEnabled: bool
     toReplicate: bool
@@ -7568,8 +7686,8 @@ class IpxeEntry(TypedDict):
     product: str
     manufacturer: str
     mac: str
-    success: str
-    failure: str
+    success: bool
+    failure: bool
     file: str
     version: str
     etag: str
@@ -7583,8 +7701,8 @@ class IpxeEntryCreate(TypedDict, total=False):
     product: str
     manufacturer: str
     mac: str
-    success: str
-    failure: str
+    success: bool
+    failure: bool
     file: str
     version: str
 
@@ -7599,8 +7717,8 @@ class IpxeEntryPatch(TypedDict, total=False):
     product: str
     manufacturer: str
     mac: str
-    success: str
-    failure: str
+    success: bool
+    failure: bool
     file: str
     version: str
 
@@ -7609,8 +7727,8 @@ class IpxeEntryReplace(TypedDict):
     product: str
     manufacturer: str
     mac: str
-    success: str
-    failure: str
+    success: bool
+    failure: bool
     file: str
     version: str
 
@@ -7694,7 +7812,7 @@ class Module(TypedDict):
     name: str
     shortName: str
     description: str
-    isDefault: int
+    isDefault: bool
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -7743,16 +7861,6 @@ class ModuleAssociationReplace(TypedDict):
     state: bool
 
 
-class _ModuleCreateRequired(TypedDict):
-    name: str
-    shortName: str
-
-
-class ModuleCreate(_ModuleCreateRequired, total=False):
-    description: str
-    isDefault: int
-
-
 class ModuleList(TypedDict):
     data: list[Module]
     page: Page
@@ -7760,17 +7868,11 @@ class ModuleList(TypedDict):
 
 
 class ModulePatch(TypedDict, total=False):
-    name: str
-    shortName: str
-    description: str
-    isDefault: int
+    isDefault: bool
 
 
 class ModuleReplace(TypedDict):
-    name: str
-    shortName: str
-    description: str
-    isDefault: int
+    isDefault: bool
 
 
 class MulticastSession(TypedDict):
@@ -8533,7 +8635,7 @@ class PxeMenuOption(TypedDict):
     name: str
     description: str
     params: str
-    default: int
+    default: bool
     regMenu: int
     args: str | None
     hotkey: bool
@@ -8556,7 +8658,7 @@ class _PxeMenuOptionCreateRequired(TypedDict):
 class PxeMenuOptionCreate(_PxeMenuOptionCreateRequired, total=False):
     description: str
     params: str
-    default: int
+    default: bool
     regMenu: int
     args: str | None
     hotkey: bool
@@ -8577,7 +8679,7 @@ class PxeMenuOptionPatch(TypedDict, total=False):
     name: str
     description: str
     params: str
-    default: int
+    default: bool
     regMenu: int
     args: str | None
     hotkey: bool
@@ -8592,7 +8694,7 @@ class PxeMenuOptionReplace(TypedDict):
     name: str
     description: str
     params: str
-    default: int
+    default: bool
     regMenu: int
     args: str | None
     hotkey: bool
@@ -9007,7 +9109,7 @@ class Snapin(TypedDict):
     shutdown: bool
     runWith: str
     runWithArgs: str
-    protected: int
+    protected: bool
     isEnabled: bool
     toReplicate: bool
     hide: bool
@@ -9072,7 +9174,7 @@ class SnapinCreate(_SnapinCreateRequired, total=False):
     shutdown: bool
     runWith: str
     runWithArgs: str
-    protected: int
+    protected: bool
     isEnabled: bool
     toReplicate: bool
     hide: bool
@@ -9187,7 +9289,7 @@ class SnapinPatch(TypedDict, total=False):
     shutdown: bool
     runWith: str
     runWithArgs: str
-    protected: int
+    protected: bool
     isEnabled: bool
     toReplicate: bool
     hide: bool
@@ -9216,7 +9318,7 @@ class SnapinReplace(TypedDict):
     shutdown: bool
     runWith: str
     runWithArgs: str
-    protected: int
+    protected: bool
     isEnabled: bool
     toReplicate: bool
     hide: bool
@@ -9886,12 +9988,15 @@ class Task(TypedDict):
     nfsLastMemberId: int | None
     shutdown: bool
     passReset: str
-    isDebug: int
+    isDebug: bool
     imageId: int | None
     """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
-    diskSelect: bool
+    diskSelect: TaskDiskSelect
+    """Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2
+    asks only when more than one disk fits.
+    """
     stateChangedTime: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
@@ -9971,12 +10076,15 @@ class TaskPatch(TypedDict, total=False):
     nfsLastMemberId: int | None
     shutdown: bool
     passReset: str
-    isDebug: int
+    isDebug: bool
     imageId: int | None
     """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
-    diskSelect: bool
+    diskSelect: TaskDiskSelect
+    """Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2
+    asks only when more than one disk fits.
+    """
     stateChangedTime: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
@@ -10004,12 +10112,15 @@ class TaskReplace(TypedDict):
     nfsLastMemberId: int | None
     shutdown: bool
     passReset: str
-    isDebug: int
+    isDebug: bool
     imageId: int | None
     """The image that was deployed, also when it uses the WIM file of another image."""
     wol: bool
     bypassBitlocker: bool
-    diskSelect: bool
+    diskSelect: TaskDiskSelect
+    """Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2
+    asks only when more than one disk fits.
+    """
     stateChangedTime: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
@@ -10612,11 +10723,11 @@ class TaskFilter(TypedDict, total=False):
     nfsLastMemberId: IntegerFilter
     shutdown: BooleanFilter
     passReset: TextFilter
-    isDebug: IntegerFilter
+    isDebug: BooleanFilter
     imageId: IntegerFilter
     wol: BooleanFilter
     bypassBitlocker: BooleanFilter
-    diskSelect: BooleanFilter
+    diskSelect: IntegerFilter
     stateChangedTime: DateFilter
     mac: TextFilter
     multicastSessionId: IntegerFilter
@@ -10655,11 +10766,11 @@ class TaskPartial(_TaskPartialRequired, total=False):
     nfsLastMemberId: int | None
     shutdown: bool
     passReset: str
-    isDebug: int
+    isDebug: bool
     imageId: int | None
     wol: bool
     bypassBitlocker: bool
-    diskSelect: bool
+    diskSelect: TaskDiskSelect
     stateChangedTime: str | None
     mac: str
     multicastSessionId: int | None
@@ -11530,7 +11641,7 @@ class ImageFilter(TypedDict, total=False):
     deployed: DateFilter
     format: NameFilter
     magnet: TextFilter
-    protected: IntegerFilter
+    protected: BooleanFilter
     compress: IntegerFilter
     isEnabled: BooleanFilter
     toReplicate: BooleanFilter
@@ -11546,7 +11657,7 @@ class ImageFilter(TypedDict, total=False):
     wimIndex: IntegerFilter
     wimAppliedBytes: IntegerFilter
     wimRecovery: BooleanFilter
-    dataState: BooleanFilter
+    dataState: IntegerFilter
     wimFastStartupOff: BooleanFilter
 
 
@@ -11570,7 +11681,7 @@ class ImagePartial(_ImagePartialRequired, total=False):
     deployed: str | None
     format: ImageFormat
     magnet: str
-    protected: int
+    protected: bool
     compress: int | None
     isEnabled: bool
     toReplicate: bool
@@ -11587,8 +11698,9 @@ class ImagePartial(_ImagePartialRequired, total=False):
     wimAppliedBytes: int
     wimRecovery: bool
     wimSourceId: int | None
-    dataState: bool
+    dataState: int
     wimFastStartupOff: bool
+    captureFacts: ImageCaptureFacts
     etag: str
     storageGroupIds: list[int]
 
@@ -11705,7 +11817,7 @@ class SnapinFilter(TypedDict, total=False):
     shutdown: BooleanFilter
     runWith: TextFilter
     runWithArgs: TextFilter
-    protected: IntegerFilter
+    protected: BooleanFilter
     isEnabled: BooleanFilter
     toReplicate: BooleanFilter
     hide: BooleanFilter
@@ -11740,7 +11852,7 @@ class SnapinPartial(_SnapinPartialRequired, total=False):
     shutdown: bool
     runWith: str
     runWithArgs: str
-    protected: int
+    protected: bool
     isEnabled: bool
     toReplicate: bool
     hide: bool
@@ -11933,7 +12045,7 @@ class ModuleFilter(TypedDict, total=False):
     name: TextFilter
     shortName: TextFilter
     description: TextFilter
-    isDefault: IntegerFilter
+    isDefault: BooleanFilter
 
 
 class _ModulePartialRequired(TypedDict):
@@ -11946,7 +12058,7 @@ class ModulePartial(_ModulePartialRequired, total=False):
     name: str
     shortName: str
     description: str
-    isDefault: int
+    isDefault: bool
     etag: str
 
 
@@ -12627,8 +12739,8 @@ class IpxeEntryFilter(TypedDict, total=False):
     product: TextFilter
     manufacturer: TextFilter
     mac: TextFilter
-    success: TextFilter
-    failure: TextFilter
+    success: BooleanFilter
+    failure: BooleanFilter
     file: TextFilter
     version: TextFilter
 
@@ -12643,8 +12755,8 @@ class IpxeEntryPartial(_IpxeEntryPartialRequired, total=False):
     product: str
     manufacturer: str
     mac: str
-    success: str
-    failure: str
+    success: bool
+    failure: bool
     file: str
     version: str
     etag: str
@@ -12673,7 +12785,7 @@ class PxeMenuOptionFilter(TypedDict, total=False):
     name: TextFilter
     description: TextFilter
     params: TextFilter
-    default: IntegerFilter
+    default: BooleanFilter
     regMenu: IntegerFilter
     args: TextFilter
     hotkey: BooleanFilter
@@ -12694,7 +12806,7 @@ class PxeMenuOptionPartial(_PxeMenuOptionPartialRequired, total=False):
     name: str
     description: str
     params: str
-    default: int
+    default: bool
     regMenu: int
     args: str | None
     hotkey: bool
