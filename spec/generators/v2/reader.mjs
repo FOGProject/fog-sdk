@@ -129,7 +129,8 @@ const withoutServerOnly = (document, serverOnly) => {
     if (answer) {
       const plainPage = `#/components/schemas/${answer}`;
       const schema = operation.responses?.['200']?.content?.['application/json']?.schema;
-      const either = all[String(schema?.$ref).split('/').pop()]?.oneOf ?? [];
+      const choice = all[String(schema?.$ref).split('/').pop()];
+      const either = choice?.anyOf ?? choice?.oneOf ?? [];
       if (!either.some((one) => one.$ref === plainPage)) fail(`${where}/responses/200`, `${answer} is not one of the answers`);
       schema.$ref = plainPage;
     }
