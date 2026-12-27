@@ -360,6 +360,10 @@ test('what only another FOG server asks for is left out, and only when the confi
   const without = (change, source = document, more = []) =>
     read(source, { ...config, serverOnly: { '/remote-export/widgets': [{ ...named, ...change }, ...more] } });
   assert.equal(JSON.stringify(without({})), plain);
+  // The frozen document has anyOf: both pages can be open.
+  const open = structuredClone(document);
+  open.components.schemas.WidgetAnswer = { anyOf: schemas.WidgetAnswer.oneOf };
+  assert.equal(JSON.stringify(without({}, open)), plain);
   assert.throws(() => read(document, config), /oneOf/);
   assert.throws(() => without({ parameter: 'more' }), /oneOf/);
   // A second parameter of the same path has an entry of its own.

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { preview } from '../dist/generated/rules.js';
 import { VERSION } from '../dist/index.js';
 
 const root = new URL('..', import.meta.url);
@@ -25,7 +26,7 @@ test('PK-2 the package text says preview', () => {
   assert.match(read('README.md'), /preview/i);
 });
 
-test('PK-2 the first import warns once, and can be silenced', () => {
+test('PK-2 the first import warns once while the API is a preview, and can be silenced', () => {
   const script = "await import('./dist/index.js'); await import('./dist/index.js');";
   const stderr = (silence) => {
     const env = { ...process.env, ...(silence ? { FOG_SDK_SILENCE_PREVIEW: '1' } : {}) };
@@ -33,7 +34,7 @@ test('PK-2 the first import warns once, and can be silenced', () => {
     return spawnSync(process.execPath, ['--input-type=module', '-e', script],
       { cwd: fileURLToPath(root), env, encoding: 'utf8' }).stderr;
   };
-  assert.equal(stderr(false).match(/FogPreviewWarning/g).length, 1);
+  assert.equal((stderr(false).match(/FogPreviewWarning/g) ?? []).length, preview ? 1 : 0);
   assert.equal(stderr(true), '');
 });
 
