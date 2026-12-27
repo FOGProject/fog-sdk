@@ -92,3 +92,33 @@ test('a field that a request leaves out is named', () => {
   const { problems, leftOut } = check(document, pinned, config);
   assert.deepEqual([problems, leftOut], [[], ['HostPatch.brandNew']]);
 });
+
+test('a gap that only an emitter refuses is old when the base has it, and hides nothing', () => {
+  const old = changed(({ components }) => { components.schemas.HostPatch.properties.name.description = 'a \u2013 b'; });
+  const same = check(old, old, config);
+  assert.deepEqual(same.problems, []);
+  assert.notDeepEqual(same.old, []);
+  assert.deepEqual(check(changed(deeper('Two'), old), old, config).problems, [refusal('Two')]);
+  assert.notDeepEqual(check(old, pinned, config).problems, []);
+});
+
+test('an old gap that cannot go makes each new item a problem', () => {
+  const old = changed((document) => { document.strange = {}; });
+  assert.deepEqual(check(old, old, config).problems, []);
+  const [problem, ...more] = check(changed(deeper('Two'), old), old, config).problems;
+  assert.match(problem, /\/two cannot be checked before this gap is closed: #\/strange: unknown top-level key/);
+  assert.deepEqual(more, []);
+});
+
+test('an old gap in one schema or field does not hide a lost field', () => {
+  const old = changed(({ components: { schemas } }) => {
+    schemas.HostPatch.properties.name.contentEncoding = 'base64';
+    schemas.Host.properties.name.contentEncoding = 'base64';
+  });
+  const document = changed(({ components }) => { components.schemas.Host.properties.brandNew = FIELD; }, old);
+  const lossy = deaf(emitters.py, (model) => {
+    const host = model.schemas.find((schema) => schema.name === 'Host');
+    host.properties = host.properties.filter((property) => property.name !== 'brandNew');
+  });
+  assert.deepEqual(check(document, old, config, { py: lossy }).problems, ['Host.brandNew is not in the py client']);
+});

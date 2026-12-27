@@ -37,6 +37,7 @@ const added = (list, document, old) => {
 // can go on to the next one. False when that part cannot go.
 const takeOut = (document, where) => {
   for (const [path, item] of Object.entries(document.paths ?? {})) {
+    if (where === `#/paths/${path}`) return delete document.paths[path];
     for (const method of Object.keys(item)) {
       const at = `#/paths/${path}/${method}`;
       if (where !== at && !where.startsWith(`${at}/`)) continue;
@@ -62,14 +63,16 @@ const takeOut = (document, where) => {
   return false;
 };
 
-// All that the generator refuses, and the model of the rest. The reader stops at
-// the first refusal, so one gap would hide the next.
-const readAll = (source, config) => {
+// All that the generator refuses, and the model of the rest. The reader and each
+// emitter stop at the first refusal, so one gap would hide the next.
+const readAll = (source, config, languages) => {
   const document = structuredClone(source);
   const refused = [];
   for (;;) {
     try {
-      return { refused, model: read(document, config) };
+      const model = read(document, config);
+      for (const emitter of Object.values(languages)) emitter.emit(structuredClone(model));
+      return { refused, model };
     } catch (error) {
       if (!(error instanceof ReadError)) throw error;
       refused.push(error.message);
@@ -79,15 +82,21 @@ const readAll = (source, config) => {
 };
 
 export function check(document, old, config, languages = emitters) {
-  const { refused, model } = readAll(document, config);
-  const before = new Set(refused.length ? readAll(old, config).refused : []);
+  const { refused, model } = readAll(document, config, languages);
+  const before = new Set(refused.length ? readAll(old, config, languages).refused : []);
   const result = {
     added: [...added(operations, document, old), ...added(fields, document, old)],
     problems: refused.filter((what) => !before.has(what)),
     old: refused.filter((what) => before.has(what)),
     leftOut: [],
   };
-  if (!model) return result;
+  if (!model) {
+    const last = refused.at(-1);
+    if (before.has(last)) {
+      result.problems.push(...result.added.map((what) => `${what} cannot be checked before this gap is closed: ${last}`));
+    }
+    return result;
+  }
 
   // Without the item, the code of a client that has it is different.
   const emit = (emitter) => JSON.stringify([...emitter.emit(structuredClone(model))]);
@@ -99,11 +108,11 @@ export function check(document, old, config, languages = emitters) {
     }
     list.splice(index, 0, item);
   };
-  const isRefused = (where) => refused.some((what) => what.startsWith(where));
+  const isRefused = (where) => refused.some((what) => what.startsWith(`${where}:`) || what.startsWith(`${where}/`));
 
   for (const what of added(operations, document, old)) {
     const [method, path] = what.split(' ');
-    if (isRefused(`#/paths/${path}/${method.toLowerCase()}`)) continue;
+    if (isRefused(`#/paths/${path}/${method.toLowerCase()}`) || refused.some((one) => one.startsWith(`#/paths/${path}:`))) continue;
     const list = model.resources.map((resource) => resource.operations)
       .find((all) => all.some((op) => op.method === method && op.path === path));
     if (!list) result.problems.push(`${what} is not in the model`);
@@ -111,7 +120,10 @@ export function check(document, old, config, languages = emitters) {
   }
   for (const what of added(fields, document, old)) {
     const [, name, field] = /^([^.]+)\.(.*)$/s.exec(what);
-    if (isRefused(`#/components/schemas/${name}`)) continue;
+    const at = `#/components/schemas/${name}`;
+    // The schema itself went away, or this field did.
+    if (refused.some((one) => one.startsWith(at) && /^(:|\/(?!properties\/))/.test(one.slice(at.length))) ||
+      isRefused(`${at}/properties/${field}`)) continue;
     const list = model.schemas.find((schema) => schema.name === (config.naming.schemas[name] ?? name))?.properties ?? [];
     const index = list.findIndex((property) => property.name === field);
     if (index < 0) result.leftOut.push(what);
