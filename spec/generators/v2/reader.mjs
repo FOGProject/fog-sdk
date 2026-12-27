@@ -17,7 +17,7 @@ const fail = (where, what) => {
   throw new ReadError(where, what);
 };
 
-const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+export const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const OPERATION_KEYS = new Set([
   'operationId', 'summary', 'description', 'tags', 'parameters', 'requestBody', 'responses', 'x-fog-permission',
   'x-fog-token-scope', 'security',

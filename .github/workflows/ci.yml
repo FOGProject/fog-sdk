@@ -35,6 +35,8 @@ jobs:
         run: spec/tools/check-pins
       - name: The text of the nightly pull request
         run: node --test spec/tools/spec-changes.test.mjs
+      - name: The check that fogproject runs on its pull requests
+        run: node --test spec/tools/check-document.test.mjs
       - name: The FogApi function spec is what the builder writes
         run: spec/tools/check-spec
       - name: The generated v2 code is what the generator writes
