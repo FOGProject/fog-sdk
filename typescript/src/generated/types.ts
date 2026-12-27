@@ -912,6 +912,23 @@ export type FileDeletionSortField =
   | '-pathType'
   | (string & {});
 
+export interface FirmwareMinimum {
+  guid: string;
+  version: string;
+  versionFormat: string;
+}
+
+export interface FirmwareMinimumChange {
+  guid: string;
+  version: string | null;
+  /** The fwupd VersionFormat. Required when setting a version. */
+  versionFormat?: string;
+}
+
+export interface FirmwareMinimumList {
+  minimums: FirmwareMinimum[];
+}
+
 /** Without the `fields` parameter the answer holds every property. */
 export interface Group {
   id: number;
@@ -2973,8 +2990,8 @@ export interface Image {
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
-  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
-  cleanBootEntries: boolean;
+  /** UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it. */
+  cleanBootEntries: ImageCleanBootEntries;
   /** The index of the WIM file that a deploy applies. Read-only: an import (`POST /image/{id}/wim`) sets it. A FOG capture has index 1. */
   wimIndex: number;
   /** The size on the disk of the imported index, in bytes. Read-only: an import (`POST /image/{id}/wim`) sets it. 0 means that the image has no imported WIM file. */
@@ -2985,7 +3002,7 @@ export interface Image {
   wimSourceId: number | null;
   /** Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now. */
   dataState: boolean;
-  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  /** Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE. */
   wimFastStartupOff: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
@@ -3043,6 +3060,12 @@ export type ImageAssociationSortField =
   | '-newest'
   | (string & {});
 
+export type ImageCleanBootEntries =
+  | 0
+  | 1
+  | 2
+  | (number & {});
+
 export interface ImageCreate {
   name: string;
   description?: string;
@@ -3069,11 +3092,11 @@ export interface ImageCreate {
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
-  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
-  cleanBootEntries?: boolean;
+  /** UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it. */
+  cleanBootEntries?: ImageCleanBootEntries;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery?: boolean;
-  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  /** Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE. */
   wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
@@ -3382,11 +3405,11 @@ export interface ImagePatch {
   engine?: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress?: ImageWimCompress;
-  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
-  cleanBootEntries?: boolean;
+  /** UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it. */
+  cleanBootEntries?: ImageCleanBootEntries;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery?: boolean;
-  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  /** Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE. */
   wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
@@ -3418,11 +3441,11 @@ export interface ImageReplace {
   engine: ImageEngine;
   /** The compression level of a WIM capture: none, fast (XPRESS) or max (LZX). Any other value is refused with a 400. An image created without it uses max. The next capture uses a changed value. A partclone image ignores it. */
   wimCompress: ImageWimCompress;
-  /** Whether FOS removes dead UEFI boot entries after a deploy of this image (1) or not (0). An entry is dead when this deploy removed its partition, or when its boot file is missing from the disk. An entry that an earlier deploy left stays. An image created without it uses 0. A wim image and a deploy of only some partitions ignore it. */
-  cleanBootEntries: boolean;
+  /** UEFI boot entry cleanup after a full deploy. 0 is off (the default). 1 removes entries whose partition this deploy removed or whose boot file is missing from the disk. 2 also removes known OS entries whose partition is on no connected disk, including a disk unplugged during the deploy. A WIM image and a partial image deploy ignore it. */
+  cleanBootEntries: ImageCleanBootEntries;
   /** Whether a WIM deploy makes a recovery partition with WinRE. Off by default. A partclone image ignores it. */
   wimRecovery: boolean;
-  /** Whether a WIM deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. A partclone image ignores it. */
+  /** Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE. */
   wimFastStartupOff: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds: number[];
@@ -8720,7 +8743,7 @@ export interface ImageFilter {
   archiveKeep?: IntegerFilter;
   engine?: TextFilter;
   wimCompress?: TextFilter;
-  cleanBootEntries?: BooleanFilter;
+  cleanBootEntries?: IntegerFilter;
   wimIndex?: IntegerFilter;
   wimAppliedBytes?: IntegerFilter;
   wimRecovery?: BooleanFilter;

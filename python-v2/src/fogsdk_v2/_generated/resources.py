@@ -2419,6 +2419,46 @@ class HardwareModelsResource(
     _path = "/hardware-models"
     _writable = ("name", "description", "firmwarePolicy", "shutdown")
 
+    def get_firmware_minimums(
+        self,
+        id: int,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.FirmwareMinimumList]:
+        """List the firmware minimum versions for a hardware model."""
+        return self._transport.send(
+            "GET",
+            self._at(id, "/firmware-minimums"),
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def set_firmware_minimum(
+        self,
+        id: int,
+        body: t.FirmwareMinimumChange,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[None]:
+        """Set or remove the minimum version for one device GUID. Requires hardwaremodel.edit and
+        firmware.approve. A null version removes the minimum for that GUID.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/firmware-minimums"),
+            body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
 
 class HardwareModelRulesResource(
     ListMethods[
