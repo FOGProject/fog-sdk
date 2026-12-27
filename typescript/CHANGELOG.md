@@ -9,14 +9,21 @@ The first stable version, for the API v2 of FOG 1.9.
 
 ### Breaks
 
+- These are true or false. They were a number: `protected` of an image and a
+  snapin, `isDebug` of a task, `isDefault` of a module, and `default` of a PXE
+  menu option.
+- `success` and `failure` of an iPXE entry are true or false. They were text.
 - `cleanBootEntries` of an image is 0, 1 or 2. It was true or false.
-- `isDefault` of a module is true or false. It was a number.
-- The create and the delete of a module are gone. FOG has a fixed list of
-  modules.
+- The filters of all these fields changed in the same way.
+- FOG has a fixed list of modules. You cannot create or delete one, or change
+  its `name`, `shortName` or `description`. The type `ModuleCreate` is gone.
+- A replace (PUT) needs more fields: `wimFastStartupOff` for an image,
+  `allowRemotePull` for a snapin, `shutdown` for a hardware model, and `order`
+  and `conditions` for a hardware model rule.
 
 ### Added
 
-- Images: change the capture engine (preview, start, retry, cancel), and create
+- Images: change the imaging engine (preview, start, retry, cancel), and create
   an image from one edition of a WIM file.
 - Hardware models: read and set the firmware minimums.
 

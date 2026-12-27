@@ -5,6 +5,8 @@
 ### Breaks
 
 - `clean_boot_entries` of an image is 0, 1 or 2. It was true or false.
+- `is_group_task` of a scheduled task takes only `'0'` or `'1'`. The client
+  refuses other text, such as `'no'`.
 
 ### Added
 
