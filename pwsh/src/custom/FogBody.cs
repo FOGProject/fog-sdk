@@ -95,6 +95,14 @@ namespace FogSdk
                 {
                     throw new FogBodyException($"The field '{one.Key}' is set by the server and cannot be sent.");
                 }
+                // FOG answers the number 2 in these two, and the document says boolean.
+                // The body cannot hold it, so an object that came from an answer goes
+                // out without it, and FOG keeps its value.
+                if (!(source is IDictionary) && one.Value is int number && number == 2
+                    && (name == "Diskselect" || name == "Newest"))
+                {
+                    continue;
+                }
                 // The generated code cannot send a null for a field of the document.
                 if (one.Value == null && (name != null || !typeof(IAssociativeArray<object>).IsAssignableFrom(model)))
                 {

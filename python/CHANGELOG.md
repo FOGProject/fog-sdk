@@ -10,6 +10,9 @@
 
 ### Fixed
 
+- An update sends only the fields that you set. Before,
+  `ImageUpdate(name="x")` also sent the defaults, such as `protected: 0` and
+  `engine: "partclone"`, and FOG stored them.
 - FOG can send 2 for `diskselect` of a task and `newest` of an image
   association. The client refused the whole answer.
 

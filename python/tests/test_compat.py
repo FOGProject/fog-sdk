@@ -37,6 +37,16 @@ class ThirdValueTest(unittest.TestCase):
             self.assertIs(value, fogsdk.Imageassociation.from_dict(link).newest)
 
 
+class UpdateTest(unittest.TestCase):
+    def test_an_update_sends_only_the_fields_that_the_script_sets(self):
+        updates = [name for name in dir(fogsdk) if name.endswith("Update")]
+        self.assertGreater(len(updates), 40)
+        for name in updates:
+            with self.subTest(name):
+                self.assertEqual({}, getattr(fogsdk, name).model_construct().to_dict())
+        self.assertEqual({"name": "x", "protected": 0}, fogsdk.ImageUpdate(name="x", protected=0).to_dict())
+
+
 class HostTaskTest(unittest.TestCase):
     def setUp(self):
         self.seen = seen = []

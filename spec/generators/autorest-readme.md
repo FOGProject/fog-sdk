@@ -134,7 +134,8 @@ directive:
       return $;
   # FOG stores 0, 1 or 2 in these. It answers true or false for 0 and 1, and the
   # number 2, but the document says boolean. The module then shows an empty value.
-  # Without a type it shows what FOG sent. The Python client does the same.
+  # Without a type it shows what FOG sent. The bodies of an update keep the
+  # boolean, so -Diskselect stays a switch. See Named in FogBody.cs.
   - from: openapi-document
     where: $.components.schemas
     transform: >-

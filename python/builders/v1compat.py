@@ -46,6 +46,13 @@ def main(source, out):
     for name, field in UNTYPED.items():
         schemas.get(name, {}).get("properties", {}).get(field, {}).pop("type", None)
 
+    # The generated client sends the default of each field that a script does not
+    # set. In an update that would reset the field, so an update has no defaults.
+    for name, schema in schemas.items():
+        if name.endswith("Update"):
+            for field in schema.get("properties", {}).values():
+                field.pop("default", None)
+
     # POST /host/{id}/task has a schema of its own now. Its body stays
     # TaskRequest, with the added fields, and HostTaskRequest is a subclass, so
     # the argument task_request takes either one and a dict.
