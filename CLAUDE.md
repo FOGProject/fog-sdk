@@ -89,7 +89,7 @@ Do not re-derive these. Each cost real time.
   the credential invisible to the other SDK **in both directions, silently** --
   no exception, just a value the other side reads as characters separated by
   NULs. Only the cross-language test catches this.
-- **A minimal probe document generates in seconds**, versus ~12 minutes for the
+- **A minimal probe document generates in seconds**, versus ~2 minutes for the
   full run. Use one before proposing a document fix or testing generator
   behaviour.
 

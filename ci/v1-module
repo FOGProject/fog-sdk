@@ -23,7 +23,7 @@ inputs() {
 	git ls-tree -r "${1:-HEAD}" -- pwsh make.sh make.ps1 ci/v1-module \
 		spec/openapi/PROVENANCE.json spec/openapi/fog-v1.json spec/tools/dump-openapi.php \
 		spec/generators/Invoke-FogApiGeneration.ps1 spec/generators/autorest-readme.md \
-		spec/generators/warning-baseline.json |
+		spec/generators/faster-autorest.cjs spec/generators/warning-baseline.json |
 		awk -F'\t' '$2 !~ /^pwsh\/(tests\/|.*\.md$)/'
 }
 
@@ -76,7 +76,8 @@ test-key)
 	expect 'new key' pwsh/builders/buildFunctions.psm1 pwsh/builders/make.ps1 make.sh ci/v1-module \
 		spec/openapi/PROVENANCE.json spec/openapi/fog-v1.json spec/tools/dump-openapi.php \
 		spec/generators/Invoke-FogApiGeneration.ps1 spec/generators/autorest-readme.md \
-		spec/generators/warning-baseline.json pwsh/src/custom/FogMask.cs
+		spec/generators/faster-autorest.cjs spec/generators/warning-baseline.json \
+		pwsh/src/custom/FogMask.cs
 	expect 'same key' pwsh/tests/BuiltModule.Tests.ps1 pwsh/CHANGELOG.md pwsh/PACKAGE.md \
 		spec/generators/surface.txt spec/openapi/fog-v2.json pwsh-v2/FogSdk.V2.psm1 \
 		python/builders/surface.py README.md
