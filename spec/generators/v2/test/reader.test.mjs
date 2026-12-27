@@ -127,6 +127,60 @@ test('an unknown operation shape fails', () => {
   fails((d, p) => { p['/widgets'].get['x-speakeasy-pagination'] = {}; }, 'x-speakeasy', /unknown operation key/);
 });
 
+// A part of one object: read as a whole, and changed by a POST that answers nothing.
+const parted = (d, p, s) => {
+  s.Part = object({ code: { type: 'string', format: 'uuid' } }, ['code']);
+  s.PartList = object({ parts: { type: 'array', items: ref('Part') } }, ['parts']);
+  s.PartChange = object({ code: { type: 'string', format: 'uuid' }, size: { type: ['string', 'null'] } }, ['code', 'size']);
+  p['/widgets/{id}/parts'] = {
+    get: { operationId: 'Widget_GetParts', parameters: [id], responses: { 200: json('PartList'), 404: failure } },
+    post: { operationId: 'Widget_SetPart', parameters: [id], requestBody: body('PartChange'), responses: { 204: {} } },
+  };
+};
+
+test('a part of one object is read and changed by methods of its resource', () => {
+  const model = broken(parted)();
+  const [widgets] = model.resources;
+  assert.equal(model.resources.length, 1);
+  assert.equal(widgets.noun, 'Widget');
+  assert.deepEqual(widgets.operations.slice(-2).map((op) =>
+    [op.kind, op.name, op.method, op.subPath, op.hasId, op.requestSchema, op.responseSchema]), [
+    ['read', 'GetParts', 'GET', '/{id}/parts', true, null, 'PartList'],
+    ['action', 'SetPart', 'POST', '/{id}/parts', true, 'PartChange', null],
+  ]);
+  // The document lists no Idempotency-Key there, so the clients send none.
+  assert.deepEqual(model.posts.keyless, ['/widgets/{id}/parts']);
+  const resources = ts.emit(model).get('resources.ts');
+  assert.match(resources, /^ {2}getParts\(id: number, options\?: CallOptions\): Promise<Result<PartList>>;$/m);
+  assert.match(resources,
+    /^ {2}setPart\(id: number, body: PartChange, options\?: CallOptions & PostOptions\): Promise<Result<void>>;$/m);
+  assert.match(resources, /^ {6}getParts: \{ kind: 'read', method: 'GET', path: '\/\{id\}\/parts', id: true \},$/m);
+});
+
+test('another shape on a part of one object fails', () => {
+  const changed = (change) => (d, p, s) => { parted(d, p, s); change(p['/widgets/{id}/parts'], p, s); };
+  const where = '/widgets/{id}/parts';
+  fails(changed((item) => { item.get.responses[200] = json('WidgetList'); }), `${where}/get`, /unknown operation shape/);
+  for (const method of ['put', 'patch', 'delete']) {
+    fails(changed((item) => { item[method] = { ...item.post, operationId: 'Widget_Other' }; }),
+      `${where}/${method}`, /unknown operation shape/);
+  }
+  for (const path of [`${where}/all`, `${where}/{id}`, '/widgets/{id}/actions/spin']) {
+    fails(changed((item, p) => { p[path] = { get: { ...item.get, operationId: 'Widget_Other' } }; }),
+      `${path}/get`, /unknown operation shape/);
+  }
+  fails(changed((item) => { item.get.parameters = [id, cursor]; }), `${where}/get/parameters`, /do not handle/);
+  fails(changed((item) => { item.get.parameters = []; }), `${where}/get`, /id parameter/);
+  fails(changed((item) => { item.get.responses = { 204: {} }; }), `${where}/get`, /no response body/);
+});
+
+test('a read or an action with the name of a method that the clients add fails', () => {
+  fails((d, p) => { p['/widgets/{id}/actions/spin'].post.operationId = 'Widget_Modify'; },
+    '/actions/spin/post', /the clients add a method Modify/);
+  fails((d, p, s) => { parted(d, p, s); p['/widgets/{id}/parts'].get.operationId = 'Widget_Modify'; },
+    '/parts/get', /the clients add a method Modify/);
+});
+
 test('a name clash after casing fails', () => {
   fails((d, p, s) => { s.widget_create = object({}); }, 'schemas/widget_create', /clashes/);
   fails((d, p) => {
@@ -149,6 +203,20 @@ test('an unknown schema, parameter, content type or status fails', () => {
   }, 'responses/401', /problem\+json/);
   fails((d, p) => { p['/widgets'].post.requestBody = { required: true, content: { 'text/plain': {} } }; },
     'requestBody', /unknown content type/);
+});
+
+test('the size limits of a list change nothing in the generated code', () => {
+  const list = (limits) => broken((d, p, s) => {
+    s.Widget.properties.parts = { type: 'array', items: { type: 'integer' }, ...limits };
+  })();
+  assert.deepEqual(list({ minItems: 1, maxItems: 3 }), list({}));
+});
+
+test('a list that can be null keeps the type of its entries', () => {
+  const list = (schema) => broken((d, p, s) => { s.Widget.properties.parts = schema; });
+  const model = JSON.stringify(list({ type: ['array', 'null'], items: ref('Page') })());
+  assert.ok(model.includes('{"kind":"union","of":[{"kind":"array","items":{"kind":"ref","name":"Page"}},'), model);
+  assert.throws(list({ type: ['array', 'null'] }), /array without items/);
 });
 
 test('an unknown key or nullable on an enum schema fails', () => {
@@ -202,33 +270,33 @@ test('the security of an operation is a Bearer token, or client credentials with
     '#/security/0', /scope/);
 });
 
-test('an enum of whole numbers is understood in an answer only', () => {
+test('an enum of whole numbers is understood in an answer and in a request body, not in a query', () => {
   const version = { type: 'integer', enum: [1, 2] };
   const document = probe();
   document.components.schemas.Version = version;
   document.components.schemas.Widget.properties.version = ref('Version');
+  document.components.schemas.WidgetCreate.properties.version = ref('Version');
   const model = read(document, config);
   assert.match(ts.emit(model).get('types.ts'), /^export type Version =\n {2}\| 1\n {2}\| 2\n {2}\| \(number & \{\}\);$/m);
+  assert.match(ts.emit(model).get('types.ts'), /export interface WidgetCreate \{[^}]*version\?: Version;/);
   assert.match(emitters.py.emit(model).get('types.py'), /^Version: TypeAlias = Literal\[1, 2\] \| int$/m);
   const kind = (schema) => (d, p, s) => { s.Kind = schema; };
   fails(kind({ type: 'integer', enum: ['1'] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'integer', enum: [1.5] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'string', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
   fails(kind({ type: 'number', enum: [1] }), 'schemas/Kind', /only a string or an integer enum/);
-  fails((d, p, s) => { s.Version = version; s.WidgetCreate.properties.version = ref('Version'); },
-    'schemas/Version', /in a request/);
   for (const name of ['fields', 'sort']) {
     fails((d, p, s) => {
       s.Version = version;
       p['/widgets'].get.parameters = [cursor, { name, in: 'query', style: 'form', explode: false,
         schema: { type: 'array', items: ref('Version') } }];
-    }, 'schemas/Version', /in a request/);
+    }, 'schemas/Version', /in a query/);
   }
   fails((d, p, s) => {
     filtered(d, ref('TextFilter'));
     s.Version = version;
     s.TextOperators.properties.eq = ref('Version');
-  }, 'schemas/Version', /in a request/);
+  }, 'schemas/Version', /in a query/);
 });
 
 const exported = (d, p, s) => {
@@ -256,6 +324,82 @@ test('each remote export is a resource with a list', () => {
     '/remote-export/widgets/post', /unknown operation shape/);
   fails(changed((item, p) => { p['/remote-export/widgets/all'] = { get: { ...item.get, operationId: 'All_PeerExport' } }; }),
     '/remote-export/widgets/all/get', /unknown operation shape/);
+});
+
+test('an object can be sent and answered when each of its fields is always there', () => {
+  const part = (properties, required) => (d, p, s) => {
+    s.Part = object(properties, required);
+    s.Widget.properties.part = ref('Part');
+    s.WidgetCreate.properties.part = ref('Part');
+  };
+  broken(part({ a: { type: 'string' }, b: { type: 'string' } }, ['a', 'b']))();
+  fails(part({ a: { type: 'string' }, b: { type: 'string' } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({ a: { type: 'string', readOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({ a: { type: 'string', writeOnly: true } }, ['a']), 'schemas/Part', /in a request and in an answer/);
+  fails(part({}), 'schemas/Part', /in a request and in an answer/);
+  // A request body loses its read-only fields. The answer has them.
+  fails((d, p, s) => {
+    s.WidgetCreate = object({ name: { type: 'string' }, serial: { type: 'string', readOnly: true } }, ['name', 'serial']);
+    p['/widgets/{id}/actions/spin'].post.responses = { 200: json('WidgetCreate') };
+  }, 'schemas/WidgetCreate', /in a request and in an answer/);
+});
+
+test('what only another FOG server asks for is left out, and only when the config names it', () => {
+  const document = probe();
+  exported(document, document.paths, document.components.schemas);
+  const plain = JSON.stringify(read(document, config));
+  const { schemas } = document.components;
+  const { get } = document.paths['/remote-export/widgets'];
+  schemas.OtherPage = object({ rows: { type: 'integer' } });
+  schemas.WidgetAnswer = { oneOf: [ref('WidgetExport'), ref('OtherPage')] };
+  get.parameters.push({ name: 'other', in: 'query', schema: { type: 'integer' } });
+  get.responses[200] = json('WidgetAnswer');
+  schemas.WidgetExport.properties.extra = ref('OtherPage');
+  const named = { parameter: 'other', answer: 'WidgetExport', properties: ['WidgetExport.extra'],
+    schemas: ['WidgetAnswer', 'OtherPage'] };
+  const without = (change, source = document, more = []) =>
+    read(source, { ...config, serverOnly: { '/remote-export/widgets': [{ ...named, ...change }, ...more] } });
+  assert.equal(JSON.stringify(without({})), plain);
+  assert.throws(() => read(document, config), /oneOf/);
+  assert.throws(() => without({ parameter: 'more' }), /oneOf/);
+  // A second parameter of the same path has an entry of its own.
+  const two = structuredClone(document);
+  two.paths['/remote-export/widgets'].get.parameters.push({ name: 'third', in: 'query', schema: { type: 'integer' } });
+  two.components.schemas.Third = object({ rows: { type: 'integer' } });
+  two.components.schemas.WidgetExport.properties.third = ref('Third');
+  const third = { parameter: 'third', properties: ['WidgetExport.third'], schemas: ['Third'] };
+  assert.equal(JSON.stringify(without({}, two, [third])), plain);
+  assert.throws(() => without({}, two), /third|unknown|parameter/);
+  // What the config names must still be true.
+  assert.throws(() => without({ answer: 'Widget' }), /not one of the answers/);
+  assert.throws(() => without({ properties: ['WidgetExport.gone'] }), /no property gone/);
+  assert.throws(() => without({ schemas: ['Gone'] }), /no such schema/);
+  const always = structuredClone(document);
+  always.components.schemas.WidgetExport.required = ['extra'];
+  assert.throws(() => without({}, always), /always sent/);
+  const required = structuredClone(document);
+  required.paths['/remote-export/widgets'].get.parameters.at(-1).required = true;
+  assert.throws(() => without({}, required), /is required/);
+});
+
+test('an action with two answers gives one type that is either of them', () => {
+  const spin = (answers) => (d, p) => {
+    p['/widgets/{id}/actions/spin'].post.responses = answers;
+  };
+  const document = probe();
+  spin({ 200: json('Widget'), 202: json('Page') })(document, document.paths);
+  const model = read(document, config);
+  assert.match(ts.emit(model).get('types.ts'), /export type WidgetSpinAnswer = Widget \| Page;/);
+  assert.match(ts.emit(model).get('resources.ts'), /spin\([^)]*\): Promise<Result<WidgetSpinAnswer>>/);
+  assert.match(emitters.py.emit(model).get('types.py'), /WidgetSpinAnswer: TypeAlias = .*Widget.*Page/);
+  fails(spin({ 200: json('Widget'), 204: {} }), 'actions/spin', /beside one with no body/);
+  // Only an action, and never one that answers a secret, marked or not.
+  fails((d, p) => { p['/widgets'].get.responses = { 200: json('Page'), 202: json('Widget') }; },
+    '/widgets/get', /two success answers/);
+  fails((d, p, s) => {
+    spin({ 200: json('Widget'), 202: json('Page') })(d, p);
+    s.Page.properties.key = { type: 'string', format: 'password' };
+  }, 'actions/spin', /and a secret/);
 });
 
 test('the tag of an object is not a field of a request body: If-Match carries it', () => {
@@ -294,14 +438,6 @@ test('a line break in an enum value or a property name fails', () => {
     fails((d, p, s) => { s.Kind = { type: 'string', enum: [bad] }; }, 'Kind/enum', /control character/);
     fails((d, p, s) => { s.Widget.properties[bad] = { type: 'string' }; }, 'Widget/properties', /control character/);
   }
-});
-
-test('an object schema used both in a request and in an answer fails', () => {
-  fails((d, p, s) => {
-    s.Part = object({});
-    s.Widget.properties.part = ref('Part');
-    s.WidgetCreate.properties.part = ref('Part');
-  }, 'schemas/Part', /request and in an answer/);
 });
 
 const delivery = (d) => {

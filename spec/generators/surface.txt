@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 735
+# cmdlets: 742
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -683,6 +683,9 @@ Get-FgImageassociationId -> FogSdk.Models.IValueList
     -Filter
 Get-FgImageassociationName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgImageEngineChange -> FogSdk.Models.IPathsH4E6YwImageIdEngineGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
 Get-FgImageGeneration -> FogSdk.Models.IPaths1Fvj66FImageIdGenerationsGetResponses200ContentApplicationJsonSchema
     -Id*
 Get-FgImageId -> FogSdk.Models.IValueList
@@ -708,6 +711,7 @@ Get-FgImagepartitiontypeId -> FogSdk.Models.IValueList
 Get-FgImagepartitiontypeName -> FogSdk.Models.INamedIdList
     -Filter
 Get-FgImagetransfer -> FogSdk.Models.IPaths628I6KImagetransferGetResponses200ContentApplicationJsonSchema
+    -Engines
 Get-FgImagetransferFirmwareCache -> FogSdk.Models.IPathsOan38UImagetransferFirmwareGetResponses200ContentApplicationJsonSchema
 Get-FgImagetransferSharedSetting -> FogSdk.Models.IPathsSjbj2SImagetransferSettingsGetResponses200ContentApplicationJsonSchema
 Get-FgImagetransferVersion -> FogSdk.Models.IPaths1Pqyj87ImagetransferVersionsGetResponses200ContentApplicationJsonSchema
@@ -1190,6 +1194,9 @@ Get-FgSnapintaskId -> FogSdk.Models.IValueList
     -Filter
 Get-FgSnapintaskName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgSnapintransfer -> FogSdk.Models.IPaths1K6Hl0GSnapintransferGetResponses200ContentApplicationJsonSchema
+    -After
+    -Limit
 Get-FgSoftware -> FogSdk.Models.ISoftware, FogSdk.Models.ISoftwarePage
     -Cursor
     -Fields
@@ -1441,6 +1448,10 @@ Get-FgWebhookDelivery -> FogSdk.Models.IWebhookDeliveryPage
     -Length
     -Start
 Grant-FgImagetransfer -> FogSdk.Models.IPaths1R05Bi5ImagetransferIdPostResponses201ContentApplicationJsonSchema
+    -Engines
+    -Id*
+    -InputObject*
+Grant-FgSnapintransfer -> FogSdk.Models.IPaths1Obxwv6SnapintransferIdPostResponses201ContentApplicationJsonSchema
     -Id*
     -InputObject*
 Import-FgGroup -> FogSdk.Models.IPathsL2Pai1GroupImportPostResponses202ContentApplicationJsonSchema
@@ -1469,6 +1480,7 @@ Import-FgImage -> FogSdk.Models.IPathsPpquhnImageImportPostResponses202ContentAp
     -Version*
 Import-FgImageWim -> FogSdk.Models.IPathsU1Xdc4ImageIdWimPostResponses202ContentApplicationJsonSchema
     -Body*
+    -FileId
     -Id*
     -IdempotencyKey
     -Index*
@@ -1663,6 +1675,10 @@ Invoke-FgRedeliverWebhook -> FogSdk.Models.IWebhookQueued
     -Id*
     -IdempotencyKey
     -InputObject*
+Invoke-FgRetryImageEngineChange -> FogSdk.Models.IPathsGmoemfImageIdEngineRetryPostResponses202ContentApplicationJsonSchema
+    -Id*
+    -IdempotencyKey
+    -InputObject*
 Invoke-FgRotateWebhook -> FogSdk.Models.IWebhookCreated
     -Id*
     -InputObject*
@@ -1782,6 +1798,7 @@ Join-FgHardwaremodel -> FogSdk.Models.IProblem
     -Ids*
     -Name
     -PassThru
+    -Shutdown
 Join-FgHardwaremodelbundleassociation -> FogSdk.Models.IProblem
     -Body*
     -BundleId
@@ -1797,10 +1814,12 @@ Join-FgHardwaremodelimageassociation -> FogSdk.Models.IProblem
     -PassThru
 Join-FgHardwaremodelrule -> FogSdk.Models.IProblem
     -Body*
+    -Conditions
     -Ids*
     -ManufacturerId
     -Mode
     -ModelId
+    -Order
     -PassThru
     -Pattern
     -Source
@@ -1973,6 +1992,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimFastStartupOff
     -WimRecovery
 Join-FgImageassociation -> FogSdk.Models.IProblem
     -Body*
@@ -2278,6 +2298,7 @@ Join-FgSite -> FogSdk.Models.IProblem
     -Name
     -PassThru
 Join-FgSnapin -> FogSdk.Models.IProblem
+    -AllowRemotePull
     -Anon3
     -Args
     -BeforeSoftware
@@ -2787,6 +2808,7 @@ New-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
     -FirmwarePolicy
     -IdempotencyKey
     -Name*
+    -Shutdown
 New-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation
     -AdditionalProperties
     -Body*
@@ -2803,10 +2825,12 @@ New-FgHardwaremodelimageassociation -> FogSdk.Models.IHardwaremodelimageassociat
 New-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
     -AdditionalProperties
     -Body*
+    -Conditions
     -IdempotencyKey
     -ManufacturerId*
     -Mode*
     -ModelId*
+    -Order
     -Pattern*
     -Source*
 New-FgHookevent -> FogSdk.Models.IHookevent
@@ -2982,6 +3006,7 @@ New-FgImage -> FogSdk.Models.IImage
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimFastStartupOff
     -WimRecovery
 New-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
@@ -3002,6 +3027,13 @@ New-FgImagetype -> FogSdk.Models.IImagetype
     -IdempotencyKey
     -Name*
     -Type*
+New-FgImageWimEdition -> FogSdk.Models.IPathsNtw6RcImageIdWimEditionsPostResponses201ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -IdempotencyKey
+    -Index*
+    -InputObject*
+    -Name*
 New-FgInventory -> FogSdk.Models.IInventory
     -AdditionalProperties
     -Biosdate
@@ -3326,6 +3358,7 @@ New-FgSite -> FogSdk.Models.ISite
     -Name*
 New-FgSnapin -> FogSdk.Models.ISnapin
     -AdditionalProperties
+    -AllowRemotePull
     -Anon3
     -Args
     -BeforeSoftware
@@ -3942,6 +3975,14 @@ Remove-FgUsergroupmember -> FogSdk.Models.IProblem
 Remove-FgWebhook -> FogSdk.Models.IPaths1Y4RkkiWebhookIdDeleteResponses200ContentApplicationJsonSchema
     -Id*
     -InputObject*
+Rename-FgImageEngine -> FogSdk.Models.IPaths1503Z8JImageIdEnginePostResponses200ContentApplicationJsonSchema
+    -Body*
+    -DeleteData
+    -Engine*
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+    -Token*
 Restore-FgImageGeneration -> FogSdk.Models.IPaths12Yw49AImageIdGenerationsGenRestorePostResponses202ContentApplicationJsonSchema
     -Gen*
     -Id*
@@ -3970,6 +4011,10 @@ Stop-FgHostTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
     -PassThru
+Stop-FgImageEngineChange -> FogSdk.Models.IPaths1GgjuxpImageIdEngineCancelPostResponses200ContentApplicationJsonSchema
+    -Id*
+    -IdempotencyKey
+    -InputObject*
 Stop-FgMulticastsessionTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
@@ -4134,6 +4179,7 @@ Update-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
     -IfMatch
     -InputObject*
     -Name
+    -Shutdown
 Update-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation
     -AdditionalProperties
     -Body*
@@ -4154,12 +4200,14 @@ Update-FgHardwaremodelimageassociation -> FogSdk.Models.IHardwaremodelimageassoc
 Update-FgHardwaremodelrule -> FogSdk.Models.IHardwaremodelrule
     -AdditionalProperties
     -Body*
+    -Conditions
     -Id*
     -IfMatch
     -InputObject*
     -ManufacturerId
     -Mode
     -ModelId
+    -Order
     -Pattern
     -Source
 Update-FgHookevent -> FogSdk.Models.IHookevent
@@ -4353,6 +4401,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -Srvsize
     -ToReplicate
     -WimCompress
+    -WimFastStartupOff
     -WimRecovery
 Update-FgImageassociation -> FogSdk.Models.IImageassociation
     -AdditionalProperties
@@ -4724,6 +4773,7 @@ Update-FgSite -> FogSdk.Models.ISite
     -Name
 Update-FgSnapin -> FogSdk.Models.ISnapin
     -AdditionalProperties
+    -AllowRemotePull
     -Anon3
     -Args
     -BeforeSoftware

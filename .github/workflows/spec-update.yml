@@ -26,7 +26,7 @@ jobs:
   update:
     name: new pins
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     outputs:
@@ -64,8 +64,25 @@ jobs:
           esac
           git commit -qam 'New pins'
           echo "commit=$(jq -r .commit spec/openapi/PROVENANCE.json)" >>"$GITHUB_OUTPUT"
-      - uses: ./ci/v1-build
+      - id: build
+        uses: ./ci/v1-build
         if: steps.v1.outputs.commit
+        continue-on-error: true
+      # The generator counts its warnings, and one more computed field in FOG moves
+      # a count. When nothing else is wrong, the build leaves the new counts. They
+      # go into the pull request, where a person reads them.
+      - name: The new warning counts of the generator
+        if: steps.build.outcome == 'failure'
+        run: |
+          counts=_module_build/v1/spec/build/warning-baseline.json
+          [ -f "$counts" ] || { echo '::error::The v1 PowerShell build failed. See the step before.'; exit 1; }
+          cp "$counts" spec/generators/warning-baseline.json
+          git diff -- spec/generators/warning-baseline.json
+          git commit -q --amend --no-edit spec/generators/warning-baseline.json
+          cp --parents spec/generators/warning-baseline.json "$RUNNER_TEMP/files"
+          rm -rf _module_build/v1
+      - uses: ./ci/v1-build
+        if: steps.build.outcome == 'failure'
       # Surface does not fail when it cannot write the file. The check does.
       - name: The commands of the v1 PowerShell client
         if: steps.v1.outputs.commit

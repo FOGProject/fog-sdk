@@ -90,6 +90,7 @@ BeforeAll {
             'binary' { return @{ name = 'a.sh'; data = 'echo a' } }
             'date-time' { return '2027-01-01T00:00:00Z' }
             'date' { return '2027-01-01' }
+            'uuid' { return '00000000-0000-4000-8000-000000000000' }
         }
         # The MAC pattern, the one pattern a required list of strings has.
         if ([string](Get-Part $Schema 'pattern') -like '*(:[[]0-9A-Fa-f]{2}){5}*') { return '00:11:22:33:44:55' }

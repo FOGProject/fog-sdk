@@ -38,6 +38,7 @@ const sample = (schema) => {
   if (schema.format === 'binary') return { name: 'a.sh', data: new Blob(['echo a']) };
   if (schema.format === 'date-time') return '2027-01-01T00:00:00Z';
   if (schema.format === 'date') return '2027-01-01';
+  if (schema.format === 'uuid') return '00000000-0000-4000-8000-000000000000';
   // The MAC pattern, the one pattern a required list of strings has.
   if (schema.pattern?.includes('(:[0-9A-Fa-f]{2}){5}')) return '00:11:22:33:44:55';
   return 'a'.repeat(Math.max(1, schema.minLength ?? 1));

@@ -427,8 +427,9 @@ The behavior is the same. Only the names and the idiom differ.
 
 Package `@fogproject/sdk`. The names are the ones in the rules.
 `new FogClient({...})`; resources such as `fog.storageGroups`; methods `list`,
-`get`, `create`, `replace`, `patch`, `modify`, `delete`, and one for each
-action (`startTask`); `verifyWebhook`, `isKnownEvent`. A cancel is an
+`get`, `create`, `replace`, `patch`, `modify`, `delete`, one for each action
+(`startTask`), and one for each part of an object that has its own path
+(`getFirmwareMinimums`); `verifyWebhook`, `isKnownEvent`. A cancel is an
 `AbortSignal` in `options.signal`.
 
 ### Python
@@ -465,7 +466,9 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
   Python action methods use the same name in `snake_case`.
 - One cmdlet for each operation: `Get-FgV2<Noun>` (a list, or one object with
   `-Id`), `New-`, `Set-` (replace), `Update-` (patch), `Edit-` (modify),
-  `Remove-`, and `Invoke-FgV2<Noun><Action>`. `Invoke-FgV2Request` is
+  `Remove-`, and `Invoke-FgV2<Noun><Action>`. A part of one object that has its
+  own path is `Get-FgV2<Noun><Part> -Id`
+  (`Get-FgV2HardwareModelFirmwareMinimums`). `Invoke-FgV2Request` is
   `request()`. `Test-FgV2Webhook` is `verifyWebhook`, `Test-FgV2KnownEvent` is
   `isKnownEvent`.
 - A cmdlet writes the object itself to the pipeline, with the note properties

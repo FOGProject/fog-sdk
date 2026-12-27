@@ -100,6 +100,10 @@ Enforced only against the pinned document: a `-Live` document carries that
 server's plugin classes, so its counts legitimately differ and are reported
 rather than enforced.
 
+The nightly job is the one exception. When only the count of a known class
+moved, it puts the new count in its pull request, and a person reads it there.
+A class that is new or gone still stops the job.
+
 Counting rather than suppressing is the point. Suppressing would hide the same
 risk more neatly, and this project's recurring failure is a warning nobody
 read — the `operationId` defect warned once per operation for weeks.

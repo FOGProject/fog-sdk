@@ -88,6 +88,10 @@ $script:Rules = @{
             class = 'FogConflictError'
         }
         @{
+            match = 'snapintransfer.*'
+            class = 'FogConflictError'
+        }
+        @{
             match = 'idempotency.*'
             class = 'FogIdempotencyError'
         }
@@ -168,6 +172,11 @@ $script:Rules = @{
         '/images' = 'Image'
         '/images/{id}/actions/read-wim' = 'ImageWimFile'
         '/images/{id}/actions/import-wim' = 'ImageWimImported'
+        '/images/{id}/actions/create-wim-edition' = 'ImageWimEditionCreated'
+        '/images/{id}/actions/preview-engine' = 'ImageEnginePreview'
+        '/images/{id}/actions/change-engine' = 'ImageChangeEngineAnswer'
+        '/images/{id}/actions/retry-engine-change' = 'ImageEngineJobAnswer'
+        '/images/{id}/actions/cancel-engine-change' = 'ImageEngineCanceled'
         '/image-associations' = 'ImageAssociation'
         '/image-partition-types' = 'ImagePartitionType'
         '/image-types' = 'ImageType'
@@ -198,6 +207,7 @@ $script:Rules = @{
         '/hardware-manufacturers' = 'HardwareManufacturer'
         '/hardware-manufacturer-aliases' = 'HardwareManufacturerAlias'
         '/hardware-models' = 'HardwareModel'
+        '/hardware-models/{id}/firmware-minimums' = 'FirmwareMinimumList'
         '/hardware-model-rules' = 'HardwareModelRule'
         '/hardware-model-image-associations' = 'HardwareModelImageAssociation'
         '/users' = 'User'
@@ -265,6 +275,11 @@ $script:Completed = @{
         'Set-FgV2Host'
         'Update-FgV2Host'
     )
+    CleanBootEntries = @(
+        'New-FgV2Image'
+        'Set-FgV2Image'
+        'Update-FgV2Image'
+    )
     Config = @(
         'New-FgV2Printer'
         'Set-FgV2Printer'
@@ -289,6 +304,7 @@ $script:Completed = @{
         'Update-FgV2HostUserSession'
     )
     Engine = @(
+        'Invoke-FgV2ImageChangeEngine'
         'New-FgV2Image'
         'Set-FgV2Image'
         'Update-FgV2Image'

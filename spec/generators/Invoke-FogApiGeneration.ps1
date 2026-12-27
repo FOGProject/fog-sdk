@@ -65,7 +65,9 @@ $ErrorActionPreference = 'Stop'
 
 # Pinned deliberately. The core version is the `--version:` argument, NOT an
 # npm version of the `autorest` CLI package -- `npx autorest@3.10.9` fails with
-# ETARGET, because 3.10.9 is @autorest/core.
+# ETARGET, because 3.10.9 is @autorest/core. $AutorestCli is that package: it
+# only starts the core.
+$AutorestCli = 'autorest@3.8.0'
 $AutorestCore = '3.10.9'
 $PowerShellGenerator = '@autorest/powershell@4.0.758'
 
@@ -139,7 +141,7 @@ $runReadme = Join-Path ([System.IO.Path]::GetTempPath()) "fogapi-autorest-$PID-r
 try {
     # --clear-output-folder because the surface is not committed: a stale file
     # left by a previous run would ship as though it had been generated.
-    & npx -y autorest "--version:$AutorestCore" --powershell `
+    & npx -y $AutorestCli "--version:$AutorestCore" --powershell `
         "--use:$PowerShellGenerator" $runReadme `
         "--output-folder=$OutputFolder" --clear-output-folder `
         *>&1 | Tee-Object -FilePath $log
@@ -183,6 +185,20 @@ foreach ($match in [regex]::Matches($plain, 'warning \| ([A-Za-z/]+)')) {
 
 $baselineFile = Join-Path $PSScriptRoot 'warning-baseline.json'
 
+# Writes the baseline $Baseline of $Document to $Path.
+function Save-WarningBaseline($Baseline, $Document, $Path) {
+    # The FOG release the document came from: info.x-fog-version on a server
+    # with fogproject ADR 0050, info.version on an older one. Build-FogApiSpec.ps1
+    # applies the same rule to fogVersion.
+    $documentInfo = (Get-Content -LiteralPath $Document -Raw | ConvertFrom-Json).info
+    $Baseline.documentVersion = if ($documentInfo.PSObject.Properties['x-fog-version']) {
+        $documentInfo.'x-fog-version'
+    } else {
+        $documentInfo.version
+    }
+    $Baseline | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Path -Encoding utf8
+}
+
 if ($UpdateWarningBaseline) {
     if (-not (Test-Path -LiteralPath $baselineFile)) {
         throw "No baseline at $baselineFile to update."
@@ -204,16 +220,7 @@ if ($UpdateWarningBaseline) {
             $baseline.classes.PSObject.Properties.Remove($class)
         }
     }
-    # The FOG release the document came from: info.x-fog-version on a server
-    # with fogproject ADR 0050, info.version on an older one. Build-FogApiSpec.ps1
-    # applies the same rule to fogVersion.
-    $documentInfo = (Get-Content -LiteralPath $document -Raw | ConvertFrom-Json).info
-    $baseline.documentVersion = if ($documentInfo.PSObject.Properties['x-fog-version']) {
-        $documentInfo.'x-fog-version'
-    } else {
-        $documentInfo.version
-    }
-    $baseline | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $baselineFile -Encoding utf8
+    Save-WarningBaseline $baseline $document $baselineFile
     Write-Host "warning baseline updated: $baselineFile" -ForegroundColor Yellow
     Write-Host '  say in the commit message why each number moved.' -ForegroundColor Yellow
 
@@ -241,6 +248,14 @@ if ($UpdateWarningBaseline) {
         $drift | ForEach-Object { Write-Host $_ -ForegroundColor DarkGray }
         Write-Host '  not enforced -- this document is not the pinned document.' -ForegroundColor DarkGray
     } else {
+        # Only counts of known classes moved: the nightly job puts these counts
+        # in its pull request, where a person reads them (spec-update.yml). A
+        # class that is new or gone needs a person here.
+        $known = @($baseline.classes.PSObject.Properties.Name | Sort-Object)
+        if (($known -join ' ') -ceq (@($observed.Keys | Sort-Object) -join ' ')) {
+            foreach ($class in $known) { $baseline.classes.$class.count = $observed[$class] }
+            Save-WarningBaseline $baseline $document (Join-Path $PSScriptRoot '../build/warning-baseline.json')
+        }
         throw @"
 The generator's warnings changed against the pinned document:
 

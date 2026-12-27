@@ -85,12 +85,13 @@ if [ -z "$files" ]; then
 fi
 
 # The pins, and what is written from them: the v2 code, the FogApi spec and the
-# public names of the v1 clients.
+# public names of the v1 clients, and the warning counts of the generator.
 surfaces=(spec/generators/surface.txt python/surface.txt)
+counts=spec/generators/warning-baseline.json
 places=(spec/openapi spec/fog-api-spec.json typescript/src/generated python-v2/src/fogsdk_v2/_generated
-	pwsh-v2/generated pwsh-v2/FogSdk.V2.psd1 "${surfaces[@]}")
+	pwsh-v2/generated pwsh-v2/FogSdk.V2.psd1 "$counts" "${surfaces[@]}")
 name='[A-Za-z0-9_][A-Za-z0-9_.-]*'
-expected="^(spec/openapi/$name\.json|spec/fog-api-spec\.json|spec/generators/surface\.txt|python/surface\.txt|typescript/src/generated/$name\.ts|python-v2/src/fogsdk_v2/_generated/$name\.py|pwsh-v2/generated/$name\.ps1|pwsh-v2/FogSdk\.V2\.psd1)$"
+expected="^(spec/openapi/$name\.json|spec/fog-api-spec\.json|spec/generators/(surface\.txt|warning-baseline\.json)|python/surface\.txt|typescript/src/generated/$name\.ts|python-v2/src/fogsdk_v2/_generated/$name\.py|pwsh-v2/generated/$name\.ps1|pwsh-v2/FogSdk\.V2\.psd1)$"
 # Text for the pull request, not a file of the commit.
 problems=spec/build/fog-api-spec.problems
 paths=()
@@ -106,6 +107,8 @@ mkdir "$work/old"
 cp -r --parents spec/openapi "${surfaces[@]}" "$work/old"
 for path in "${paths[@]}"; do cp "$files/$path" "$path"; done
 node spec/tools/spec-changes.mjs body "$work/old" . "$files/$problems" >"$work/body.md"
+[ ! -e "$files/$counts" ] || printf '\n%s\n' '### Warnings of the v1 PowerShell generator' '' \
+	"The number of warnings changed. Read the change of \`$counts\` before the merge." >>"$work/body.md"
 title="$(node spec/tools/spec-changes.mjs title spec/openapi)"
 
 git switch -q -C "$BRANCH"
@@ -123,6 +126,9 @@ same_content() {
 	while IFS= read -r path; do
 		case "$path" in
 		spec/openapi/PROVENANCE.json) ;;
+		"$counts")
+			[ "$(git show "$tip:$path" | jq -cS .classes)" = "$(jq -cS .classes "$path")" ] || return 1
+			;;
 		spec/*.json)
 			git show "$tip:$path" >"$work/theirs.json" 2>/dev/null || return 1
 			node spec/tools/spec-changes.mjs same "$work/theirs.json" "$path" || return 1

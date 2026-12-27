@@ -58,6 +58,8 @@ def sample(schema: dict[str, Any]) -> Any:
         return "2027-01-01T00:00:00Z"
     if schema.get("format") == "date":
         return "2027-01-01"
+    if schema.get("format") == "uuid":
+        return "00000000-0000-4000-8000-000000000000"
     # The MAC pattern, the one pattern a required list of strings has.
     if "(:[0-9A-Fa-f]{2}){5}" in schema.get("pattern", ""):
         return "00:11:22:33:44:55"

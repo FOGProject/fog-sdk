@@ -127,7 +127,8 @@ export function emit(model) {
     if (!found) return;
     if (!completed.has(parameter)) completed.set(parameter, new Map());
     completed.get(parameter).set(name, found.name);
-    enums.set(found.name, found.values);
+    // Tab gives text. The function sends a whole number for a field that is one.
+    enums.set(found.name, found.values.map(String));
   };
 
   // What the core makes of a value: text stays the text that was typed.
@@ -137,7 +138,10 @@ export function emit(model) {
       const kinds = [...new Set(type.of.filter((t) => t.kind !== 'null').map(conversion))];
       return kinds.length === 1 ? kinds[0] : '';
     }
-    if (type.kind === 'ref') return schemas.get(type.name).kind === 'enum' ? ':string' : '';
+    if (type.kind === 'ref') {
+      const target = schemas.get(type.name);
+      return target.kind === 'enum' ? `:${target.type}` : '';
+    }
     return type.kind === 'string' || type.kind === 'const' ? ':string' : type.kind === 'integer' ? ':integer' : '';
   };
 
@@ -156,7 +160,8 @@ export function emit(model) {
         return example(type.of[0]);
       case 'ref': {
         const target = schemas.get(type.name);
-        return target.kind === 'enum' ? quote(target.values.find(Boolean)) : '@{ }';
+        if (target.kind !== 'enum') return '@{ }';
+        return target.type === 'integer' ? String(target.values[0]) : quote(target.values.find(Boolean));
       }
       default:
         return "'text'";
@@ -180,8 +185,11 @@ export function emit(model) {
         return `a list of values, each ${takes(type.items)}`;
       case 'union':
         return type.of.map(takes).join(' or ');
-      case 'ref':
-        return schemas.get(type.name).kind === 'enum' ? 'text that Tab can complete' : 'a hashtable';
+      case 'ref': {
+        const target = schemas.get(type.name);
+        if (target.kind !== 'enum') return 'a hashtable';
+        return `${target.type === 'integer' ? 'a whole number' : 'text'} that Tab can complete`;
+      }
       case 'map':
         return 'a hashtable';
       default:
@@ -190,7 +198,10 @@ export function emit(model) {
   };
 
   const add = (where, name, { ops, synopsis, attributes = [], parameters, example: sample, body }) => {
-    if (functions.has(name) || HAND_WRITTEN.includes(name)) throw new ReadError(where, `two functions ${name}`);
+    // PowerShell reads the name of a function without case.
+    if ([...functions.keys(), ...HAND_WRITTEN].some((other) => other.toLowerCase() === name.toLowerCase())) {
+      throw new ReadError(where, `two functions ${name}`);
+    }
     const seen = new Set();
     for (const { name: own, help: text } of parameters) {
       if (!text) throw new ReadError(where, `${own} has no help`);
@@ -289,6 +300,15 @@ export function emit(model) {
     for (const op of resource.operations) {
       if (op.kind === 'list' || op.kind === 'get') continue;
       const at = `#/paths/${op.path}`;
+      if (op.kind === 'read' && op.hasId) {
+        // A part of one object. The verb of the function says "Get" already.
+        const name = `Get-FgV2${resource.noun}${pascal(op.name).replace(/^Get(?=[A-Z])/, '')}`;
+        add(at, name, {
+          ops: [op], parameters: [oneId, ...shared], example: `${name} -Id 1`,
+          body: each(resource.path, [call('Write-FgResource', "'GET'", quote(op.path))]),
+        });
+        continue;
+      }
       if (op.kind === 'read') {
         const name = `Get-FgV2${op.name === 'get' ? op.responseSchema : `${resource.noun}${pascal(op.name)}`}`;
         add(at, name, {
@@ -400,7 +420,10 @@ export function emit(model) {
   const kinds = {};
   for (const { path, noun, operations } of model.resources) {
     kinds[path] = noun;
-    for (const op of operations) if (op.kind === 'action' && op.responseSchema) kinds[op.path] = op.responseSchema;
+    for (const op of operations) {
+      const own = op.kind === 'action' || (op.kind === 'read' && op.hasId);
+      if (own && op.responseSchema) kinds[op.path] = op.responseSchema;
+    }
   }
 
   const { known } = model.events;

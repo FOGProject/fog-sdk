@@ -126,9 +126,6 @@ is simply invisible to the other.
 ## What else is deliberately missing
 
 - **A friendly surface.** `host_create_task` is what the generator emits.
-- **A published package.** `builders/make.ps1 -Target Package` builds the wheel
-  and sdist, from `pyproject.toml` here and not from the generator's own.
-  Nothing has been published.
 - **Tests for the client.** `python/src/test/` is the generator's empty
   scaffold. The credential layer is covered by the interop test above.
 
