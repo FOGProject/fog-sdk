@@ -21,6 +21,6 @@ Manager, the macOS Keychain or libsecret. Where there is none, it goes into a
 file that only you can read. It stores one token for each server. The
 PowerShell module `FogSdk` uses the same store.
 
-For API v2 there is a separate preview package, `fogsdk-v2`.
+For API v2 there is a separate package, `fogsdk-v2`.
 
 Source, changelog and issues: <https://github.com/FOGProject/fog-sdk>.

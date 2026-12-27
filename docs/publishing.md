@@ -96,8 +96,9 @@ publish without a release, use **Run workflow** on `main`.
    [publish to PowerShell Gallery](https://github.com/FOGProject/fog-sdk/actions/workflows/publish-psgallery.yml),
    select **Run workflow** on `main`, and choose the package.
 
-   The workflow skips a package while its changelog says "not published yet". If a push fails, use **Re-run all
-   jobs**: it asks the Gallery again which versions it has.
+   The workflow skips a package while its changelog says "not published yet". If
+   a push fails, use **Re-run all jobs**: it asks the Gallery again which versions
+   it has.
 3. **Check.**
 
    ```powershell
@@ -164,7 +165,7 @@ publish without a release, use **Run workflow** on `main`.
 
    ```sh
    npm login
-   npm publish ./dist/fogproject-sdk-0.1.0-preview.1.tgz --access public --tag preview
+   npm publish ./dist/fogproject-sdk-<version>.tgz --access public
    ```
 
 3. **Check.**
@@ -202,7 +203,7 @@ publish without a release, use **Run workflow** on `main`.
    [deprecated](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):
 
    ```sh
-   npm deprecate @fogproject/sdk@0.1.0-preview.1 "Do not use. <reason>"
+   npm deprecate @fogproject/sdk@<version> "Do not use. <reason>"
    ```
 
    [Unpublishing](https://docs.npmjs.com/policies/unpublish) is possible in the
