@@ -378,7 +378,7 @@ function Set-FgV2Task {
     .PARAMETER PassReset
     The field passReset: text.
     .PARAMETER IsDebug
-    The field isDebug: a whole number.
+    The field isDebug: $true or $false.
     .PARAMETER ImageId
     The image that was deployed, also when it uses the WIM file of another image.
     .PARAMETER Wol
@@ -386,7 +386,8 @@ function Set-FgV2Task {
     .PARAMETER BypassBitlocker
     The field bypassBitlocker: $true or $false.
     .PARAMETER DiskSelect
-    The field diskSelect: $true or $false.
+    Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than
+    one disk fits.
     .PARAMETER StateChangedTime
     An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422.
     .PARAMETER MulticastSessionId
@@ -406,7 +407,7 @@ function Set-FgV2Task {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Task -Id 1 -Name 'text' -CheckInTime 'text' -HostId 1 -StateId 1 -IsForced $true -ScheduledStartTime 'text' -TypeId 1 -StorageGroupId 1 -StorageNodeId 1 -NfsLastMemberId 1 -Shutdown $true -PassReset 'text' -IsDebug 1 -ImageId 1 -Wol $true -BypassBitlocker $true -DiskSelect $true -StateChangedTime 'text' -MulticastSessionId 1 -FirmwareFirst $true
+    Set-FgV2Task -Id 1 -Name 'text' -CheckInTime 'text' -HostId 1 -StateId 1 -IsForced $true -ScheduledStartTime 'text' -TypeId 1 -StorageGroupId 1 -StorageNodeId 1 -NfsLastMemberId 1 -Shutdown $true -PassReset 'text' -IsDebug $true -ImageId 1 -Wol $true -BypassBitlocker $true -DiskSelect 0 -StateChangedTime 'text' -MulticastSessionId 1 -FirmwareFirst $true
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -447,7 +448,7 @@ function Set-FgV2Task {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/tasks/{id}' -Field @(
             'name:string checkInTime:string hostId:integer stateId:integer isForced scheduledStartTime:string',
             'typeId:integer storageGroupId:integer storageNodeId:integer nfsLastMemberId:integer shutdown',
-            'passReset:string isDebug:integer imageId:integer wol bypassBitlocker diskSelect',
+            'passReset:string isDebug imageId:integer wol bypassBitlocker diskSelect:integer',
             'stateChangedTime:string multicastSessionId:integer firmwareFirst'
         )
         }
@@ -491,7 +492,7 @@ function Update-FgV2Task {
     .PARAMETER PassReset
     The field passReset: text.
     .PARAMETER IsDebug
-    The field isDebug: a whole number.
+    The field isDebug: $true or $false.
     .PARAMETER ImageId
     The image that was deployed, also when it uses the WIM file of another image.
     .PARAMETER Wol
@@ -499,7 +500,8 @@ function Update-FgV2Task {
     .PARAMETER BypassBitlocker
     The field bypassBitlocker: $true or $false.
     .PARAMETER DiskSelect
-    The field diskSelect: $true or $false.
+    Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than
+    one disk fits.
     .PARAMETER StateChangedTime
     An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422.
     .PARAMETER MulticastSessionId
@@ -560,7 +562,7 @@ function Update-FgV2Task {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/tasks/{id}' -Field @(
             'name:string checkInTime:string hostId:integer stateId:integer isForced scheduledStartTime:string',
             'typeId:integer storageGroupId:integer storageNodeId:integer nfsLastMemberId:integer shutdown',
-            'passReset:string isDebug:integer imageId:integer wol bypassBitlocker diskSelect',
+            'passReset:string isDebug imageId:integer wol bypassBitlocker diskSelect:integer',
             'stateChangedTime:string multicastSessionId:integer firmwareFirst'
         )
         }
@@ -9163,7 +9165,7 @@ function New-FgV2Image {
     .PARAMETER Magnet
     The field magnet: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER Compress
     The field compress: a whole number or $null.
     .PARAMETER IsEnabled
@@ -9258,10 +9260,10 @@ function New-FgV2Image {
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
-            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
-            'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string protected',
+            'compress:integer isEnabled toReplicate srvSize:integer archId:integer sectorSize:integer',
+            'allowRemotePull archiveKeep:integer engine:string wimCompress:string cleanBootEntries:integer',
+            'wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
     }
 }
@@ -9297,7 +9299,7 @@ function Set-FgV2Image {
     .PARAMETER Magnet
     The field magnet: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER Compress
     The field compress: a whole number or $null.
     .PARAMETER IsEnabled
@@ -9350,7 +9352,7 @@ function Set-FgV2Image {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected 1 -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries 0 -WimRecovery $true -WimFastStartupOff $true -StorageGroupIds 1
+    Set-FgV2Image -Id 1 -Name 'text' -Description 'text' -Path 'text' -Building 1 -Size 'text' -ImageTypeId 1 -ImagePartitionTypeId 1 -OsId 1 -Deployed 'text' -Format 'partclone-gzip' -Magnet 'text' -Protected $true -Compress 1 -IsEnabled $true -ToReplicate $true -SrvSize 1 -ArchId 1 -SectorSize 1 -AllowRemotePull $true -ArchiveKeep 1 -Engine 'partclone' -WimCompress 'none' -CleanBootEntries 0 -WimRecovery $true -WimFastStartupOff $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -9396,10 +9398,10 @@ function Set-FgV2Image {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/images/{id}' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
-            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
-            'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string protected',
+            'compress:integer isEnabled toReplicate srvSize:integer archId:integer sectorSize:integer',
+            'allowRemotePull archiveKeep:integer engine:string wimCompress:string cleanBootEntries:integer',
+            'wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -9436,7 +9438,7 @@ function Update-FgV2Image {
     .PARAMETER Magnet
     The field magnet: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER Compress
     The field compress: a whole number or $null.
     .PARAMETER IsEnabled
@@ -9535,10 +9537,10 @@ function Update-FgV2Image {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/images/{id}' -Field @(
             'name:string description:string path:string building:integer size:string imageTypeId:integer',
-            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string',
-            'protected:integer compress:integer isEnabled toReplicate srvSize:integer archId:integer',
-            'sectorSize:integer allowRemotePull archiveKeep:integer engine:string wimCompress:string',
-            'cleanBootEntries:integer wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string protected',
+            'compress:integer isEnabled toReplicate srvSize:integer archId:integer sectorSize:integer',
+            'allowRemotePull archiveKeep:integer engine:string wimCompress:string cleanBootEntries:integer',
+            'wimRecovery wimFastStartupOff storageGroupIds:integer'
         )
         }
     }
@@ -11620,7 +11622,7 @@ function New-FgV2Snapin {
     .PARAMETER RunWithArgs
     The field runWithArgs: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER IsEnabled
     The field isEnabled: $true or $false.
     .PARAMETER ToReplicate
@@ -11707,8 +11709,8 @@ function New-FgV2Snapin {
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/snapins' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
-            'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
-            'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
+            'runWithArgs:string protected isEnabled toReplicate hide beforeSoftware os:string timeout:integer',
+            'returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
             'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
     }
@@ -11739,7 +11741,7 @@ function Set-FgV2Snapin {
     .PARAMETER RunWithArgs
     The field runWithArgs: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER IsEnabled
     The field isEnabled: $true or $false.
     .PARAMETER ToReplicate
@@ -11785,7 +11787,7 @@ function Set-FgV2Snapin {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Snapin -Id 1 -Name 'text' -Description 'text' -File 'text' -ArgsField 'text' -Reboot $true -Shutdown $true -RunWith 'text' -RunWithArgs 'text' -Protected 1 -IsEnabled $true -ToReplicate $true -Hide $true -BeforeSoftware $true -Os 'windows' -Timeout 1 -ReturnCodes 'text' -PackType $true -Hash 'text' -Size 1 -Anon3 'text' -RerunLimit 1 -FileMtime 1 -FileSource 'text' -AllowRemotePull $true -StorageGroupIds 1
+    Set-FgV2Snapin -Id 1 -Name 'text' -Description 'text' -File 'text' -ArgsField 'text' -Reboot $true -Shutdown $true -RunWith 'text' -RunWithArgs 'text' -Protected $true -IsEnabled $true -ToReplicate $true -Hide $true -BeforeSoftware $true -Os 'windows' -Timeout 1 -ReturnCodes 'text' -PackType $true -Hash 'text' -Size 1 -Anon3 'text' -RerunLimit 1 -FileMtime 1 -FileSource 'text' -AllowRemotePull $true -StorageGroupIds 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -11830,8 +11832,8 @@ function Set-FgV2Snapin {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/snapins/{id}' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
-            'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
-            'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
+            'runWithArgs:string protected isEnabled toReplicate hide beforeSoftware os:string timeout:integer',
+            'returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
             'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
         }
@@ -11863,7 +11865,7 @@ function Update-FgV2Snapin {
     .PARAMETER RunWithArgs
     The field runWithArgs: text.
     .PARAMETER Protected
-    The field protected: a whole number.
+    The field protected: $true or $false.
     .PARAMETER IsEnabled
     The field isEnabled: $true or $false.
     .PARAMETER ToReplicate
@@ -11954,8 +11956,8 @@ function Update-FgV2Snapin {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/snapins/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/snapins/{id}' -Field @(
             'name:string description:string file:string args:string=ArgsField reboot shutdown runWith:string',
-            'runWithArgs:string protected:integer isEnabled toReplicate hide beforeSoftware os:string',
-            'timeout:integer returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
+            'runWithArgs:string protected isEnabled toReplicate hide beforeSoftware os:string timeout:integer',
+            'returnCodes:string packType hash:string size:integer anon3:string rerunLimit:integer',
             'fileMtime:integer fileSource:string allowRemotePull storageGroupIds:integer'
         )
         }
@@ -13923,57 +13925,6 @@ function Get-FgV2Module {
     }
 }
 
-function New-FgV2Module {
-    <#
-    .SYNOPSIS
-    Create an object in /modules.
-    .DESCRIPTION
-    POST /modules. Create an object in /modules.
-    .PARAMETER Name
-    The field name: text.
-    .PARAMETER ShortName
-    The field shortName: text.
-    .PARAMETER Description
-    The field description: text.
-    .PARAMETER IsDefault
-    The field isDefault: a whole number.
-    .PARAMETER IdempotencyKey
-    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
-    is for one object.
-    .PARAMETER NoIdempotencyKey
-    Sends no key. A call that gets no answer is then not sent again.
-    .PARAMETER Header
-    A hashtable of more headers to send.
-    .PARAMETER TimeoutSeconds
-    The time for one attempt, its answer included, in place of the one of the connection.
-    .PARAMETER MaxRetries
-    How often the request is sent again, in place of the number of the connection.
-    .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
-    that it came from.
-    .EXAMPLE
-    New-FgV2Module -Name 'text' -ShortName 'text'
-    #>
-    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
-    param(
-        [Parameter(Mandatory)] [AllowNull()] $Name,
-        [Parameter(Mandatory)] [AllowNull()] $ShortName,
-        $Description,
-        $IsDefault,
-        $IdempotencyKey,
-        [switch] $NoIdempotencyKey,
-        [System.Collections.IDictionary] $Header,
-        $TimeoutSeconds,
-        $MaxRetries,
-        $Connection
-    )
-    if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules" 'POST') {
-        Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/modules' -Field @(
-            'name:string shortName:string description:string isDefault:integer'
-        )
-    }
-}
-
 function Set-FgV2Module {
     <#
     .SYNOPSIS
@@ -13982,14 +13933,8 @@ function Set-FgV2Module {
     PUT /modules/{id}. Replace an object. The body holds every writable field.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER Name
-    The field name: text.
-    .PARAMETER ShortName
-    The field shortName: text.
-    .PARAMETER Description
-    The field description: text.
     .PARAMETER IsDefault
-    The field isDefault: a whole number.
+    The field isDefault: $true or $false.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -14003,14 +13948,11 @@ function Set-FgV2Module {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2Module -Id 1 -Name 'text' -ShortName 'text' -Description 'text' -IsDefault 1
+    Set-FgV2Module -Id 1 -IsDefault $true
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        [Parameter(Mandatory)] [AllowNull()] $Name,
-        [Parameter(Mandatory)] [AllowNull()] $ShortName,
-        [Parameter(Mandatory)] [AllowNull()] $Description,
         [Parameter(Mandatory)] [AllowNull()] $IsDefault,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -14026,7 +13968,7 @@ function Set-FgV2Module {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/modules/{id}' -Field @(
-            'name:string shortName:string description:string isDefault:integer'
+            'isDefault'
         )
         }
     }
@@ -14040,14 +13982,8 @@ function Update-FgV2Module {
     PATCH /modules/{id}. Change the fields the body holds.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER Name
-    The field name: text.
-    .PARAMETER ShortName
-    The field shortName: text.
-    .PARAMETER Description
-    The field description: text.
     .PARAMETER IsDefault
-    The field isDefault: a whole number.
+    The field isDefault: $true or $false.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -14061,14 +13997,11 @@ function Update-FgV2Module {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Update-FgV2Module -Id 1 -Name 'text'
+    Update-FgV2Module -Id 1 -IsDefault $true
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        $Name,
-        $ShortName,
-        $Description,
         $IsDefault,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
@@ -14084,7 +14017,7 @@ function Update-FgV2Module {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/modules/{id}' -Field @(
-            'name:string shortName:string description:string isDefault:integer'
+            'isDefault'
         )
         }
     }
@@ -14113,7 +14046,7 @@ function Edit-FgV2Module {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Edit-FgV2Module -Id 1 -Change { param($current) @{ name = 'text' } }
+    Edit-FgV2Module -Id 1 -Change { param($current) @{ isDefault = $true } }
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -14133,52 +14066,8 @@ function Edit-FgV2Module {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/modules/{id}' -Writable @(
-            'name shortName description isDefault'
+            'isDefault'
         )
-        }
-    }
-}
-
-function Remove-FgV2Module {
-    <#
-    .SYNOPSIS
-    Delete an object.
-    .DESCRIPTION
-    DELETE /modules/{id}. Delete an object.
-    .PARAMETER Id
-    The id of the object. A piped object of the same kind gives its own.
-    .PARAMETER IfMatch
-    The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
-    changes nothing. A piped object that has an ETag gives its own.
-    .PARAMETER Header
-    A hashtable of more headers to send.
-    .PARAMETER TimeoutSeconds
-    The time for one attempt, its answer included, in place of the one of the connection.
-    .PARAMETER MaxRetries
-    How often the request is sent again, in place of the number of the connection.
-    .PARAMETER Connection
-    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
-    that it came from.
-    .EXAMPLE
-    Remove-FgV2Module -Id 1
-    #>
-    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess, ConfirmImpact = 'High')]
-    param(
-        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
-        [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
-        [System.Collections.IDictionary] $Header,
-        $TimeoutSeconds,
-        $MaxRetries,
-        $Connection
-    )
-    begin {
-        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
-        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
-    }
-    process {
-        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/modules'
-        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/modules/$Id" 'DELETE') {
-            Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/modules/{id}'
         }
     }
 }
@@ -22090,9 +21979,9 @@ function New-FgV2IpxeEntry {
     .PARAMETER Mac
     The field mac: text.
     .PARAMETER Success
-    The field success: text.
+    The field success: $true or $false.
     .PARAMETER Failure
-    The field failure: text.
+    The field failure: $true or $false.
     .PARAMETER File
     The field file: text.
     .PARAMETER Version
@@ -22132,8 +22021,7 @@ function New-FgV2IpxeEntry {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/ipxe-entries' -Field @(
-            'product:string manufacturer:string mac:string success:string failure:string file:string',
-            'version:string'
+            'product:string manufacturer:string mac:string success failure file:string version:string'
         )
     }
 }
@@ -22153,9 +22041,9 @@ function Set-FgV2IpxeEntry {
     .PARAMETER Mac
     The field mac: text.
     .PARAMETER Success
-    The field success: text.
+    The field success: $true or $false.
     .PARAMETER Failure
-    The field failure: text.
+    The field failure: $true or $false.
     .PARAMETER File
     The field file: text.
     .PARAMETER Version
@@ -22173,7 +22061,7 @@ function Set-FgV2IpxeEntry {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2IpxeEntry -Id 1 -Product 'text' -Manufacturer 'text' -Mac 'text' -Success 'text' -Failure 'text' -File 'text' -Version 'text'
+    Set-FgV2IpxeEntry -Id 1 -Product 'text' -Manufacturer 'text' -Mac 'text' -Success $true -Failure $true -File 'text' -Version 'text'
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -22199,8 +22087,7 @@ function Set-FgV2IpxeEntry {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/ipxe-entries/{id}' -Field @(
-            'product:string manufacturer:string mac:string success:string failure:string file:string',
-            'version:string'
+            'product:string manufacturer:string mac:string success failure file:string version:string'
         )
         }
     }
@@ -22221,9 +22108,9 @@ function Update-FgV2IpxeEntry {
     .PARAMETER Mac
     The field mac: text.
     .PARAMETER Success
-    The field success: text.
+    The field success: $true or $false.
     .PARAMETER Failure
-    The field failure: text.
+    The field failure: $true or $false.
     .PARAMETER File
     The field file: text.
     .PARAMETER Version
@@ -22267,8 +22154,7 @@ function Update-FgV2IpxeEntry {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/ipxe-entries'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/ipxe-entries/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/ipxe-entries/{id}' -Field @(
-            'product:string manufacturer:string mac:string success:string failure:string file:string',
-            'version:string'
+            'product:string manufacturer:string mac:string success failure file:string version:string'
         )
         }
     }
@@ -22748,7 +22634,7 @@ function New-FgV2PxeMenuOption {
     .PARAMETER Params
     The field params: text.
     .PARAMETER Default
-    The field default: a whole number.
+    The field default: $true or $false.
     .PARAMETER RegMenu
     The field regMenu: a whole number.
     .PARAMETER ArgsField
@@ -22805,8 +22691,8 @@ function New-FgV2PxeMenuOption {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/pxe-menu-options' -Field @(
-            'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
-            'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
+            'name:string description:string params:string default regMenu:integer args:string=ArgsField hotkey',
+            'keySequence:string order:integer parent:integer submenu winpeId:integer'
         )
     }
 }
@@ -22826,7 +22712,7 @@ function Set-FgV2PxeMenuOption {
     .PARAMETER Params
     The field params: text.
     .PARAMETER Default
-    The field default: a whole number.
+    The field default: $true or $false.
     .PARAMETER RegMenu
     The field regMenu: a whole number.
     .PARAMETER ArgsField
@@ -22856,7 +22742,7 @@ function Set-FgV2PxeMenuOption {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Set-FgV2PxeMenuOption -Id 1 -Name 'text' -Description 'text' -Params 'text' -Default 1 -RegMenu 1 -ArgsField 'text' -Hotkey $true -KeySequence 'text' -Order 1 -Parent 1 -Submenu $true -WinpeId 1
+    Set-FgV2PxeMenuOption -Id 1 -Name 'text' -Description 'text' -Params 'text' -Default $true -RegMenu 1 -ArgsField 'text' -Hotkey $true -KeySequence 'text' -Order 1 -Parent 1 -Submenu $true -WinpeId 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
@@ -22887,8 +22773,8 @@ function Set-FgV2PxeMenuOption {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/pxe-menu-options/{id}' -Field @(
-            'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
-            'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
+            'name:string description:string params:string default regMenu:integer args:string=ArgsField hotkey',
+            'keySequence:string order:integer parent:integer submenu winpeId:integer'
         )
         }
     }
@@ -22909,7 +22795,7 @@ function Update-FgV2PxeMenuOption {
     .PARAMETER Params
     The field params: text.
     .PARAMETER Default
-    The field default: a whole number.
+    The field default: $true or $false.
     .PARAMETER RegMenu
     The field regMenu: a whole number.
     .PARAMETER ArgsField
@@ -22970,8 +22856,8 @@ function Update-FgV2PxeMenuOption {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/pxe-menu-options'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/pxe-menu-options/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/pxe-menu-options/{id}' -Field @(
-            'name:string description:string params:string default:integer regMenu:integer args:string=ArgsField',
-            'hotkey keySequence:string order:integer parent:integer submenu winpeId:integer'
+            'name:string description:string params:string default regMenu:integer args:string=ArgsField hotkey',
+            'keySequence:string order:integer parent:integer submenu winpeId:integer'
         )
         }
     }

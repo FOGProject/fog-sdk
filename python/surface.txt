@@ -219,6 +219,9 @@ export HostusersessionPage
 export HostusersessionUpdate
 export Image
 export ImageCancelEngineChange200Response
+export ImageCaptureFacts
+export ImageCaptureFactsDisksInner
+export ImageCaptureFactsDisksInnerPartitionsInner
 export ImageChangeEngine200Response
 export ImageChangeEngine202Response
 export ImageChangeEngine202ResponseJob
@@ -2855,13 +2858,14 @@ models.Image
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
     wim_source_id: Optional[StrictInt] as wimSourceID
-    data_state: Optional[StrictBool] as dataState
+    data_state: Optional[StrictInt] as dataState
     wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
     osname: Optional[Any]
     storagegroupname: Optional[Any]
+    capture_facts: Optional[ImageCaptureFacts] as captureFacts
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     storagegroups: Optional[Any]
@@ -2876,6 +2880,22 @@ models.Image
 models.ImageCancelEngineChange200Response
     state: Optional[StrictInt]
     deleted: Optional[StrictBool]
+models.ImageCaptureFacts
+    known: StrictBool*
+    disks: List[ImageCaptureFactsDisksInner]*
+models.ImageCaptureFactsDisksInner
+    number: Annotated[int, Field(strict=True, ge=1)]*
+    size: Optional[Annotated[int, Field(strict=True, ge=1)]]*
+    partitions: List[ImageCaptureFactsDisksInnerPartitionsInner]*
+models.ImageCaptureFactsDisksInnerPartitionsInner
+    number: Annotated[int, Field(strict=True, ge=1)]*
+    size: Optional[Annotated[int, Field(strict=True, ge=1)]]*
+    fs: Optional[StrictStr]*
+    encryption: StrictStr*
+    method: Optional[StrictStr]*
+    reason: StrictStr*
+    resize: Optional[StrictBool]*
+    encrypted: Optional[StrictBool]*
 models.ImageChangeEngine200Response
     engine: Optional[StrictStr]
     var_from: Optional[StrictStr] as from
@@ -3036,13 +3056,14 @@ models.ImageJoin
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
     wim_source_id: Optional[StrictInt] as wimSourceID
-    data_state: Optional[StrictBool] as dataState
+    data_state: Optional[StrictInt] as dataState
     wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
     osname: Optional[Any]
     storagegroupname: Optional[Any]
+    capture_facts: Optional[ImageCaptureFacts] as captureFacts
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     storagegroups: Optional[Any]
@@ -3117,13 +3138,14 @@ models.ImageUpdate
     wim_applied_bytes: Optional[StrictInt] as wimAppliedBytes
     wim_recovery: Optional[StrictBool] as wimRecovery
     wim_source_id: Optional[StrictInt] as wimSourceID
-    data_state: Optional[StrictBool] as dataState
+    data_state: Optional[StrictInt] as dataState
     wim_fast_startup_off: Optional[StrictBool] as wimFastStartupOff
     imagetypename: Optional[Any]
     imageparttypename: Optional[Any]
     archname: Optional[Any]
     osname: Optional[Any]
     storagegroupname: Optional[Any]
+    capture_facts: Optional[ImageCaptureFacts] as captureFacts
     mainlink: Optional[StrictStr]
     hosts: Optional[Any]
     storagegroups: Optional[Any]

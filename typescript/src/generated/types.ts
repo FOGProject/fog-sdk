@@ -1521,6 +1521,15 @@ export interface HardwareModelRuleCondition {
   pattern: string;
 }
 
+export interface HardwareModelRuleConditionInput {
+  /** As `source` of the rule. */
+  source: string;
+  /** As `mode` of the rule. */
+  mode: string;
+  /** As `pattern` of the rule. */
+  pattern: string;
+}
+
 export interface HardwareModelRuleCreate {
   modelId: number;
   /** The manufacturer whose machines the rule matches. null is any manufacturer: the rule then applies to every machine. To ask for it, a create or an edit sends null or 0. A create that leaves the field out or sends an empty string is refused with a 422. A PATCH that leaves it out keeps the stored value. */
@@ -1534,7 +1543,7 @@ export interface HardwareModelRuleCreate {
   /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
   order?: number | null;
   /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
-  conditions?: HardwareModelRuleCondition[] | null;
+  conditions?: HardwareModelRuleConditionInput[] | null;
 }
 
 export type HardwareModelRuleField =
@@ -1575,7 +1584,7 @@ export interface HardwareModelRulePatch {
   /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
   order?: number | null;
   /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
-  conditions?: HardwareModelRuleCondition[] | null;
+  conditions?: HardwareModelRuleConditionInput[] | null;
 }
 
 export interface HardwareModelRuleReplace {
@@ -1591,7 +1600,7 @@ export interface HardwareModelRuleReplace {
   /** The place of the rule in the one list of the rules of all models. FOG tries the rules from 1 up and stops at the first match. A write puts the rule at that place, and the rules from there on move down. A number past the end is the end. A create without it adds the rule at the end. null is a rule without a number: it stands after every rule that has one. A write of null puts the rule at the end. */
   order: number | null;
   /** The conditions of the rule after the first one. `source`, `mode` and `pattern` are the first. The rule matches when all of them match. null is a rule with one condition. A client that reads only `source`, `mode` and `pattern` sees the first condition only. FOG sorts the conditions, so the first one can be another than the one sent as the first. To change one of them when somebody else can edit the rule too, use If-Match, or send all four fields with an empty list for no other condition. The same condition twice, more than 5 conditions, and an entry with another key are refused with a 400. null or an empty list removes them. A PATCH that leaves the field out keeps them. Conditions that cannot be read go only with an empty list or a new one. The answer is null too when the stored conditions cannot be read. Such a rule matches no machine. */
-  conditions: HardwareModelRuleCondition[] | null;
+  conditions: HardwareModelRuleConditionInput[] | null;
 }
 
 export type HardwareModelRuleSortField =
@@ -2976,7 +2985,7 @@ export interface Image {
   deployed: string | null;
   format: ImageFormat;
   magnet: string;
-  protected: number;
+  protected: boolean;
   compress: number | null;
   isEnabled: boolean;
   toReplicate: boolean;
@@ -3001,9 +3010,10 @@ export interface Image {
   /** The id of the image that holds the WIM file of this image. Read-only: `POST /image/{id}/wim/editions` sets it. null means that this image has its own files, or that the other image is outside your sites. */
   wimSourceId: number | null;
   /** Whether the image waits for data. Read-only. 0: normal. 1: the imaging engine was changed, and no capture, WIM import or remote pull is complete since then. A deploy is refused. 2: FOG deletes the files of this image and then changes its engine. No deploy and no capture can run. Any other value: the image cannot be used now. */
-  dataState: boolean;
+  dataState: number;
   /** Whether a deploy turns Fast Startup off in the deployed Windows. Off by default: the deploy then does not change that setting. It applies to both engines; the name keeps `wim` for compatibility. The deploy of a partclone image sends FOS the kernel argument `faststartupoff=1`, and a FOS that does not know it ignores it. A wim image sends `wimfaststartupoff` to WinPE. */
   wimFastStartupOff: boolean;
+  captureFacts: ImageCaptureFacts;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
   /** The whole list. A write replaces it. */
@@ -3060,6 +3070,76 @@ export type ImageAssociationSortField =
   | '-newest'
   | (string & {});
 
+/** What the last capture stored for each disk and partition. The computer that was captured supplied the facts, so use them for display only. */
+export interface ImageCaptureFacts {
+  /** Whether the server has the facts of the current files of the image. It is false for a WIM image. */
+  known: boolean;
+  /** The disks that were captured. Empty when `known` is false. */
+  disks: ImageCaptureFactsDisk[];
+}
+
+export interface ImageCaptureFactsDisk {
+  /** The number of the disk. */
+  number: number;
+  /** The size in bytes. null is not known. */
+  size: number | null;
+  partitions: ImageCaptureFactsDiskPartition[];
+}
+
+export interface ImageCaptureFactsDiskInput {
+  /** The number of the disk. */
+  number: number;
+  /** The size in bytes. null is not known. */
+  size: number | null;
+  partitions: ImageCaptureFactsDiskPartitionInput[];
+}
+
+export interface ImageCaptureFactsDiskPartition {
+  /** The number of the partition. */
+  number: number;
+  /** The size in bytes. null is not known. */
+  size: number | null;
+  /** The file system, for example ntfs. The list of words is open, so a client must accept a word it does not know. null is not known. */
+  fs: string | null;
+  /** The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer server can answer another word, so a client must accept a word it does not know. */
+  encryption: string;
+  /** How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer another word, so a client must accept a word it does not know. null is not known. */
+  method: string | null;
+  /** Why the capture used this method, or an empty string. The computer that was captured supplied this text. It is not trusted: escape it before you show it. */
+  reason: string;
+  /** Whether a deploy can resize the partition. null is not known. */
+  resize: boolean | null;
+  /** Whether the stored data is encrypted. null is not known. */
+  encrypted: boolean | null;
+}
+
+export interface ImageCaptureFactsDiskPartitionInput {
+  /** The number of the partition. */
+  number: number;
+  /** The size in bytes. null is not known. */
+  size: number | null;
+  /** The file system, for example ntfs. The list of words is open, so a client must accept a word it does not know. null is not known. */
+  fs: string | null;
+  /** The encryption that the capture found. One of: bitlocker, luks, none, unknown. A newer server can answer another word, so a client must accept a word it does not know. */
+  encryption: string;
+  /** How the capture stored the partition: used blocks only, raw, mixed (LVM with some volumes raw), or the UUID only (swap). One of: used, raw, mixed, uuid. A newer server can answer another word, so a client must accept a word it does not know. null is not known. */
+  method: string | null;
+  /** Why the capture used this method, or an empty string. The computer that was captured supplied this text. It is not trusted: escape it before you show it. */
+  reason: string;
+  /** Whether a deploy can resize the partition. null is not known. */
+  resize: boolean | null;
+  /** Whether the stored data is encrypted. null is not known. */
+  encrypted: boolean | null;
+}
+
+/** What the last capture stored for each disk and partition. The computer that was captured supplied the facts, so use them for display only. */
+export interface ImageCaptureFactsInput {
+  /** Whether the server has the facts of the current files of the image. It is false for a WIM image. */
+  known: boolean;
+  /** The disks that were captured. Empty when `known` is false. */
+  disks: ImageCaptureFactsDiskInput[];
+}
+
 export type ImageCleanBootEntries =
   | 0
   | 1
@@ -3079,7 +3159,7 @@ export interface ImageCreate {
   deployed?: string | null;
   format?: ImageFormat;
   magnet?: string;
-  protected?: number;
+  protected?: boolean;
   compress?: number | null;
   isEnabled?: boolean;
   toReplicate?: boolean;
@@ -3238,6 +3318,7 @@ export type ImageField =
   | 'wimSourceId'
   | 'dataState'
   | 'wimFastStartupOff'
+  | 'captureFacts'
   | 'etag'
   | 'storageGroupIds'
   | (string & {});
@@ -3392,7 +3473,7 @@ export interface ImagePatch {
   deployed?: string | null;
   format?: ImageFormat;
   magnet?: string;
-  protected?: number;
+  protected?: boolean;
   compress?: number | null;
   isEnabled?: boolean;
   toReplicate?: boolean;
@@ -3428,7 +3509,7 @@ export interface ImageReplace {
   deployed: string | null;
   format: ImageFormat;
   magnet: string;
-  protected: number;
+  protected: boolean;
   compress: number | null;
   isEnabled: boolean;
   toReplicate: boolean;
@@ -4082,8 +4163,8 @@ export interface IpxeEntry {
   product: string;
   manufacturer: string;
   mac: string;
-  success: string;
-  failure: string;
+  success: boolean;
+  failure: boolean;
   file: string;
   version: string;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
@@ -4094,8 +4175,8 @@ export interface IpxeEntryCreate {
   product?: string;
   manufacturer?: string;
   mac?: string;
-  success?: string;
-  failure?: string;
+  success?: boolean;
+  failure?: boolean;
   file?: string;
   version?: string;
 }
@@ -4122,8 +4203,8 @@ export interface IpxeEntryPatch {
   product?: string;
   manufacturer?: string;
   mac?: string;
-  success?: string;
-  failure?: string;
+  success?: boolean;
+  failure?: boolean;
   file?: string;
   version?: string;
 }
@@ -4132,8 +4213,8 @@ export interface IpxeEntryReplace {
   product: string;
   manufacturer: string;
   mac: string;
-  success: string;
-  failure: string;
+  success: boolean;
+  failure: boolean;
   file: string;
   version: string;
 }
@@ -4274,7 +4355,7 @@ export interface Module {
   name: string;
   shortName: string;
   description: string;
-  isDefault: number;
+  isDefault: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -4332,13 +4413,6 @@ export type ModuleAssociationSortField =
   | '-state'
   | (string & {});
 
-export interface ModuleCreate {
-  name: string;
-  shortName: string;
-  description?: string;
-  isDefault?: number;
-}
-
 export type ModuleField =
   | 'id'
   | 'name'
@@ -4355,17 +4429,11 @@ export interface ModuleList {
 }
 
 export interface ModulePatch {
-  name?: string;
-  shortName?: string;
-  description?: string;
-  isDefault?: number;
+  isDefault?: boolean;
 }
 
 export interface ModuleReplace {
-  name: string;
-  shortName: string;
-  description: string;
-  isDefault: number;
+  isDefault: boolean;
 }
 
 export type ModuleSortField =
@@ -5465,7 +5533,7 @@ export interface PxeMenuOption {
   name: string;
   description: string;
   params: string;
-  default: number;
+  default: boolean;
   regMenu: number;
   args: string | null;
   hotkey: boolean;
@@ -5482,7 +5550,7 @@ export interface PxeMenuOptionCreate {
   name: string;
   description?: string;
   params?: string;
-  default?: number;
+  default?: boolean;
   regMenu?: number;
   args?: string | null;
   hotkey?: boolean;
@@ -5520,7 +5588,7 @@ export interface PxeMenuOptionPatch {
   name?: string;
   description?: string;
   params?: string;
-  default?: number;
+  default?: boolean;
   regMenu?: number;
   args?: string | null;
   hotkey?: boolean;
@@ -5535,7 +5603,7 @@ export interface PxeMenuOptionReplace {
   name: string;
   description: string;
   params: string;
-  default: number;
+  default: boolean;
   regMenu: number;
   args: string | null;
   hotkey: boolean;
@@ -6113,7 +6181,7 @@ export interface Snapin {
   shutdown: boolean;
   runWith: string;
   runWithArgs: string;
-  protected: number;
+  protected: boolean;
   isEnabled: boolean;
   toReplicate: boolean;
   hide: boolean;
@@ -6187,7 +6255,7 @@ export interface SnapinCreate {
   shutdown?: boolean;
   runWith?: string;
   runWithArgs?: string;
-  protected?: number;
+  protected?: boolean;
   isEnabled?: boolean;
   toReplicate?: boolean;
   hide?: boolean;
@@ -6368,7 +6436,7 @@ export interface SnapinPatch {
   shutdown?: boolean;
   runWith?: string;
   runWithArgs?: string;
-  protected?: number;
+  protected?: boolean;
   isEnabled?: boolean;
   toReplicate?: boolean;
   hide?: boolean;
@@ -6397,7 +6465,7 @@ export interface SnapinReplace {
   shutdown: boolean;
   runWith: string;
   runWithArgs: string;
-  protected: number;
+  protected: boolean;
   isEnabled: boolean;
   toReplicate: boolean;
   hide: boolean;
@@ -7353,12 +7421,13 @@ export interface Task {
   nfsLastMemberId: number | null;
   shutdown: boolean;
   passReset: string;
-  isDebug: number;
+  isDebug: boolean;
   /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId: number | null;
   wol: boolean;
   bypassBitlocker: boolean;
-  diskSelect: boolean;
+  /** Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits. */
+  diskSelect: TaskDiskSelect;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   stateChangedTime: string | null;
   mac: string;
@@ -7371,6 +7440,12 @@ export interface Task {
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
+
+export type TaskDiskSelect =
+  | 0
+  | 1
+  | 2
+  | (number & {});
 
 export type TaskField =
   | 'id'
@@ -7517,12 +7592,13 @@ export interface TaskPatch {
   nfsLastMemberId?: number | null;
   shutdown?: boolean;
   passReset?: string;
-  isDebug?: number;
+  isDebug?: boolean;
   /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId?: number | null;
   wol?: boolean;
   bypassBitlocker?: boolean;
-  diskSelect?: boolean;
+  /** Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits. */
+  diskSelect?: TaskDiskSelect;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   stateChangedTime?: string | null;
   multicastSessionId?: number | null;
@@ -7544,12 +7620,13 @@ export interface TaskReplace {
   nfsLastMemberId: number | null;
   shutdown: boolean;
   passReset: string;
-  isDebug: number;
+  isDebug: boolean;
   /** The image that was deployed, also when it uses the WIM file of another image. */
   imageId: number | null;
   wol: boolean;
   bypassBitlocker: boolean;
-  diskSelect: boolean;
+  /** Whether the person at the client chooses the disk of a deploy. 0 is off. 1 always asks. 2 asks only when more than one disk fits. */
+  diskSelect: TaskDiskSelect;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   stateChangedTime: string | null;
   multicastSessionId: number | null;
@@ -8347,11 +8424,11 @@ export interface TaskFilter {
   nfsLastMemberId?: IntegerFilter;
   shutdown?: BooleanFilter;
   passReset?: TextFilter;
-  isDebug?: IntegerFilter;
+  isDebug?: BooleanFilter;
   imageId?: IntegerFilter;
   wol?: BooleanFilter;
   bypassBitlocker?: BooleanFilter;
-  diskSelect?: BooleanFilter;
+  diskSelect?: IntegerFilter;
   stateChangedTime?: DateFilter;
   mac?: TextFilter;
   multicastSessionId?: IntegerFilter;
@@ -8731,7 +8808,7 @@ export interface ImageFilter {
   deployed?: DateFilter;
   format?: NameFilter;
   magnet?: TextFilter;
-  protected?: IntegerFilter;
+  protected?: BooleanFilter;
   compress?: IntegerFilter;
   isEnabled?: BooleanFilter;
   toReplicate?: BooleanFilter;
@@ -8747,7 +8824,7 @@ export interface ImageFilter {
   wimIndex?: IntegerFilter;
   wimAppliedBytes?: IntegerFilter;
   wimRecovery?: BooleanFilter;
-  dataState?: BooleanFilter;
+  dataState?: IntegerFilter;
   wimFastStartupOff?: BooleanFilter;
 }
 
@@ -8798,7 +8875,7 @@ export interface SnapinFilter {
   shutdown?: BooleanFilter;
   runWith?: TextFilter;
   runWithArgs?: TextFilter;
-  protected?: IntegerFilter;
+  protected?: BooleanFilter;
   isEnabled?: BooleanFilter;
   toReplicate?: BooleanFilter;
   hide?: BooleanFilter;
@@ -8879,7 +8956,7 @@ export interface ModuleFilter {
   name?: TextFilter;
   shortName?: TextFilter;
   description?: TextFilter;
-  isDefault?: IntegerFilter;
+  isDefault?: BooleanFilter;
 }
 
 export interface ModuleAssociationFilter {
@@ -9134,8 +9211,8 @@ export interface IpxeEntryFilter {
   product?: TextFilter;
   manufacturer?: TextFilter;
   mac?: TextFilter;
-  success?: TextFilter;
-  failure?: TextFilter;
+  success?: BooleanFilter;
+  failure?: BooleanFilter;
   file?: TextFilter;
   version?: TextFilter;
 }
@@ -9151,7 +9228,7 @@ export interface PxeMenuOptionFilter {
   name?: TextFilter;
   description?: TextFilter;
   params?: TextFilter;
-  default?: IntegerFilter;
+  default?: BooleanFilter;
   regMenu?: IntegerFilter;
   args?: TextFilter;
   hotkey?: BooleanFilter;
