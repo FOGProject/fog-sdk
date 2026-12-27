@@ -2,17 +2,39 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 #
-# Downloads the packages that ci built for this commit of main, and checks them.
-# The publish workflows use it. A commit with no green ci run on main fails.
+# Downloads the packages that ci built from the files of this commit of main,
+# and checks them. The publish workflows use it.
+#
+# ci does not run again on main: the pull request from dev tested those files.
+# ci names its packages after the git tree that it built from, so the name
+# proves that nothing changed between that run and this commit.
 #
 # Usage: ci/release-files <folder>   (needs GH_TOKEN with actions: read)
 set -euo pipefail
 
-run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
-  --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-if [ -z "$run" ]; then
-  echo "::error::No green ci run on main for $GITHUB_SHA. Wait for it, then run this again."
-  exit 1
-fi
-gh run download "$run" -R "$GITHUB_REPOSITORY" -n packages -D "$1"
-python3 ci/check-packages.py "$1"
+api=repos/$GITHUB_REPOSITORY
+stop() { echo "::error::$1"; exit 1; }
+
+# A tag can point to any commit.
+case $(gh api "$api/compare/main...$GITHUB_SHA" --jq .status) in
+  identical | behind) ;;
+  *) stop "$GITHUB_SHA is not on main." ;;
+esac
+
+name=packages-$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha)
+# Of this repository, so not of a fork, and of a branch that takes changes only
+# through a pull request.
+runs=$(gh api "$api/actions/artifacts?name=$name&per_page=100" --jq '.artifacts[]
+  | select(.expired | not)
+  | .workflow_run
+  | select(.head_repository_id == .repository_id and (.head_branch == "dev" or .head_branch == "main"))
+  | .id')
+for run in $runs; do
+  state=$(gh api "$api/actions/runs/$run" --jq '"\(.path) \(.conclusion)"')
+  [ "$state" = ".github/workflows/ci.yml success" ] || continue
+  echo "The packages are from https://github.com/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D "$1"
+  python3 ci/check-packages.py "$1"
+  exit 0
+done
+stop "No green ci run of dev or main built the files of $GITHUB_SHA. Run the workflow ci on main, then run this again."

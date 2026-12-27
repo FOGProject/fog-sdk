@@ -4,7 +4,7 @@
 # docs/publishing.md.
 #
 # It builds nothing: it publishes the files that ci built and checked for the
-# same commit of main. A version that PyPI has already is skipped.
+# same files. A version that PyPI has already is skipped.
 name: publish to PyPI
 
 on:
