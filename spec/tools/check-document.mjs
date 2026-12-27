@@ -8,76 +8,143 @@
 // a pull request (.github/workflows/sdk-generator.yml there), so a gap shows
 // before the merge and not in the nightly spec update. It writes no file.
 //
-// Exit 1 when the generator refuses the new document, or drops a new operation.
-// Exit 0 with a warning when it refuses the old document for the same reason:
-// then the pull request did not add the gap.
+// Exit 1: the generator refuses something that the old document does not have,
+//         or a new operation or field does not reach a client.
+// Exit 2: the check itself failed.
+// A gap that the old document has too is a warning.
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { emitters } from '../generators/v2/generate.mjs';
-import { read } from '../generators/v2/reader.mjs';
+import { METHODS, read, ReadError } from '../generators/v2/reader.mjs';
 
-const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+// The clients that have a type for each field. PowerShell answers with what the
+// server sent, and takes the fields to send from the model.
+const TYPED = ['ts', 'py'];
 
-export const operations = (document) =>
+const operations = (document) =>
   Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
-    METHODS.filter((method) => item[method]).map((method) => ({ path, method })));
-
-// All the generated text of one language, or the reason that there is none.
-const emit = (document, config, emitter) => {
-  try {
-    return { text: JSON.stringify([...emitter.emit(read(structuredClone(document), config))]) };
-  } catch (error) {
-    return { refused: error.message };
-  }
+    METHODS.filter((method) => item[method]).map((method) => `${method.toUpperCase()} ${path}`));
+const fields = (document) =>
+  Object.entries(document.components?.schemas ?? {}).flatMap(([schema, { properties }]) =>
+    Object.keys(properties ?? {}).map((field) => `${schema}.${field}`));
+const added = (list, document, old) => {
+  const before = new Set(list(old));
+  return list(document).filter((name) => !before.has(name));
 };
 
-const without = (document, { path, method }) => {
-  const rest = structuredClone(document);
-  delete rest.paths[path][method];
-  if (!METHODS.some((name) => rest.paths[path][name])) delete rest.paths[path];
-  return rest;
+// Takes the part that the reader refused out of the document, so that the reader
+// can go on to the next one. False when that part cannot go.
+const takeOut = (document, where) => {
+  for (const [path, item] of Object.entries(document.paths ?? {})) {
+    for (const method of Object.keys(item)) {
+      const at = `#/paths/${path}/${method}`;
+      if (where !== at && !where.startsWith(`${at}/`)) continue;
+      delete item[method];
+      return true;
+    }
+  }
+  for (const [name, schema] of Object.entries(document.components?.schemas ?? {})) {
+    const at = `#/components/schemas/${name}`;
+    if (where !== at && !where.startsWith(`${at}/`)) continue;
+    for (const field of Object.keys(schema.properties ?? {})) {
+      if (where !== `${at}/properties/${field}` && !where.startsWith(`${at}/properties/${field}/`)) continue;
+      delete schema.properties[field];
+      if (schema.required) schema.required = schema.required.filter((one) => one !== field);
+      return true;
+    }
+    // What refers to it still finds a schema.
+    const plain = JSON.stringify({ type: 'object' });
+    if (JSON.stringify(schema) === plain) return false;
+    document.components.schemas[name] = JSON.parse(plain);
+    return true;
+  }
+  return false;
+};
+
+// All that the generator refuses, and the model of the rest. The reader stops at
+// the first refusal, so one gap would hide the next.
+const readAll = (source, config) => {
+  const document = structuredClone(source);
+  const refused = [];
+  for (;;) {
+    try {
+      return { refused, model: read(document, config) };
+    } catch (error) {
+      if (!(error instanceof ReadError)) throw error;
+      refused.push(error.message);
+      if (!takeOut(document, error.where)) return { refused, model: null };
+    }
+  }
 };
 
 export function check(document, old, config, languages = emitters) {
-  const problems = [];
-  const texts = {};
-  for (const [language, emitter] of Object.entries(languages)) {
-    const { text, refused } = emit(document, config, emitter);
-    if (refused === undefined) texts[language] = text;
-    else problems.push({ what: refused, old: emit(old, config, emitter).refused === refused });
-  }
-  const before = new Set(operations(old).map(({ path, method }) => `${method} ${path}`));
-  const added = operations(document).filter(({ path, method }) => !before.has(`${method} ${path}`));
-  // An operation that the clients have changes their code when it goes away.
-  for (const operation of added) {
-    const rest = without(document, operation);
-    for (const [language, text] of Object.entries(texts)) {
-      if (emit(rest, config, languages[language]).text === text) {
-        problems.push({ what: `${operation.method.toUpperCase()} ${operation.path} is not in the ${language} client`, old: false });
-      }
+  const { refused, model } = readAll(document, config);
+  const before = new Set(refused.length ? readAll(old, config).refused : []);
+  const result = {
+    added: [...added(operations, document, old), ...added(fields, document, old)],
+    problems: refused.filter((what) => !before.has(what)),
+    old: refused.filter((what) => before.has(what)),
+    leftOut: [],
+  };
+  if (!model) return result;
+
+  // Without the item, the code of a client that has it is different.
+  const emit = (emitter) => JSON.stringify([...emitter.emit(structuredClone(model))]);
+  const full = Object.fromEntries(Object.entries(languages).map(([name, emitter]) => [name, emit(emitter)]));
+  const reaches = (what, list, index, names) => {
+    const [item] = list.splice(index, 1);
+    for (const name of names) {
+      if (emit(languages[name]) === full[name]) result.problems.push(`${what} is not in the ${name} client`);
     }
+    list.splice(index, 0, item);
+  };
+  const isRefused = (where) => refused.some((what) => what.startsWith(where));
+
+  for (const what of added(operations, document, old)) {
+    const [method, path] = what.split(' ');
+    if (isRefused(`#/paths/${path}/${method.toLowerCase()}`)) continue;
+    const list = model.resources.map((resource) => resource.operations)
+      .find((all) => all.some((op) => op.method === method && op.path === path));
+    if (!list) result.problems.push(`${what} is not in the model`);
+    else reaches(what, list, list.findIndex((op) => op.method === method && op.path === path), Object.keys(languages));
   }
-  const unique = [...new Map(problems.map((problem) => [problem.what, problem])).values()];
-  return { added, problems: unique };
+  for (const what of added(fields, document, old)) {
+    const [, name, field] = /^([^.]+)\.(.*)$/s.exec(what);
+    if (isRefused(`#/components/schemas/${name}`)) continue;
+    const list = model.schemas.find((schema) => schema.name === (config.naming.schemas[name] ?? name))?.properties ?? [];
+    const index = list.findIndex((property) => property.name === field);
+    if (index < 0) result.leftOut.push(what);
+    else reaches(what, list, index, Object.keys(languages).filter((language) => TYPED.includes(language)));
+  }
+  return result;
 }
+
+// A name of the document is data: a line break would start a new command.
+const escapeData = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 
 function main([newFile, oldFile]) {
   if (!newFile || !oldFile) throw new Error('usage: check-document.mjs <new v2 document> <old v2 document>');
   const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
   const config = json(new URL('../generators/v2.config.json', import.meta.url));
-  const { added, problems } = check(json(newFile), json(oldFile), config);
-  // A name of the document is data: a line break would start a new command.
-  const line = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-  for (const { path, method } of added) console.log(`new: ${line(`${method.toUpperCase()} ${path}`)}`);
-  for (const { what, old } of problems) {
-    console.log(old
-      ? `::warning title=fog-sdk is behind::${line(`The base branch has this gap already: ${what}`)}`
-      : `::error title=fog-sdk does not know this yet::${line(`${what}. Teach spec/generators/v2 in FOGProject/fog-sdk.`)}`);
-  }
-  if (problems.some((problem) => !problem.old)) process.exitCode = 1;
-  else if (!problems.length) console.log('The v2 generator knows all of the document.');
+  const result = check(json(newFile), json(oldFile), config);
+  const print = (start, list, end = '') => list.forEach((what) => console.log(`${start}${escapeData(what)}${end}`));
+  print('new: ', result.added);
+  print('::notice title=Not in the clients::', result.leftOut,
+    ' is read-only in a request, or only for another FOG server. If a client must have it, change fog-sdk.');
+  print('::warning title=fog-sdk is behind::The base branch has this gap already: ', result.old);
+  print('::error title=fog-sdk does not know this yet::', result.problems,
+    '. Teach spec/generators/v2 in FOGProject/fog-sdk.');
+  if (result.problems.length) process.exitCode = 1;
+  else console.log(`${result.added.length} new items. The v2 generator knows each one that has no message above.`);
 }
 
 // The real path: started through a link, it would do nothing and pass.
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.log(`::error title=The check failed::${escapeData(error.message)}`);
+    process.exitCode = 2;
+  }
+}

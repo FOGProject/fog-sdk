@@ -95,10 +95,14 @@ person does:
    [`docs/publishing.md`](../docs/publishing.md).
 
 A pull request of fogproject that changes the v2 document runs
-`spec/tools/check-document.mjs` of `dev`. It is red when the v2 generator does
-not know the new item, or leaves a new operation out of a client. Teach
-`spec/generators/v2` here, merge that to `dev`, and run the check again. It does
-not block the merge. A gap that is merged stops the nightly job.
+`spec/tools/check-document.mjs` of `dev`. The check does not block the merge. It
+is red in two cases:
+
+- The v2 generator refuses a new item.
+- A new operation or field does not reach a client.
+
+Teach `spec/generators/v2` here and merge that to `dev`. Then run the check
+again. A gap that is merged stops the nightly job.
 
 If a v1 build stops on changed generator warnings, the job is red and opens no
 pull request. Run `spec/tools/update-pins` on a branch of your own and read the

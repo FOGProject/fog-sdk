@@ -11,57 +11,84 @@ const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), '
 const pinned = json('../openapi/fog-v2.json');
 const config = json('../generators/v2.config.json');
 const PART = '/hardware-models/{id}/firmware-minimums';
+const FIELD = { type: ['string', 'null'] };
 
-const changed = (change) => {
-  const document = structuredClone(pinned);
+const changed = (change, from = pinned) => {
+  const document = structuredClone(from);
   change(document);
   return document;
 };
-const strange = changed((document) => {
-  const get = { ...structuredClone(document.paths[PART].get), operationId: 'HardwareModel_GetDeeper' };
-  document.paths[`${PART}/deeper/still`] = { get };
-});
+const deeper = (name) => (document) => {
+  const get = { ...structuredClone(document.paths[PART].get), operationId: `HardwareModel_Get${name}` };
+  document.paths[`${PART}/${name.toLowerCase()}`] = { get };
+};
+const refusal = (name) => `#/paths/${PART}/${name.toLowerCase()}/get: unknown operation shape`;
+const without = (path, method) => changed((document) => delete document.paths[path][method]);
+// A client that lost one operation or field, and nothing else.
+const deaf = (emitter, lose) => ({ emit: (model) => { lose(model); return emitter.emit(model); } });
 
 test('the pinned document adds nothing and has no problem', () => {
-  assert.deepEqual(check(pinned, pinned, config), { added: [], problems: [] });
+  assert.deepEqual(check(pinned, pinned, config), { added: [], problems: [], old: [], leftOut: [] });
 });
 
 test('a new operation that the generator knows is listed', () => {
-  const old = changed((document) => delete document.paths[PART].get);
-  assert.deepEqual(check(pinned, old, config), { added: [{ path: PART, method: 'get' }], problems: [] });
+  const { added, problems } = check(pinned, without(PART, 'get'), config);
+  assert.deepEqual([added, problems], [[`GET ${PART}`], []]);
 });
 
-test('a shape that the generator refuses is one problem, not one for each language', () => {
-  const { problems } = check(strange, pinned, config);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0].what, /deeper\/still\/get: unknown operation shape/);
-  assert.equal(problems[0].old, false);
+test('each shape that the generator refuses is a problem', () => {
+  const document = changed(deeper('Two'), changed(deeper('One')));
+  assert.deepEqual(check(document, pinned, config).problems, [refusal('One'), refusal('Two')]);
 });
 
-test('a gap of the old document is marked as old', () => {
-  const { problems } = check(strange, strange, config);
-  assert.deepEqual(problems.map((problem) => problem.old), [true]);
+test('a gap of the old document is old, and does not hide a new one', () => {
+  const old = changed(deeper('One'));
+  const document = changed((copy) => {
+    deeper('Two')(copy);
+    copy.components.schemas.Host.properties.brandNew = { ...FIELD, contentEncoding: 'base64' };
+  }, old);
+  const result = check(document, old, config);
+  assert.deepEqual(result.old, [refusal('One')]);
+  assert.deepEqual(result.problems.sort(), [
+    '#/components/schemas/Host/properties/brandNew/contentEncoding: unknown schema keyword', refusal('Two'),
+  ].sort());
 });
 
-test('an unknown keyword on a field is a problem', () => {
-  const document = changed(({ components }) => {
-    const [field] = Object.values(components.schemas.HardwareModel.properties);
-    field.contentEncoding = 'base64';
+test('a gap that shows when another one goes away is still old', () => {
+  const both = changed(deeper('Two'), changed(deeper('One')));
+  const result = check(changed(deeper('Two')), both, config);
+  assert.deepEqual([result.problems, result.old], [[], [refusal('Two')]]);
+});
+
+// The first two also change a type or a list of paths when the document loses them.
+for (const [method, path] of [['put', '/ouis/{id}'], ['post', '/images/{id}/actions/change-engine'], ['get', PART]]) {
+  for (const language of Object.keys(emitters)) {
+    test(`${method} ${path} that the ${language} client drops is a problem`, () => {
+      const what = `${method.toUpperCase()} ${path}`;
+      const lossy = deaf(emitters[language], (model) => model.resources.forEach((resource) => {
+        resource.operations = resource.operations.filter((op) => `${op.method} ${op.path}` !== what);
+      }));
+      const { problems } = check(pinned, without(path, method), config, { [language]: lossy });
+      assert.deepEqual(problems, [`${what} is not in the ${language} client`]);
+    });
+  }
+}
+
+test('a new field reaches the clients, and a client that drops it is a problem', () => {
+  const document = changed(({ components }) => { components.schemas.Host.properties.brandNew = FIELD; });
+  assert.deepEqual(check(document, pinned, config).problems, []);
+  const lossy = deaf(emitters.py, (model) => {
+    const host = model.schemas.find((schema) => schema.name === 'Host');
+    host.properties = host.properties.filter((property) => property.name !== 'brandNew');
   });
-  assert.match(check(document, pinned, config).problems[0].what, /contentEncoding: unknown schema keyword/);
+  assert.deepEqual(check(document, pinned, config, { py: lossy }).problems, ['Host.brandNew is not in the py client']);
 });
 
-test('an operation that a language drops is a problem', () => {
-  const old = changed((document) => delete document.paths[PART].get);
-  const deaf = {
-    emit: (model) => emitters.ts.emit({
-      ...model,
-      resources: model.resources.map((resource) => ({
-        ...resource, operations: resource.operations.filter((op) => !(op.path === PART && op.method === 'GET')),
-      })),
-      schemas: [],
-    }),
-  };
-  const { problems } = check(pinned, old, config, { deaf });
-  assert.deepEqual(problems.map((problem) => problem.what), [`GET ${PART} is not in the deaf client`]);
+test('a field that a request leaves out is named', () => {
+  const document = changed(({ components: { schemas } }) => {
+    schemas.Host.properties.brandNew = { ...FIELD, readOnly: true };
+    schemas.HostPatch.properties.brandNew = FIELD;
+  });
+  const { problems, leftOut } = check(document, pinned, config);
+  assert.deepEqual([problems, leftOut], [[], ['HostPatch.brandNew']]);
 });
