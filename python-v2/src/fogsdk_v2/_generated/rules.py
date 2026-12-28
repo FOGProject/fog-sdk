@@ -49,6 +49,7 @@ ERROR_FAMILIES: tuple[tuple[str, int | None, str], ...] = (
     ("rate_limit.*", None, "FogRateLimitError"),
     ("server.*", None, "FogServerError"),
     ("webhook.*", None, "FogServerError"),
+    ("*.unavailable", None, "FogServerError"),
     ("request.*", None, "FogRequestError"),
     ("plugin.*", None, "FogPluginError"),
 )

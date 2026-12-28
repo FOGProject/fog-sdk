@@ -3,6 +3,11 @@
 FOG API v2 is stable. FOG adds to it, and does not remove or change what is
 there. This module follows [semantic versioning](https://semver.org).
 
+### Next version
+
+- The module can read a paged list that belongs to one object. `-Id` is the id
+  of that object, and a piped object of that kind gives its own.
+
 ## 1.0.0
 
 The first version, for the API v2 of FOG 1.9. It follows

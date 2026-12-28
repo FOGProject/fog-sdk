@@ -520,6 +520,7 @@ export function read(source, config) {
       const { segment, kind: shaped, subPath, hasId } = shape(method, path, where);
       const parameters = (operation.parameters ?? []).map((entry, index) =>
         parameter(entry, `${where}/parameters/${index}`));
+      // A list has the id parameter only when its path has one.
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
       if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
       const { responseSchema, secret } = responses(operation, where, shaped === 'action');
@@ -531,15 +532,15 @@ export function read(source, config) {
         const paged = [config.paging.items, config.paging.page].every((name) =>
           answer?.properties?.some((property) => property.name === name));
         if (shaped === 'export' && !paged) fail(where, 'unknown operation shape');
-        // The clients read the pages of a resource only, not those of a part of one object.
-        if (shaped === 'part' && paged) fail(where, 'unknown operation shape');
         kind = paged ? 'list' : 'read';
       }
+      // A part of one object that is read in pages is a resource of its own, whose list takes the id.
+      const owned = shaped === 'part' && kind === 'list';
       parameterRules(kind, operation.parameters ?? [], where);
       if (method === 'post' && !has('idempotencyKey')) posts.keyless.push(path);
       const hidden = secretFields(responseSchema, secret, method, where);
       if (hidden.length) posts.secrets[path] = hidden;
-      const expected = shaped === 'export' ? EXPORT : CRUD[kind];
+      const expected = shaped === 'export' ? EXPORT : owned ? `List${pascal(path.split('/').pop())}` : CRUD[kind];
       if (expected && action !== expected) fail(`${where}/operationId`, `expected ${group}_${expected}`);
       if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch', 'read'].includes(kind) && !responseSchema) fail(where, 'no response body');
@@ -569,13 +570,14 @@ export function read(source, config) {
         fail(`#/components/schemas/${requestSchema}`, 'a request body needs named properties');
       }
 
-      if (!resources.has(segment)) {
-        resources.set(segment, { path: `/${segment}`, noun: null, operations: [] });
-        groups.set(segment, group);
+      const home = owned ? path.slice(1) : segment;
+      if (!resources.has(home)) {
+        resources.set(home, { path: `/${home}`, noun: null, operations: [] });
+        groups.set(home, group);
       }
-      const resource = resources.get(segment);
-      if (groups.get(segment) !== group) {
-        fail(`${where}/operationId`, `group ${group} differs from ${groups.get(segment)}`);
+      const resource = resources.get(home);
+      if (groups.get(home) !== group) {
+        fail(`${where}/operationId`, `group ${group} differs from ${groups.get(home)}`);
       }
       const query = {};
       for (const entry of parameters) {
@@ -587,7 +589,7 @@ export function read(source, config) {
         name: config.naming.operations[id] ?? (kind === 'action' || kind === 'read' ? action : kind),
         method: method.toUpperCase(),
         path,
-        subPath,
+        subPath: owned ? '' : subPath,
         hasId,
         ifMatch: has('ifMatch'),
         itemSchema,
@@ -603,7 +605,7 @@ export function read(source, config) {
 
   const accessors = new Map();
   for (const [segment, resource] of resources) {
-    resource.accessor = segment;
+    resource.accessor = segment.replace('/{id}', '');
     unique(accessors, resource.accessor, `#/paths${resource.path}`);
     const names = new Map();
     for (const operation of resource.operations) {

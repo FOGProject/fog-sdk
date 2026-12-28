@@ -99,6 +99,7 @@ Describe 'errors' {
         @{ Status = 400; Code = 'rate_limit.x'; Class = 'FogRateLimitError' }
         @{ Status = 400; Code = 'server.x'; Class = 'FogServerError' }
         @{ Status = 400; Code = 'webhook.x'; Class = 'FogServerError' }
+        @{ Status = 400; Code = 'x.unavailable'; Class = 'FogServerError' }
         @{ Status = 409; Code = 'request.x'; Class = 'FogRequestError' }
         @{ Status = 400; Code = 'plugin.x'; Class = 'FogPluginError' }
         @{ Status = 401; Code = 'x.y'; Class = 'FogAuthenticationError' }

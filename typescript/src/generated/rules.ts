@@ -128,6 +128,10 @@ export const errorFamilies = [
     class: 'FogServerError'
   },
   {
+    match: '*.unavailable',
+    class: 'FogServerError'
+  },
+  {
     match: 'request.*',
     class: 'FogRequestError'
   },

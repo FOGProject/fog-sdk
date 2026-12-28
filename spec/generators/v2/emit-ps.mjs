@@ -269,6 +269,9 @@ export function emit(model) {
       const name = `Get-FgV2${resource.noun}`;
       if (query.fields) complete(name, 'Fields', { kind: 'ref', name: query.fields });
       if (query.sort) complete(name, 'Sort', { kind: 'ref', name: query.sort });
+      // A list of what belongs to one object takes the id of that object, and a piped one must be of its kind.
+      const owner = list?.hasId ? resource.path.split('/{id}')[0] : null;
+      const read = [call('Read-FgResource', quote(resource.path))];
       add(where, name, {
         ops: [list, get].filter(Boolean),
         synopsis: [list, get].filter(Boolean).map((op) => op.summary).join(' '),
@@ -279,6 +282,11 @@ export function emit(model) {
               '[AllowNull()]'),
             option('IfNoneMatch', ...onlyIn('Get')),
           ] : []),
+          ...(owner ? [{
+            ...oneId,
+            help: `The id of the ${model.resources.find((one) => one.path === owner)?.noun ?? 'object'}. ` +
+              'A piped object of that kind gives its own.',
+          }] : []),
           ...(list ? [
             ...(query.filter ? [option('Filter', ...onlyIn('List', '[System.Collections.IDictionary]'))] : []),
             ...(query.sort ? [option('Sort', ...onlyIn('List', '[object[]]'))] : []),
@@ -290,9 +298,8 @@ export function emit(model) {
           ...(query.fields ? [option('Fields', '[object[]]')] : []),
           ...shared,
         ],
-        example: list && get ? `${name} -First 10` : list ? name : `${name} -Id 1`,
-        body: get ? each(resource.path, [call('Read-FgResource', quote(resource.path))])
-          : [call('Read-FgResource', quote(resource.path))],
+        example: list && get ? `${name} -First 10` : owner ? `${name} -Id 1` : list ? name : `${name} -Id 1`,
+        body: get || owner ? each(owner ?? resource.path, read) : read,
       });
     }
 

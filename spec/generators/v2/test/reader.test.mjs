@@ -160,7 +160,8 @@ test('a part of one object is read and changed by methods of its resource', () =
 test('another shape on a part of one object fails', () => {
   const changed = (change) => (d, p, s) => { parted(d, p, s); change(p['/widgets/{id}/parts'], p, s); };
   const where = '/widgets/{id}/parts';
-  fails(changed((item) => { item.get.responses[200] = json('WidgetList'); }), `${where}/get`, /unknown operation shape/);
+  // An answer in pages makes it a list, and a list takes a cursor.
+  fails(changed((item) => { item.get.responses[200] = json('WidgetList'); }), `${where}/get/parameters`, /query cursor/);
   for (const method of ['put', 'patch', 'delete']) {
     fails(changed((item) => { item[method] = { ...item.post, operationId: 'Widget_Other' }; }),
       `${where}/${method}`, /unknown operation shape/);
@@ -172,6 +173,38 @@ test('another shape on a part of one object fails', () => {
   fails(changed((item) => { item.get.parameters = [id, cursor]; }), `${where}/get/parameters`, /do not handle/);
   fails(changed((item) => { item.get.parameters = []; }), `${where}/get`, /id parameter/);
   fails(changed((item) => { item.get.responses = { 204: {} }; }), `${where}/get`, /no response body/);
+});
+
+// A list that belongs to one object, of rows with no id.
+const listed = (d, p, s) => {
+  s.LogFile = object({ path: { type: 'string' }, name: { type: 'string' } }, ['path']);
+  s.LogFileList = object({ data: { type: 'array', items: ref('LogFile') }, page: ref('Page') });
+  s.LogFileField = { type: 'string', enum: ['path', 'name'] };
+  p['/widgets/{id}/log-files'] = {
+    get: { operationId: 'Widget_ListLogFiles', responses: { 200: json('LogFileList') }, parameters: [id, cursor,
+      { name: 'fields', in: 'query', style: 'form', explode: false, schema: { type: 'array', items: ref('LogFileField') } }] },
+  };
+};
+
+test('a paged list of one object is a resource with a list that takes the id', () => {
+  const model = broken(listed)();
+  const [, logs] = model.resources;
+  assert.equal(model.resources.length, 2);
+  assert.deepEqual([logs.path, logs.accessor, logs.noun], ['/widgets/{id}/log-files', 'widgets/log-files', 'LogFile']);
+  assert.deepEqual(logs.operations.map((op) => [op.kind, op.name, op.subPath, op.hasId, op.itemSchema]),
+    [['list', 'list', '', true, 'LogFile']]);
+  const resources = ts.emit(model).get('resources.ts');
+  assert.match(resources, /^ {2}readonly widgetsLogFiles: WidgetsLogFilesResource;$/m);
+  // With `fields`, what the schema requires is there.
+  assert.match(resources, /^ {2}list: ListOfOneMethods<LogFile, never, LogFileField, never, 'path'>\['list'\];$/m);
+  assert.match(resources, /^ {4}path: '\/widgets\/\{id\}\/log-files',\n {4}operations: \{\n {6}list: \{ kind: 'list', method: 'GET', path: '', id: true \},$/m);
+});
+
+test('a list of one object with another name, or with no id parameter, fails', () => {
+  const changed = (change) => (d, p, s) => { listed(d, p, s); change(p['/widgets/{id}/log-files'].get); };
+  fails(changed((get) => { get.operationId = 'Widget_GetLogFiles'; }), '/widgets/{id}/log-files/get/operationId',
+    /expected Widget_ListLogFiles/);
+  fails(changed((get) => { get.parameters = [cursor]; }), '/widgets/{id}/log-files/get', /id parameter/);
 });
 
 test('a read or an action with the name of a method that the clients add fails', () => {

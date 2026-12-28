@@ -12,6 +12,7 @@ import pytest
 from stub import Answer, Drop, Stub, page
 
 from fogsdk_v2 import FogApiError, FogClient, FogError, ListPage
+from fogsdk_v2._resource import ListOfOneMethods
 
 
 def sent(stub: Stub) -> list[list[tuple[str, str]]]:
@@ -214,6 +215,26 @@ def test_pg_6_a_query_that_cannot_be_sent_raises(fog: FogClient, stub: Stub, que
     with pytest.raises(FogError):
         fog.request("GET", "/x", query=query)
     assert stub.requests == []
+
+
+def test_a_list_of_one_object_keeps_its_id_on_every_page(fog: FogClient, stub: Stub) -> None:
+    # The pinned document has no such list yet, so the class is made here, as the generator does.
+    class LogFiles(ListOfOneMethods[Any, Any, Any, str, str]):
+        _path = "/storage-nodes/{id}/log-files"
+
+    stub.script(page([{"path": "/a"}], "c2"), page([{"path": "/b"}]))
+    logs = LogFiles(fog._transport)
+    where = {"name": {"like": "*.log"}}
+    rows = list(logs.list(12, filter=where, sort=["name"], fields=["name"]))
+    assert rows == [{"path": "/a"}, {"path": "/b"}]
+    assert [request.target.partition("?")[0] for request in stub.requests] == [
+        "/fog/api/v2/storage-nodes/12/log-files"
+    ] * 2
+    same = [("filter[name][like]", "*.log"), ("fields", "name"), ("sort", "name")]
+    assert sent(stub) == [same, [*same, ("cursor", "c2")]]
+    for wrong in (0, True, "12"):
+        with pytest.raises(FogError, match="An id is a whole number"):
+            logs.list(wrong)  # type: ignore[call-overload]
 
 
 NOT_PAGES: list[Any] = [

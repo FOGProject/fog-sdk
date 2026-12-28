@@ -115,6 +115,13 @@ export function emit(model) {
     return name;
   };
 
+  // With `fields` the server always sends the id. An object with no id keeps what its schema requires.
+  const kept = (name) => {
+    const properties = model.schemas.find((schema) => schema.name === name).properties ?? [];
+    if (properties.some((p) => p.name === 'id')) return '';
+    return `, ${properties.filter((p) => p.required).map((p) => quote(p.name)).join(' | ') || 'never'}`;
+  };
+
   for (const resource of model.resources) {
     const accessor = camel(resource.accessor);
     if (RESERVED_ACCESSORS.includes(accessor)) {
@@ -139,9 +146,10 @@ export function emit(model) {
           use(filter);
         }
         const sort = query.sort ? use(query.sort) : 'never';
-        member(op, 'list', `ListMethods<${use(op.itemSchema)}, ${filter}, ${fields}, ${sort}>`);
+        const list = op.hasId ? 'ListOfOneMethods' : 'ListMethods';
+        member(op, 'list', `${list}<${use(op.itemSchema)}, ${filter}, ${fields}, ${sort}${kept(op.itemSchema)}>`);
       } else if (op.kind === 'get') {
-        member(op, 'get', `GetMethods<${use(op.responseSchema)}, ${fields}>`);
+        member(op, 'get', `GetMethods<${use(op.responseSchema)}, ${fields}${kept(op.responseSchema)}>`);
       } else if (op.kind === 'create') {
         member(op, 'create', `CreateMethods<${use(op.requestSchema)}, ${use(op.responseSchema)}>`);
       } else if (op.kind === 'replace') {

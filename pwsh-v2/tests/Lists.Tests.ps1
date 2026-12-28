@@ -153,4 +153,44 @@ Describe 'lists' {
         (Get-Call $stub) -join ' ' | Should -Be ('GET /api/v2/hosts?fields=id%2Cname&sort=name%2C-id GET /api/v2/hosts ' +
             'GET /api/v2/hosts/1?fields=id%2Cname')
     }
+
+    It 'a list of one object keeps its id on every page, and takes a piped parent only' {
+        # The pinned document has no such list yet, so the function is made here, as the generator writes it.
+        & $Module {
+            function script:Get-FgV2Probe {
+                [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+                param(
+                    [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+                    [System.Collections.IDictionary] $Filter,
+                    [object[]] $Sort,
+                    [object[]] $Fields,
+                    $First,
+                    $Connection
+                )
+                begin { $pipe = New-FgPipe $PSCmdlet $PSBoundParameters }
+                process {
+                    Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
+                    Read-FgResource $PSCmdlet $PSBoundParameters '/storage-nodes/{id}/log-files'
+                }
+            }
+        }
+        $call = { param($Splat) & $Module { param($With) Get-FgV2Probe @With } $Splat }
+        Add-Step $stub (Get-Page (, @{ path = '/a' }) 'c2') (Get-Page (, @{ path = '/b' }))
+        $rows = & $call @{ Id = 12; Filter = @{ name = 'x' }; Sort = 'name'; Fields = 'name' }
+        $rows.path -join ',' | Should -Be '/a,/b'
+        $query = '?filter%5Bname%5D=x&fields=name&sort=name'
+        $path = 'GET /api/v2/storage-nodes/12/log-files'
+        (Get-Call $stub) -join ' ' | Should -Be "$path$query $path$query&cursor=c2"
+
+        Add-Step $stub @{ Body = @{ data = @(@{ id = 7 }); page = @{ total = 1; nextCursor = $null; prevCursor = $null } } } (
+            Get-Page (, @{ path = '/c' }))
+        (Get-FgV2StorageNode | & { process { $_ | & $Module { process { $_ | Get-FgV2Probe } } } }).path | Should -Be '/c'
+        (Get-Call $stub)[-1] | Should -Be 'GET /api/v2/storage-nodes/7/log-files'
+
+        Add-Step $stub (Get-Page (, @{ id = 3 }))
+        $computer = Get-FgV2Host
+        (Get-Raised { $computer | & $Module { process { $_ | Get-FgV2Probe } } }).Exception.Message |
+            Should -Match 'did not come from this module as a StorageNode'
+        (Get-Raised { & $call @{ Id = 0 } }).Exception.Message | Should -Match 'An id is a whole number'
+    }
 }

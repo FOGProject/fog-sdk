@@ -266,6 +266,7 @@ sent" means that no request leaves the client.
   | `rate_limit.*` | any | `FogRateLimitError` |
   | `server.*` | any | `FogServerError` |
   | `webhook.*` | any | `FogServerError` |
+  | `*.unavailable` | any | `FogServerError` |
   | `request.*` | any | `FogRequestError` |
   | `plugin.*` | any | `FogPluginError` |
 
@@ -432,8 +433,10 @@ Package `@fogproject/sdk`. The names are the ones in the rules.
 `new FogClient({...})`; resources such as `fog.storageGroups`; methods `list`,
 `get`, `create`, `replace`, `patch`, `modify`, `delete`, one for each action
 (`startTask`), and one for each part of an object that has its own path
-(`getFirmwareMinimums`); `verifyWebhook`, `isKnownEvent`. A cancel is an
-`AbortSignal` in `options.signal`.
+(`getFirmwareMinimums`). A list that belongs to one object is a resource of its
+own, and the id of that object comes first: `fog.storageNodesLogFiles.list(1)`.
+Also `verifyWebhook`, `isKnownEvent`. A cancel is an `AbortSignal` in
+`options.signal`.
 
 ### Python
 
@@ -471,7 +474,9 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
   `-Id`), `New-`, `Set-` (replace), `Update-` (patch), `Edit-` (modify),
   `Remove-`, and `Invoke-FgV2<Noun><Action>`. A part of one object that has its
   own path is `Get-FgV2<Noun><Part> -Id`
-  (`Get-FgV2HardwareModelFirmwareMinimums`). `Invoke-FgV2Request` is
+  (`Get-FgV2HardwareModelFirmwareMinimums`). A list that belongs to one object
+  has the noun of its rows, and the id of that object: `Get-FgV2LogFile -Id`.
+  `Invoke-FgV2Request` is
   `request()`. `Test-FgV2Webhook` is `verifyWebhook`, `Test-FgV2KnownEvent` is
   `isKnownEvent`.
 - A cmdlet writes the object itself to the pipeline, with the note properties

@@ -150,9 +150,14 @@ test('every generated operation is accepted by the mock and its answer parses', 
         (parameter) => resolved(parameter).name === one);
       try {
         if (op.kind === 'list') {
-          const query = Object.fromEntries(Object.entries({ limit: 2, sort: ['id'], fields: ['id'], filter: { id: 1 } })
-            .filter(([one]) => takes(one)));
-          const { value } = await resource.list(query).byPage().next();
+          // Rows with no id are asked about by the first field the document names.
+          const fields = document.paths[path].get.parameters?.map(resolved).find((one) => one.name === 'fields');
+          const named = fields ? document.components.schemas[fields.schema.items.$ref.split('/').pop()].enum : ['id'];
+          const key = named.includes('id') ? 'id' : named[0];
+          const query = Object.fromEntries(
+            Object.entries({ limit: 2, sort: [key], fields: [key], filter: { [key]: 1 } }).filter(([one]) => takes(one)));
+          // A list of what belongs to one object takes its id first.
+          const { value } = await resource.list(...(op.id ? [1] : []), query).byPage().next();
           check(operationId, value.headers);
           assert.ok(Array.isArray(value.data));
         } else {
