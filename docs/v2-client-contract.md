@@ -380,7 +380,8 @@ sent" means that no request leaves the client.
   does not hold it.
 
 A typed object has every property: the server sends them all. A list or a get
-with `fields` gives a type whose properties, `id` apart, may be missing.
+with `fields` gives a type whose properties, `id` apart, may be missing. In rows
+that have no `id`, the properties that the document requires are always there.
 
 ## Webhooks
 

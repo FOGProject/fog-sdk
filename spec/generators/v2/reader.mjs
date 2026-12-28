@@ -573,11 +573,12 @@ export function read(source, config) {
       const home = owned ? path.slice(1) : segment;
       if (!resources.has(home)) {
         resources.set(home, { path: `/${home}`, noun: null, operations: [] });
-        groups.set(home, group);
       }
       const resource = resources.get(home);
-      if (groups.get(home) !== group) {
-        fail(`${where}/operationId`, `group ${group} differs from ${groups.get(home)}`);
+      // A list of one object has the group of that object.
+      if (!groups.has(segment)) groups.set(segment, group);
+      if (groups.get(segment) !== group) {
+        fail(`${where}/operationId`, `group ${group} differs from ${groups.get(segment)}`);
       }
       const query = {};
       for (const entry of parameters) {

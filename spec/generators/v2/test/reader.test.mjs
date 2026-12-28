@@ -204,6 +204,8 @@ test('a list of one object with another name, or with no id parameter, fails', (
   const changed = (change) => (d, p, s) => { listed(d, p, s); change(p['/widgets/{id}/log-files'].get); };
   fails(changed((get) => { get.operationId = 'Widget_GetLogFiles'; }), '/widgets/{id}/log-files/get/operationId',
     /expected Widget_ListLogFiles/);
+  fails(changed((get) => { get.operationId = 'Gadget_ListLogFiles'; }), '/widgets/{id}/log-files/get/operationId',
+    /group Gadget differs from Widget/);
   fails(changed((get) => { get.parameters = [cursor]; }), '/widgets/{id}/log-files/get', /id parameter/);
 });
 
