@@ -56,6 +56,7 @@
     { "match": "rate_limit.*", "class": "FogRateLimitError" },
     { "match": "server.*", "class": "FogServerError" },
     { "match": "webhook.*", "class": "FogServerError" },
+    { "match": "*.unavailable", "class": "FogServerError" },
     { "match": "request.*", "class": "FogRequestError" },
     { "match": "plugin.*", "class": "FogPluginError" }
   ],

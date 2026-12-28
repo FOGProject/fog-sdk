@@ -3,7 +3,10 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { client, json, page, stub } from './stub.mjs';
+import { StaticToken } from '../dist/index.js';
+import { buildResource } from '../dist/core/resource.js';
+import { Transport } from '../dist/core/transport.js';
+import { client, fakeClock, json, page, stub } from './stub.mjs';
 
 const query = (request) => new URL(request.url, 'http://x').searchParams;
 const all = async (iterable) => {
@@ -72,4 +75,24 @@ test('PG-6 fields and sort are each one comma list', async (t) => {
   await all(client(server).hosts.list({ fields: ['name', 'ip'], sort: ['name', '-id'] }));
   assert.deepEqual(query(server.requests[0]).getAll('fields'), ['name,ip']);
   assert.deepEqual(query(server.requests[0]).getAll('sort'), ['name,-id']);
+});
+
+// The pinned document has no list of one object yet, so the entry is made here, as the generator writes it.
+test('a list of one object keeps its id on every page', async (t) => {
+  const server = await stub(t, page([{ path: '/a' }], 'c2'), page([{ path: '/b' }]));
+  const transport = new Transport(
+    { baseUrl: server.url, allowHttp: true, credential: new StaticToken('fog_test'), clock: fakeClock() });
+  const logs = buildResource(transport, {
+    path: '/storage-nodes/{id}/log-files',
+    operations: { list: { kind: 'list', method: 'GET', path: '', id: true } },
+  });
+  const asked = { filter: { name: { like: '*.log' } }, sort: ['name'], fields: ['name'] };
+  assert.deepEqual((await all(logs.list(12, asked))).map((row) => row.path), ['/a', '/b']);
+  const same = 'filter%5Bname%5D%5Blike%5D=*.log&sort=name&fields=name';
+  assert.deepEqual(server.requests.map((r) => r.url), [
+    `/fog/api/v2/storage-nodes/12/log-files?${same}`,
+    `/fog/api/v2/storage-nodes/12/log-files?${same}&cursor=c2`,
+  ]);
+  assert.throws(() => logs.list(0), /An id is a whole number/);
+  assert.throws(() => logs.list(), /An id is a whole number/);
 });

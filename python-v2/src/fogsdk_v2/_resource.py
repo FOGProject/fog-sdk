@@ -123,6 +123,9 @@ class Resource:
     def _at(self, id: int, action: str = "") -> str:
         if isinstance(id, bool) or not isinstance(id, int) or not 1 <= id <= _MAX_ID:
             raise FogError(f"An id is a whole number from 1 to {_MAX_ID}.")
+        # The path of a list of what belongs to one object names the place of the id.
+        if "{id}" in self._path:
+            return self._path.replace("{id}", str(id))
         return f"{self._path}/{id}{action}"
 
     def _write(
@@ -182,6 +185,64 @@ class ListMethods(Resource, Generic[ItemT, PartialT, FilterT, FieldT, SortT]):
         return Pager(
             self._transport,
             self._path,
+            {"filter": filter, "fields": fields, "sort": sort, "limit": limit, "cursor": cursor},
+            {"timeout": timeout, "max_retries": max_retries, "headers": headers},
+        )
+
+
+class ListOfOneMethods(Resource, Generic[ItemT, PartialT, FilterT, FieldT, SortT]):
+    """The list of what belongs to one object: `id` is the one of that object."""
+
+    @overload
+    def list(
+        self,
+        id: int,
+        *,
+        filter: FilterT | None = None,
+        fields: None = None,
+        sort: Sequence[SortT] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Pager[ItemT]: ...
+
+    @overload
+    def list(
+        self,
+        id: int,
+        *,
+        filter: FilterT | None = None,
+        fields: Sequence[FieldT],
+        sort: Sequence[SortT] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Pager[PartialT]: ...
+
+    def list(
+        self,
+        id: int,
+        *,
+        filter: FilterT | None = None,
+        fields: Sequence[FieldT] | None = None,
+        sort: Sequence[SortT] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Pager[Any]:
+        """Iterates the objects. Pages are read when they are needed.
+
+        With `fields`, an object holds what its type always has and the fields named.
+        """
+        return Pager(
+            self._transport,
+            self._at(id),
             {"filter": filter, "fields": fields, "sort": sort, "limit": limit, "cursor": cursor},
             {"timeout": timeout, "max_retries": max_retries, "headers": headers},
         )

@@ -227,6 +227,23 @@ test('the text of the document cannot end the help, and values are quoted', () =
   assert.match(files.get('Completions.ps1'), /Kind = @\('a', 'b''c'\)/);
 });
 
+test('a paged list of one object takes its id, also from a piped object', () => {
+  const files = emitted((d, s) => {
+    s.LogFile = object({ path: text }, ['path']);
+    s.LogFileList = object({ data: { type: 'array', items: ref('LogFile') }, page: ref('Page') });
+    d.paths['/widget-kinds/{id}/log-files'] = { get: { operationId: 'WidgetKind_ListLogFiles', parameters: [id, cursor],
+      responses: { 200: answer('LogFileList') } } };
+  });
+  const list = part(files, 'Get-FgV2LogFile');
+  assert.match(list, /\[Parameter\(Mandatory, Position = 0, ValueFromPipelineByPropertyName\)\] \[AllowNull\(\)\] \$Id,/);
+  assert.match(list, /\.PARAMETER Id\n {4}The id of the Widget\./);
+  assert.match(list, /\[Parameter\(ParameterSetName = 'List'\)\] \$First/);
+  // A piped object must be what the list belongs to, not one of its rows.
+  assert.match(list, /Assert-FgPiped .* '\/widget-kinds'\n/);
+  assert.match(list, /Read-FgResource \$PSCmdlet \$PSBoundParameters '\/widget-kinds\/\{id\}\/log-files'\n/);
+  assert.match(files.get('Rules.ps1'), /'\/widget-kinds\/\{id\}\/log-files' = 'LogFile'/);
+});
+
 test('what PowerShell cannot take fails', () => {
   fails((d, s) => { s.WidgetCreate.properties.kind_id = text; }, /two parameters KindId/);
   fails((d, s) => { s.WidgetCreate.properties.name.description = 'caf\u00e9'; }, /not ASCII/);

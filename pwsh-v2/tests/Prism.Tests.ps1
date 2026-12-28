@@ -179,11 +179,19 @@ Describe 'the mock' -Tag Prism {
                         $option[$parameter] = $sample[$name]
                     }
                 }
-                $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $option.ContainsKey('Id')
+                # A list of what belongs to one object has an id in its path, and not at its end.
+                $isList = $verb.Name -eq 'get' -and $function.Parameters.ContainsKey('First') -and -not $path.Name.EndsWith('{id}')
                 if ($isList) {
                     $option += @{ Limit = 2; First = 1; ByPage = $true }
+                    # Rows with no id are asked about by the first field the document names.
+                    $key = 'id'
+                    foreach ($parameter in (Get-Part $verb.Value 'parameters')) {
+                        if ((Get-Part $parameter 'name') -ne 'fields') { continue }
+                        $named = (Get-Part $Document.components.schemas ((Get-Part (Get-Part (Get-Part $parameter 'schema') 'items') '$ref') -split '/')[-1]).enum
+                        if ($named -cnotcontains 'id') { $key = $named[0] }
+                    }
                     # Not every list takes these.
-                    $query = @{ Sort = 'id'; Fields = 'id'; Filter = @{ id = 1 } }
+                    $query = @{ Sort = $key; Fields = $key; Filter = @{ $key = 1 } }
                     foreach ($name in $query.Keys) { if ($function.Parameters.ContainsKey($name)) { $option[$name] = $query[$name] } }
                 }
                 if ($function.Parameters.ContainsKey('Confirm')) { $option.Confirm = $false }

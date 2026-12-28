@@ -119,6 +119,22 @@ test('a part of one object is read and changed by methods of its resource', () =
   assert.match(change, /self\._write\(\n {12}"POST",\n {12}self\._at\(id, "\/spare-parts"\),\n {12}body,/);
 });
 
+test('a paged list of one object takes its id, and its rows need none', () => {
+  const files = emitted((d, s) => {
+    s.LogFile = object({ path: text, name: text }, ['path']);
+    s.LogFileList = object({ data: { type: 'array', items: ref('LogFile') }, page: ref('Page') });
+    d.paths['/widget-kinds/{id}/log-files'] = { get: { operationId: 'WidgetKind_ListLogFiles', parameters: [id, cursor],
+      responses: { 200: answer('LogFileList') } } };
+  });
+  assert.match(files.get('resources.py'), /^ {4}widget_kinds_log_files: WidgetKindsLogFilesResource$/m);
+  assert.match(files.get('resources.py'),
+    /^class WidgetKindsLogFilesResource\(\n {4}ListOfOneMethods\[.*\],\n\):$/m);
+  assert.match(files.get('resources.py'), /^ {4}_path = "\/widget-kinds\/\{id\}\/log-files"$/m);
+  // With `fields`, what the schema requires is there.
+  assert.match(files.get('types.py'), /^class _LogFilePartialRequired\(TypedDict\):\n {4}path: str$/m);
+  assert.match(files.get('types.py'), /any key but path may be missing/);
+});
+
 test('no line is longer than the formatter allows', () => {
   const name = 'WidgetLongName';
   const long = '/remote-export/mac-address-associations';

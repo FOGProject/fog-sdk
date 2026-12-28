@@ -194,11 +194,12 @@ function Write-FgResource {
     Write-FgObject $result $state $Path
 }
 
-# A get when there is an id, else a list.
+# A get when there is an id, else a list. A path with {id} is the list of what
+# belongs to one object: the id is the one of that object.
 function Read-FgResource {
     param($Cmdlet, $Bound, [string] $Path)
     $ErrorActionPreference = 'Stop'
-    if ($Bound.ContainsKey('Id')) {
+    if ($Bound.ContainsKey('Id') -and -not $Path.Contains('{id}')) {
         try {
             $state = Resolve-FgConnection $Bound
             $query = [ordered]@{ fields = $Bound['Fields'] }
@@ -215,7 +216,7 @@ function Read-FgResource {
     try {
         $first = $Bound['First']
         if ($null -ne $first) { Assert-FgCount First $first }
-        $list = Get-FgList $Bound $Path
+        $list = Get-FgList $Bound (Resolve-FgPath $Path $Bound)
     } catch { Write-FgFailure $Cmdlet $_.Exception }
     $left = $first
     $kind = Get-FgKind $Path

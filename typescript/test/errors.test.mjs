@@ -57,6 +57,7 @@ test('ER-4 the class comes from the family of the code', async (t) => {
     [429, 'rate_limit.exceeded', 'FogRateLimitError'],
     [503, 'server.unavailable', 'FogServerError'],
     [500, 'webhook.anything', 'FogServerError'],
+    [400, 'upstream.unavailable', 'FogServerError'],
     [400, 'request.invalid', 'FogRequestError'],
     [400, 'plugin.anything', 'FogPluginError'],
   ];

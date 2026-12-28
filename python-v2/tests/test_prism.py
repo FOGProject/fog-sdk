@@ -145,12 +145,16 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
         for verb, op in item.items():
             called += 1
             base, has_id, action = path.partition("/{id}")
-            resource = by_path.get(base) or by_path[max(filter(base.startswith, by_path), key=len)]
+            # A list of what belongs to one object is a resource with the whole path.
+            own = by_path.get(path) if verb == "get" else None
+            resource = own or by_path.get(base)
+            resource = resource or by_path[max(filter(base.startswith, by_path), key=len)]
             args: list[Any] = [1] if has_id else []
             content = op.get("requestBody", {}).get("content")
             if content:
                 args.append(sample(next(iter(content.values()))["schema"]))
-            listed = verb == "get" and not has_id and hasattr(resource, "list")
+            listed = verb == "get" and (not has_id or resource._path == path)
+            listed = listed and hasattr(resource, "list")
             if listed:
                 name = "list"
             elif action or resource._path != base:
@@ -172,9 +176,18 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             sent.clear()
             try:
                 if listed:
-                    options = {"limit": 2, "sort": ["id"], "fields": ["id"], "filter": {"id": 1}}
+                    # Rows with no id are asked about by the first field the document names.
+                    fields = [
+                        DOCUMENT["components"]["schemas"][
+                            one["schema"]["items"]["$ref"].rpartition("/")[2]
+                        ]["enum"]
+                        for one in map(resolved, op.get("parameters", []))
+                        if one["name"] == "fields"
+                    ]
+                    key = "id" if not fields or "id" in fields[0] else fields[0][0]
+                    options = {"limit": 2, "sort": [key], "fields": [key], "filter": {key: 1}}
                     query: Any = {key: value for key, value in options.items() if key in names}
-                    answer: Any = next(resource.list(**query).by_page())
+                    answer: Any = next(resource.list(*args, **query).by_page())
                     assert isinstance(answer.data, list)
                 else:
                     answer = getattr(resource, name)(*args, **match)

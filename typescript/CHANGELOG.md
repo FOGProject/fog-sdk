@@ -3,6 +3,11 @@
 FOG API v2 is stable. FOG adds to it, and does not remove or change what is
 there. This package follows [semantic versioning](https://semver.org).
 
+### Next version
+
+- The client can read a paged list that belongs to one object. The id of that
+  object comes first: `list(id, query)`. The type is `ListOfOneMethods`.
+
 ## 1.0.0
 
 The first stable version, for the API v2 of FOG 1.9.

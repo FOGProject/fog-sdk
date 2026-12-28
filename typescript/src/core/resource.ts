@@ -42,8 +42,8 @@ export interface Pager<T> extends AsyncIterable<T> {
   byPage(): AsyncIterableIterator<ListPage<T>>;
 }
 
-/** An object asked for with `fields`: the id, and whatever was named. */
-export type Narrowed<T> = Partial<T> & Pick<T, Extract<keyof T, 'id'>>;
+/** An object asked for with `fields`: the id, or what `Kept` names, and whatever was named. */
+export type Narrowed<T, Kept extends keyof T = Extract<keyof T, 'id'>> = Partial<T> & Pick<T, Kept>;
 
 export interface ListQuery<Filter, Field extends string, Sort extends string> {
   filter?: Filter | undefined;
@@ -67,17 +67,28 @@ export interface ModifyOptions extends CallOptions {
   preconditionRetries?: number | undefined;
 }
 
-export interface ListMethods<T, Filter, Field extends string, Sort extends string> {
+export interface ListMethods<
+  T, Filter, Field extends string, Sort extends string, Kept extends keyof T = Extract<keyof T, 'id'>,
+> {
   list(query?: ListQuery<Filter, Field, Sort> & { fields?: undefined }, options?: CallOptions): Pager<T>;
-  list(query: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<Narrowed<T>>;
+  list(query: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<Narrowed<T, Kept>>;
 }
 
-export interface GetMethods<T, Field extends string> {
+/** The list of what belongs to one object: `id` is the one of that object. */
+export interface ListOfOneMethods<
+  T, Filter, Field extends string, Sort extends string, Kept extends keyof T = Extract<keyof T, 'id'>,
+> {
+  list(id: number, query?: ListQuery<Filter, Field, Sort> & { fields?: undefined }, options?: CallOptions): Pager<T>;
+  list(id: number, query: ListQuery<Filter, Field, Sort>, options?: CallOptions): Pager<Narrowed<T, Kept>>;
+}
+
+export interface GetMethods<T, Field extends string, Kept extends keyof T = Extract<keyof T, 'id'>> {
   get(id: number, options: GetOptions<Field> & { fields?: undefined; ifNoneMatch: string }):
     Promise<Result<T> | NotModified>;
   get(id: number, options?: GetOptions<Field> & { fields?: undefined; ifNoneMatch?: undefined }): Promise<Result<T>>;
-  get(id: number, options: GetOptions<Field> & { ifNoneMatch: string }): Promise<Result<Narrowed<T>> | NotModified>;
-  get(id: number, options?: GetOptions<Field> & { ifNoneMatch?: undefined }): Promise<Result<Narrowed<T>>>;
+  get(id: number, options: GetOptions<Field> & { ifNoneMatch: string }):
+    Promise<Result<Narrowed<T, Kept>> | NotModified>;
+  get(id: number, options?: GetOptions<Field> & { ifNoneMatch?: undefined }): Promise<Result<Narrowed<T, Kept>>>;
 }
 
 export interface CreateMethods<Body, T> {
@@ -346,8 +357,12 @@ export const buildResource = (transport: Transport, entry: ResourceEntry): objec
   for (const [name, op] of Object.entries(entry.operations)) {
     const path = (id?: number) => at(`${entry.path}${op.path}`, id);
     if (op.kind === 'list') {
-      methods[name] = (query: object = {}, options: CallOptions = {}) =>
-        pager(transport, path(), query, options);
+      methods[name] = (...args: unknown[]) => {
+        // A list of what belongs to one object takes the id of that object first.
+        const id = op.id ? (args.shift() as number) : undefined;
+        const [query = {}, options = {}] = args as [object?, CallOptions?];
+        return pager(transport, path(id), query, options);
+      };
     } else if (op.kind === 'get') {
       methods[name] = async (
         id: number,

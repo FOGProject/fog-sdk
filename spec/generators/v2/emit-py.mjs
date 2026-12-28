@@ -218,14 +218,20 @@ export function emit(model) {
     return name;
   };
   const partials = new Set();
-  // The object a list or a get gives with `fields`: the id, and what was named.
+  // The object a list or a get gives with `fields`: the id, or what the schema of an object with no id
+  // requires, and what was named.
   const partial = (name) => {
     const own = `${name}Partial`;
     if (!partials.has(own)) {
       partials.add(own);
       added(own, `#/components/schemas/${name}`);
-      classes.push(...typedDict(own, `${name}, asked for with \`fields\`: any key but the id may be missing.`,
-        schemas.get(name).properties, (p) => p.name === 'id', false));
+      const { properties } = schemas.get(name);
+      const hasId = properties.some((p) => p.name === 'id');
+      const kept = (p) => (hasId ? p.name === 'id' : p.required);
+      const names = hasId ? 'the id' : properties.filter(kept).map((p) => p.name).join(', ');
+      const but = names ? ` but ${names}` : '';
+      classes.push(...typedDict(own, `${name}, asked for with \`fields\`: any key${but} may be missing.`,
+        properties, kept, false));
     }
     return `t.${own}`;
   };
@@ -259,7 +265,8 @@ export function emit(model) {
           filter = `t.${dict}`;
         }
         const sort = query.sort ? `t.${query.sort}` : never();
-        generic('ListMethods', named(op.itemSchema), partial(op.itemSchema), filter ?? never(), fields(), sort);
+        generic(op.hasId ? 'ListOfOneMethods' : 'ListMethods',
+          named(op.itemSchema), partial(op.itemSchema), filter ?? never(), fields(), sort);
       } else if (op.kind === 'get') {
         generic('GetMethods', named(op.responseSchema), partial(op.responseSchema), fields());
       } else if (op.kind === 'create') {

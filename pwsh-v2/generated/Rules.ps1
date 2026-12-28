@@ -108,6 +108,10 @@ $script:Rules = @{
             class = 'FogServerError'
         }
         @{
+            match = '*.unavailable'
+            class = 'FogServerError'
+        }
+        @{
             match = 'request.*'
             class = 'FogRequestError'
         }

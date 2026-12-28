@@ -41,6 +41,7 @@ export type {
   GetOptions,
   Item,
   ListMethods,
+  ListOfOneMethods,
   ListPage,
   ListQuery,
   MatchOptions,
