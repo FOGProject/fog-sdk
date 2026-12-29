@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.5885",
+    "fogVersion": "1.9.0-beta.6662",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
@@ -114,7 +114,7 @@
   },
   "stats": {
     "snapshotClasses": 77,
-    "snapshotOperations": 897,
+    "snapshotOperations": 902,
     "tieredClasses": 77,
     "candidateOps": 239,
     "toGenerate": 234,
@@ -14175,6 +14175,20 @@
           "aliases": []
         },
         {
+          "name": "storagePoolID",
+          "type": "integer",
+          "column": null,
+          "nullable": true,
+          "readOnly": false,
+          "updateOnly": false,
+          "sensitive": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
           "name": "mainlink",
           "type": "string",
           "column": null,
@@ -23244,6 +23258,20 @@
           "updateOnly": false,
           "sensitive": false,
           "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "apiOffBy",
+          "type": "string",
+          "column": "uAPIOffBy",
+          "nullable": false,
+          "readOnly": true,
+          "updateOnly": false,
+          "sensitive": false,
+          "maxLength": 20,
           "pattern": null,
           "enum": null,
           "required": false,

@@ -9,6 +9,7 @@ import type {
   DeleteMethods,
   GetMethods,
   ListMethods,
+  ListOfOneMethods,
   ModifyMethods,
   PatchMethods,
   PlainDeleteMethods,
@@ -44,6 +45,14 @@ import type {
   ArchitecturePatch,
   ArchitectureReplace,
   ArchitectureSortField,
+  AvailableInitrd,
+  AvailableInitrdField,
+  AvailableInitrdFilter,
+  AvailableInitrdSortField,
+  AvailableKernel,
+  AvailableKernelField,
+  AvailableKernelFilter,
+  AvailableKernelSortField,
   BootPinCreate,
   BootPinIssued,
   Bundle,
@@ -287,6 +296,10 @@ import type {
   KeySequencePatch,
   KeySequenceReplace,
   KeySequenceSortField,
+  LogFile,
+  LogFileField,
+  LogFileFilter,
+  LogFileSortField,
   MacAddressAssociation,
   MacAddressAssociationField,
   MacAddressAssociationFilter,
@@ -567,12 +580,12 @@ import type {
 } from './types.js';
 
 export interface OpenapiResource {
-  /** Get this document. */
+  /** Get this document. The server makes the document for each request, so it has the resources of the installed plugins too. */
   get(options?: CallOptions): Promise<Result<OpenApiDocument>>;
 }
 
 export interface ServerInformationResource {
-  /** Get the version and the facts of the server that answers. */
+  /** Get the version and the facts of the server that answers. A fact that the server does not know is null. */
   get(options?: CallOptions): Promise<Result<ServerInformation>>;
 }
 
@@ -602,9 +615,9 @@ export interface RemoteExportInventoriesResource {
 }
 
 export interface TasksResource {
-  /** List /tasks. */
+  /** List /tasks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Task, TaskFilter, TaskField, TaskSortField>['list'];
-  /** Get one object of /tasks/{id}. */
+  /** Get one object of /tasks/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Task, TaskField>['get'];
   /** Replace an object. The body holds every writable field. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`. */
   replace: ReplaceMethods<TaskReplace, Task>['replace'];
@@ -612,59 +625,59 @@ export interface TasksResource {
   patch: PatchMethods<TaskPatch, Task>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Task, TaskPatch, Task>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Cancel. The answer is a 409 when nothing is active. A cancel keeps the task and moves it to a final state. It also cancels the snapin job and frees the multicast session, so it is not a write of stateId. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface TaskLogsResource {
-  /** List /task-logs. */
+  /** List /task-logs. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<TaskLog, TaskLogFilter, TaskLogField, TaskLogSortField>['list'];
-  /** Get one object of /task-logs/{id}. */
+  /** Get one object of /task-logs/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<TaskLog, TaskLogField>['get'];
 }
 
 export interface TaskStatesResource {
-  /** List /task-states. */
+  /** List /task-states. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<TaskState, TaskStateFilter, TaskStateField, TaskStateSortField>['list'];
-  /** Create an object in /task-states. */
+  /** Create an object in /task-states. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<TaskStateCreate, TaskState>['create'];
-  /** Get one object of /task-states/{id}. */
+  /** Get one object of /task-states/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<TaskState, TaskStateField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<TaskStateReplace, TaskState>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<TaskStatePatch, TaskState>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<TaskState, TaskStatePatch, TaskState>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface TaskTypesResource {
-  /** List /task-types. */
+  /** List /task-types. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<TaskType, TaskTypeFilter, TaskTypeField, TaskTypeSortField>['list'];
-  /** Create an object in /task-types. */
+  /** Create an object in /task-types. The caller also needs `tasktype.*`. A list of single task types is not enough. An OAuth token needs it as a scope. */
   create: CreateMethods<TaskTypeCreate, TaskType>['create'];
-  /** Get one object of /task-types/{id}. */
+  /** Get one object of /task-types/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<TaskType, TaskTypeField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. The caller also needs `tasktype.*`. A list of single task types is not enough. An OAuth token needs it as a scope. */
   replace: ReplaceMethods<TaskTypeReplace, TaskType>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. The caller also needs `tasktype.*`. A list of single task types is not enough. An OAuth token needs it as a scope. */
   patch: PatchMethods<TaskTypePatch, TaskType>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<TaskType, TaskTypePatch, TaskType>['modify'];
-  /** Delete an object. */
+  /** Delete an object. The caller also needs `tasktype.*`. A list of single task types is not enough. An OAuth token needs it as a scope. */
   delete: DeleteMethods['delete'];
 }
 
 export interface ScheduledTasksResource {
-  /** List /scheduled-tasks. */
+  /** List /scheduled-tasks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ScheduledTask, ScheduledTaskFilter, ScheduledTaskField, ScheduledTaskSortField>['list'];
   /** Create an object in /scheduled-tasks. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. */
   create: CreateMethods<ScheduledTaskCreate, ScheduledTask>['create'];
-  /** Get one object of /scheduled-tasks/{id}. */
+  /** Get one object of /scheduled-tasks/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ScheduledTask, ScheduledTaskField>['get'];
   /** Replace an object. The body holds every writable field. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. */
   replace: ReplaceMethods<ScheduledTaskReplace, ScheduledTask>['replace'];
@@ -672,79 +685,79 @@ export interface ScheduledTasksResource {
   patch: PatchMethods<ScheduledTaskPatch, ScheduledTask>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ScheduledTask, ScheduledTaskPatch, ScheduledTask>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface MulticastSessionsResource {
-  /** List /multicast-sessions. */
+  /** List /multicast-sessions. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<MulticastSession, MulticastSessionFilter, MulticastSessionField, MulticastSessionSortField>['list'];
-  /** Create an object in /multicast-sessions. */
+  /** Create an object in /multicast-sessions. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<MulticastSessionCreate, MulticastSession>['create'];
-  /** Get one object of /multicast-sessions/{id}. */
+  /** Get one object of /multicast-sessions/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<MulticastSession, MulticastSessionField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<MulticastSessionReplace, MulticastSession>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<MulticastSessionPatch, MulticastSession>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<MulticastSession, MulticastSessionPatch, MulticastSession>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Cancel. The answer is a 409 when nothing is active. It cancels the tasks of every host in the session. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface FileDeletionsResource {
-  /** List /file-deletions. */
+  /** List /file-deletions. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<FileDeletion, FileDeletionFilter, FileDeletionField, FileDeletionSortField>['list'];
-  /** Create an object in /file-deletions. */
+  /** Create an object in /file-deletions. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<FileDeletionCreate, FileDeletion>['create'];
-  /** Get one object of /file-deletions/{id}. */
+  /** Get one object of /file-deletions/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<FileDeletion, FileDeletionField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<FileDeletionReplace, FileDeletion>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<FileDeletionPatch, FileDeletion>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<FileDeletion, FileDeletionPatch, FileDeletion>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Cancel. The answer is a 409 when nothing is active. The row stays, in the canceled state. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface NodeFailuresResource {
-  /** List /node-failures. */
+  /** List /node-failures. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<NodeFailure, NodeFailureFilter, NodeFailureField, NodeFailureSortField>['list'];
-  /** Create an object in /node-failures. */
+  /** Create an object in /node-failures. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<NodeFailureCreate, NodeFailure>['create'];
-  /** Get one object of /node-failures/{id}. */
+  /** Get one object of /node-failures/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<NodeFailure, NodeFailureField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<NodeFailureReplace, NodeFailure>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<NodeFailurePatch, NodeFailure>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<NodeFailure, NodeFailurePatch, NodeFailure>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface GroupsResource {
-  /** List /groups. */
+  /** List /groups. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Group, GroupFilter, GroupField, GroupSortField>['list'];
-  /** Create an object in /groups. */
+  /** Create an object in /groups. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<GroupCreate, Group>['create'];
-  /** Get one object of /groups/{id}. */
+  /** Get one object of /groups/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Group, GroupField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. `hostIds` can have any length, but one request can add at most 2500 ids to it. */
   replace: ReplaceMethods<GroupReplace, Group>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. `hostIds` can have any length, but one request can add at most 2500 ids to it. */
   patch: PatchMethods<GroupPatch, Group>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Group, GroupPatch, Group>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A start with `conflicts` as `replace` also needs `task.task`. A task with `firmwareFirst` also needs `tasktype.30`. */
   startTask(id: number, body: GroupTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
@@ -753,19 +766,19 @@ export interface GroupsResource {
 }
 
 export interface HostsResource {
-  /** List /hosts. */
+  /** List /hosts. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Host, HostFilter, HostField, HostSortField>['list'];
-  /** Create an object in /hosts. */
+  /** Create an object in /hosts. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostCreate, Host>['create'];
-  /** Get one object of /hosts/{id}. */
+  /** Get one object of /hosts/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Host, HostField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostReplace, Host>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostPatch, Host>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Host, HostPatch, Host>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Start a task. The caller also needs the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`. */
   startTask(id: number, body: HostTaskStart, options?: CallOptions & PostOptions): Promise<Result<StartedTasks>>;
@@ -776,213 +789,213 @@ export interface HostsResource {
 }
 
 export interface InventoriesResource {
-  /** List /inventories. */
+  /** List /inventories. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Inventory, InventoryFilter, InventoryField, InventorySortField>['list'];
-  /** Create an object in /inventories. */
+  /** Create an object in /inventories. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<InventoryCreate, Inventory>['create'];
-  /** Get one object of /inventories/{id}. */
+  /** Get one object of /inventories/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Inventory, InventoryField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<InventoryReplace, Inventory>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<InventoryPatch, Inventory>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Inventory, InventoryPatch, Inventory>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface MacAddressAssociationsResource {
-  /** List /mac-address-associations. */
+  /** List /mac-address-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<MacAddressAssociation, MacAddressAssociationFilter, MacAddressAssociationField, MacAddressAssociationSortField>['list'];
-  /** Get one object of /mac-address-associations/{id}. */
+  /** Get one object of /mac-address-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<MacAddressAssociation, MacAddressAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<MacAddressAssociationReplace, MacAddressAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<MacAddressAssociationPatch, MacAddressAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<MacAddressAssociation, MacAddressAssociationPatch, MacAddressAssociation>['modify'];
 }
 
 export interface HostAutoLogoutsResource {
-  /** List /host-auto-logouts. */
+  /** List /host-auto-logouts. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostAutoLogout, HostAutoLogoutFilter, HostAutoLogoutField, HostAutoLogoutSortField>['list'];
-  /** Create an object in /host-auto-logouts. */
+  /** Create an object in /host-auto-logouts. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostAutoLogoutCreate, HostAutoLogout>['create'];
-  /** Get one object of /host-auto-logouts/{id}. */
+  /** Get one object of /host-auto-logouts/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostAutoLogout, HostAutoLogoutField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostAutoLogoutReplace, HostAutoLogout>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostAutoLogoutPatch, HostAutoLogout>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostAutoLogout, HostAutoLogoutPatch, HostAutoLogout>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostFactStatesResource {
-  /** List /host-fact-states. */
+  /** List /host-fact-states. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostFactState, HostFactStateFilter, HostFactStateField, HostFactStateSortField>['list'];
-  /** Create an object in /host-fact-states. */
+  /** Create an object in /host-fact-states. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostFactStateCreate, HostFactState>['create'];
-  /** Get one object of /host-fact-states/{id}. */
+  /** Get one object of /host-fact-states/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostFactState, HostFactStateField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostFactStateReplace, HostFactState>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostFactStatePatch, HostFactState>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostFactState, HostFactStatePatch, HostFactState>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostSoftwareResource {
-  /** List /host-software. */
+  /** List /host-software. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostSoftware, HostSoftwareFilter, HostSoftwareField, HostSoftwareSortField>['list'];
-  /** Create an object in /host-software. */
+  /** Create an object in /host-software. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostSoftwareCreate, HostSoftware>['create'];
-  /** Get one object of /host-software/{id}. */
+  /** Get one object of /host-software/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostSoftware, HostSoftwareField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostSoftwareReplace, HostSoftware>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostSoftwarePatch, HostSoftware>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostSoftware, HostSoftwarePatch, HostSoftware>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostDirectoriesResource {
-  /** List /host-directories. */
+  /** List /host-directories. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostDirectory, HostDirectoryFilter, HostDirectoryField, HostDirectorySortField>['list'];
-  /** Get one object of /host-directories/{id}. */
+  /** Get one object of /host-directories/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostDirectory, HostDirectoryField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostDirectoryReplace, HostDirectory>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostDirectoryPatch, HostDirectory>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostDirectory, HostDirectoryPatch, HostDirectory>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostNetworksResource {
-  /** List /host-networks. */
+  /** List /host-networks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostNetwork, HostNetworkFilter, HostNetworkField, HostNetworkSortField>['list'];
-  /** Create an object in /host-networks. */
+  /** Create an object in /host-networks. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostNetworkCreate, HostNetwork>['create'];
-  /** Get one object of /host-networks/{id}. */
+  /** Get one object of /host-networks/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostNetwork, HostNetworkField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostNetworkReplace, HostNetwork>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostNetworkPatch, HostNetwork>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostNetwork, HostNetworkPatch, HostNetwork>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostPrintersResource {
-  /** List /host-printers. */
+  /** List /host-printers. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostPrinter, HostPrinterFilter, HostPrinterField, HostPrinterSortField>['list'];
-  /** Create an object in /host-printers. */
+  /** Create an object in /host-printers. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostPrinterCreate, HostPrinter>['create'];
-  /** Get one object of /host-printers/{id}. */
+  /** Get one object of /host-printers/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostPrinter, HostPrinterField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostPrinterReplace, HostPrinter>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostPrinterPatch, HostPrinter>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostPrinter, HostPrinterPatch, HostPrinter>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostSpoolersResource {
-  /** List /host-spoolers. */
+  /** List /host-spoolers. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostSpooler, HostSpoolerFilter, HostSpoolerField, HostSpoolerSortField>['list'];
-  /** Create an object in /host-spoolers. */
+  /** Create an object in /host-spoolers. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostSpoolerCreate, HostSpooler>['create'];
-  /** Get one object of /host-spoolers/{id}. */
+  /** Get one object of /host-spoolers/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostSpooler, HostSpoolerField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostSpoolerReplace, HostSpooler>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostSpoolerPatch, HostSpooler>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostSpooler, HostSpoolerPatch, HostSpooler>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HostUserSessionsResource {
-  /** List /host-user-sessions. */
+  /** List /host-user-sessions. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HostUserSession, HostUserSessionFilter, HostUserSessionField, HostUserSessionSortField>['list'];
-  /** Create an object in /host-user-sessions. */
+  /** Create an object in /host-user-sessions. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HostUserSessionCreate, HostUserSession>['create'];
-  /** Get one object of /host-user-sessions/{id}. */
+  /** Get one object of /host-user-sessions/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HostUserSession, HostUserSessionField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HostUserSessionReplace, HostUserSession>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HostUserSessionPatch, HostUserSession>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HostUserSession, HostUserSessionPatch, HostUserSession>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface PowerManagementEntriesResource {
-  /** List /power-management-entries. */
+  /** List /power-management-entries. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<PowerManagementEntry, PowerManagementEntryFilter, PowerManagementEntryField, PowerManagementEntrySortField>['list'];
-  /** Create an object in /power-management-entries. */
+  /** Create an object in /power-management-entries. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<PowerManagementEntryCreate, PowerManagementEntry>['create'];
-  /** Get one object of /power-management-entries/{id}. */
+  /** Get one object of /power-management-entries/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<PowerManagementEntry, PowerManagementEntryField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<PowerManagementEntryReplace, PowerManagementEntry>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<PowerManagementEntryPatch, PowerManagementEntry>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<PowerManagementEntry, PowerManagementEntryPatch, PowerManagementEntry>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface AgentWakesResource {
-  /** List /agent-wakes. */
+  /** List /agent-wakes. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<AgentWake, AgentWakeFilter, AgentWakeField, AgentWakeSortField>['list'];
-  /** Create an object in /agent-wakes. */
+  /** Create an object in /agent-wakes. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<AgentWakeCreate, AgentWake>['create'];
-  /** Get one object of /agent-wakes/{id}. */
+  /** Get one object of /agent-wakes/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<AgentWake, AgentWakeField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<AgentWakeReplace, AgentWake>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<AgentWakePatch, AgentWake>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<AgentWake, AgentWakePatch, AgentWake>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface ImagesResource {
-  /** List /images. */
+  /** List /images. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Image, ImageFilter, ImageField, ImageSortField>['list'];
-  /** Create an object in /images. */
+  /** Create an object in /images. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ImageCreate, Image>['create'];
-  /** Get one object of /images/{id}. */
+  /** Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Image, ImageField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ImageReplace, Image>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ImagePatch, Image>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Image, ImagePatch, Image>['modify'];
@@ -1007,871 +1020,886 @@ export interface ImagesResource {
 }
 
 export interface ImageAssociationsResource {
-  /** List /image-associations. */
+  /** List /image-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImageAssociation, ImageAssociationFilter, ImageAssociationField, ImageAssociationSortField>['list'];
-  /** Get one object of /image-associations/{id}. */
+  /** Get one object of /image-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImageAssociation, ImageAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ImageAssociationReplace, ImageAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ImageAssociationPatch, ImageAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ImageAssociation, ImageAssociationPatch, ImageAssociation>['modify'];
 }
 
 export interface ImagePartitionTypesResource {
-  /** List /image-partition-types. */
+  /** List /image-partition-types. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImagePartitionType, ImagePartitionTypeFilter, ImagePartitionTypeField, ImagePartitionTypeSortField>['list'];
-  /** Create an object in /image-partition-types. */
+  /** Create an object in /image-partition-types. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ImagePartitionTypeCreate, ImagePartitionType>['create'];
-  /** Get one object of /image-partition-types/{id}. */
+  /** Get one object of /image-partition-types/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImagePartitionType, ImagePartitionTypeField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ImagePartitionTypeReplace, ImagePartitionType>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ImagePartitionTypePatch, ImagePartitionType>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ImagePartitionType, ImagePartitionTypePatch, ImagePartitionType>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface ImageTypesResource {
-  /** List /image-types. */
+  /** List /image-types. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImageType, ImageTypeFilter, ImageTypeField, ImageTypeSortField>['list'];
-  /** Create an object in /image-types. */
+  /** Create an object in /image-types. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ImageTypeCreate, ImageType>['create'];
-  /** Get one object of /image-types/{id}. */
+  /** Get one object of /image-types/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImageType, ImageTypeField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ImageTypeReplace, ImageType>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ImageTypePatch, ImageType>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ImageType, ImageTypePatch, ImageType>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface OperatingSystemsResource {
-  /** List /operating-systems. */
+  /** List /operating-systems. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<OperatingSystem, OperatingSystemFilter, OperatingSystemField, OperatingSystemSortField>['list'];
-  /** Create an object in /operating-systems. */
+  /** Create an object in /operating-systems. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<OperatingSystemCreate, OperatingSystem>['create'];
-  /** Get one object of /operating-systems/{id}. */
+  /** Get one object of /operating-systems/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<OperatingSystem, OperatingSystemField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<OperatingSystemReplace, OperatingSystem>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<OperatingSystemPatch, OperatingSystem>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<OperatingSystem, OperatingSystemPatch, OperatingSystem>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface ArchitecturesResource {
-  /** List /architectures. */
+  /** List /architectures. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Architecture, ArchitectureFilter, ArchitectureField, ArchitectureSortField>['list'];
-  /** Create an object in /architectures. */
+  /** Create an object in /architectures. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ArchitectureCreate, Architecture>['create'];
-  /** Get one object of /architectures/{id}. */
+  /** Get one object of /architectures/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Architecture, ArchitectureField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ArchitectureReplace, Architecture>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ArchitecturePatch, Architecture>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Architecture, ArchitecturePatch, Architecture>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SnapinsResource {
-  /** List /snapins. */
+  /** List /snapins. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Snapin, SnapinFilter, SnapinField, SnapinSortField>['list'];
-  /** Create an object in /snapins. */
+  /** Create an object in /snapins. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SnapinCreate, Snapin>['create'];
-  /** Get one object of /snapins/{id}. */
+  /** Get one object of /snapins/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Snapin, SnapinField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SnapinReplace, Snapin>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SnapinPatch, Snapin>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Snapin, SnapinPatch, Snapin>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SnapinAssociationsResource {
-  /** List /snapin-associations. */
+  /** List /snapin-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SnapinAssociation, SnapinAssociationFilter, SnapinAssociationField, SnapinAssociationSortField>['list'];
-  /** Get one object of /snapin-associations/{id}. */
+  /** Get one object of /snapin-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SnapinAssociation, SnapinAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SnapinAssociationReplace, SnapinAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SnapinAssociationPatch, SnapinAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SnapinAssociation, SnapinAssociationPatch, SnapinAssociation>['modify'];
 }
 
 export interface SnapinGroupAssociationsResource {
-  /** List /snapin-group-associations. */
+  /** List /snapin-group-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SnapinGroupAssociation, SnapinGroupAssociationFilter, SnapinGroupAssociationField, SnapinGroupAssociationSortField>['list'];
-  /** Get one object of /snapin-group-associations/{id}. */
+  /** Get one object of /snapin-group-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SnapinGroupAssociation, SnapinGroupAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SnapinGroupAssociationReplace, SnapinGroupAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SnapinGroupAssociationPatch, SnapinGroupAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SnapinGroupAssociation, SnapinGroupAssociationPatch, SnapinGroupAssociation>['modify'];
 }
 
 export interface SnapinJobsResource {
-  /** List /snapin-jobs. */
+  /** List /snapin-jobs. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SnapinJob, SnapinJobFilter, SnapinJobField, SnapinJobSortField>['list'];
-  /** Create an object in /snapin-jobs. */
+  /** Create an object in /snapin-jobs. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SnapinJobCreate, SnapinJob>['create'];
-  /** Get one object of /snapin-jobs/{id}. */
+  /** Get one object of /snapin-jobs/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SnapinJob, SnapinJobField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SnapinJobReplace, SnapinJob>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SnapinJobPatch, SnapinJob>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SnapinJob, SnapinJobPatch, SnapinJob>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Cancel. The answer is a 409 when nothing is active. It cancels every snapin task of the job. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface SnapinTasksResource {
-  /** List /snapin-tasks. */
+  /** List /snapin-tasks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SnapinTask, SnapinTaskFilter, SnapinTaskField, SnapinTaskSortField>['list'];
-  /** Create an object in /snapin-tasks. */
+  /** Create an object in /snapin-tasks. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SnapinTaskCreate, SnapinTask>['create'];
-  /** Get one object of /snapin-tasks/{id}. */
+  /** Get one object of /snapin-tasks/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SnapinTask, SnapinTaskField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SnapinTaskReplace, SnapinTask>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SnapinTaskPatch, SnapinTask>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SnapinTask, SnapinTaskPatch, SnapinTask>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Cancel. The answer is a 409 when nothing is active. It can also finish the job the task belongs to. */
   cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface PrintersResource {
-  /** List /printers. */
+  /** List /printers. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Printer, PrinterFilter, PrinterField, PrinterSortField>['list'];
-  /** Create an object in /printers. */
+  /** Create an object in /printers. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<PrinterCreate, Printer>['create'];
-  /** Get one object of /printers/{id}. */
+  /** Get one object of /printers/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Printer, PrinterField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<PrinterReplace, Printer>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<PrinterPatch, Printer>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Printer, PrinterPatch, Printer>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface PrinterAssociationsResource {
-  /** List /printer-associations. */
+  /** List /printer-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<PrinterAssociation, PrinterAssociationFilter, PrinterAssociationField, PrinterAssociationSortField>['list'];
-  /** Get one object of /printer-associations/{id}. */
+  /** Get one object of /printer-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<PrinterAssociation, PrinterAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<PrinterAssociationReplace, PrinterAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<PrinterAssociationPatch, PrinterAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<PrinterAssociation, PrinterAssociationPatch, PrinterAssociation>['modify'];
 }
 
 export interface ModulesResource {
-  /** List /modules. */
+  /** List /modules. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Module, ModuleFilter, ModuleField, ModuleSortField>['list'];
-  /** Get one object of /modules/{id}. */
+  /** Get one object of /modules/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Module, ModuleField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ModuleReplace, Module>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ModulePatch, Module>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Module, ModulePatch, Module>['modify'];
 }
 
 export interface ModuleAssociationsResource {
-  /** List /module-associations. */
+  /** List /module-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ModuleAssociation, ModuleAssociationFilter, ModuleAssociationField, ModuleAssociationSortField>['list'];
-  /** Create an object in /module-associations. */
+  /** Create an object in /module-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ModuleAssociationCreate, ModuleAssociation>['create'];
-  /** Get one object of /module-associations/{id}. */
+  /** Get one object of /module-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ModuleAssociation, ModuleAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ModuleAssociationReplace, ModuleAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ModuleAssociationPatch, ModuleAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ModuleAssociation, ModuleAssociationPatch, ModuleAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface StorageGroupsResource {
-  /** List /storage-groups. */
+  /** List /storage-groups. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<StorageGroup, StorageGroupFilter, StorageGroupField, StorageGroupSortField>['list'];
-  /** Create an object in /storage-groups. */
+  /** Create an object in /storage-groups. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<StorageGroupCreate, StorageGroup>['create'];
-  /** Get one object of /storage-groups/{id}. */
+  /** Get one object of /storage-groups/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<StorageGroup, StorageGroupField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<StorageGroupReplace, StorageGroup>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<StorageGroupPatch, StorageGroup>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<StorageGroup, StorageGroupPatch, StorageGroup>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Put snapin files on the master node of the storage group. Name the multipart field `snapinFiles[]` to send several files, one part for each. `snapinFiles` without the brackets is one file. When that name is there more than once, the server gets only the last file and cannot tell that there were others. */
   uploadSnapinFiles(id: number, body: SnapinFilesUpload, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface StorageNodesResource {
-  /** List /storage-nodes. */
+  /** List /storage-nodes. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<StorageNode, StorageNodeFilter, StorageNodeField, StorageNodeSortField>['list'];
-  /** Create an object in /storage-nodes. */
+  /** Create an object in /storage-nodes. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<StorageNodeCreate, StorageNode>['create'];
-  /** Get one object of /storage-nodes/{id}. */
+  /** Get one object of /storage-nodes/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<StorageNode, StorageNodeField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<StorageNodeReplace, StorageNode>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<StorageNodePatch, StorageNode>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<StorageNode, StorageNodePatch, StorageNode>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SyncPathsResource {
-  /** List /sync-paths. */
+  /** List /sync-paths. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SyncPath, SyncPathFilter, SyncPathField, SyncPathSortField>['list'];
-  /** Get one object of /sync-paths/{id}. */
+  /** Get one object of /sync-paths/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SyncPath, SyncPathField>['get'];
 }
 
 export interface SyncPathAssociationsResource {
-  /** List /sync-path-associations. */
+  /** List /sync-path-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SyncPathAssociation, SyncPathAssociationFilter, SyncPathAssociationField, SyncPathAssociationSortField>['list'];
-  /** Get one object of /sync-path-associations/{id}. */
+  /** Get one object of /sync-path-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SyncPathAssociation, SyncPathAssociationField>['get'];
 }
 
 export interface SoftwareResource {
-  /** List /software. */
+  /** List /software. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Software, SoftwareFilter, SoftwareField, SoftwareSortField>['list'];
-  /** Create an object in /software. */
+  /** Create an object in /software. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SoftwareCreate, Software>['create'];
-  /** Get one object of /software/{id}. */
+  /** Get one object of /software/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Software, SoftwareField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SoftwareReplace, Software>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SoftwarePatch, Software>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Software, SoftwarePatch, Software>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SoftwareAssociationsResource {
-  /** List /software-associations. */
+  /** List /software-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SoftwareAssociation, SoftwareAssociationFilter, SoftwareAssociationField, SoftwareAssociationSortField>['list'];
-  /** Create an object in /software-associations. */
+  /** Create an object in /software-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SoftwareAssociationCreate, SoftwareAssociation>['create'];
-  /** Get one object of /software-associations/{id}. */
+  /** Get one object of /software-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SoftwareAssociation, SoftwareAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SoftwareAssociationReplace, SoftwareAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SoftwareAssociationPatch, SoftwareAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SoftwareAssociation, SoftwareAssociationPatch, SoftwareAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface GroupSoftwareAssociationsResource {
-  /** List /group-software-associations. */
+  /** List /group-software-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<GroupSoftwareAssociation, GroupSoftwareAssociationFilter, GroupSoftwareAssociationField, GroupSoftwareAssociationSortField>['list'];
-  /** Create an object in /group-software-associations. */
+  /** Create an object in /group-software-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<GroupSoftwareAssociationCreate, GroupSoftwareAssociation>['create'];
-  /** Get one object of /group-software-associations/{id}. */
+  /** Get one object of /group-software-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<GroupSoftwareAssociation, GroupSoftwareAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<GroupSoftwareAssociationReplace, GroupSoftwareAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<GroupSoftwareAssociationPatch, GroupSoftwareAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<GroupSoftwareAssociation, GroupSoftwareAssociationPatch, GroupSoftwareAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SoftwareStatusesResource {
-  /** List /software-statuses. */
+  /** List /software-statuses. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<SoftwareStatus, SoftwareStatusFilter, SoftwareStatusField, SoftwareStatusSortField>['list'];
-  /** Create an object in /software-statuses. */
+  /** Create an object in /software-statuses. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SoftwareStatusCreate, SoftwareStatus>['create'];
-  /** Get one object of /software-statuses/{id}. */
+  /** Get one object of /software-statuses/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<SoftwareStatus, SoftwareStatusField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SoftwareStatusReplace, SoftwareStatus>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SoftwareStatusPatch, SoftwareStatus>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<SoftwareStatus, SoftwareStatusPatch, SoftwareStatus>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface BundlesResource {
-  /** List /bundles. */
+  /** List /bundles. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Bundle, BundleFilter, BundleField, BundleSortField>['list'];
-  /** Create an object in /bundles. */
+  /** Create an object in /bundles. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<BundleCreate, Bundle>['create'];
-  /** Get one object of /bundles/{id}. */
+  /** Get one object of /bundles/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Bundle, BundleField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<BundleReplace, Bundle>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<BundlePatch, Bundle>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Bundle, BundlePatch, Bundle>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface BundleItemsResource {
-  /** List /bundle-items. */
+  /** List /bundle-items. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<BundleItem, BundleItemFilter, BundleItemField, BundleItemSortField>['list'];
-  /** Create an object in /bundle-items. */
+  /** Create an object in /bundle-items. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<BundleItemCreate, BundleItem>['create'];
-  /** Get one object of /bundle-items/{id}. */
+  /** Get one object of /bundle-items/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<BundleItem, BundleItemField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<BundleItemReplace, BundleItem>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<BundleItemPatch, BundleItem>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<BundleItem, BundleItemPatch, BundleItem>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface BundleAssociationsResource {
-  /** List /bundle-associations. */
+  /** List /bundle-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<BundleAssociation, BundleAssociationFilter, BundleAssociationField, BundleAssociationSortField>['list'];
-  /** Create an object in /bundle-associations. */
+  /** Create an object in /bundle-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<BundleAssociationCreate, BundleAssociation>['create'];
-  /** Get one object of /bundle-associations/{id}. */
+  /** Get one object of /bundle-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<BundleAssociation, BundleAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<BundleAssociationReplace, BundleAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<BundleAssociationPatch, BundleAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<BundleAssociation, BundleAssociationPatch, BundleAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface GroupBundleAssociationsResource {
-  /** List /group-bundle-associations. */
+  /** List /group-bundle-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<GroupBundleAssociation, GroupBundleAssociationFilter, GroupBundleAssociationField, GroupBundleAssociationSortField>['list'];
-  /** Create an object in /group-bundle-associations. */
+  /** Create an object in /group-bundle-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<GroupBundleAssociationCreate, GroupBundleAssociation>['create'];
-  /** Get one object of /group-bundle-associations/{id}. */
+  /** Get one object of /group-bundle-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<GroupBundleAssociation, GroupBundleAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<GroupBundleAssociationReplace, GroupBundleAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<GroupBundleAssociationPatch, GroupBundleAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<GroupBundleAssociation, GroupBundleAssociationPatch, GroupBundleAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HardwareModelBundleAssociationsResource {
-  /** List /hardware-model-bundle-associations. */
+  /** List /hardware-model-bundle-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationFilter, HardwareModelBundleAssociationField, HardwareModelBundleAssociationSortField>['list'];
-  /** Create an object in /hardware-model-bundle-associations. */
+  /** Create an object in /hardware-model-bundle-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareModelBundleAssociationCreate, HardwareModelBundleAssociation>['create'];
-  /** Get one object of /hardware-model-bundle-associations/{id}. */
+  /** Get one object of /hardware-model-bundle-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareModelBundleAssociationReplace, HardwareModelBundleAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareModelBundleAssociation, HardwareModelBundleAssociationPatch, HardwareModelBundleAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HardwareManufacturersResource {
-  /** List /hardware-manufacturers. */
+  /** List /hardware-manufacturers. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareManufacturer, HardwareManufacturerFilter, HardwareManufacturerField, HardwareManufacturerSortField>['list'];
-  /** Create an object in /hardware-manufacturers. */
+  /** Create an object in /hardware-manufacturers. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareManufacturerCreate, HardwareManufacturer>['create'];
-  /** Get one object of /hardware-manufacturers/{id}. */
+  /** Get one object of /hardware-manufacturers/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareManufacturer, HardwareManufacturerField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareManufacturerReplace, HardwareManufacturer>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareManufacturerPatch, HardwareManufacturer>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareManufacturer, HardwareManufacturerPatch, HardwareManufacturer>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HardwareManufacturerAliasesResource {
-  /** List /hardware-manufacturer-aliases. */
+  /** List /hardware-manufacturer-aliases. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareManufacturerAlias, HardwareManufacturerAliasFilter, HardwareManufacturerAliasField, HardwareManufacturerAliasSortField>['list'];
-  /** Create an object in /hardware-manufacturer-aliases. */
+  /** Create an object in /hardware-manufacturer-aliases. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareManufacturerAliasCreate, HardwareManufacturerAlias>['create'];
-  /** Get one object of /hardware-manufacturer-aliases/{id}. */
+  /** Get one object of /hardware-manufacturer-aliases/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareManufacturerAlias, HardwareManufacturerAliasField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareManufacturerAliasReplace, HardwareManufacturerAlias>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareManufacturerAliasPatch, HardwareManufacturerAlias>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareManufacturerAlias, HardwareManufacturerAliasPatch, HardwareManufacturerAlias>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HardwareModelsResource {
-  /** List /hardware-models. */
+  /** List /hardware-models. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareModel, HardwareModelFilter, HardwareModelField, HardwareModelSortField>['list'];
-  /** Create an object in /hardware-models. */
+  /** Create an object in /hardware-models. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareModelCreate, HardwareModel>['create'];
-  /** Get one object of /hardware-models/{id}. */
+  /** Get one object of /hardware-models/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareModel, HardwareModelField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareModelReplace, HardwareModel>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareModelPatch, HardwareModel>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareModel, HardwareModelPatch, HardwareModel>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
-  /** List the firmware minimum versions for a hardware model. */
+  /** List the firmware minimum versions for a hardware model. Each entry has the GUID of a device, the lowest version that is accepted, and the format of that version. */
   getFirmwareMinimums(id: number, options?: CallOptions): Promise<Result<FirmwareMinimumList>>;
   /** Set or remove the minimum version for one device GUID. Requires hardwaremodel.edit and firmware.approve. A null version removes the minimum for that GUID. */
   setFirmwareMinimum(id: number, body: FirmwareMinimumChange, options?: CallOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface HardwareModelRulesResource {
-  /** List /hardware-model-rules. */
+  /** List /hardware-model-rules. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareModelRule, HardwareModelRuleFilter, HardwareModelRuleField, HardwareModelRuleSortField>['list'];
-  /** Create an object in /hardware-model-rules. */
+  /** Create an object in /hardware-model-rules. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareModelRuleCreate, HardwareModelRule>['create'];
-  /** Get one object of /hardware-model-rules/{id}. */
+  /** Get one object of /hardware-model-rules/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareModelRule, HardwareModelRuleField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareModelRuleReplace, HardwareModelRule>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareModelRulePatch, HardwareModelRule>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareModelRule, HardwareModelRulePatch, HardwareModelRule>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HardwareModelImageAssociationsResource {
-  /** List /hardware-model-image-associations. */
+  /** List /hardware-model-image-associations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HardwareModelImageAssociation, HardwareModelImageAssociationFilter, HardwareModelImageAssociationField, HardwareModelImageAssociationSortField>['list'];
-  /** Create an object in /hardware-model-image-associations. */
+  /** Create an object in /hardware-model-image-associations. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HardwareModelImageAssociationCreate, HardwareModelImageAssociation>['create'];
-  /** Get one object of /hardware-model-image-associations/{id}. */
+  /** Get one object of /hardware-model-image-associations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HardwareModelImageAssociation, HardwareModelImageAssociationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HardwareModelImageAssociationReplace, HardwareModelImageAssociation>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HardwareModelImageAssociationPatch, HardwareModelImageAssociation>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HardwareModelImageAssociation, HardwareModelImageAssociationPatch, HardwareModelImageAssociation>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface UsersResource {
-  /** List /users. */
+  /** List /users. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<User, UserFilter, UserField, UserSortField>['list'];
-  /** Create an object in /users. */
+  /** Create an object in /users. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<UserCreate, User>['create'];
-  /** Get one object of /users/{id}. */
+  /** Get one object of /users/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<User, UserField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<UserReplace, User>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<UserPatch, User>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<User, UserPatch, User>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface UserGroupsResource {
-  /** List /user-groups. */
+  /** List /user-groups. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<UserGroup, UserGroupFilter, UserGroupField, UserGroupSortField>['list'];
-  /** Create an object in /user-groups. */
+  /** Create an object in /user-groups. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<UserGroupCreate, UserGroup>['create'];
-  /** Get one object of /user-groups/{id}. */
+  /** Get one object of /user-groups/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<UserGroup, UserGroupField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. `userIds` can have any length, but one request can add at most 2500 ids to it. */
   replace: ReplaceMethods<UserGroupReplace, UserGroup>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it. */
   patch: PatchMethods<UserGroupPatch, UserGroup>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<UserGroup, UserGroupPatch, UserGroup>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface RolesResource {
-  /** List /roles. */
+  /** List /roles. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Role, RoleFilter, RoleField, RoleSortField>['list'];
-  /** Create an object in /roles. */
+  /** Create an object in /roles. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<RoleCreate, Role>['create'];
-  /** Get one object of /roles/{id}. */
+  /** Get one object of /roles/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Role, RoleField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. `userIds` can have any length, but one request can add at most 2500 ids to it. */
   replace: ReplaceMethods<RoleReplace, Role>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it. */
   patch: PatchMethods<RolePatch, Role>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Role, RolePatch, Role>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface RolePermissionsResource {
-  /** List /role-permissions. */
+  /** List /role-permissions. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<RolePermission, RolePermissionFilter, RolePermissionField, RolePermissionSortField>['list'];
-  /** Create an object in /role-permissions. */
+  /** Create an object in /role-permissions. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<RolePermissionCreate, RolePermission>['create'];
-  /** Get one object of /role-permissions/{id}. */
+  /** Get one object of /role-permissions/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<RolePermission, RolePermissionField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<RolePermissionReplace, RolePermission>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<RolePermissionPatch, RolePermission>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<RolePermission, RolePermissionPatch, RolePermission>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SitesResource {
-  /** List /sites. */
+  /** List /sites. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Site, SiteFilter, SiteField, SiteSortField>['list'];
-  /** Create an object in /sites. */
+  /** Create an object in /sites. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SiteCreate, Site>['create'];
-  /** Get one object of /sites/{id}. */
+  /** Get one object of /sites/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Site, SiteField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SiteReplace, Site>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SitePatch, Site>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Site, SitePatch, Site>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface UserTrackingEntriesResource {
-  /** List /user-tracking-entries. */
+  /** List /user-tracking-entries. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<UserTrackingEntry, UserTrackingEntryFilter, UserTrackingEntryField, UserTrackingEntrySortField>['list'];
-  /** Get one object of /user-tracking-entries/{id}. */
+  /** Get one object of /user-tracking-entries/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<UserTrackingEntry, UserTrackingEntryField>['get'];
 }
 
 export interface IpxeEntriesResource {
-  /** List /ipxe-entries. */
+  /** List /ipxe-entries. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<IpxeEntry, IpxeEntryFilter, IpxeEntryField, IpxeEntrySortField>['list'];
-  /** Create an object in /ipxe-entries. */
+  /** Create an object in /ipxe-entries. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<IpxeEntryCreate, IpxeEntry>['create'];
-  /** Get one object of /ipxe-entries/{id}. */
+  /** Get one object of /ipxe-entries/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<IpxeEntry, IpxeEntryField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<IpxeEntryReplace, IpxeEntry>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<IpxeEntryPatch, IpxeEntry>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<IpxeEntry, IpxeEntryPatch, IpxeEntry>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface KeySequencesResource {
-  /** List /key-sequences. */
+  /** List /key-sequences. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<KeySequence, KeySequenceFilter, KeySequenceField, KeySequenceSortField>['list'];
-  /** Create an object in /key-sequences. */
+  /** Create an object in /key-sequences. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<KeySequenceCreate, KeySequence>['create'];
-  /** Get one object of /key-sequences/{id}. */
+  /** Get one object of /key-sequences/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<KeySequence, KeySequenceField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<KeySequenceReplace, KeySequence>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<KeySequencePatch, KeySequence>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<KeySequence, KeySequencePatch, KeySequence>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface PxeMenuOptionsResource {
-  /** List /pxe-menu-options. */
+  /** List /pxe-menu-options. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<PxeMenuOption, PxeMenuOptionFilter, PxeMenuOptionField, PxeMenuOptionSortField>['list'];
-  /** Create an object in /pxe-menu-options. */
+  /** Create an object in /pxe-menu-options. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<PxeMenuOptionCreate, PxeMenuOption>['create'];
-  /** Get one object of /pxe-menu-options/{id}. */
+  /** Get one object of /pxe-menu-options/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<PxeMenuOption, PxeMenuOptionField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<PxeMenuOptionReplace, PxeMenuOption>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<PxeMenuOptionPatch, PxeMenuOption>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<PxeMenuOption, PxeMenuOptionPatch, PxeMenuOption>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface RegistrationProfilesResource {
-  /** List /registration-profiles. */
+  /** List /registration-profiles. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<RegistrationProfile, RegistrationProfileFilter, RegistrationProfileField, RegistrationProfileSortField>['list'];
-  /** Create an object in /registration-profiles. */
+  /** Create an object in /registration-profiles. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<RegistrationProfileCreate, RegistrationProfile>['create'];
-  /** Get one object of /registration-profiles/{id}. */
+  /** Get one object of /registration-profiles/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<RegistrationProfile, RegistrationProfileField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<RegistrationProfileReplace, RegistrationProfile>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<RegistrationProfilePatch, RegistrationProfile>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<RegistrationProfile, RegistrationProfilePatch, RegistrationProfile>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface SettingsResource {
-  /** List /settings. */
+  /** List /settings. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Setting, SettingFilter, SettingField, SettingSortField>['list'];
-  /** Create an object in /settings. */
+  /** Create an object in /settings. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<SettingCreate, Setting>['create'];
-  /** Get one object of /settings/{id}. */
+  /** Get one object of /settings/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Setting, SettingField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<SettingReplace, Setting>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<SettingPatch, Setting>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Setting, SettingPatch, Setting>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface PluginsResource {
-  /** List /plugins. */
+  /** List /plugins. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Plugin, PluginFilter, PluginField, PluginSortField>['list'];
-  /** Create an object in /plugins. */
+  /** Create an object in /plugins. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<PluginCreate, Plugin>['create'];
-  /** Get one object of /plugins/{id}. */
+  /** Get one object of /plugins/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Plugin, PluginField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<PluginReplace, Plugin>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<PluginPatch, Plugin>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Plugin, PluginPatch, Plugin>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Install a plugin. It runs the schema steps of the plugin. A write of the installed field would not. */
   install(id: number, options?: CallOptions & PostOptions): Promise<Result<Plugin>>;
 }
 
 export interface HookEventsResource {
-  /** List /hook-events. */
+  /** List /hook-events. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HookEvent, HookEventFilter, HookEventField, HookEventSortField>['list'];
-  /** Create an object in /hook-events. */
+  /** Create an object in /hook-events. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<HookEventCreate, HookEvent>['create'];
-  /** Get one object of /hook-events/{id}. */
+  /** Get one object of /hook-events/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HookEvent, HookEventField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<HookEventReplace, HookEvent>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<HookEventPatch, HookEvent>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<HookEvent, HookEventPatch, HookEvent>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface NotifyEventsResource {
-  /** List /notify-events. */
+  /** List /notify-events. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<NotifyEvent, NotifyEventFilter, NotifyEventField, NotifyEventSortField>['list'];
-  /** Create an object in /notify-events. */
+  /** Create an object in /notify-events. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<NotifyEventCreate, NotifyEvent>['create'];
-  /** Get one object of /notify-events/{id}. */
+  /** Get one object of /notify-events/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<NotifyEvent, NotifyEventField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<NotifyEventReplace, NotifyEvent>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<NotifyEventPatch, NotifyEvent>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<NotifyEvent, NotifyEventPatch, NotifyEvent>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface HistoryEntriesResource {
-  /** List /history-entries. */
+  /** List /history-entries. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<HistoryEntry, HistoryEntryFilter, HistoryEntryField, HistoryEntrySortField>['list'];
-  /** Get one object of /history-entries/{id}. */
+  /** Get one object of /history-entries/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<HistoryEntry, HistoryEntryField>['get'];
 }
 
 export interface OuisResource {
-  /** List /ouis. */
+  /** List /ouis. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Oui, OuiFilter, OuiField, OuiSortField>['list'];
-  /** Create an object in /ouis. */
+  /** Create an object in /ouis. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<OuiCreate, Oui>['create'];
-  /** Get one object of /ouis/{id}. */
+  /** Get one object of /ouis/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Oui, OuiField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<OuiReplace, Oui>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<OuiPatch, Oui>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Oui, OuiPatch, Oui>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
 }
 
 export interface WebhooksResource {
-  /** List /webhooks. */
+  /** List /webhooks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<Webhook, WebhookFilter, WebhookField, WebhookSortField>['list'];
-  /** Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find the webhook in GET /webhooks by its url, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
+  /** Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find the webhook in GET /webhooks by its url, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new secret with a new key. */
   create: CreateMethods<WebhookCreate, WebhookIssued>['create'];
-  /** Get one object of /webhooks/{id}. */
+  /** Get one object of /webhooks/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Webhook, WebhookField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<WebhookReplace, Webhook>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<WebhookPatch, Webhook>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Webhook, WebhookPatch, Webhook>['modify'];
-  /** Delete an object. */
+  /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
   /** Send a test event. It sends a test event to this webhook only. The server makes the event and the delivery, so a client has no fields to give. The answer is the delivery. */
   test(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
-  /** Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without the same Idempotency-Key: a second rotation drops the secret the receiver holds and ends those 24 hours. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
+  /** Make a new signing secret for a webhook. The server makes a new signing secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without the same Idempotency-Key: a second rotation drops the secret the receiver holds and ends those 24 hours. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new secret with a new key. */
   rotateSecret(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookIssued>>;
 }
 
 export interface WebhookDeliveriesResource {
-  /** List /webhook-deliveries. */
+  /** List /webhook-deliveries. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<WebhookDelivery, WebhookDeliveryFilter, WebhookDeliveryField, WebhookDeliverySortField>['list'];
-  /** Get one object of /webhook-deliveries/{id}. */
+  /** Get one object of /webhook-deliveries/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<WebhookDelivery, WebhookDeliveryField>['get'];
   /** Send a delivery again. It puts a finished delivery back in the queue and starts the retries again. The answer is a 409 when the delivery is still pending. */
   redeliver(id: number, options?: CallOptions & PostOptions): Promise<Result<WebhookDelivery>>;
 }
 
 export interface WebhookAttemptsResource {
-  /** List /webhook-attempts. */
+  /** List /webhook-attempts. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<WebhookAttempt, WebhookAttemptFilter, WebhookAttemptField, WebhookAttemptSortField>['list'];
-  /** Get one object of /webhook-attempts/{id}. */
+  /** Get one object of /webhook-attempts/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<WebhookAttempt, WebhookAttemptField>['get'];
 }
 
 export interface WebhookEventsResource {
-  /** List /webhook-events. */
+  /** List /webhook-events. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<WebhookEvent, WebhookEventFilter, WebhookEventField, WebhookEventSortField>['list'];
-  /** Get one object of /webhook-events/{id}. */
+  /** Get one object of /webhook-events/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<WebhookEvent, WebhookEventField>['get'];
 }
 
 export interface ImageGenerationsResource {
-  /** List /image-generations. */
+  /** List /image-generations. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImageGeneration, ImageGenerationFilter, ImageGenerationField, ImageGenerationSortField>['list'];
-  /** Get one object of /image-generations/{id}. */
+  /** Get one object of /image-generations/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImageGeneration, ImageGenerationField>['get'];
-  /** Replace an object. The body holds every writable field. */
+  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
   replace: ReplaceMethods<ImageGenerationReplace, ImageGeneration>['replace'];
-  /** Change the fields the body holds. */
+  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
   patch: PatchMethods<ImageGenerationPatch, ImageGeneration>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<ImageGeneration, ImageGenerationPatch, ImageGeneration>['modify'];
-  /** Delete an object. */
+  /** Delete an object. The server removes the files later, and the object has the state `deleting` until then. */
   delete: DeleteMethods['delete'];
 }
 
 export interface ImageRestoresResource {
-  /** List /image-restores. */
+  /** List /image-restores. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImageRestore, ImageRestoreFilter, ImageRestoreField, ImageRestoreSortField>['list'];
-  /** Create an object in /image-restores. */
+  /** Create an object in /image-restores. Answers the new object, with its path in the `Location` header. */
   create: CreateMethods<ImageRestoreCreate, ImageRestore>['create'];
-  /** Get one object of /image-restores/{id}. */
+  /** Get one object of /image-restores/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImageRestore, ImageRestoreField>['get'];
 }
 
 export interface ImageVerificationsResource {
-  /** List /image-verifications. */
+  /** List /image-verifications. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<ImageVerification, ImageVerificationFilter, ImageVerificationField, ImageVerificationSortField>['list'];
-  /** Get one object of /image-verifications/{id}. */
+  /** Get one object of /image-verifications/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<ImageVerification, ImageVerificationField>['get'];
 }
 
 export interface BootPinsResource {
-  /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task type: `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
+  /** Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session at the boot menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page of the web interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task type: `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new secret with a new key. */
   create: CreateMethods<BootPinCreate, BootPinIssued>['create'];
-  /** Delete an object. */
+  /** Delete an object. The answer has no body. */
   delete: PlainDeleteMethods['delete'];
 }
 
 export interface AgentTokensResource {
-  /** List /agent-tokens. */
+  /** List /agent-tokens. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<AgentToken, AgentTokenFilter, AgentTokenField, AgentTokenSortField>['list'];
-  /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its name, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer encrypted. */
+  /** Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its name, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new secret with a new key. */
   create: CreateMethods<AgentTokenCreate, AgentTokenIssued>['create'];
-  /** Delete an object. */
+  /** Delete an object. The answer has no body. */
   delete: PlainDeleteMethods['delete'];
 }
 
 export interface AgentEnrollmentsResource {
-  /** List /agent-enrollments. */
+  /** List /agent-enrollments. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<AgentEnrollment, AgentEnrollmentFilter, AgentEnrollmentField, AgentEnrollmentSortField>['list'];
   /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. The answer is a 409 when the request is not pending or names no host. */
   approve(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
   /** Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending. */
   deny(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
+}
+
+export interface AvailableKernelsResource {
+  /** List /available-kernels. The kernels of the newest 100 FOS releases, read from GitHub and kept for 15 minutes. */
+  list: ListMethods<AvailableKernel, AvailableKernelFilter, AvailableKernelField, AvailableKernelSortField>['list'];
+}
+
+export interface AvailableInitrdsResource {
+  /** List /available-initrds. The initrds of the newest 100 FOS releases, read from GitHub and kept for 15 minutes. */
+  list: ListMethods<AvailableInitrd, AvailableInitrdFilter, AvailableInitrdField, AvailableInitrdSortField>['list'];
+}
+
+export interface StorageNodesLogFilesResource {
+  /** List /storage-nodes/{id}/log-files. The names of the log files of a storage node, never their content. The node is asked on each request. It reports names only, so another folder in a log directory can be in the list. An external node keeps no FOG logs, so its list is empty. */
+  list: ListOfOneMethods<LogFile, LogFileFilter, LogFileField, LogFileSortField, 'path'>['list'];
 }
 
 export interface Resources {
@@ -2051,6 +2079,12 @@ export interface Resources {
   readonly agentTokens: AgentTokensResource;
   /** /agent-enrollments */
   readonly agentEnrollments: AgentEnrollmentsResource;
+  /** /available-kernels */
+  readonly availableKernels: AvailableKernelsResource;
+  /** /available-initrds */
+  readonly availableInitrds: AvailableInitrdsResource;
+  /** /storage-nodes/{id}/log-files */
+  readonly storageNodesLogFiles: StorageNodesLogFilesResource;
 }
 
 export const resourceTable: ResourceTable = {
@@ -3018,6 +3052,24 @@ export const resourceTable: ResourceTable = {
       list: { kind: 'list', method: 'GET', path: '' },
       approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true },
       deny: { kind: 'action', method: 'POST', path: '/{id}/actions/deny', id: true },
+    },
+  },
+  availableKernels: {
+    path: '/available-kernels',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  availableInitrds: {
+    path: '/available-initrds',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '' },
+    },
+  },
+  storageNodesLogFiles: {
+    path: '/storage-nodes/{id}/log-files',
+    operations: {
+      list: { kind: 'list', method: 'GET', path: '', id: true },
     },
   },
 };
