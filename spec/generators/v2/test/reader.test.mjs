@@ -258,6 +258,21 @@ test('an unknown key or nullable on an enum schema fails', () => {
   const kind = (extra) => (d, p, s) => { s.Kind = { type: 'string', enum: ['a'], ...extra }; };
   fails(kind({ nullable: true }), 'Kind/nullable', /unknown enum keyword/);
   fails(kind({ 'x-enum-names': ['A'] }), 'Kind/x-enum-names', /unknown enum keyword/);
+  fails(kind({ format: 'int32' }), 'Kind/format', /unknown integer format/);
+});
+
+test('the size of an integer and the length of a cursor change no client code', () => {
+  const written = (sized) => {
+    const model = broken((d, p, s) => {
+      s.Kind = { type: 'integer', enum: [0, 1], ...(sized && { format: 'int32' }) };
+      if (sized) {
+        d.components.parameters.Id.schema.format = 'int64';
+        d.components.parameters.Cursor.schema.maxLength = 4118;
+      }
+    })();
+    return Object.values(emitters).map((emitter) => [...emitter.emit(model)]);
+  };
+  assert.deepEqual(written(true), written(false));
 });
 
 test('typed additionalProperties fails', () => {
@@ -464,7 +479,7 @@ test('a document whose every POST takes a key gives an empty list', () => {
 test('a changed schema on a shared parameter fails', () => {
   const Id = (change) => (d) => change(d.components.parameters.Id);
   fails(Id((p) => { p.schema = { type: 'string' }; }), 'parameters/Id/schema', /expected integer/);
-  fails(Id((p) => { p.schema.format = 'uuid'; }), 'parameters/Id/schema/format', /unknown parameter schema/);
+  fails(Id((p) => { p.schema.format = 'uuid'; }), 'parameters/Id/schema/format', /unknown integer format/);
   fails(Id((p) => { p.style = 'matrix'; }), 'parameters/Id/style', /unknown parameter keyword/);
 });
 
