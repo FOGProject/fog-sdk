@@ -9,7 +9,8 @@
 // before the merge and not in the nightly spec update. It writes no file.
 //
 // Exit 1: the generator refuses something that the old document does not have,
-//         or a new operation or field does not reach a client.
+//         a new operation or field does not reach a client, or a new error
+//         code has no class.
 // Exit 2: the check itself failed.
 // A gap that the old document has too is a warning.
 
@@ -28,6 +29,10 @@ const operations = (document) =>
 const fields = (document) =>
   Object.entries(document.components?.schemas ?? {}).flatMap(([schema, { properties }]) =>
     Object.keys(properties ?? {}).map((field) => `${schema}.${field}`));
+const codes = (document) => document.components?.schemas?.ProblemCode?.enum ?? [];
+const hasFamily = (code, families) => families.some(({ match }) =>
+  match.startsWith('*') ? code.endsWith(match.slice(1))
+    : match.endsWith('*') ? code.startsWith(match.slice(0, -1)) : code === match);
 const added = (list, document, old) => {
   const before = new Set(list(old));
   return list(document).filter((name) => !before.has(name));
@@ -85,11 +90,17 @@ export function check(document, old, config, languages = emitters) {
   const { refused, model } = readAll(document, config, languages);
   const before = new Set(refused.length ? readAll(old, config, languages).refused : []);
   const result = {
-    added: [...added(operations, document, old), ...added(fields, document, old)],
+    added: [...added(operations, document, old), ...added(fields, document, old),
+      ...added(codes, document, old).map((code) => `error code ${code}`)],
     problems: refused.filter((what) => !before.has(what)),
     old: refused.filter((what) => before.has(what)),
     leftOut: [],
   };
+  // The tests of the clients stop at a code with no class, after the merge.
+  const known = new Set(codes(old));
+  for (const code of codes(document).filter((one) => !hasFamily(one, config.errorFamilies ?? []))) {
+    result[known.has(code) ? 'old' : 'problems'].push(`the error code ${code} has no class in errorFamilies`);
+  }
   if (!model) {
     const last = refused.at(-1);
     if (before.has(last)) {

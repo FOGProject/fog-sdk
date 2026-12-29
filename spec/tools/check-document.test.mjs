@@ -122,3 +122,11 @@ test('an old gap in one schema or field does not hide a lost field', () => {
   });
   assert.deepEqual(check(document, old, config, { py: lossy }).problems, ['Host.brandNew is not in the py client']);
 });
+
+test('a new error code without a class is a problem, and an old one is old', () => {
+  const coded = changed(({ components }) => components.schemas.ProblemCode.enum.push('brand.new', 'auth.brand_new'));
+  const { added, problems } = check(coded, pinned, config);
+  assert.deepEqual(added, ['error code brand.new', 'error code auth.brand_new']);
+  assert.deepEqual(problems, ['the error code brand.new has no class in errorFamilies']);
+  assert.deepEqual(check(coded, coded, config).old, problems);
+});

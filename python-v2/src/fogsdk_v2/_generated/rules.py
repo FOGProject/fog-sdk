@@ -45,6 +45,8 @@ ERROR_FAMILIES: tuple[tuple[str, int | None, str], ...] = (
     ("resource.duplicate", None, "FogConflictError"),
     ("imagetransfer.*", None, "FogConflictError"),
     ("snapintransfer.*", None, "FogConflictError"),
+    ("storage_pool.conflict", None, "FogConflictError"),
+    ("storage_pool.invalid", None, "FogRequestError"),
     ("idempotency.*", None, "FogIdempotencyError"),
     ("rate_limit.*", None, "FogRateLimitError"),
     ("server.*", None, "FogServerError"),
