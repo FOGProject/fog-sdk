@@ -5142,6 +5142,7 @@ export interface PeerExportHostPage {
   links: PageLinks;
   inventoryObservations: PeerInventoryObservationVersion;
   imageAssignments: PeerImageAssignmentVersion;
+  hostSettings: PeerHostSettingsVersion;
   snapinAssignments: PeerSnapinAssignmentVersion;
 }
 
@@ -5210,6 +5211,10 @@ export interface PeerExportMacAddressAssociationPage {
 }
 
 export type PeerExportVersion =
+  | 1
+  | (number & {});
+
+export type PeerHostSettingsVersion =
   | 1
   | (number & {});
 

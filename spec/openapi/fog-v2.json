@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.6662",
+        "x-fog-version": "1.9.0-beta.6669",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -520,6 +520,14 @@
                             "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
                         },
                         "description": "Request ordered Snapin references after the host export advertises snapinAssignments. The same token must be allowed to pull every assigned Snapin: one that it may not pull omits the list of that host. The page then also holds the hosts that this server bound to another server."
+                    },
+                    {
+                        "name": "hostSettings",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PeerHostSettingsVersion"
+                        },
+                        "description": "Request the deployment settings of each host on each page after the host export advertises hostSettings. A host that another server owns has none."
                     }
                 ],
                 "responses": {
@@ -146317,6 +146325,9 @@
                             }
                         ]
                     },
+                    "settings": {
+                        "$ref": "#/components/schemas/PeerExportHostSettings"
+                    },
                     "snapinAssignmentIds": {
                         "type": "array",
                         "items": {
@@ -146385,6 +146396,9 @@
                     "imageAssignments": {
                         "$ref": "#/components/schemas/PeerImageAssignmentVersion"
                     },
+                    "hostSettings": {
+                        "$ref": "#/components/schemas/PeerHostSettingsVersion"
+                    },
                     "snapinAssignments": {
                         "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
                     }
@@ -146396,6 +146410,46 @@
                     "page",
                     "links"
                 ]
+            },
+            "PeerExportHostSettings": {
+                "type": "object",
+                "properties": {
+                    "kernel": {
+                        "type": "string"
+                    },
+                    "kernelArgs": {
+                        "type": "string"
+                    },
+                    "kernelDevice": {
+                        "type": "string"
+                    },
+                    "init": {
+                        "type": "string"
+                    },
+                    "biosExit": {
+                        "type": "string"
+                    },
+                    "efiExit": {
+                        "type": "string"
+                    },
+                    "adDomain": {
+                        "type": "string"
+                    },
+                    "adOu": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kernel",
+                    "kernelArgs",
+                    "kernelDevice",
+                    "init",
+                    "biosExit",
+                    "efiExit",
+                    "adDomain",
+                    "adOu"
+                ],
+                "description": "The deployment settings of the host. An empty string means that the setting is not set."
             },
             "PeerExportHostSnapinHost": {
                 "type": "object",
@@ -146687,6 +146741,13 @@
                 ]
             },
             "PeerExportVersion": {
+                "type": "integer",
+                "enum": [
+                    1
+                ],
+                "format": "int32"
+            },
+            "PeerHostSettingsVersion": {
                 "type": "integer",
                 "enum": [
                     1

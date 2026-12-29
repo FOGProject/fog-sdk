@@ -559,6 +559,7 @@ __all__ = [
     "PeerExportMacAddressAssociationPage",
     "PeerExportMacAddressAssociationPartial",
     "PeerExportVersion",
+    "PeerHostSettingsVersion",
     "PeerImageAssignmentVersion",
     "PeerInventoryObservationVersion",
     "PeerSnapinAssignmentVersion",
@@ -2573,6 +2574,8 @@ PeerExportGroupMembershipGroupType: TypeAlias = Literal["group"] | str
 PeerExportGroupMembershipHostType: TypeAlias = Literal["host"] | str
 
 PeerExportVersion: TypeAlias = Literal[1] | int
+
+PeerHostSettingsVersion: TypeAlias = Literal[1] | int
 
 PeerImageAssignmentVersion: TypeAlias = Literal[1] | int
 
@@ -8520,6 +8523,7 @@ class PeerExportHostPage(TypedDict):
     links: PageLinks
     inventoryObservations: PeerInventoryObservationVersion
     imageAssignments: PeerImageAssignmentVersion
+    hostSettings: PeerHostSettingsVersion
     snapinAssignments: PeerSnapinAssignmentVersion
 
 
