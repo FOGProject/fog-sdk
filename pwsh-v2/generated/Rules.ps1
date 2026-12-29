@@ -254,6 +254,9 @@ $script:Rules = @{
         '/agent-enrollments' = 'AgentEnrollment'
         '/agent-enrollments/{id}/actions/approve' = 'AgentEnrollmentDecision'
         '/agent-enrollments/{id}/actions/deny' = 'AgentEnrollmentDecision'
+        '/available-kernels' = 'AvailableKernel'
+        '/available-initrds' = 'AvailableInitrd'
+        '/storage-nodes/{id}/log-files' = 'LogFile'
     }
 }
 
@@ -340,6 +343,8 @@ $script:Completed = @{
         'Get-FgV2AgentToken'
         'Get-FgV2AgentWake'
         'Get-FgV2Architecture'
+        'Get-FgV2AvailableInitrd'
+        'Get-FgV2AvailableKernel'
         'Get-FgV2Bundle'
         'Get-FgV2BundleAssociation'
         'Get-FgV2BundleItem'
@@ -374,6 +379,7 @@ $script:Completed = @{
         'Get-FgV2Inventory'
         'Get-FgV2IpxeEntry'
         'Get-FgV2KeySequence'
+        'Get-FgV2LogFile'
         'Get-FgV2MacAddressAssociation'
         'Get-FgV2Module'
         'Get-FgV2ModuleAssociation'
@@ -471,6 +477,8 @@ $script:Completed = @{
         'Get-FgV2AgentToken'
         'Get-FgV2AgentWake'
         'Get-FgV2Architecture'
+        'Get-FgV2AvailableInitrd'
+        'Get-FgV2AvailableKernel'
         'Get-FgV2Bundle'
         'Get-FgV2BundleAssociation'
         'Get-FgV2BundleItem'
@@ -505,6 +513,7 @@ $script:Completed = @{
         'Get-FgV2Inventory'
         'Get-FgV2IpxeEntry'
         'Get-FgV2KeySequence'
+        'Get-FgV2LogFile'
         'Get-FgV2MacAddressAssociation'
         'Get-FgV2Module'
         'Get-FgV2ModuleAssociation'

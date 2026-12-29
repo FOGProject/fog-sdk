@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 742
+# cmdlets: 747
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -1272,6 +1272,11 @@ Get-FgStoragenodeId -> FogSdk.Models.IValueList
     -Filter
 Get-FgStoragenodeName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgStoragenodePool -> FogSdk.Models.IPaths17F4SkeStoragenodeIdPoolsGetResponses200ContentApplicationJsonSchema
+    -Id*
+Get-FgStoragenodePoolState -> FogSdk.Models.IPaths1NrqpeeStoragenodeIdPoolsStateGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
 Get-FgSyncpath -> FogSdk.Models.ISyncpath, FogSdk.Models.ISyncpathPage
     -Cursor
     -Fields
@@ -1990,6 +1995,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -Sectorsize
     -Size
     -Srvsize
+    -StoragePoolId
     -ToReplicate
     -WimCompress
     -WimFastStartupOff
@@ -3004,6 +3010,7 @@ New-FgImage -> FogSdk.Models.IImage
     -Sectorsize
     -Size
     -Srvsize
+    -StoragePoolId
     -ToReplicate
     -WimCompress
     -WimFastStartupOff
@@ -3537,6 +3544,14 @@ New-FgStoragenode -> FogSdk.Models.IStoragenode
     -StoragegroupId
     -User*
     -Webroot
+New-FgStoragenodePool -> FogSdk.Models.IPaths1Kn8JrgStoragenodeIdPoolsPostResponses201ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+    -MinFree
+    -Path*
+    -SharedFilesystem
 New-FgTaskQueue -> FogSdk.Models.IPaths19Yv0ErTaskIdTaskPostResponses200ContentApplicationJsonSchema
     -Body*
     -CancelSnapins
@@ -3939,6 +3954,10 @@ Remove-FgStoragenode -> FogSdk.Models.IProblem
     -IfMatch
     -InputObject*
     -PassThru
+Remove-FgStoragenodePool -> FogSdk.Models.IPathsXyi8SzStoragenodeIdPoolsPoolidDeleteResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+    -PoolId*
 Remove-FgSystemSavedFilter -> FogSdk.Models.IPathsHj4211SystemSavedfilterIdDeleteResponses200ContentApplicationJsonSchema
     -Id*
     -InputObject*
@@ -4399,6 +4418,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -Sectorsize
     -Size
     -Srvsize
+    -StoragePoolId
     -ToReplicate
     -WimCompress
     -WimFastStartupOff
@@ -4934,6 +4954,14 @@ Update-FgStoragenode -> FogSdk.Models.IStoragenode
     -StoragegroupId
     -User
     -Webroot
+Update-FgStoragenodePool -> FogSdk.Models.IPaths1Pkt9BpStoragenodeIdPoolsPoolidPatchResponses200ContentApplicationJsonSchema
+    -Body*
+    -Default
+    -Enabled
+    -Id*
+    -InputObject*
+    -MinFree
+    -PoolId*
 Update-FgSystemPref -> FogSdk.Models.IPaths1C306H9SystemUserprefKeyPostResponses200ContentApplicationJsonSchema
     -Body*
     -IdempotencyKey

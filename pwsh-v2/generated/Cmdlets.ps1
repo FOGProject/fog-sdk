@@ -6,9 +6,11 @@
 function Get-FgV2OpenApiDocument {
     <#
     .SYNOPSIS
-    Get this document.
+    Get this document. The server makes the document for each request, so it has the resources of the installed plugins
+    too.
     .DESCRIPTION
-    GET /openapi. Get this document.
+    GET /openapi. Get this document. The server makes the document for each request, so it has the resources of the
+    installed plugins too.
     .PARAMETER Header
     A hashtable of more headers to send.
     .PARAMETER TimeoutSeconds
@@ -34,9 +36,10 @@ function Get-FgV2OpenApiDocument {
 function Get-FgV2ServerInformation {
     <#
     .SYNOPSIS
-    Get the version and the facts of the server that answers.
+    Get the version and the facts of the server that answers. A fact that the server does not know is null.
     .DESCRIPTION
-    GET /server-information. Get the version and the facts of the server that answers.
+    GET /server-information. Get the version and the facts of the server that answers. A fact that the server does not
+    know is null.
     .PARAMETER Header
     A hashtable of more headers to send.
     .PARAMETER TimeoutSeconds
@@ -283,8 +286,10 @@ function Get-FgV2Task {
     .SYNOPSIS
     List /tasks. Get one object of /tasks/{id}.
     .DESCRIPTION
-    GET /tasks. List /tasks.
-    GET /tasks/{id}. Get one object of /tasks/{id}.
+    GET /tasks. List /tasks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /tasks/{id}. Get one object of /tasks/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -574,7 +579,8 @@ function Edit-FgV2Task {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /tasks/{id}. Get one object of /tasks/{id}.
+    GET /tasks/{id}. Get one object of /tasks/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     PATCH /tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task type,
     `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An OAuth
     token needs it as a scope. A task with `firmwareFirst` also needs `tasktype.30`.
@@ -625,9 +631,10 @@ function Edit-FgV2Task {
 function Remove-FgV2Task {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /tasks/{id}. Delete an object.
+    DELETE /tasks/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -721,8 +728,10 @@ function Get-FgV2TaskLog {
     .SYNOPSIS
     List /task-logs. Get one object of /task-logs/{id}.
     .DESCRIPTION
-    GET /task-logs. List /task-logs.
-    GET /task-logs/{id}. Get one object of /task-logs/{id}.
+    GET /task-logs. List /task-logs. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /task-logs/{id}. Get one object of /task-logs/{id}. Answers the object with its `etag`, or a 304 with no body
+    when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -784,8 +793,10 @@ function Get-FgV2TaskState {
     .SYNOPSIS
     List /task-states. Get one object of /task-states/{id}.
     .DESCRIPTION
-    GET /task-states. List /task-states.
-    GET /task-states/{id}. Get one object of /task-states/{id}.
+    GET /task-states. List /task-states. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /task-states/{id}. Get one object of /task-states/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -845,9 +856,9 @@ function Get-FgV2TaskState {
 function New-FgV2TaskState {
     <#
     .SYNOPSIS
-    Create an object in /task-states.
+    Create an object in /task-states. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /task-states. Create an object in /task-states.
+    POST /task-states. Create an object in /task-states. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -896,9 +907,11 @@ function New-FgV2TaskState {
 function Set-FgV2TaskState {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /task-states/{id}. Replace an object. The body holds every writable field.
+    PUT /task-states/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -954,9 +967,11 @@ function Set-FgV2TaskState {
 function Update-FgV2TaskState {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /task-states/{id}. Change the fields the body holds.
+    PATCH /task-states/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -1014,8 +1029,10 @@ function Edit-FgV2TaskState {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /task-states/{id}. Get one object of /task-states/{id}.
-    PATCH /task-states/{id}. Change the fields the body holds.
+    GET /task-states/{id}. Get one object of /task-states/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /task-states/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -1061,9 +1078,10 @@ function Edit-FgV2TaskState {
 function Remove-FgV2TaskState {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /task-states/{id}. Delete an object.
+    DELETE /task-states/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -1107,8 +1125,10 @@ function Get-FgV2TaskType {
     .SYNOPSIS
     List /task-types. Get one object of /task-types/{id}.
     .DESCRIPTION
-    GET /task-types. List /task-types.
-    GET /task-types/{id}. Get one object of /task-types/{id}.
+    GET /task-types. List /task-types. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /task-types/{id}. Get one object of /task-types/{id}. Answers the object with its `etag`, or a 304 with no body
+    when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -1168,9 +1188,11 @@ function Get-FgV2TaskType {
 function New-FgV2TaskType {
     <#
     .SYNOPSIS
-    Create an object in /task-types.
+    Create an object in /task-types. The caller also needs `tasktype.*`. A list of single task types is not enough. An
+    OAuth token needs it as a scope.
     .DESCRIPTION
-    POST /task-types. Create an object in /task-types.
+    POST /task-types. Create an object in /task-types. The caller also needs `tasktype.*`. A list of single task types
+    is not enough. An OAuth token needs it as a scope.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Icon
@@ -1235,9 +1257,11 @@ function New-FgV2TaskType {
 function Set-FgV2TaskType {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. The caller also needs `tasktype.*`. A list of single task
+    types is not enough. An OAuth token needs it as a scope.
     .DESCRIPTION
-    PUT /task-types/{id}. Replace an object. The body holds every writable field.
+    PUT /task-types/{id}. Replace an object. The body holds every writable field. The caller also needs `tasktype.*`. A
+    list of single task types is not enough. An OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -1309,9 +1333,11 @@ function Set-FgV2TaskType {
 function Update-FgV2TaskType {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. The caller also needs `tasktype.*`. A list of single task types is not enough. An
+    OAuth token needs it as a scope.
     .DESCRIPTION
-    PATCH /task-types/{id}. Change the fields the body holds.
+    PATCH /task-types/{id}. Change the fields the body holds. The caller also needs `tasktype.*`. A list of single task
+    types is not enough. An OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -1385,8 +1411,10 @@ function Edit-FgV2TaskType {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /task-types/{id}. Get one object of /task-types/{id}.
-    PATCH /task-types/{id}. Change the fields the body holds.
+    GET /task-types/{id}. Get one object of /task-types/{id}. Answers the object with its `etag`, or a 304 with no body
+    when `If-None-Match` holds the current one.
+    PATCH /task-types/{id}. Change the fields the body holds. The caller also needs `tasktype.*`. A list of single task
+    types is not enough. An OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -1432,9 +1460,11 @@ function Edit-FgV2TaskType {
 function Remove-FgV2TaskType {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. The caller also needs `tasktype.*`. A list of single task types is not enough. An OAuth token
+    needs it as a scope.
     .DESCRIPTION
-    DELETE /task-types/{id}. Delete an object.
+    DELETE /task-types/{id}. Delete an object. The caller also needs `tasktype.*`. A list of single task types is not
+    enough. An OAuth token needs it as a scope.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -1478,8 +1508,10 @@ function Get-FgV2ScheduledTask {
     .SYNOPSIS
     List /scheduled-tasks. Get one object of /scheduled-tasks/{id}.
     .DESCRIPTION
-    GET /scheduled-tasks. List /scheduled-tasks.
-    GET /scheduled-tasks/{id}. Get one object of /scheduled-tasks/{id}.
+    GET /scheduled-tasks. List /scheduled-tasks. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /scheduled-tasks/{id}. Get one object of /scheduled-tasks/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -1880,7 +1912,8 @@ function Edit-FgV2ScheduledTask {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /scheduled-tasks/{id}. Get one object of /scheduled-tasks/{id}.
+    GET /scheduled-tasks/{id}. Get one object of /scheduled-tasks/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     PATCH /scheduled-tasks/{id}. Change the fields the body holds. The caller also needs the permission of the task
     type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old and the new one. An
     OAuth token needs it as a scope.
@@ -1930,9 +1963,10 @@ function Edit-FgV2ScheduledTask {
 function Remove-FgV2ScheduledTask {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /scheduled-tasks/{id}. Delete an object.
+    DELETE /scheduled-tasks/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -1976,8 +2010,10 @@ function Get-FgV2MulticastSession {
     .SYNOPSIS
     List /multicast-sessions. Get one object of /multicast-sessions/{id}.
     .DESCRIPTION
-    GET /multicast-sessions. List /multicast-sessions.
-    GET /multicast-sessions/{id}. Get one object of /multicast-sessions/{id}.
+    GET /multicast-sessions. List /multicast-sessions. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /multicast-sessions/{id}. Get one object of /multicast-sessions/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -2037,9 +2073,10 @@ function Get-FgV2MulticastSession {
 function New-FgV2MulticastSession {
     <#
     .SYNOPSIS
-    Create an object in /multicast-sessions.
+    Create an object in /multicast-sessions. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /multicast-sessions. Create an object in /multicast-sessions.
+    POST /multicast-sessions. Create an object in /multicast-sessions. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER StorageGroupId
     The field storageGroupId: a whole number.
     .PARAMETER Name
@@ -2151,9 +2188,11 @@ function New-FgV2MulticastSession {
 function Set-FgV2MulticastSession {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /multicast-sessions/{id}. Replace an object. The body holds every writable field.
+    PUT /multicast-sessions/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -2266,9 +2305,11 @@ function Set-FgV2MulticastSession {
 function Update-FgV2MulticastSession {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /multicast-sessions/{id}. Change the fields the body holds.
+    PATCH /multicast-sessions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -2383,8 +2424,10 @@ function Edit-FgV2MulticastSession {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /multicast-sessions/{id}. Get one object of /multicast-sessions/{id}.
-    PATCH /multicast-sessions/{id}. Change the fields the body holds.
+    GET /multicast-sessions/{id}. Get one object of /multicast-sessions/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /multicast-sessions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -2432,9 +2475,10 @@ function Edit-FgV2MulticastSession {
 function Remove-FgV2MulticastSession {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /multicast-sessions/{id}. Delete an object.
+    DELETE /multicast-sessions/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -2526,8 +2570,10 @@ function Get-FgV2FileDeletion {
     .SYNOPSIS
     List /file-deletions. Get one object of /file-deletions/{id}.
     .DESCRIPTION
-    GET /file-deletions. List /file-deletions.
-    GET /file-deletions/{id}. Get one object of /file-deletions/{id}.
+    GET /file-deletions. List /file-deletions. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /file-deletions/{id}. Get one object of /file-deletions/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -2587,9 +2633,10 @@ function Get-FgV2FileDeletion {
 function New-FgV2FileDeletion {
     <#
     .SYNOPSIS
-    Create an object in /file-deletions.
+    Create an object in /file-deletions. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /file-deletions. Create an object in /file-deletions.
+    POST /file-deletions. Create an object in /file-deletions. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Path
     The field path: text.
     .PARAMETER StorageGroupId
@@ -2641,9 +2688,11 @@ function New-FgV2FileDeletion {
 function Set-FgV2FileDeletion {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /file-deletions/{id}. Replace an object. The body holds every writable field.
+    PUT /file-deletions/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Path
@@ -2702,9 +2751,11 @@ function Set-FgV2FileDeletion {
 function Update-FgV2FileDeletion {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /file-deletions/{id}. Change the fields the body holds.
+    PATCH /file-deletions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Path
@@ -2765,8 +2816,10 @@ function Edit-FgV2FileDeletion {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /file-deletions/{id}. Get one object of /file-deletions/{id}.
-    PATCH /file-deletions/{id}. Change the fields the body holds.
+    GET /file-deletions/{id}. Get one object of /file-deletions/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
+    PATCH /file-deletions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -2812,9 +2865,10 @@ function Edit-FgV2FileDeletion {
 function Remove-FgV2FileDeletion {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /file-deletions/{id}. Delete an object.
+    DELETE /file-deletions/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -2906,8 +2960,10 @@ function Get-FgV2NodeFailure {
     .SYNOPSIS
     List /node-failures. Get one object of /node-failures/{id}.
     .DESCRIPTION
-    GET /node-failures. List /node-failures.
-    GET /node-failures/{id}. Get one object of /node-failures/{id}.
+    GET /node-failures. List /node-failures. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /node-failures/{id}. Get one object of /node-failures/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -2967,9 +3023,10 @@ function Get-FgV2NodeFailure {
 function New-FgV2NodeFailure {
     <#
     .SYNOPSIS
-    Create an object in /node-failures.
+    Create an object in /node-failures. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /node-failures. Create an object in /node-failures.
+    POST /node-failures. Create an object in /node-failures. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER StorageNodeId
     The field storageNodeId: a whole number.
     .PARAMETER TaskId
@@ -3021,9 +3078,11 @@ function New-FgV2NodeFailure {
 function Set-FgV2NodeFailure {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /node-failures/{id}. Replace an object. The body holds every writable field.
+    PUT /node-failures/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER StorageNodeId
@@ -3082,9 +3141,11 @@ function Set-FgV2NodeFailure {
 function Update-FgV2NodeFailure {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /node-failures/{id}. Change the fields the body holds.
+    PATCH /node-failures/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER StorageNodeId
@@ -3145,8 +3206,10 @@ function Edit-FgV2NodeFailure {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /node-failures/{id}. Get one object of /node-failures/{id}.
-    PATCH /node-failures/{id}. Change the fields the body holds.
+    GET /node-failures/{id}. Get one object of /node-failures/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /node-failures/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -3192,9 +3255,10 @@ function Edit-FgV2NodeFailure {
 function Remove-FgV2NodeFailure {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /node-failures/{id}. Delete an object.
+    DELETE /node-failures/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -3238,8 +3302,10 @@ function Get-FgV2Group {
     .SYNOPSIS
     List /groups. Get one object of /groups/{id}.
     .DESCRIPTION
-    GET /groups. List /groups.
-    GET /groups/{id}. Get one object of /groups/{id}.
+    GET /groups. List /groups. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /groups/{id}. Get one object of /groups/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -3299,9 +3365,9 @@ function Get-FgV2Group {
 function New-FgV2Group {
     <#
     .SYNOPSIS
-    Create an object in /groups.
+    Create an object in /groups. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /groups. Create an object in /groups.
+    POST /groups. Create an object in /groups. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -3382,9 +3448,12 @@ function New-FgV2Group {
 function Set-FgV2Group {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields. `hostIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PUT /groups/{id}. Replace an object. The body holds every writable field.
+    PUT /groups/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields. `hostIds` can have any length, but one request can add at most
+    2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -3472,9 +3541,11 @@ function Set-FgV2Group {
 function Update-FgV2Group {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list. `hostIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PATCH /groups/{id}. Change the fields the body holds.
+    PATCH /groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list. `hostIds` can have any length, but one request can add at most 2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -3564,8 +3635,10 @@ function Edit-FgV2Group {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /groups/{id}. Get one object of /groups/{id}.
-    PATCH /groups/{id}. Change the fields the body holds.
+    GET /groups/{id}. Get one object of /groups/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list. `hostIds` can have any length, but one request can add at most 2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -3612,9 +3685,10 @@ function Edit-FgV2Group {
 function Remove-FgV2Group {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /groups/{id}. Delete an object.
+    DELETE /groups/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -3814,8 +3888,10 @@ function Get-FgV2Host {
     .SYNOPSIS
     List /hosts. Get one object of /hosts/{id}.
     .DESCRIPTION
-    GET /hosts. List /hosts.
-    GET /hosts/{id}. Get one object of /hosts/{id}.
+    GET /hosts. List /hosts. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /hosts/{id}. Get one object of /hosts/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -3875,9 +3951,9 @@ function Get-FgV2Host {
 function New-FgV2Host {
     <#
     .SYNOPSIS
-    Create an object in /hosts.
+    Create an object in /hosts. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hosts. Create an object in /hosts.
+    POST /hosts. Create an object in /hosts. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     Enforced by Host::isHostnameSafe(), which is stricter than the column: at most 15 characters, and only letters,
     digits, underscore and ! @ # $ % ^ ( ) - ' { } . ~ A name that fails this is refused by Host::save() with a 406.
@@ -4053,9 +4129,11 @@ function New-FgV2Host {
 function Set-FgV2Host {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hosts/{id}. Replace an object. The body holds every writable field.
+    PUT /hosts/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -4238,9 +4316,11 @@ function Set-FgV2Host {
 function Update-FgV2Host {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hosts/{id}. Change the fields the body holds.
+    PATCH /hosts/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -4425,8 +4505,10 @@ function Edit-FgV2Host {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hosts/{id}. Get one object of /hosts/{id}.
-    PATCH /hosts/{id}. Change the fields the body holds.
+    GET /hosts/{id}. Get one object of /hosts/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /hosts/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -4478,9 +4560,10 @@ function Edit-FgV2Host {
 function Remove-FgV2Host {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hosts/{id}. Delete an object.
+    DELETE /hosts/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -4724,8 +4807,10 @@ function Get-FgV2Inventory {
     .SYNOPSIS
     List /inventories. Get one object of /inventories/{id}.
     .DESCRIPTION
-    GET /inventories. List /inventories.
-    GET /inventories/{id}. Get one object of /inventories/{id}.
+    GET /inventories. List /inventories. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /inventories/{id}. Get one object of /inventories/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -4785,9 +4870,9 @@ function Get-FgV2Inventory {
 function New-FgV2Inventory {
     <#
     .SYNOPSIS
-    Create an object in /inventories.
+    Create an object in /inventories. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /inventories. Create an object in /inventories.
+    POST /inventories. Create an object in /inventories. Answers the new object, with its path in the `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER PrimaryUser
@@ -4932,9 +5017,11 @@ function New-FgV2Inventory {
 function Set-FgV2Inventory {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /inventories/{id}. Replace an object. The body holds every writable field.
+    PUT /inventories/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -5086,9 +5173,11 @@ function Set-FgV2Inventory {
 function Update-FgV2Inventory {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /inventories/{id}. Change the fields the body holds.
+    PATCH /inventories/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -5242,8 +5331,10 @@ function Edit-FgV2Inventory {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /inventories/{id}. Get one object of /inventories/{id}.
-    PATCH /inventories/{id}. Change the fields the body holds.
+    GET /inventories/{id}. Get one object of /inventories/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /inventories/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -5292,9 +5383,10 @@ function Edit-FgV2Inventory {
 function Remove-FgV2Inventory {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /inventories/{id}. Delete an object.
+    DELETE /inventories/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -5338,8 +5430,10 @@ function Get-FgV2MacAddressAssociation {
     .SYNOPSIS
     List /mac-address-associations. Get one object of /mac-address-associations/{id}.
     .DESCRIPTION
-    GET /mac-address-associations. List /mac-address-associations.
-    GET /mac-address-associations/{id}. Get one object of /mac-address-associations/{id}.
+    GET /mac-address-associations. List /mac-address-associations. Answers one page of the objects that the caller can
+    see, and `page.nextCursor` gives the next page.
+    GET /mac-address-associations/{id}. Get one object of /mac-address-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -5399,9 +5493,11 @@ function Get-FgV2MacAddressAssociation {
 function Set-FgV2MacAddressAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /mac-address-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /mac-address-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Description
@@ -5457,9 +5553,11 @@ function Set-FgV2MacAddressAssociation {
 function Update-FgV2MacAddressAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /mac-address-associations/{id}. Change the fields the body holds.
+    PATCH /mac-address-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Description
@@ -5517,8 +5615,10 @@ function Edit-FgV2MacAddressAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /mac-address-associations/{id}. Get one object of /mac-address-associations/{id}.
-    PATCH /mac-address-associations/{id}. Change the fields the body holds.
+    GET /mac-address-associations/{id}. Get one object of /mac-address-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /mac-address-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -5566,8 +5666,10 @@ function Get-FgV2HostAutoLogout {
     .SYNOPSIS
     List /host-auto-logouts. Get one object of /host-auto-logouts/{id}.
     .DESCRIPTION
-    GET /host-auto-logouts. List /host-auto-logouts.
-    GET /host-auto-logouts/{id}. Get one object of /host-auto-logouts/{id}.
+    GET /host-auto-logouts. List /host-auto-logouts. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-auto-logouts/{id}. Get one object of /host-auto-logouts/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -5627,9 +5729,10 @@ function Get-FgV2HostAutoLogout {
 function New-FgV2HostAutoLogout {
     <#
     .SYNOPSIS
-    Create an object in /host-auto-logouts.
+    Create an object in /host-auto-logouts. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-auto-logouts. Create an object in /host-auto-logouts.
+    POST /host-auto-logouts. Create an object in /host-auto-logouts. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Time
@@ -5672,9 +5775,11 @@ function New-FgV2HostAutoLogout {
 function Set-FgV2HostAutoLogout {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-auto-logouts/{id}. Replace an object. The body holds every writable field.
+    PUT /host-auto-logouts/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -5724,9 +5829,11 @@ function Set-FgV2HostAutoLogout {
 function Update-FgV2HostAutoLogout {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-auto-logouts/{id}. Change the fields the body holds.
+    PATCH /host-auto-logouts/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -5778,8 +5885,10 @@ function Edit-FgV2HostAutoLogout {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-auto-logouts/{id}. Get one object of /host-auto-logouts/{id}.
-    PATCH /host-auto-logouts/{id}. Change the fields the body holds.
+    GET /host-auto-logouts/{id}. Get one object of /host-auto-logouts/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /host-auto-logouts/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -5825,9 +5934,10 @@ function Edit-FgV2HostAutoLogout {
 function Remove-FgV2HostAutoLogout {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-auto-logouts/{id}. Delete an object.
+    DELETE /host-auto-logouts/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -5871,8 +5981,10 @@ function Get-FgV2HostFactState {
     .SYNOPSIS
     List /host-fact-states. Get one object of /host-fact-states/{id}.
     .DESCRIPTION
-    GET /host-fact-states. List /host-fact-states.
-    GET /host-fact-states/{id}. Get one object of /host-fact-states/{id}.
+    GET /host-fact-states. List /host-fact-states. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-fact-states/{id}. Get one object of /host-fact-states/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -5932,9 +6044,10 @@ function Get-FgV2HostFactState {
 function New-FgV2HostFactState {
     <#
     .SYNOPSIS
-    Create an object in /host-fact-states.
+    Create an object in /host-fact-states. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-fact-states. Create an object in /host-fact-states.
+    POST /host-fact-states. Create an object in /host-fact-states. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Kind
@@ -5983,9 +6096,11 @@ function New-FgV2HostFactState {
 function Set-FgV2HostFactState {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-fact-states/{id}. Replace an object. The body holds every writable field.
+    PUT /host-fact-states/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -6041,9 +6156,11 @@ function Set-FgV2HostFactState {
 function Update-FgV2HostFactState {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-fact-states/{id}. Change the fields the body holds.
+    PATCH /host-fact-states/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -6101,8 +6218,10 @@ function Edit-FgV2HostFactState {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-fact-states/{id}. Get one object of /host-fact-states/{id}.
-    PATCH /host-fact-states/{id}. Change the fields the body holds.
+    GET /host-fact-states/{id}. Get one object of /host-fact-states/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /host-fact-states/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -6148,9 +6267,10 @@ function Edit-FgV2HostFactState {
 function Remove-FgV2HostFactState {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-fact-states/{id}. Delete an object.
+    DELETE /host-fact-states/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -6194,8 +6314,10 @@ function Get-FgV2HostSoftware {
     .SYNOPSIS
     List /host-software. Get one object of /host-software/{id}.
     .DESCRIPTION
-    GET /host-software. List /host-software.
-    GET /host-software/{id}. Get one object of /host-software/{id}.
+    GET /host-software. List /host-software. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-software/{id}. Get one object of /host-software/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -6255,9 +6377,10 @@ function Get-FgV2HostSoftware {
 function New-FgV2HostSoftware {
     <#
     .SYNOPSIS
-    Create an object in /host-software.
+    Create an object in /host-software. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-software. Create an object in /host-software.
+    POST /host-software. Create an object in /host-software. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Name
@@ -6328,9 +6451,11 @@ function New-FgV2HostSoftware {
 function Set-FgV2HostSoftware {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-software/{id}. Replace an object. The body holds every writable field.
+    PUT /host-software/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -6408,9 +6533,11 @@ function Set-FgV2HostSoftware {
 function Update-FgV2HostSoftware {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-software/{id}. Change the fields the body holds.
+    PATCH /host-software/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -6490,8 +6617,10 @@ function Edit-FgV2HostSoftware {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-software/{id}. Get one object of /host-software/{id}.
-    PATCH /host-software/{id}. Change the fields the body holds.
+    GET /host-software/{id}. Get one object of /host-software/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /host-software/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -6537,9 +6666,10 @@ function Edit-FgV2HostSoftware {
 function Remove-FgV2HostSoftware {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-software/{id}. Delete an object.
+    DELETE /host-software/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -6583,8 +6713,10 @@ function Get-FgV2HostDirectory {
     .SYNOPSIS
     List /host-directories. Get one object of /host-directories/{id}.
     .DESCRIPTION
-    GET /host-directories. List /host-directories.
-    GET /host-directories/{id}. Get one object of /host-directories/{id}.
+    GET /host-directories. List /host-directories. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-directories/{id}. Get one object of /host-directories/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -6644,9 +6776,11 @@ function Get-FgV2HostDirectory {
 function Set-FgV2HostDirectory {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-directories/{id}. Replace an object. The body holds every writable field.
+    PUT /host-directories/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Joined
@@ -6727,9 +6861,11 @@ function Set-FgV2HostDirectory {
 function Update-FgV2HostDirectory {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-directories/{id}. Change the fields the body holds.
+    PATCH /host-directories/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Joined
@@ -6812,8 +6948,10 @@ function Edit-FgV2HostDirectory {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-directories/{id}. Get one object of /host-directories/{id}.
-    PATCH /host-directories/{id}. Change the fields the body holds.
+    GET /host-directories/{id}. Get one object of /host-directories/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /host-directories/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -6860,9 +6998,10 @@ function Edit-FgV2HostDirectory {
 function Remove-FgV2HostDirectory {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-directories/{id}. Delete an object.
+    DELETE /host-directories/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -6906,8 +7045,10 @@ function Get-FgV2HostNetwork {
     .SYNOPSIS
     List /host-networks. Get one object of /host-networks/{id}.
     .DESCRIPTION
-    GET /host-networks. List /host-networks.
-    GET /host-networks/{id}. Get one object of /host-networks/{id}.
+    GET /host-networks. List /host-networks. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-networks/{id}. Get one object of /host-networks/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -6967,9 +7108,10 @@ function Get-FgV2HostNetwork {
 function New-FgV2HostNetwork {
     <#
     .SYNOPSIS
-    Create an object in /host-networks.
+    Create an object in /host-networks. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-networks. Create an object in /host-networks.
+    POST /host-networks. Create an object in /host-networks. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Name
@@ -7037,9 +7179,11 @@ function New-FgV2HostNetwork {
 function Set-FgV2HostNetwork {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-networks/{id}. Replace an object. The body holds every writable field.
+    PUT /host-networks/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7114,9 +7258,11 @@ function Set-FgV2HostNetwork {
 function Update-FgV2HostNetwork {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-networks/{id}. Change the fields the body holds.
+    PATCH /host-networks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7193,8 +7339,10 @@ function Edit-FgV2HostNetwork {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-networks/{id}. Get one object of /host-networks/{id}.
-    PATCH /host-networks/{id}. Change the fields the body holds.
+    GET /host-networks/{id}. Get one object of /host-networks/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /host-networks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -7240,9 +7388,10 @@ function Edit-FgV2HostNetwork {
 function Remove-FgV2HostNetwork {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-networks/{id}. Delete an object.
+    DELETE /host-networks/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -7286,8 +7435,10 @@ function Get-FgV2HostPrinter {
     .SYNOPSIS
     List /host-printers. Get one object of /host-printers/{id}.
     .DESCRIPTION
-    GET /host-printers. List /host-printers.
-    GET /host-printers/{id}. Get one object of /host-printers/{id}.
+    GET /host-printers. List /host-printers. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-printers/{id}. Get one object of /host-printers/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -7347,9 +7498,10 @@ function Get-FgV2HostPrinter {
 function New-FgV2HostPrinter {
     <#
     .SYNOPSIS
-    Create an object in /host-printers.
+    Create an object in /host-printers. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-printers. Create an object in /host-printers.
+    POST /host-printers. Create an object in /host-printers. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Name
@@ -7407,9 +7559,11 @@ function New-FgV2HostPrinter {
 function Set-FgV2HostPrinter {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-printers/{id}. Replace an object. The body holds every writable field.
+    PUT /host-printers/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7474,9 +7628,11 @@ function Set-FgV2HostPrinter {
 function Update-FgV2HostPrinter {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-printers/{id}. Change the fields the body holds.
+    PATCH /host-printers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7543,8 +7699,10 @@ function Edit-FgV2HostPrinter {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-printers/{id}. Get one object of /host-printers/{id}.
-    PATCH /host-printers/{id}. Change the fields the body holds.
+    GET /host-printers/{id}. Get one object of /host-printers/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /host-printers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -7590,9 +7748,10 @@ function Edit-FgV2HostPrinter {
 function Remove-FgV2HostPrinter {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-printers/{id}. Delete an object.
+    DELETE /host-printers/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -7636,8 +7795,10 @@ function Get-FgV2HostSpooler {
     .SYNOPSIS
     List /host-spoolers. Get one object of /host-spoolers/{id}.
     .DESCRIPTION
-    GET /host-spoolers. List /host-spoolers.
-    GET /host-spoolers/{id}. Get one object of /host-spoolers/{id}.
+    GET /host-spoolers. List /host-spoolers. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-spoolers/{id}. Get one object of /host-spoolers/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -7697,9 +7858,10 @@ function Get-FgV2HostSpooler {
 function New-FgV2HostSpooler {
     <#
     .SYNOPSIS
-    Create an object in /host-spoolers.
+    Create an object in /host-spoolers. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-spoolers. Create an object in /host-spoolers.
+    POST /host-spoolers. Create an object in /host-spoolers. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Subsystem
@@ -7745,9 +7907,11 @@ function New-FgV2HostSpooler {
 function Set-FgV2HostSpooler {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-spoolers/{id}. Replace an object. The body holds every writable field.
+    PUT /host-spoolers/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7800,9 +7964,11 @@ function Set-FgV2HostSpooler {
 function Update-FgV2HostSpooler {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-spoolers/{id}. Change the fields the body holds.
+    PATCH /host-spoolers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -7857,8 +8023,10 @@ function Edit-FgV2HostSpooler {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-spoolers/{id}. Get one object of /host-spoolers/{id}.
-    PATCH /host-spoolers/{id}. Change the fields the body holds.
+    GET /host-spoolers/{id}. Get one object of /host-spoolers/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /host-spoolers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -7904,9 +8072,10 @@ function Edit-FgV2HostSpooler {
 function Remove-FgV2HostSpooler {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-spoolers/{id}. Delete an object.
+    DELETE /host-spoolers/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -7950,8 +8119,10 @@ function Get-FgV2HostUserSession {
     .SYNOPSIS
     List /host-user-sessions. Get one object of /host-user-sessions/{id}.
     .DESCRIPTION
-    GET /host-user-sessions. List /host-user-sessions.
-    GET /host-user-sessions/{id}. Get one object of /host-user-sessions/{id}.
+    GET /host-user-sessions. List /host-user-sessions. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /host-user-sessions/{id}. Get one object of /host-user-sessions/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -8011,9 +8182,10 @@ function Get-FgV2HostUserSession {
 function New-FgV2HostUserSession {
     <#
     .SYNOPSIS
-    Create an object in /host-user-sessions.
+    Create an object in /host-user-sessions. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /host-user-sessions. Create an object in /host-user-sessions.
+    POST /host-user-sessions. Create an object in /host-user-sessions. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER SessionKey
@@ -8087,9 +8259,11 @@ function New-FgV2HostUserSession {
 function Set-FgV2HostUserSession {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /host-user-sessions/{id}. Replace an object. The body holds every writable field.
+    PUT /host-user-sessions/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -8170,9 +8344,11 @@ function Set-FgV2HostUserSession {
 function Update-FgV2HostUserSession {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /host-user-sessions/{id}. Change the fields the body holds.
+    PATCH /host-user-sessions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -8255,8 +8431,10 @@ function Edit-FgV2HostUserSession {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /host-user-sessions/{id}. Get one object of /host-user-sessions/{id}.
-    PATCH /host-user-sessions/{id}. Change the fields the body holds.
+    GET /host-user-sessions/{id}. Get one object of /host-user-sessions/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /host-user-sessions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -8302,9 +8480,10 @@ function Edit-FgV2HostUserSession {
 function Remove-FgV2HostUserSession {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /host-user-sessions/{id}. Delete an object.
+    DELETE /host-user-sessions/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -8348,8 +8527,10 @@ function Get-FgV2PowerManagementEntry {
     .SYNOPSIS
     List /power-management-entries. Get one object of /power-management-entries/{id}.
     .DESCRIPTION
-    GET /power-management-entries. List /power-management-entries.
-    GET /power-management-entries/{id}. Get one object of /power-management-entries/{id}.
+    GET /power-management-entries. List /power-management-entries. Answers one page of the objects that the caller can
+    see, and `page.nextCursor` gives the next page.
+    GET /power-management-entries/{id}. Get one object of /power-management-entries/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -8409,9 +8590,10 @@ function Get-FgV2PowerManagementEntry {
 function New-FgV2PowerManagementEntry {
     <#
     .SYNOPSIS
-    Create an object in /power-management-entries.
+    Create an object in /power-management-entries. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /power-management-entries. Create an object in /power-management-entries.
+    POST /power-management-entries. Create an object in /power-management-entries. Answers the new object, with its path
+    in the `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER Action
@@ -8472,9 +8654,11 @@ function New-FgV2PowerManagementEntry {
 function Set-FgV2PowerManagementEntry {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /power-management-entries/{id}. Replace an object. The body holds every writable field.
+    PUT /power-management-entries/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -8542,9 +8726,11 @@ function Set-FgV2PowerManagementEntry {
 function Update-FgV2PowerManagementEntry {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /power-management-entries/{id}. Change the fields the body holds.
+    PATCH /power-management-entries/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -8614,8 +8800,10 @@ function Edit-FgV2PowerManagementEntry {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /power-management-entries/{id}. Get one object of /power-management-entries/{id}.
-    PATCH /power-management-entries/{id}. Change the fields the body holds.
+    GET /power-management-entries/{id}. Get one object of /power-management-entries/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /power-management-entries/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -8661,9 +8849,10 @@ function Edit-FgV2PowerManagementEntry {
 function Remove-FgV2PowerManagementEntry {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /power-management-entries/{id}. Delete an object.
+    DELETE /power-management-entries/{id}. Delete an object. Send `If-Match` to delete the object only when it is still
+    the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -8707,8 +8896,10 @@ function Get-FgV2AgentWake {
     .SYNOPSIS
     List /agent-wakes. Get one object of /agent-wakes/{id}.
     .DESCRIPTION
-    GET /agent-wakes. List /agent-wakes.
-    GET /agent-wakes/{id}. Get one object of /agent-wakes/{id}.
+    GET /agent-wakes. List /agent-wakes. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /agent-wakes/{id}. Get one object of /agent-wakes/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -8768,9 +8959,9 @@ function Get-FgV2AgentWake {
 function New-FgV2AgentWake {
     <#
     .SYNOPSIS
-    Create an object in /agent-wakes.
+    Create an object in /agent-wakes. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /agent-wakes. Create an object in /agent-wakes.
+    POST /agent-wakes. Create an object in /agent-wakes. Answers the new object, with its path in the `Location` header.
     .PARAMETER TargetId
     The field targetId: a whole number.
     .PARAMETER SenderId
@@ -8835,9 +9026,11 @@ function New-FgV2AgentWake {
 function Set-FgV2AgentWake {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /agent-wakes/{id}. Replace an object. The body holds every writable field.
+    PUT /agent-wakes/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER TargetId
@@ -8909,9 +9102,11 @@ function Set-FgV2AgentWake {
 function Update-FgV2AgentWake {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /agent-wakes/{id}. Change the fields the body holds.
+    PATCH /agent-wakes/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER TargetId
@@ -8985,8 +9180,10 @@ function Edit-FgV2AgentWake {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /agent-wakes/{id}. Get one object of /agent-wakes/{id}.
-    PATCH /agent-wakes/{id}. Change the fields the body holds.
+    GET /agent-wakes/{id}. Get one object of /agent-wakes/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /agent-wakes/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -9032,9 +9229,10 @@ function Edit-FgV2AgentWake {
 function Remove-FgV2AgentWake {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /agent-wakes/{id}. Delete an object.
+    DELETE /agent-wakes/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -9078,8 +9276,10 @@ function Get-FgV2Image {
     .SYNOPSIS
     List /images. Get one object of /images/{id}.
     .DESCRIPTION
-    GET /images. List /images.
-    GET /images/{id}. Get one object of /images/{id}.
+    GET /images. List /images. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /images/{id}. Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -9139,9 +9339,9 @@ function Get-FgV2Image {
 function New-FgV2Image {
     <#
     .SYNOPSIS
-    Create an object in /images.
+    Create an object in /images. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /images. Create an object in /images.
+    POST /images. Create an object in /images. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Path
@@ -9271,9 +9471,11 @@ function New-FgV2Image {
 function Set-FgV2Image {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /images/{id}. Replace an object. The body holds every writable field.
+    PUT /images/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -9410,9 +9612,11 @@ function Set-FgV2Image {
 function Update-FgV2Image {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /images/{id}. Change the fields the body holds.
+    PATCH /images/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -9551,8 +9755,10 @@ function Edit-FgV2Image {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /images/{id}. Get one object of /images/{id}.
-    PATCH /images/{id}. Change the fields the body holds.
+    GET /images/{id}. Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /images/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -10093,8 +10299,10 @@ function Get-FgV2ImageAssociation {
     .SYNOPSIS
     List /image-associations. Get one object of /image-associations/{id}.
     .DESCRIPTION
-    GET /image-associations. List /image-associations.
-    GET /image-associations/{id}. Get one object of /image-associations/{id}.
+    GET /image-associations. List /image-associations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /image-associations/{id}. Get one object of /image-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -10154,9 +10362,11 @@ function Get-FgV2ImageAssociation {
 function Set-FgV2ImageAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /image-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /image-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Primary
@@ -10203,9 +10413,11 @@ function Set-FgV2ImageAssociation {
 function Update-FgV2ImageAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /image-associations/{id}. Change the fields the body holds.
+    PATCH /image-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Primary
@@ -10254,8 +10466,10 @@ function Edit-FgV2ImageAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /image-associations/{id}. Get one object of /image-associations/{id}.
-    PATCH /image-associations/{id}. Change the fields the body holds.
+    GET /image-associations/{id}. Get one object of /image-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /image-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -10303,8 +10517,10 @@ function Get-FgV2ImagePartitionType {
     .SYNOPSIS
     List /image-partition-types. Get one object of /image-partition-types/{id}.
     .DESCRIPTION
-    GET /image-partition-types. List /image-partition-types.
-    GET /image-partition-types/{id}. Get one object of /image-partition-types/{id}.
+    GET /image-partition-types. List /image-partition-types. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /image-partition-types/{id}. Get one object of /image-partition-types/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -10364,9 +10580,10 @@ function Get-FgV2ImagePartitionType {
 function New-FgV2ImagePartitionType {
     <#
     .SYNOPSIS
-    Create an object in /image-partition-types.
+    Create an object in /image-partition-types. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /image-partition-types. Create an object in /image-partition-types.
+    POST /image-partition-types. Create an object in /image-partition-types. Answers the new object, with its path in
+    the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Type
@@ -10409,9 +10626,11 @@ function New-FgV2ImagePartitionType {
 function Set-FgV2ImagePartitionType {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /image-partition-types/{id}. Replace an object. The body holds every writable field.
+    PUT /image-partition-types/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -10461,9 +10680,11 @@ function Set-FgV2ImagePartitionType {
 function Update-FgV2ImagePartitionType {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /image-partition-types/{id}. Change the fields the body holds.
+    PATCH /image-partition-types/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -10515,8 +10736,10 @@ function Edit-FgV2ImagePartitionType {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /image-partition-types/{id}. Get one object of /image-partition-types/{id}.
-    PATCH /image-partition-types/{id}. Change the fields the body holds.
+    GET /image-partition-types/{id}. Get one object of /image-partition-types/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /image-partition-types/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -10562,9 +10785,10 @@ function Edit-FgV2ImagePartitionType {
 function Remove-FgV2ImagePartitionType {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /image-partition-types/{id}. Delete an object.
+    DELETE /image-partition-types/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -10608,8 +10832,10 @@ function Get-FgV2ImageType {
     .SYNOPSIS
     List /image-types. Get one object of /image-types/{id}.
     .DESCRIPTION
-    GET /image-types. List /image-types.
-    GET /image-types/{id}. Get one object of /image-types/{id}.
+    GET /image-types. List /image-types. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /image-types/{id}. Get one object of /image-types/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -10669,9 +10895,9 @@ function Get-FgV2ImageType {
 function New-FgV2ImageType {
     <#
     .SYNOPSIS
-    Create an object in /image-types.
+    Create an object in /image-types. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /image-types. Create an object in /image-types.
+    POST /image-types. Create an object in /image-types. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Type
@@ -10714,9 +10940,11 @@ function New-FgV2ImageType {
 function Set-FgV2ImageType {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /image-types/{id}. Replace an object. The body holds every writable field.
+    PUT /image-types/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -10766,9 +10994,11 @@ function Set-FgV2ImageType {
 function Update-FgV2ImageType {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /image-types/{id}. Change the fields the body holds.
+    PATCH /image-types/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -10820,8 +11050,10 @@ function Edit-FgV2ImageType {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /image-types/{id}. Get one object of /image-types/{id}.
-    PATCH /image-types/{id}. Change the fields the body holds.
+    GET /image-types/{id}. Get one object of /image-types/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /image-types/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -10867,9 +11099,10 @@ function Edit-FgV2ImageType {
 function Remove-FgV2ImageType {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /image-types/{id}. Delete an object.
+    DELETE /image-types/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -10913,8 +11146,10 @@ function Get-FgV2OperatingSystem {
     .SYNOPSIS
     List /operating-systems. Get one object of /operating-systems/{id}.
     .DESCRIPTION
-    GET /operating-systems. List /operating-systems.
-    GET /operating-systems/{id}. Get one object of /operating-systems/{id}.
+    GET /operating-systems. List /operating-systems. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /operating-systems/{id}. Get one object of /operating-systems/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -10974,9 +11209,10 @@ function Get-FgV2OperatingSystem {
 function New-FgV2OperatingSystem {
     <#
     .SYNOPSIS
-    Create an object in /operating-systems.
+    Create an object in /operating-systems. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /operating-systems. Create an object in /operating-systems.
+    POST /operating-systems. Create an object in /operating-systems. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -11022,9 +11258,11 @@ function New-FgV2OperatingSystem {
 function Set-FgV2OperatingSystem {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /operating-systems/{id}. Replace an object. The body holds every writable field.
+    PUT /operating-systems/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11077,9 +11315,11 @@ function Set-FgV2OperatingSystem {
 function Update-FgV2OperatingSystem {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /operating-systems/{id}. Change the fields the body holds.
+    PATCH /operating-systems/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11134,8 +11374,10 @@ function Edit-FgV2OperatingSystem {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /operating-systems/{id}. Get one object of /operating-systems/{id}.
-    PATCH /operating-systems/{id}. Change the fields the body holds.
+    GET /operating-systems/{id}. Get one object of /operating-systems/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /operating-systems/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -11181,9 +11423,10 @@ function Edit-FgV2OperatingSystem {
 function Remove-FgV2OperatingSystem {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /operating-systems/{id}. Delete an object.
+    DELETE /operating-systems/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -11227,8 +11470,10 @@ function Get-FgV2Architecture {
     .SYNOPSIS
     List /architectures. Get one object of /architectures/{id}.
     .DESCRIPTION
-    GET /architectures. List /architectures.
-    GET /architectures/{id}. Get one object of /architectures/{id}.
+    GET /architectures. List /architectures. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /architectures/{id}. Get one object of /architectures/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -11288,9 +11533,10 @@ function Get-FgV2Architecture {
 function New-FgV2Architecture {
     <#
     .SYNOPSIS
-    Create an object in /architectures.
+    Create an object in /architectures. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /architectures. Create an object in /architectures.
+    POST /architectures. Create an object in /architectures. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -11336,9 +11582,11 @@ function New-FgV2Architecture {
 function Set-FgV2Architecture {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /architectures/{id}. Replace an object. The body holds every writable field.
+    PUT /architectures/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11391,9 +11639,11 @@ function Set-FgV2Architecture {
 function Update-FgV2Architecture {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /architectures/{id}. Change the fields the body holds.
+    PATCH /architectures/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11448,8 +11698,10 @@ function Edit-FgV2Architecture {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /architectures/{id}. Get one object of /architectures/{id}.
-    PATCH /architectures/{id}. Change the fields the body holds.
+    GET /architectures/{id}. Get one object of /architectures/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /architectures/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -11495,9 +11747,10 @@ function Edit-FgV2Architecture {
 function Remove-FgV2Architecture {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /architectures/{id}. Delete an object.
+    DELETE /architectures/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -11541,8 +11794,10 @@ function Get-FgV2Snapin {
     .SYNOPSIS
     List /snapins. Get one object of /snapins/{id}.
     .DESCRIPTION
-    GET /snapins. List /snapins.
-    GET /snapins/{id}. Get one object of /snapins/{id}.
+    GET /snapins. List /snapins. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /snapins/{id}. Get one object of /snapins/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -11602,9 +11857,9 @@ function Get-FgV2Snapin {
 function New-FgV2Snapin {
     <#
     .SYNOPSIS
-    Create an object in /snapins.
+    Create an object in /snapins. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /snapins. Create an object in /snapins.
+    POST /snapins. Create an object in /snapins. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER File
@@ -11719,9 +11974,11 @@ function New-FgV2Snapin {
 function Set-FgV2Snapin {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /snapins/{id}. Replace an object. The body holds every writable field.
+    PUT /snapins/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11843,9 +12100,11 @@ function Set-FgV2Snapin {
 function Update-FgV2Snapin {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /snapins/{id}. Change the fields the body holds.
+    PATCH /snapins/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -11969,8 +12228,10 @@ function Edit-FgV2Snapin {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /snapins/{id}. Get one object of /snapins/{id}.
-    PATCH /snapins/{id}. Change the fields the body holds.
+    GET /snapins/{id}. Get one object of /snapins/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /snapins/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -12018,9 +12279,10 @@ function Edit-FgV2Snapin {
 function Remove-FgV2Snapin {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /snapins/{id}. Delete an object.
+    DELETE /snapins/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -12064,8 +12326,10 @@ function Get-FgV2SnapinAssociation {
     .SYNOPSIS
     List /snapin-associations. Get one object of /snapin-associations/{id}.
     .DESCRIPTION
-    GET /snapin-associations. List /snapin-associations.
-    GET /snapin-associations/{id}. Get one object of /snapin-associations/{id}.
+    GET /snapin-associations. List /snapin-associations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /snapin-associations/{id}. Get one object of /snapin-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -12125,9 +12389,11 @@ function Get-FgV2SnapinAssociation {
 function Set-FgV2SnapinAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /snapin-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /snapin-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Sequence
@@ -12174,9 +12440,11 @@ function Set-FgV2SnapinAssociation {
 function Update-FgV2SnapinAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /snapin-associations/{id}. Change the fields the body holds.
+    PATCH /snapin-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Sequence
@@ -12225,8 +12493,10 @@ function Edit-FgV2SnapinAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /snapin-associations/{id}. Get one object of /snapin-associations/{id}.
-    PATCH /snapin-associations/{id}. Change the fields the body holds.
+    GET /snapin-associations/{id}. Get one object of /snapin-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /snapin-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -12274,8 +12544,10 @@ function Get-FgV2SnapinGroupAssociation {
     .SYNOPSIS
     List /snapin-group-associations. Get one object of /snapin-group-associations/{id}.
     .DESCRIPTION
-    GET /snapin-group-associations. List /snapin-group-associations.
-    GET /snapin-group-associations/{id}. Get one object of /snapin-group-associations/{id}.
+    GET /snapin-group-associations. List /snapin-group-associations. Answers one page of the objects that the caller can
+    see, and `page.nextCursor` gives the next page.
+    GET /snapin-group-associations/{id}. Get one object of /snapin-group-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -12335,9 +12607,11 @@ function Get-FgV2SnapinGroupAssociation {
 function Set-FgV2SnapinGroupAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /snapin-group-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /snapin-group-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Primary
@@ -12384,9 +12658,11 @@ function Set-FgV2SnapinGroupAssociation {
 function Update-FgV2SnapinGroupAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /snapin-group-associations/{id}. Change the fields the body holds.
+    PATCH /snapin-group-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Primary
@@ -12435,8 +12711,10 @@ function Edit-FgV2SnapinGroupAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /snapin-group-associations/{id}. Get one object of /snapin-group-associations/{id}.
-    PATCH /snapin-group-associations/{id}. Change the fields the body holds.
+    GET /snapin-group-associations/{id}. Get one object of /snapin-group-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /snapin-group-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -12484,8 +12762,10 @@ function Get-FgV2SnapinJob {
     .SYNOPSIS
     List /snapin-jobs. Get one object of /snapin-jobs/{id}.
     .DESCRIPTION
-    GET /snapin-jobs. List /snapin-jobs.
-    GET /snapin-jobs/{id}. Get one object of /snapin-jobs/{id}.
+    GET /snapin-jobs. List /snapin-jobs. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /snapin-jobs/{id}. Get one object of /snapin-jobs/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -12545,9 +12825,9 @@ function Get-FgV2SnapinJob {
 function New-FgV2SnapinJob {
     <#
     .SYNOPSIS
-    Create an object in /snapin-jobs.
+    Create an object in /snapin-jobs. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /snapin-jobs. Create an object in /snapin-jobs.
+    POST /snapin-jobs. Create an object in /snapin-jobs. Answers the new object, with its path in the `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER StateId
@@ -12593,9 +12873,11 @@ function New-FgV2SnapinJob {
 function Set-FgV2SnapinJob {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /snapin-jobs/{id}. Replace an object. The body holds every writable field.
+    PUT /snapin-jobs/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -12648,9 +12930,11 @@ function Set-FgV2SnapinJob {
 function Update-FgV2SnapinJob {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /snapin-jobs/{id}. Change the fields the body holds.
+    PATCH /snapin-jobs/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -12705,8 +12989,10 @@ function Edit-FgV2SnapinJob {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /snapin-jobs/{id}. Get one object of /snapin-jobs/{id}.
-    PATCH /snapin-jobs/{id}. Change the fields the body holds.
+    GET /snapin-jobs/{id}. Get one object of /snapin-jobs/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /snapin-jobs/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -12752,9 +13038,10 @@ function Edit-FgV2SnapinJob {
 function Remove-FgV2SnapinJob {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /snapin-jobs/{id}. Delete an object.
+    DELETE /snapin-jobs/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -12846,8 +13133,10 @@ function Get-FgV2SnapinTask {
     .SYNOPSIS
     List /snapin-tasks. Get one object of /snapin-tasks/{id}.
     .DESCRIPTION
-    GET /snapin-tasks. List /snapin-tasks.
-    GET /snapin-tasks/{id}. Get one object of /snapin-tasks/{id}.
+    GET /snapin-tasks. List /snapin-tasks. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /snapin-tasks/{id}. Get one object of /snapin-tasks/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -12907,9 +13196,10 @@ function Get-FgV2SnapinTask {
 function New-FgV2SnapinTask {
     <#
     .SYNOPSIS
-    Create an object in /snapin-tasks.
+    Create an object in /snapin-tasks. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /snapin-tasks. Create an object in /snapin-tasks.
+    POST /snapin-tasks. Create an object in /snapin-tasks. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER JobId
     The field jobId: a whole number.
     .PARAMETER StateId
@@ -12977,9 +13267,11 @@ function New-FgV2SnapinTask {
 function Set-FgV2SnapinTask {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /snapin-tasks/{id}. Replace an object. The body holds every writable field.
+    PUT /snapin-tasks/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER JobId
@@ -13054,9 +13346,11 @@ function Set-FgV2SnapinTask {
 function Update-FgV2SnapinTask {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /snapin-tasks/{id}. Change the fields the body holds.
+    PATCH /snapin-tasks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER JobId
@@ -13133,8 +13427,10 @@ function Edit-FgV2SnapinTask {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /snapin-tasks/{id}. Get one object of /snapin-tasks/{id}.
-    PATCH /snapin-tasks/{id}. Change the fields the body holds.
+    GET /snapin-tasks/{id}. Get one object of /snapin-tasks/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /snapin-tasks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -13180,9 +13476,10 @@ function Edit-FgV2SnapinTask {
 function Remove-FgV2SnapinTask {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /snapin-tasks/{id}. Delete an object.
+    DELETE /snapin-tasks/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -13274,8 +13571,10 @@ function Get-FgV2Printer {
     .SYNOPSIS
     List /printers. Get one object of /printers/{id}.
     .DESCRIPTION
-    GET /printers. List /printers.
-    GET /printers/{id}. Get one object of /printers/{id}.
+    GET /printers. List /printers. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /printers/{id}. Get one object of /printers/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -13335,9 +13634,9 @@ function Get-FgV2Printer {
 function New-FgV2Printer {
     <#
     .SYNOPSIS
-    Create an object in /printers.
+    Create an object in /printers. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /printers. Create an object in /printers.
+    POST /printers. Create an object in /printers. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -13402,9 +13701,11 @@ function New-FgV2Printer {
 function Set-FgV2Printer {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /printers/{id}. Replace an object. The body holds every writable field.
+    PUT /printers/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -13476,9 +13777,11 @@ function Set-FgV2Printer {
 function Update-FgV2Printer {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /printers/{id}. Change the fields the body holds.
+    PATCH /printers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -13552,8 +13855,10 @@ function Edit-FgV2Printer {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /printers/{id}. Get one object of /printers/{id}.
-    PATCH /printers/{id}. Change the fields the body holds.
+    GET /printers/{id}. Get one object of /printers/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /printers/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -13599,9 +13904,10 @@ function Edit-FgV2Printer {
 function Remove-FgV2Printer {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /printers/{id}. Delete an object.
+    DELETE /printers/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -13645,8 +13951,10 @@ function Get-FgV2PrinterAssociation {
     .SYNOPSIS
     List /printer-associations. Get one object of /printer-associations/{id}.
     .DESCRIPTION
-    GET /printer-associations. List /printer-associations.
-    GET /printer-associations/{id}. Get one object of /printer-associations/{id}.
+    GET /printer-associations. List /printer-associations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /printer-associations/{id}. Get one object of /printer-associations/{id}. Answers the object with its `etag`, or
+    a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -13706,9 +14014,11 @@ function Get-FgV2PrinterAssociation {
 function Set-FgV2PrinterAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /printer-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /printer-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IsDefault
@@ -13761,9 +14071,11 @@ function Set-FgV2PrinterAssociation {
 function Update-FgV2PrinterAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /printer-associations/{id}. Change the fields the body holds.
+    PATCH /printer-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IsDefault
@@ -13818,8 +14130,10 @@ function Edit-FgV2PrinterAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /printer-associations/{id}. Get one object of /printer-associations/{id}.
-    PATCH /printer-associations/{id}. Change the fields the body holds.
+    GET /printer-associations/{id}. Get one object of /printer-associations/{id}. Answers the object with its `etag`, or
+    a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /printer-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -13867,8 +14181,10 @@ function Get-FgV2Module {
     .SYNOPSIS
     List /modules. Get one object of /modules/{id}.
     .DESCRIPTION
-    GET /modules. List /modules.
-    GET /modules/{id}. Get one object of /modules/{id}.
+    GET /modules. List /modules. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /modules/{id}. Get one object of /modules/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -13928,9 +14244,11 @@ function Get-FgV2Module {
 function Set-FgV2Module {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /modules/{id}. Replace an object. The body holds every writable field.
+    PUT /modules/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IsDefault
@@ -13977,9 +14295,11 @@ function Set-FgV2Module {
 function Update-FgV2Module {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /modules/{id}. Change the fields the body holds.
+    PATCH /modules/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IsDefault
@@ -14028,8 +14348,10 @@ function Edit-FgV2Module {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /modules/{id}. Get one object of /modules/{id}.
-    PATCH /modules/{id}. Change the fields the body holds.
+    GET /modules/{id}. Get one object of /modules/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /modules/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -14077,8 +14399,10 @@ function Get-FgV2ModuleAssociation {
     .SYNOPSIS
     List /module-associations. Get one object of /module-associations/{id}.
     .DESCRIPTION
-    GET /module-associations. List /module-associations.
-    GET /module-associations/{id}. Get one object of /module-associations/{id}.
+    GET /module-associations. List /module-associations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /module-associations/{id}. Get one object of /module-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -14138,9 +14462,10 @@ function Get-FgV2ModuleAssociation {
 function New-FgV2ModuleAssociation {
     <#
     .SYNOPSIS
-    Create an object in /module-associations.
+    Create an object in /module-associations. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /module-associations. Create an object in /module-associations.
+    POST /module-associations. Create an object in /module-associations. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER ModuleId
@@ -14186,9 +14511,11 @@ function New-FgV2ModuleAssociation {
 function Set-FgV2ModuleAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /module-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /module-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -14241,9 +14568,11 @@ function Set-FgV2ModuleAssociation {
 function Update-FgV2ModuleAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /module-associations/{id}. Change the fields the body holds.
+    PATCH /module-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -14298,8 +14627,10 @@ function Edit-FgV2ModuleAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /module-associations/{id}. Get one object of /module-associations/{id}.
-    PATCH /module-associations/{id}. Change the fields the body holds.
+    GET /module-associations/{id}. Get one object of /module-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /module-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -14345,9 +14676,10 @@ function Edit-FgV2ModuleAssociation {
 function Remove-FgV2ModuleAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /module-associations/{id}. Delete an object.
+    DELETE /module-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -14391,8 +14723,10 @@ function Get-FgV2StorageGroup {
     .SYNOPSIS
     List /storage-groups. Get one object of /storage-groups/{id}.
     .DESCRIPTION
-    GET /storage-groups. List /storage-groups.
-    GET /storage-groups/{id}. Get one object of /storage-groups/{id}.
+    GET /storage-groups. List /storage-groups. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /storage-groups/{id}. Get one object of /storage-groups/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -14452,9 +14786,10 @@ function Get-FgV2StorageGroup {
 function New-FgV2StorageGroup {
     <#
     .SYNOPSIS
-    Create an object in /storage-groups.
+    Create an object in /storage-groups. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /storage-groups. Create an object in /storage-groups.
+    POST /storage-groups. Create an object in /storage-groups. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -14500,9 +14835,11 @@ function New-FgV2StorageGroup {
 function Set-FgV2StorageGroup {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /storage-groups/{id}. Replace an object. The body holds every writable field.
+    PUT /storage-groups/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -14555,9 +14892,11 @@ function Set-FgV2StorageGroup {
 function Update-FgV2StorageGroup {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /storage-groups/{id}. Change the fields the body holds.
+    PATCH /storage-groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -14612,8 +14951,10 @@ function Edit-FgV2StorageGroup {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /storage-groups/{id}. Get one object of /storage-groups/{id}.
-    PATCH /storage-groups/{id}. Change the fields the body holds.
+    GET /storage-groups/{id}. Get one object of /storage-groups/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
+    PATCH /storage-groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -14659,9 +15000,10 @@ function Edit-FgV2StorageGroup {
 function Remove-FgV2StorageGroup {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /storage-groups/{id}. Delete an object.
+    DELETE /storage-groups/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -14764,8 +15106,10 @@ function Get-FgV2StorageNode {
     .SYNOPSIS
     List /storage-nodes. Get one object of /storage-nodes/{id}.
     .DESCRIPTION
-    GET /storage-nodes. List /storage-nodes.
-    GET /storage-nodes/{id}. Get one object of /storage-nodes/{id}.
+    GET /storage-nodes. List /storage-nodes. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /storage-nodes/{id}. Get one object of /storage-nodes/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -14825,9 +15169,10 @@ function Get-FgV2StorageNode {
 function New-FgV2StorageNode {
     <#
     .SYNOPSIS
-    Create an object in /storage-nodes.
+    Create an object in /storage-nodes. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /storage-nodes. Create an object in /storage-nodes.
+    POST /storage-nodes. Create an object in /storage-nodes. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER StorageGroupId
     The field storageGroupId: a whole number.
     .PARAMETER Path
@@ -14952,9 +15297,11 @@ function New-FgV2StorageNode {
 function Set-FgV2StorageNode {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /storage-nodes/{id}. Replace an object. The body holds every writable field.
+    PUT /storage-nodes/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -15086,9 +15433,11 @@ function Set-FgV2StorageNode {
 function Update-FgV2StorageNode {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /storage-nodes/{id}. Change the fields the body holds.
+    PATCH /storage-nodes/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -15222,8 +15571,10 @@ function Edit-FgV2StorageNode {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /storage-nodes/{id}. Get one object of /storage-nodes/{id}.
-    PATCH /storage-nodes/{id}. Change the fields the body holds.
+    GET /storage-nodes/{id}. Get one object of /storage-nodes/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /storage-nodes/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -15273,9 +15624,10 @@ function Edit-FgV2StorageNode {
 function Remove-FgV2StorageNode {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /storage-nodes/{id}. Delete an object.
+    DELETE /storage-nodes/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -15319,8 +15671,10 @@ function Get-FgV2SyncPath {
     .SYNOPSIS
     List /sync-paths. Get one object of /sync-paths/{id}.
     .DESCRIPTION
-    GET /sync-paths. List /sync-paths.
-    GET /sync-paths/{id}. Get one object of /sync-paths/{id}.
+    GET /sync-paths. List /sync-paths. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /sync-paths/{id}. Get one object of /sync-paths/{id}. Answers the object with its `etag`, or a 304 with no body
+    when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -15382,8 +15736,10 @@ function Get-FgV2SyncPathAssociation {
     .SYNOPSIS
     List /sync-path-associations. Get one object of /sync-path-associations/{id}.
     .DESCRIPTION
-    GET /sync-path-associations. List /sync-path-associations.
-    GET /sync-path-associations/{id}. Get one object of /sync-path-associations/{id}.
+    GET /sync-path-associations. List /sync-path-associations. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /sync-path-associations/{id}. Get one object of /sync-path-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -15445,8 +15801,10 @@ function Get-FgV2Software {
     .SYNOPSIS
     List /software. Get one object of /software/{id}.
     .DESCRIPTION
-    GET /software. List /software.
-    GET /software/{id}. Get one object of /software/{id}.
+    GET /software. List /software. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /software/{id}. Get one object of /software/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -15506,9 +15864,9 @@ function Get-FgV2Software {
 function New-FgV2Software {
     <#
     .SYNOPSIS
-    Create an object in /software.
+    Create an object in /software. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /software. Create an object in /software.
+    POST /software. Create an object in /software. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Package
@@ -15601,9 +15959,11 @@ function New-FgV2Software {
 function Set-FgV2Software {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /software/{id}. Replace an object. The body holds every writable field.
+    PUT /software/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -15703,9 +16063,11 @@ function Set-FgV2Software {
 function Update-FgV2Software {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /software/{id}. Change the fields the body holds.
+    PATCH /software/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -15807,8 +16169,10 @@ function Edit-FgV2Software {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /software/{id}. Get one object of /software/{id}.
-    PATCH /software/{id}. Change the fields the body holds.
+    GET /software/{id}. Get one object of /software/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /software/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -15855,9 +16219,10 @@ function Edit-FgV2Software {
 function Remove-FgV2Software {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /software/{id}. Delete an object.
+    DELETE /software/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -15901,8 +16266,10 @@ function Get-FgV2SoftwareAssociation {
     .SYNOPSIS
     List /software-associations. Get one object of /software-associations/{id}.
     .DESCRIPTION
-    GET /software-associations. List /software-associations.
-    GET /software-associations/{id}. Get one object of /software-associations/{id}.
+    GET /software-associations. List /software-associations. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /software-associations/{id}. Get one object of /software-associations/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -15962,9 +16329,10 @@ function Get-FgV2SoftwareAssociation {
 function New-FgV2SoftwareAssociation {
     <#
     .SYNOPSIS
-    Create an object in /software-associations.
+    Create an object in /software-associations. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /software-associations. Create an object in /software-associations.
+    POST /software-associations. Create an object in /software-associations. Answers the new object, with its path in
+    the `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER SoftwareId
@@ -16013,9 +16381,11 @@ function New-FgV2SoftwareAssociation {
 function Set-FgV2SoftwareAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /software-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /software-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -16071,9 +16441,11 @@ function Set-FgV2SoftwareAssociation {
 function Update-FgV2SoftwareAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /software-associations/{id}. Change the fields the body holds.
+    PATCH /software-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -16131,8 +16503,10 @@ function Edit-FgV2SoftwareAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /software-associations/{id}. Get one object of /software-associations/{id}.
-    PATCH /software-associations/{id}. Change the fields the body holds.
+    GET /software-associations/{id}. Get one object of /software-associations/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /software-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -16178,9 +16552,10 @@ function Edit-FgV2SoftwareAssociation {
 function Remove-FgV2SoftwareAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /software-associations/{id}. Delete an object.
+    DELETE /software-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -16224,8 +16599,10 @@ function Get-FgV2GroupSoftwareAssociation {
     .SYNOPSIS
     List /group-software-associations. Get one object of /group-software-associations/{id}.
     .DESCRIPTION
-    GET /group-software-associations. List /group-software-associations.
-    GET /group-software-associations/{id}. Get one object of /group-software-associations/{id}.
+    GET /group-software-associations. List /group-software-associations. Answers one page of the objects that the caller
+    can see, and `page.nextCursor` gives the next page.
+    GET /group-software-associations/{id}. Get one object of /group-software-associations/{id}. Answers the object with
+    its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -16285,9 +16662,10 @@ function Get-FgV2GroupSoftwareAssociation {
 function New-FgV2GroupSoftwareAssociation {
     <#
     .SYNOPSIS
-    Create an object in /group-software-associations.
+    Create an object in /group-software-associations. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /group-software-associations. Create an object in /group-software-associations.
+    POST /group-software-associations. Create an object in /group-software-associations. Answers the new object, with
+    its path in the `Location` header.
     .PARAMETER GroupId
     The field groupId: a whole number.
     .PARAMETER SoftwareId
@@ -16336,9 +16714,11 @@ function New-FgV2GroupSoftwareAssociation {
 function Set-FgV2GroupSoftwareAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /group-software-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /group-software-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER GroupId
@@ -16394,9 +16774,11 @@ function Set-FgV2GroupSoftwareAssociation {
 function Update-FgV2GroupSoftwareAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /group-software-associations/{id}. Change the fields the body holds.
+    PATCH /group-software-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps
+    its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER GroupId
@@ -16454,8 +16836,10 @@ function Edit-FgV2GroupSoftwareAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /group-software-associations/{id}. Get one object of /group-software-associations/{id}.
-    PATCH /group-software-associations/{id}. Change the fields the body holds.
+    GET /group-software-associations/{id}. Get one object of /group-software-associations/{id}. Answers the object with
+    its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /group-software-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps
+    its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -16501,9 +16885,10 @@ function Edit-FgV2GroupSoftwareAssociation {
 function Remove-FgV2GroupSoftwareAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /group-software-associations/{id}. Delete an object.
+    DELETE /group-software-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it is
+    still the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -16547,8 +16932,10 @@ function Get-FgV2SoftwareStatus {
     .SYNOPSIS
     List /software-statuses. Get one object of /software-statuses/{id}.
     .DESCRIPTION
-    GET /software-statuses. List /software-statuses.
-    GET /software-statuses/{id}. Get one object of /software-statuses/{id}.
+    GET /software-statuses. List /software-statuses. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /software-statuses/{id}. Get one object of /software-statuses/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -16608,9 +16995,10 @@ function Get-FgV2SoftwareStatus {
 function New-FgV2SoftwareStatus {
     <#
     .SYNOPSIS
-    Create an object in /software-statuses.
+    Create an object in /software-statuses. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /software-statuses. Create an object in /software-statuses.
+    POST /software-statuses. Create an object in /software-statuses. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER SoftwareId
@@ -16669,9 +17057,11 @@ function New-FgV2SoftwareStatus {
 function Set-FgV2SoftwareStatus {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /software-statuses/{id}. Replace an object. The body holds every writable field.
+    PUT /software-statuses/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -16737,9 +17127,11 @@ function Set-FgV2SoftwareStatus {
 function Update-FgV2SoftwareStatus {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /software-statuses/{id}. Change the fields the body holds.
+    PATCH /software-statuses/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -16807,8 +17199,10 @@ function Edit-FgV2SoftwareStatus {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /software-statuses/{id}. Get one object of /software-statuses/{id}.
-    PATCH /software-statuses/{id}. Change the fields the body holds.
+    GET /software-statuses/{id}. Get one object of /software-statuses/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /software-statuses/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -16854,9 +17248,10 @@ function Edit-FgV2SoftwareStatus {
 function Remove-FgV2SoftwareStatus {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /software-statuses/{id}. Delete an object.
+    DELETE /software-statuses/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -16900,8 +17295,10 @@ function Get-FgV2Bundle {
     .SYNOPSIS
     List /bundles. Get one object of /bundles/{id}.
     .DESCRIPTION
-    GET /bundles. List /bundles.
-    GET /bundles/{id}. Get one object of /bundles/{id}.
+    GET /bundles. List /bundles. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /bundles/{id}. Get one object of /bundles/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -16961,9 +17358,9 @@ function Get-FgV2Bundle {
 function New-FgV2Bundle {
     <#
     .SYNOPSIS
-    Create an object in /bundles.
+    Create an object in /bundles. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /bundles. Create an object in /bundles.
+    POST /bundles. Create an object in /bundles. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -17006,9 +17403,11 @@ function New-FgV2Bundle {
 function Set-FgV2Bundle {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /bundles/{id}. Replace an object. The body holds every writable field.
+    PUT /bundles/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -17058,9 +17457,11 @@ function Set-FgV2Bundle {
 function Update-FgV2Bundle {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /bundles/{id}. Change the fields the body holds.
+    PATCH /bundles/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -17112,8 +17513,10 @@ function Edit-FgV2Bundle {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /bundles/{id}. Get one object of /bundles/{id}.
-    PATCH /bundles/{id}. Change the fields the body holds.
+    GET /bundles/{id}. Get one object of /bundles/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /bundles/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -17159,9 +17562,10 @@ function Edit-FgV2Bundle {
 function Remove-FgV2Bundle {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /bundles/{id}. Delete an object.
+    DELETE /bundles/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -17205,8 +17609,10 @@ function Get-FgV2BundleItem {
     .SYNOPSIS
     List /bundle-items. Get one object of /bundle-items/{id}.
     .DESCRIPTION
-    GET /bundle-items. List /bundle-items.
-    GET /bundle-items/{id}. Get one object of /bundle-items/{id}.
+    GET /bundle-items. List /bundle-items. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /bundle-items/{id}. Get one object of /bundle-items/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -17266,9 +17672,10 @@ function Get-FgV2BundleItem {
 function New-FgV2BundleItem {
     <#
     .SYNOPSIS
-    Create an object in /bundle-items.
+    Create an object in /bundle-items. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /bundle-items. Create an object in /bundle-items.
+    POST /bundle-items. Create an object in /bundle-items. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER BundleId
     The field bundleId: a whole number.
     .PARAMETER Type
@@ -17320,9 +17727,11 @@ function New-FgV2BundleItem {
 function Set-FgV2BundleItem {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /bundle-items/{id}. Replace an object. The body holds every writable field.
+    PUT /bundle-items/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER BundleId
@@ -17381,9 +17790,11 @@ function Set-FgV2BundleItem {
 function Update-FgV2BundleItem {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /bundle-items/{id}. Change the fields the body holds.
+    PATCH /bundle-items/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER BundleId
@@ -17444,8 +17855,10 @@ function Edit-FgV2BundleItem {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /bundle-items/{id}. Get one object of /bundle-items/{id}.
-    PATCH /bundle-items/{id}. Change the fields the body holds.
+    GET /bundle-items/{id}. Get one object of /bundle-items/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /bundle-items/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -17491,9 +17904,10 @@ function Edit-FgV2BundleItem {
 function Remove-FgV2BundleItem {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /bundle-items/{id}. Delete an object.
+    DELETE /bundle-items/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -17537,8 +17951,10 @@ function Get-FgV2BundleAssociation {
     .SYNOPSIS
     List /bundle-associations. Get one object of /bundle-associations/{id}.
     .DESCRIPTION
-    GET /bundle-associations. List /bundle-associations.
-    GET /bundle-associations/{id}. Get one object of /bundle-associations/{id}.
+    GET /bundle-associations. List /bundle-associations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /bundle-associations/{id}. Get one object of /bundle-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -17598,9 +18014,10 @@ function Get-FgV2BundleAssociation {
 function New-FgV2BundleAssociation {
     <#
     .SYNOPSIS
-    Create an object in /bundle-associations.
+    Create an object in /bundle-associations. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /bundle-associations. Create an object in /bundle-associations.
+    POST /bundle-associations. Create an object in /bundle-associations. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER HostId
     The field hostId: a whole number.
     .PARAMETER BundleId
@@ -17646,9 +18063,11 @@ function New-FgV2BundleAssociation {
 function Set-FgV2BundleAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /bundle-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /bundle-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -17701,9 +18120,11 @@ function Set-FgV2BundleAssociation {
 function Update-FgV2BundleAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /bundle-associations/{id}. Change the fields the body holds.
+    PATCH /bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER HostId
@@ -17758,8 +18179,10 @@ function Edit-FgV2BundleAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /bundle-associations/{id}. Get one object of /bundle-associations/{id}.
-    PATCH /bundle-associations/{id}. Change the fields the body holds.
+    GET /bundle-associations/{id}. Get one object of /bundle-associations/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
+    PATCH /bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -17805,9 +18228,10 @@ function Edit-FgV2BundleAssociation {
 function Remove-FgV2BundleAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /bundle-associations/{id}. Delete an object.
+    DELETE /bundle-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -17851,8 +18275,10 @@ function Get-FgV2GroupBundleAssociation {
     .SYNOPSIS
     List /group-bundle-associations. Get one object of /group-bundle-associations/{id}.
     .DESCRIPTION
-    GET /group-bundle-associations. List /group-bundle-associations.
-    GET /group-bundle-associations/{id}. Get one object of /group-bundle-associations/{id}.
+    GET /group-bundle-associations. List /group-bundle-associations. Answers one page of the objects that the caller can
+    see, and `page.nextCursor` gives the next page.
+    GET /group-bundle-associations/{id}. Get one object of /group-bundle-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -17912,9 +18338,10 @@ function Get-FgV2GroupBundleAssociation {
 function New-FgV2GroupBundleAssociation {
     <#
     .SYNOPSIS
-    Create an object in /group-bundle-associations.
+    Create an object in /group-bundle-associations. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /group-bundle-associations. Create an object in /group-bundle-associations.
+    POST /group-bundle-associations. Create an object in /group-bundle-associations. Answers the new object, with its
+    path in the `Location` header.
     .PARAMETER GroupId
     The field groupId: a whole number.
     .PARAMETER BundleId
@@ -17960,9 +18387,11 @@ function New-FgV2GroupBundleAssociation {
 function Set-FgV2GroupBundleAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /group-bundle-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /group-bundle-associations/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER GroupId
@@ -18015,9 +18444,11 @@ function Set-FgV2GroupBundleAssociation {
 function Update-FgV2GroupBundleAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /group-bundle-associations/{id}. Change the fields the body holds.
+    PATCH /group-bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER GroupId
@@ -18072,8 +18503,10 @@ function Edit-FgV2GroupBundleAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /group-bundle-associations/{id}. Get one object of /group-bundle-associations/{id}.
-    PATCH /group-bundle-associations/{id}. Change the fields the body holds.
+    GET /group-bundle-associations/{id}. Get one object of /group-bundle-associations/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /group-bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -18119,9 +18552,10 @@ function Edit-FgV2GroupBundleAssociation {
 function Remove-FgV2GroupBundleAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /group-bundle-associations/{id}. Delete an object.
+    DELETE /group-bundle-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it is still
+    the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -18165,8 +18599,10 @@ function Get-FgV2HardwareModelBundleAssociation {
     .SYNOPSIS
     List /hardware-model-bundle-associations. Get one object of /hardware-model-bundle-associations/{id}.
     .DESCRIPTION
-    GET /hardware-model-bundle-associations. List /hardware-model-bundle-associations.
-    GET /hardware-model-bundle-associations/{id}. Get one object of /hardware-model-bundle-associations/{id}.
+    GET /hardware-model-bundle-associations. List /hardware-model-bundle-associations. Answers one page of the objects
+    that the caller can see, and `page.nextCursor` gives the next page.
+    GET /hardware-model-bundle-associations/{id}. Get one object of /hardware-model-bundle-associations/{id}. Answers
+    the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -18226,9 +18662,11 @@ function Get-FgV2HardwareModelBundleAssociation {
 function New-FgV2HardwareModelBundleAssociation {
     <#
     .SYNOPSIS
-    Create an object in /hardware-model-bundle-associations.
+    Create an object in /hardware-model-bundle-associations. Answers the new object, with its path in the `Location`
+    header.
     .DESCRIPTION
-    POST /hardware-model-bundle-associations. Create an object in /hardware-model-bundle-associations.
+    POST /hardware-model-bundle-associations. Create an object in /hardware-model-bundle-associations. Answers the new
+    object, with its path in the `Location` header.
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER BundleId
@@ -18274,9 +18712,11 @@ function New-FgV2HardwareModelBundleAssociation {
 function Set-FgV2HardwareModelBundleAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-model-bundle-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-model-bundle-associations/{id}. Replace an object. The body holds every writable field. A body that
+    leaves a writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -18329,9 +18769,11 @@ function Set-FgV2HardwareModelBundleAssociation {
 function Update-FgV2HardwareModelBundleAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-model-bundle-associations/{id}. Change the fields the body holds.
+    PATCH /hardware-model-bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out
+    keeps its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -18386,8 +18828,10 @@ function Edit-FgV2HardwareModelBundleAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-model-bundle-associations/{id}. Get one object of /hardware-model-bundle-associations/{id}.
-    PATCH /hardware-model-bundle-associations/{id}. Change the fields the body holds.
+    GET /hardware-model-bundle-associations/{id}. Get one object of /hardware-model-bundle-associations/{id}. Answers
+    the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-model-bundle-associations/{id}. Change the fields the body holds. A field that the body leaves out
+    keeps its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -18433,9 +18877,10 @@ function Edit-FgV2HardwareModelBundleAssociation {
 function Remove-FgV2HardwareModelBundleAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-model-bundle-associations/{id}. Delete an object.
+    DELETE /hardware-model-bundle-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it
+    is still the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -18479,8 +18924,10 @@ function Get-FgV2HardwareManufacturer {
     .SYNOPSIS
     List /hardware-manufacturers. Get one object of /hardware-manufacturers/{id}.
     .DESCRIPTION
-    GET /hardware-manufacturers. List /hardware-manufacturers.
-    GET /hardware-manufacturers/{id}. Get one object of /hardware-manufacturers/{id}.
+    GET /hardware-manufacturers. List /hardware-manufacturers. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /hardware-manufacturers/{id}. Get one object of /hardware-manufacturers/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -18540,9 +18987,10 @@ function Get-FgV2HardwareManufacturer {
 function New-FgV2HardwareManufacturer {
     <#
     .SYNOPSIS
-    Create an object in /hardware-manufacturers.
+    Create an object in /hardware-manufacturers. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hardware-manufacturers. Create an object in /hardware-manufacturers.
+    POST /hardware-manufacturers. Create an object in /hardware-manufacturers. Answers the new object, with its path in
+    the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER IdempotencyKey
@@ -18582,9 +19030,11 @@ function New-FgV2HardwareManufacturer {
 function Set-FgV2HardwareManufacturer {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-manufacturers/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-manufacturers/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -18631,9 +19081,11 @@ function Set-FgV2HardwareManufacturer {
 function Update-FgV2HardwareManufacturer {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-manufacturers/{id}. Change the fields the body holds.
+    PATCH /hardware-manufacturers/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -18682,8 +19134,10 @@ function Edit-FgV2HardwareManufacturer {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-manufacturers/{id}. Get one object of /hardware-manufacturers/{id}.
-    PATCH /hardware-manufacturers/{id}. Change the fields the body holds.
+    GET /hardware-manufacturers/{id}. Get one object of /hardware-manufacturers/{id}. Answers the object with its
+    `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-manufacturers/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -18729,9 +19183,10 @@ function Edit-FgV2HardwareManufacturer {
 function Remove-FgV2HardwareManufacturer {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-manufacturers/{id}. Delete an object.
+    DELETE /hardware-manufacturers/{id}. Delete an object. Send `If-Match` to delete the object only when it is still
+    the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -18775,8 +19230,10 @@ function Get-FgV2HardwareManufacturerAlias {
     .SYNOPSIS
     List /hardware-manufacturer-aliases. Get one object of /hardware-manufacturer-aliases/{id}.
     .DESCRIPTION
-    GET /hardware-manufacturer-aliases. List /hardware-manufacturer-aliases.
-    GET /hardware-manufacturer-aliases/{id}. Get one object of /hardware-manufacturer-aliases/{id}.
+    GET /hardware-manufacturer-aliases. List /hardware-manufacturer-aliases. Answers one page of the objects that the
+    caller can see, and `page.nextCursor` gives the next page.
+    GET /hardware-manufacturer-aliases/{id}. Get one object of /hardware-manufacturer-aliases/{id}. Answers the object
+    with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -18836,9 +19293,10 @@ function Get-FgV2HardwareManufacturerAlias {
 function New-FgV2HardwareManufacturerAlias {
     <#
     .SYNOPSIS
-    Create an object in /hardware-manufacturer-aliases.
+    Create an object in /hardware-manufacturer-aliases. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hardware-manufacturer-aliases. Create an object in /hardware-manufacturer-aliases.
+    POST /hardware-manufacturer-aliases. Create an object in /hardware-manufacturer-aliases. Answers the new object,
+    with its path in the `Location` header.
     .PARAMETER ManufacturerId
     The field manufacturerId: a whole number.
     .PARAMETER Alias
@@ -18882,9 +19340,11 @@ function New-FgV2HardwareManufacturerAlias {
 function Set-FgV2HardwareManufacturerAlias {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-manufacturer-aliases/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-manufacturer-aliases/{id}. Replace an object. The body holds every writable field. A body that leaves
+    a writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ManufacturerId
@@ -18935,9 +19395,11 @@ function Set-FgV2HardwareManufacturerAlias {
 function Update-FgV2HardwareManufacturerAlias {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-manufacturer-aliases/{id}. Change the fields the body holds.
+    PATCH /hardware-manufacturer-aliases/{id}. Change the fields the body holds. A field that the body leaves out keeps
+    its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ManufacturerId
@@ -18990,8 +19452,10 @@ function Edit-FgV2HardwareManufacturerAlias {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-manufacturer-aliases/{id}. Get one object of /hardware-manufacturer-aliases/{id}.
-    PATCH /hardware-manufacturer-aliases/{id}. Change the fields the body holds.
+    GET /hardware-manufacturer-aliases/{id}. Get one object of /hardware-manufacturer-aliases/{id}. Answers the object
+    with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-manufacturer-aliases/{id}. Change the fields the body holds. A field that the body leaves out keeps
+    its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -19037,9 +19501,10 @@ function Edit-FgV2HardwareManufacturerAlias {
 function Remove-FgV2HardwareManufacturerAlias {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-manufacturer-aliases/{id}. Delete an object.
+    DELETE /hardware-manufacturer-aliases/{id}. Delete an object. Send `If-Match` to delete the object only when it is
+    still the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -19083,8 +19548,10 @@ function Get-FgV2HardwareModel {
     .SYNOPSIS
     List /hardware-models. Get one object of /hardware-models/{id}.
     .DESCRIPTION
-    GET /hardware-models. List /hardware-models.
-    GET /hardware-models/{id}. Get one object of /hardware-models/{id}.
+    GET /hardware-models. List /hardware-models. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /hardware-models/{id}. Get one object of /hardware-models/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -19144,9 +19611,10 @@ function Get-FgV2HardwareModel {
 function New-FgV2HardwareModel {
     <#
     .SYNOPSIS
-    Create an object in /hardware-models.
+    Create an object in /hardware-models. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hardware-models. Create an object in /hardware-models.
+    POST /hardware-models. Create an object in /hardware-models. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -19200,9 +19668,11 @@ function New-FgV2HardwareModel {
 function Set-FgV2HardwareModel {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-models/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-models/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -19263,9 +19733,11 @@ function Set-FgV2HardwareModel {
 function Update-FgV2HardwareModel {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-models/{id}. Change the fields the body holds.
+    PATCH /hardware-models/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -19328,8 +19800,10 @@ function Edit-FgV2HardwareModel {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-models/{id}. Get one object of /hardware-models/{id}.
-    PATCH /hardware-models/{id}. Change the fields the body holds.
+    GET /hardware-models/{id}. Get one object of /hardware-models/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-models/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and
+    a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -19375,9 +19849,10 @@ function Edit-FgV2HardwareModel {
 function Remove-FgV2HardwareModel {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-models/{id}. Delete an object.
+    DELETE /hardware-models/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -19419,9 +19894,11 @@ function Remove-FgV2HardwareModel {
 function Get-FgV2HardwareModelFirmwareMinimums {
     <#
     .SYNOPSIS
-    List the firmware minimum versions for a hardware model.
+    List the firmware minimum versions for a hardware model. Each entry has the GUID of a device, the lowest version
+    that is accepted, and the format of that version.
     .DESCRIPTION
-    GET /hardware-models/{id}/firmware-minimums. List the firmware minimum versions for a hardware model.
+    GET /hardware-models/{id}/firmware-minimums. List the firmware minimum versions for a hardware model. Each entry has
+    the GUID of a device, the lowest version that is accepted, and the format of that version.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Header
@@ -19519,8 +19996,10 @@ function Get-FgV2HardwareModelRule {
     .SYNOPSIS
     List /hardware-model-rules. Get one object of /hardware-model-rules/{id}.
     .DESCRIPTION
-    GET /hardware-model-rules. List /hardware-model-rules.
-    GET /hardware-model-rules/{id}. Get one object of /hardware-model-rules/{id}.
+    GET /hardware-model-rules. List /hardware-model-rules. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /hardware-model-rules/{id}. Get one object of /hardware-model-rules/{id}. Answers the object with its `etag`, or
+    a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -19580,9 +20059,10 @@ function Get-FgV2HardwareModelRule {
 function New-FgV2HardwareModelRule {
     <#
     .SYNOPSIS
-    Create an object in /hardware-model-rules.
+    Create an object in /hardware-model-rules. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hardware-model-rules. Create an object in /hardware-model-rules.
+    POST /hardware-model-rules. Create an object in /hardware-model-rules. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ManufacturerId
@@ -19658,9 +20138,11 @@ function New-FgV2HardwareModelRule {
 function Set-FgV2HardwareModelRule {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-model-rules/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-model-rules/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -19743,9 +20225,11 @@ function Set-FgV2HardwareModelRule {
 function Update-FgV2HardwareModelRule {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-model-rules/{id}. Change the fields the body holds.
+    PATCH /hardware-model-rules/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -19830,8 +20314,10 @@ function Edit-FgV2HardwareModelRule {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-model-rules/{id}. Get one object of /hardware-model-rules/{id}.
-    PATCH /hardware-model-rules/{id}. Change the fields the body holds.
+    GET /hardware-model-rules/{id}. Get one object of /hardware-model-rules/{id}. Answers the object with its `etag`, or
+    a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-model-rules/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -19877,9 +20363,10 @@ function Edit-FgV2HardwareModelRule {
 function Remove-FgV2HardwareModelRule {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-model-rules/{id}. Delete an object.
+    DELETE /hardware-model-rules/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -19923,8 +20410,10 @@ function Get-FgV2HardwareModelImageAssociation {
     .SYNOPSIS
     List /hardware-model-image-associations. Get one object of /hardware-model-image-associations/{id}.
     .DESCRIPTION
-    GET /hardware-model-image-associations. List /hardware-model-image-associations.
-    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}.
+    GET /hardware-model-image-associations. List /hardware-model-image-associations. Answers one page of the objects
+    that the caller can see, and `page.nextCursor` gives the next page.
+    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}. Answers the
+    object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -19984,9 +20473,11 @@ function Get-FgV2HardwareModelImageAssociation {
 function New-FgV2HardwareModelImageAssociation {
     <#
     .SYNOPSIS
-    Create an object in /hardware-model-image-associations.
+    Create an object in /hardware-model-image-associations. Answers the new object, with its path in the `Location`
+    header.
     .DESCRIPTION
-    POST /hardware-model-image-associations. Create an object in /hardware-model-image-associations.
+    POST /hardware-model-image-associations. Create an object in /hardware-model-image-associations. Answers the new
+    object, with its path in the `Location` header.
     .PARAMETER ModelId
     The field modelId: a whole number.
     .PARAMETER ImageId
@@ -20029,9 +20520,11 @@ function New-FgV2HardwareModelImageAssociation {
 function Set-FgV2HardwareModelImageAssociation {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hardware-model-image-associations/{id}. Replace an object. The body holds every writable field.
+    PUT /hardware-model-image-associations/{id}. Replace an object. The body holds every writable field. A body that
+    leaves a writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -20081,9 +20574,11 @@ function Set-FgV2HardwareModelImageAssociation {
 function Update-FgV2HardwareModelImageAssociation {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds.
+    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds. A field that the body leaves out
+    keeps its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER ModelId
@@ -20135,8 +20630,10 @@ function Edit-FgV2HardwareModelImageAssociation {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}.
-    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds.
+    GET /hardware-model-image-associations/{id}. Get one object of /hardware-model-image-associations/{id}. Answers the
+    object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /hardware-model-image-associations/{id}. Change the fields the body holds. A field that the body leaves out
+    keeps its value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -20182,9 +20679,10 @@ function Edit-FgV2HardwareModelImageAssociation {
 function Remove-FgV2HardwareModelImageAssociation {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hardware-model-image-associations/{id}. Delete an object.
+    DELETE /hardware-model-image-associations/{id}. Delete an object. Send `If-Match` to delete the object only when it
+    is still the version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -20228,8 +20726,10 @@ function Get-FgV2User {
     .SYNOPSIS
     List /users. Get one object of /users/{id}.
     .DESCRIPTION
-    GET /users. List /users.
-    GET /users/{id}. Get one object of /users/{id}.
+    GET /users. List /users. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /users/{id}. Get one object of /users/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -20289,9 +20789,9 @@ function Get-FgV2User {
 function New-FgV2User {
     <#
     .SYNOPSIS
-    Create an object in /users.
+    Create an object in /users. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /users. Create an object in /users.
+    POST /users. Create an object in /users. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Password
@@ -20352,9 +20852,11 @@ function New-FgV2User {
 function Set-FgV2User {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /users/{id}. Replace an object. The body holds every writable field.
+    PUT /users/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -20422,9 +20924,11 @@ function Set-FgV2User {
 function Update-FgV2User {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /users/{id}. Change the fields the body holds.
+    PATCH /users/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -20494,8 +20998,10 @@ function Edit-FgV2User {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /users/{id}. Get one object of /users/{id}.
-    PATCH /users/{id}. Change the fields the body holds.
+    GET /users/{id}. Get one object of /users/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /users/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -20543,9 +21049,10 @@ function Edit-FgV2User {
 function Remove-FgV2User {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /users/{id}. Delete an object.
+    DELETE /users/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -20589,8 +21096,10 @@ function Get-FgV2UserGroup {
     .SYNOPSIS
     List /user-groups. Get one object of /user-groups/{id}.
     .DESCRIPTION
-    GET /user-groups. List /user-groups.
-    GET /user-groups/{id}. Get one object of /user-groups/{id}.
+    GET /user-groups. List /user-groups. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /user-groups/{id}. Get one object of /user-groups/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -20650,9 +21159,9 @@ function Get-FgV2UserGroup {
 function New-FgV2UserGroup {
     <#
     .SYNOPSIS
-    Create an object in /user-groups.
+    Create an object in /user-groups. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /user-groups. Create an object in /user-groups.
+    POST /user-groups. Create an object in /user-groups. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -20701,9 +21210,12 @@ function New-FgV2UserGroup {
 function Set-FgV2UserGroup {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PUT /user-groups/{id}. Replace an object. The body holds every writable field.
+    PUT /user-groups/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields. `userIds` can have any length, but one request can add
+    at most 2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -20759,9 +21271,12 @@ function Set-FgV2UserGroup {
 function Update-FgV2UserGroup {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PATCH /user-groups/{id}. Change the fields the body holds.
+    PATCH /user-groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to
+    it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -20819,8 +21334,11 @@ function Edit-FgV2UserGroup {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /user-groups/{id}. Get one object of /user-groups/{id}.
-    PATCH /user-groups/{id}. Change the fields the body holds.
+    GET /user-groups/{id}. Get one object of /user-groups/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /user-groups/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to
+    it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -20866,9 +21384,10 @@ function Edit-FgV2UserGroup {
 function Remove-FgV2UserGroup {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /user-groups/{id}. Delete an object.
+    DELETE /user-groups/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -20912,8 +21431,10 @@ function Get-FgV2Role {
     .SYNOPSIS
     List /roles. Get one object of /roles/{id}.
     .DESCRIPTION
-    GET /roles. List /roles.
-    GET /roles/{id}. Get one object of /roles/{id}.
+    GET /roles. List /roles. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /roles/{id}. Get one object of /roles/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -20973,9 +21494,9 @@ function Get-FgV2Role {
 function New-FgV2Role {
     <#
     .SYNOPSIS
-    Create an object in /roles.
+    Create an object in /roles. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /roles. Create an object in /roles.
+    POST /roles. Create an object in /roles. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -21024,9 +21545,12 @@ function New-FgV2Role {
 function Set-FgV2Role {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PUT /roles/{id}. Replace an object. The body holds every writable field.
+    PUT /roles/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields. `userIds` can have any length, but one request can add at most
+    2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -21082,9 +21606,11 @@ function Set-FgV2Role {
 function Update-FgV2Role {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .DESCRIPTION
-    PATCH /roles/{id}. Change the fields the body holds.
+    PATCH /roles/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -21142,8 +21668,10 @@ function Edit-FgV2Role {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /roles/{id}. Get one object of /roles/{id}.
-    PATCH /roles/{id}. Change the fields the body holds.
+    GET /roles/{id}. Get one object of /roles/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /roles/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list. `userIds` can have any length, but one request can add at most 2500 ids to it.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -21189,9 +21717,10 @@ function Edit-FgV2Role {
 function Remove-FgV2Role {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /roles/{id}. Delete an object.
+    DELETE /roles/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -21235,8 +21764,10 @@ function Get-FgV2RolePermission {
     .SYNOPSIS
     List /role-permissions. Get one object of /role-permissions/{id}.
     .DESCRIPTION
-    GET /role-permissions. List /role-permissions.
-    GET /role-permissions/{id}. Get one object of /role-permissions/{id}.
+    GET /role-permissions. List /role-permissions. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /role-permissions/{id}. Get one object of /role-permissions/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -21296,9 +21827,10 @@ function Get-FgV2RolePermission {
 function New-FgV2RolePermission {
     <#
     .SYNOPSIS
-    Create an object in /role-permissions.
+    Create an object in /role-permissions. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /role-permissions. Create an object in /role-permissions.
+    POST /role-permissions. Create an object in /role-permissions. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER RoleId
     The field roleId: a whole number.
     .PARAMETER Name
@@ -21341,9 +21873,11 @@ function New-FgV2RolePermission {
 function Set-FgV2RolePermission {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /role-permissions/{id}. Replace an object. The body holds every writable field.
+    PUT /role-permissions/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER RoleId
@@ -21393,9 +21927,11 @@ function Set-FgV2RolePermission {
 function Update-FgV2RolePermission {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /role-permissions/{id}. Change the fields the body holds.
+    PATCH /role-permissions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER RoleId
@@ -21447,8 +21983,10 @@ function Edit-FgV2RolePermission {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /role-permissions/{id}. Get one object of /role-permissions/{id}.
-    PATCH /role-permissions/{id}. Change the fields the body holds.
+    GET /role-permissions/{id}. Get one object of /role-permissions/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /role-permissions/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -21494,9 +22032,10 @@ function Edit-FgV2RolePermission {
 function Remove-FgV2RolePermission {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /role-permissions/{id}. Delete an object.
+    DELETE /role-permissions/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -21540,8 +22079,10 @@ function Get-FgV2Site {
     .SYNOPSIS
     List /sites. Get one object of /sites/{id}.
     .DESCRIPTION
-    GET /sites. List /sites.
-    GET /sites/{id}. Get one object of /sites/{id}.
+    GET /sites. List /sites. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the
+    next page.
+    GET /sites/{id}. Get one object of /sites/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -21601,9 +22142,9 @@ function Get-FgV2Site {
 function New-FgV2Site {
     <#
     .SYNOPSIS
-    Create an object in /sites.
+    Create an object in /sites. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /sites. Create an object in /sites.
+    POST /sites. Create an object in /sites. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -21646,9 +22187,11 @@ function New-FgV2Site {
 function Set-FgV2Site {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /sites/{id}. Replace an object. The body holds every writable field.
+    PUT /sites/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -21698,9 +22241,11 @@ function Set-FgV2Site {
 function Update-FgV2Site {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /sites/{id}. Change the fields the body holds.
+    PATCH /sites/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -21752,8 +22297,10 @@ function Edit-FgV2Site {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /sites/{id}. Get one object of /sites/{id}.
-    PATCH /sites/{id}. Change the fields the body holds.
+    GET /sites/{id}. Get one object of /sites/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /sites/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -21799,9 +22346,10 @@ function Edit-FgV2Site {
 function Remove-FgV2Site {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /sites/{id}. Delete an object.
+    DELETE /sites/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -21845,8 +22393,10 @@ function Get-FgV2UserTrackingEntry {
     .SYNOPSIS
     List /user-tracking-entries. Get one object of /user-tracking-entries/{id}.
     .DESCRIPTION
-    GET /user-tracking-entries. List /user-tracking-entries.
-    GET /user-tracking-entries/{id}. Get one object of /user-tracking-entries/{id}.
+    GET /user-tracking-entries. List /user-tracking-entries. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /user-tracking-entries/{id}. Get one object of /user-tracking-entries/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -21908,8 +22458,10 @@ function Get-FgV2IpxeEntry {
     .SYNOPSIS
     List /ipxe-entries. Get one object of /ipxe-entries/{id}.
     .DESCRIPTION
-    GET /ipxe-entries. List /ipxe-entries.
-    GET /ipxe-entries/{id}. Get one object of /ipxe-entries/{id}.
+    GET /ipxe-entries. List /ipxe-entries. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /ipxe-entries/{id}. Get one object of /ipxe-entries/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -21969,9 +22521,10 @@ function Get-FgV2IpxeEntry {
 function New-FgV2IpxeEntry {
     <#
     .SYNOPSIS
-    Create an object in /ipxe-entries.
+    Create an object in /ipxe-entries. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /ipxe-entries. Create an object in /ipxe-entries.
+    POST /ipxe-entries. Create an object in /ipxe-entries. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Product
     The field product: text.
     .PARAMETER Manufacturer
@@ -22029,9 +22582,11 @@ function New-FgV2IpxeEntry {
 function Set-FgV2IpxeEntry {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /ipxe-entries/{id}. Replace an object. The body holds every writable field.
+    PUT /ipxe-entries/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Product
@@ -22096,9 +22651,11 @@ function Set-FgV2IpxeEntry {
 function Update-FgV2IpxeEntry {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /ipxe-entries/{id}. Change the fields the body holds.
+    PATCH /ipxe-entries/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Product
@@ -22165,8 +22722,10 @@ function Edit-FgV2IpxeEntry {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /ipxe-entries/{id}. Get one object of /ipxe-entries/{id}.
-    PATCH /ipxe-entries/{id}. Change the fields the body holds.
+    GET /ipxe-entries/{id}. Get one object of /ipxe-entries/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /ipxe-entries/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -22212,9 +22771,10 @@ function Edit-FgV2IpxeEntry {
 function Remove-FgV2IpxeEntry {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /ipxe-entries/{id}. Delete an object.
+    DELETE /ipxe-entries/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -22258,8 +22818,10 @@ function Get-FgV2KeySequence {
     .SYNOPSIS
     List /key-sequences. Get one object of /key-sequences/{id}.
     .DESCRIPTION
-    GET /key-sequences. List /key-sequences.
-    GET /key-sequences/{id}. Get one object of /key-sequences/{id}.
+    GET /key-sequences. List /key-sequences. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /key-sequences/{id}. Get one object of /key-sequences/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -22319,9 +22881,10 @@ function Get-FgV2KeySequence {
 function New-FgV2KeySequence {
     <#
     .SYNOPSIS
-    Create an object in /key-sequences.
+    Create an object in /key-sequences. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /key-sequences. Create an object in /key-sequences.
+    POST /key-sequences. Create an object in /key-sequences. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Ascii
@@ -22364,9 +22927,11 @@ function New-FgV2KeySequence {
 function Set-FgV2KeySequence {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /key-sequences/{id}. Replace an object. The body holds every writable field.
+    PUT /key-sequences/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -22416,9 +22981,11 @@ function Set-FgV2KeySequence {
 function Update-FgV2KeySequence {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /key-sequences/{id}. Change the fields the body holds.
+    PATCH /key-sequences/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -22470,8 +23037,10 @@ function Edit-FgV2KeySequence {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /key-sequences/{id}. Get one object of /key-sequences/{id}.
-    PATCH /key-sequences/{id}. Change the fields the body holds.
+    GET /key-sequences/{id}. Get one object of /key-sequences/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /key-sequences/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -22517,9 +23086,10 @@ function Edit-FgV2KeySequence {
 function Remove-FgV2KeySequence {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /key-sequences/{id}. Delete an object.
+    DELETE /key-sequences/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -22563,8 +23133,10 @@ function Get-FgV2PxeMenuOption {
     .SYNOPSIS
     List /pxe-menu-options. Get one object of /pxe-menu-options/{id}.
     .DESCRIPTION
-    GET /pxe-menu-options. List /pxe-menu-options.
-    GET /pxe-menu-options/{id}. Get one object of /pxe-menu-options/{id}.
+    GET /pxe-menu-options. List /pxe-menu-options. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /pxe-menu-options/{id}. Get one object of /pxe-menu-options/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -22624,9 +23196,10 @@ function Get-FgV2PxeMenuOption {
 function New-FgV2PxeMenuOption {
     <#
     .SYNOPSIS
-    Create an object in /pxe-menu-options.
+    Create an object in /pxe-menu-options. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /pxe-menu-options. Create an object in /pxe-menu-options.
+    POST /pxe-menu-options. Create an object in /pxe-menu-options. Answers the new object, with its path in the
+    `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -22700,9 +23273,11 @@ function New-FgV2PxeMenuOption {
 function Set-FgV2PxeMenuOption {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /pxe-menu-options/{id}. Replace an object. The body holds every writable field.
+    PUT /pxe-menu-options/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -22783,9 +23358,11 @@ function Set-FgV2PxeMenuOption {
 function Update-FgV2PxeMenuOption {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /pxe-menu-options/{id}. Change the fields the body holds.
+    PATCH /pxe-menu-options/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -22868,8 +23445,10 @@ function Edit-FgV2PxeMenuOption {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /pxe-menu-options/{id}. Get one object of /pxe-menu-options/{id}.
-    PATCH /pxe-menu-options/{id}. Change the fields the body holds.
+    GET /pxe-menu-options/{id}. Get one object of /pxe-menu-options/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /pxe-menu-options/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -22915,9 +23494,10 @@ function Edit-FgV2PxeMenuOption {
 function Remove-FgV2PxeMenuOption {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /pxe-menu-options/{id}. Delete an object.
+    DELETE /pxe-menu-options/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -22961,8 +23541,10 @@ function Get-FgV2RegistrationProfile {
     .SYNOPSIS
     List /registration-profiles. Get one object of /registration-profiles/{id}.
     .DESCRIPTION
-    GET /registration-profiles. List /registration-profiles.
-    GET /registration-profiles/{id}. Get one object of /registration-profiles/{id}.
+    GET /registration-profiles. List /registration-profiles. Answers one page of the objects that the caller can see,
+    and `page.nextCursor` gives the next page.
+    GET /registration-profiles/{id}. Get one object of /registration-profiles/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -23022,9 +23604,10 @@ function Get-FgV2RegistrationProfile {
 function New-FgV2RegistrationProfile {
     <#
     .SYNOPSIS
-    Create an object in /registration-profiles.
+    Create an object in /registration-profiles. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /registration-profiles. Create an object in /registration-profiles.
+    POST /registration-profiles. Create an object in /registration-profiles. Answers the new object, with its path in
+    the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Slug
@@ -23094,9 +23677,11 @@ function New-FgV2RegistrationProfile {
 function Set-FgV2RegistrationProfile {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /registration-profiles/{id}. Replace an object. The body holds every writable field.
+    PUT /registration-profiles/{id}. Replace an object. The body holds every writable field. A body that leaves a
+    writable field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -23169,9 +23754,11 @@ function Set-FgV2RegistrationProfile {
 function Update-FgV2RegistrationProfile {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /registration-profiles/{id}. Change the fields the body holds.
+    PATCH /registration-profiles/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -23246,8 +23833,10 @@ function Edit-FgV2RegistrationProfile {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /registration-profiles/{id}. Get one object of /registration-profiles/{id}.
-    PATCH /registration-profiles/{id}. Change the fields the body holds.
+    GET /registration-profiles/{id}. Get one object of /registration-profiles/{id}. Answers the object with its `etag`,
+    or a 304 with no body when `If-None-Match` holds the current one.
+    PATCH /registration-profiles/{id}. Change the fields the body holds. A field that the body leaves out keeps its
+    value, and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -23293,9 +23882,10 @@ function Edit-FgV2RegistrationProfile {
 function Remove-FgV2RegistrationProfile {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /registration-profiles/{id}. Delete an object.
+    DELETE /registration-profiles/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the
+    version that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -23339,8 +23929,10 @@ function Get-FgV2Setting {
     .SYNOPSIS
     List /settings. Get one object of /settings/{id}.
     .DESCRIPTION
-    GET /settings. List /settings.
-    GET /settings/{id}. Get one object of /settings/{id}.
+    GET /settings. List /settings. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /settings/{id}. Get one object of /settings/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -23400,9 +23992,9 @@ function Get-FgV2Setting {
 function New-FgV2Setting {
     <#
     .SYNOPSIS
-    Create an object in /settings.
+    Create an object in /settings. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /settings. Create an object in /settings.
+    POST /settings. Create an object in /settings. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER Description
@@ -23451,9 +24043,11 @@ function New-FgV2Setting {
 function Set-FgV2Setting {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /settings/{id}. Replace an object. The body holds every writable field.
+    PUT /settings/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Description
@@ -23506,9 +24100,11 @@ function Set-FgV2Setting {
 function Update-FgV2Setting {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /settings/{id}. Change the fields the body holds.
+    PATCH /settings/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Description
@@ -23563,8 +24159,10 @@ function Edit-FgV2Setting {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /settings/{id}. Get one object of /settings/{id}.
-    PATCH /settings/{id}. Change the fields the body holds.
+    GET /settings/{id}. Get one object of /settings/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /settings/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -23612,9 +24210,10 @@ function Edit-FgV2Setting {
 function Remove-FgV2Setting {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /settings/{id}. Delete an object.
+    DELETE /settings/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -23658,8 +24257,10 @@ function Get-FgV2Plugin {
     .SYNOPSIS
     List /plugins. Get one object of /plugins/{id}.
     .DESCRIPTION
-    GET /plugins. List /plugins.
-    GET /plugins/{id}. Get one object of /plugins/{id}.
+    GET /plugins. List /plugins. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /plugins/{id}. Get one object of /plugins/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -23719,9 +24320,9 @@ function Get-FgV2Plugin {
 function New-FgV2Plugin {
     <#
     .SYNOPSIS
-    Create an object in /plugins.
+    Create an object in /plugins. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /plugins. Create an object in /plugins.
+    POST /plugins. Create an object in /plugins. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER State
@@ -23776,9 +24377,11 @@ function New-FgV2Plugin {
 function Set-FgV2Plugin {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /plugins/{id}. Replace an object. The body holds every writable field.
+    PUT /plugins/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -23840,9 +24443,11 @@ function Set-FgV2Plugin {
 function Update-FgV2Plugin {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /plugins/{id}. Change the fields the body holds.
+    PATCH /plugins/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -23906,8 +24511,10 @@ function Edit-FgV2Plugin {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /plugins/{id}. Get one object of /plugins/{id}.
-    PATCH /plugins/{id}. Change the fields the body holds.
+    GET /plugins/{id}. Get one object of /plugins/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /plugins/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -23953,9 +24560,10 @@ function Edit-FgV2Plugin {
 function Remove-FgV2Plugin {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /plugins/{id}. Delete an object.
+    DELETE /plugins/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -24047,8 +24655,10 @@ function Get-FgV2HookEvent {
     .SYNOPSIS
     List /hook-events. Get one object of /hook-events/{id}.
     .DESCRIPTION
-    GET /hook-events. List /hook-events.
-    GET /hook-events/{id}. Get one object of /hook-events/{id}.
+    GET /hook-events. List /hook-events. Answers one page of the objects that the caller can see, and `page.nextCursor`
+    gives the next page.
+    GET /hook-events/{id}. Get one object of /hook-events/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -24108,9 +24718,9 @@ function Get-FgV2HookEvent {
 function New-FgV2HookEvent {
     <#
     .SYNOPSIS
-    Create an object in /hook-events.
+    Create an object in /hook-events. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /hook-events. Create an object in /hook-events.
+    POST /hook-events. Create an object in /hook-events. Answers the new object, with its path in the `Location` header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER IdempotencyKey
@@ -24150,9 +24760,11 @@ function New-FgV2HookEvent {
 function Set-FgV2HookEvent {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /hook-events/{id}. Replace an object. The body holds every writable field.
+    PUT /hook-events/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -24199,9 +24811,11 @@ function Set-FgV2HookEvent {
 function Update-FgV2HookEvent {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /hook-events/{id}. Change the fields the body holds.
+    PATCH /hook-events/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -24250,8 +24864,10 @@ function Edit-FgV2HookEvent {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /hook-events/{id}. Get one object of /hook-events/{id}.
-    PATCH /hook-events/{id}. Change the fields the body holds.
+    GET /hook-events/{id}. Get one object of /hook-events/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /hook-events/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -24297,9 +24913,10 @@ function Edit-FgV2HookEvent {
 function Remove-FgV2HookEvent {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /hook-events/{id}. Delete an object.
+    DELETE /hook-events/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -24343,8 +24960,10 @@ function Get-FgV2NotifyEvent {
     .SYNOPSIS
     List /notify-events. Get one object of /notify-events/{id}.
     .DESCRIPTION
-    GET /notify-events. List /notify-events.
-    GET /notify-events/{id}. Get one object of /notify-events/{id}.
+    GET /notify-events. List /notify-events. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /notify-events/{id}. Get one object of /notify-events/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -24404,9 +25023,10 @@ function Get-FgV2NotifyEvent {
 function New-FgV2NotifyEvent {
     <#
     .SYNOPSIS
-    Create an object in /notify-events.
+    Create an object in /notify-events. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /notify-events. Create an object in /notify-events.
+    POST /notify-events. Create an object in /notify-events. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER Name
     The field name: text.
     .PARAMETER IdempotencyKey
@@ -24446,9 +25066,11 @@ function New-FgV2NotifyEvent {
 function Set-FgV2NotifyEvent {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /notify-events/{id}. Replace an object. The body holds every writable field.
+    PUT /notify-events/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field
+    out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -24495,9 +25117,11 @@ function Set-FgV2NotifyEvent {
 function Update-FgV2NotifyEvent {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /notify-events/{id}. Change the fields the body holds.
+    PATCH /notify-events/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -24546,8 +25170,10 @@ function Edit-FgV2NotifyEvent {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /notify-events/{id}. Get one object of /notify-events/{id}.
-    PATCH /notify-events/{id}. Change the fields the body holds.
+    GET /notify-events/{id}. Get one object of /notify-events/{id}. Answers the object with its `etag`, or a 304 with no
+    body when `If-None-Match` holds the current one.
+    PATCH /notify-events/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a
+    list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -24593,9 +25219,10 @@ function Edit-FgV2NotifyEvent {
 function Remove-FgV2NotifyEvent {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /notify-events/{id}. Delete an object.
+    DELETE /notify-events/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version
+    that you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -24639,8 +25266,10 @@ function Get-FgV2HistoryEntry {
     .SYNOPSIS
     List /history-entries. Get one object of /history-entries/{id}.
     .DESCRIPTION
-    GET /history-entries. List /history-entries.
-    GET /history-entries/{id}. Get one object of /history-entries/{id}.
+    GET /history-entries. List /history-entries. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /history-entries/{id}. Get one object of /history-entries/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -24702,8 +25331,10 @@ function Get-FgV2Oui {
     .SYNOPSIS
     List /ouis. Get one object of /ouis/{id}.
     .DESCRIPTION
-    GET /ouis. List /ouis.
-    GET /ouis/{id}. Get one object of /ouis/{id}.
+    GET /ouis. List /ouis. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next
+    page.
+    GET /ouis/{id}. Get one object of /ouis/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -24763,9 +25394,9 @@ function Get-FgV2Oui {
 function New-FgV2Oui {
     <#
     .SYNOPSIS
-    Create an object in /ouis.
+    Create an object in /ouis. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /ouis. Create an object in /ouis.
+    POST /ouis. Create an object in /ouis. Answers the new object, with its path in the `Location` header.
     .PARAMETER Prefix
     The field prefix: text.
     .PARAMETER Name
@@ -24808,9 +25439,11 @@ function New-FgV2Oui {
 function Set-FgV2Oui {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /ouis/{id}. Replace an object. The body holds every writable field.
+    PUT /ouis/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
+    refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Prefix
@@ -24860,9 +25493,11 @@ function Set-FgV2Oui {
 function Update-FgV2Oui {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /ouis/{id}. Change the fields the body holds.
+    PATCH /ouis/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Prefix
@@ -24914,8 +25549,10 @@ function Edit-FgV2Oui {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /ouis/{id}. Get one object of /ouis/{id}.
-    PATCH /ouis/{id}. Change the fields the body holds.
+    GET /ouis/{id}. Get one object of /ouis/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /ouis/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list in
+    the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -24961,9 +25598,10 @@ function Edit-FgV2Oui {
 function Remove-FgV2Oui {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /ouis/{id}. Delete an object.
+    DELETE /ouis/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that you
+    read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -25007,8 +25645,10 @@ function Get-FgV2Webhook {
     .SYNOPSIS
     List /webhooks. Get one object of /webhooks/{id}.
     .DESCRIPTION
-    GET /webhooks. List /webhooks.
-    GET /webhooks/{id}. Get one object of /webhooks/{id}.
+    GET /webhooks. List /webhooks. Answers one page of the objects that the caller can see, and `page.nextCursor` gives
+    the next page.
+    GET /webhooks/{id}. Get one object of /webhooks/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -25071,12 +25711,18 @@ function New-FgV2Webhook {
     Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find the webhook in GET
     /webhooks by its url, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key:
     the same request with the same key gets the same secret again for 24 hours, and only for the same user or OAuth
-    client with the same scopes. The server keeps the answer encrypted.
+    client with the same scopes, permissions and sites. After a change of one of them, or when the object was deleted,
+    the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not
+    end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new secret with a new
+    key.
     .DESCRIPTION
     POST /webhooks. Create an object in /webhooks. If the answer is lost and the request had no Idempotency-Key, find
     the webhook in GET /webhooks by its url, delete it and make it again. No other operation answers this secret. Send
     an Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the
-    same user or OAuth client with the same scopes. The server keeps the answer encrypted.
+    same user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the
+    object was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or
+    a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a
+    new secret with a new key.
     .PARAMETER Url
     The field url: text.
     .PARAMETER Name
@@ -25130,9 +25776,11 @@ function New-FgV2Webhook {
 function Set-FgV2Webhook {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /webhooks/{id}. Replace an object. The body holds every writable field.
+    PUT /webhooks/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out
+    is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -25196,9 +25844,11 @@ function Set-FgV2Webhook {
 function Update-FgV2Webhook {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /webhooks/{id}. Change the fields the body holds.
+    PATCH /webhooks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -25264,8 +25914,10 @@ function Edit-FgV2Webhook {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /webhooks/{id}. Get one object of /webhooks/{id}.
-    PATCH /webhooks/{id}. Change the fields the body holds.
+    GET /webhooks/{id}. Get one object of /webhooks/{id}. Answers the object with its `etag`, or a 304 with no body when
+    `If-None-Match` holds the current one.
+    PATCH /webhooks/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
+    in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -25311,9 +25963,10 @@ function Edit-FgV2Webhook {
 function Remove-FgV2Webhook {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. Send `If-Match` to delete the object only when it is still the version that you read.
     .DESCRIPTION
-    DELETE /webhooks/{id}. Delete an object.
+    DELETE /webhooks/{id}. Delete an object. Send `If-Match` to delete the object only when it is still the version that
+    you read.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -25408,15 +26061,19 @@ function Invoke-FgV2WebhookRotateSecret {
     It is shown in this answer only. The old secret signs too for 24 hours. Never send this request again without the
     same Idempotency-Key: a second rotation drops the secret the receiver holds and ends those 24 hours. No other
     operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the same secret
-    again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps the answer
-    encrypted.
+    again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and sites. After a
+    change of one of them, or when the object was deleted, the key answers 422. The server keeps the answer encrypted. A
+    repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its value is
+    lost. Read the object, then make a new secret with a new key.
     .DESCRIPTION
     POST /webhooks/{id}/actions/rotate-secret. Make a new signing secret for a webhook. The server makes a new signing
     secret, so a client has no fields to give. It is shown in this answer only. The old secret signs too for 24 hours.
     Never send this request again without the same Idempotency-Key: a second rotation drops the secret the receiver
     holds and ends those 24 hours. No other operation answers this secret. Send an Idempotency-Key: the same request
     with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same
-    scopes. The server keeps the answer encrypted.
+    scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422.
+    The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret
+    has possibly changed, and its value is lost. Read the object, then make a new secret with a new key.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IdempotencyKey
@@ -25463,8 +26120,10 @@ function Get-FgV2WebhookDelivery {
     .SYNOPSIS
     List /webhook-deliveries. Get one object of /webhook-deliveries/{id}.
     .DESCRIPTION
-    GET /webhook-deliveries. List /webhook-deliveries.
-    GET /webhook-deliveries/{id}. Get one object of /webhook-deliveries/{id}.
+    GET /webhook-deliveries. List /webhook-deliveries. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /webhook-deliveries/{id}. Get one object of /webhook-deliveries/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -25575,8 +26234,10 @@ function Get-FgV2WebhookAttempt {
     .SYNOPSIS
     List /webhook-attempts. Get one object of /webhook-attempts/{id}.
     .DESCRIPTION
-    GET /webhook-attempts. List /webhook-attempts.
-    GET /webhook-attempts/{id}. Get one object of /webhook-attempts/{id}.
+    GET /webhook-attempts. List /webhook-attempts. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /webhook-attempts/{id}. Get one object of /webhook-attempts/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -25638,8 +26299,10 @@ function Get-FgV2WebhookEvent {
     .SYNOPSIS
     List /webhook-events. Get one object of /webhook-events/{id}.
     .DESCRIPTION
-    GET /webhook-events. List /webhook-events.
-    GET /webhook-events/{id}. Get one object of /webhook-events/{id}.
+    GET /webhook-events. List /webhook-events. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /webhook-events/{id}. Get one object of /webhook-events/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -25701,8 +26364,10 @@ function Get-FgV2ImageGeneration {
     .SYNOPSIS
     List /image-generations. Get one object of /image-generations/{id}.
     .DESCRIPTION
-    GET /image-generations. List /image-generations.
-    GET /image-generations/{id}. Get one object of /image-generations/{id}.
+    GET /image-generations. List /image-generations. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /image-generations/{id}. Get one object of /image-generations/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -25762,9 +26427,11 @@ function Get-FgV2ImageGeneration {
 function Set-FgV2ImageGeneration {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field.
+    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
+    422. Use PATCH to change some fields.
     .DESCRIPTION
-    PUT /image-generations/{id}. Replace an object. The body holds every writable field.
+    PUT /image-generations/{id}. Replace an object. The body holds every writable field. A body that leaves a writable
+    field out is refused with a 422. Use PATCH to change some fields.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Protected
@@ -25814,9 +26481,11 @@ function Set-FgV2ImageGeneration {
 function Update-FgV2ImageGeneration {
     <#
     .SYNOPSIS
-    Change the fields the body holds.
+    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
+    the whole list.
     .DESCRIPTION
-    PATCH /image-generations/{id}. Change the fields the body holds.
+    PATCH /image-generations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Protected
@@ -25868,8 +26537,10 @@ function Edit-FgV2ImageGeneration {
     .SYNOPSIS
     Reads the object, calls -Change, and sends what it returns with If-Match. Change the fields the body holds.
     .DESCRIPTION
-    GET /image-generations/{id}. Get one object of /image-generations/{id}.
-    PATCH /image-generations/{id}. Change the fields the body holds.
+    GET /image-generations/{id}. Get one object of /image-generations/{id}. Answers the object with its `etag`, or a 304
+    with no body when `If-None-Match` holds the current one.
+    PATCH /image-generations/{id}. Change the fields the body holds. A field that the body leaves out keeps its value,
+    and a list in the body replaces the whole list.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -25915,9 +26586,10 @@ function Edit-FgV2ImageGeneration {
 function Remove-FgV2ImageGeneration {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. The server removes the files later, and the object has the state `deleting` until then.
     .DESCRIPTION
-    DELETE /image-generations/{id}. Delete an object.
+    DELETE /image-generations/{id}. Delete an object. The server removes the files later, and the object has the state
+    `deleting` until then.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch
@@ -25961,8 +26633,10 @@ function Get-FgV2ImageRestore {
     .SYNOPSIS
     List /image-restores. Get one object of /image-restores/{id}.
     .DESCRIPTION
-    GET /image-restores. List /image-restores.
-    GET /image-restores/{id}. Get one object of /image-restores/{id}.
+    GET /image-restores. List /image-restores. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /image-restores/{id}. Get one object of /image-restores/{id}. Answers the object with its `etag`, or a 304 with
+    no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -26022,9 +26696,10 @@ function Get-FgV2ImageRestore {
 function New-FgV2ImageRestore {
     <#
     .SYNOPSIS
-    Create an object in /image-restores.
+    Create an object in /image-restores. Answers the new object, with its path in the `Location` header.
     .DESCRIPTION
-    POST /image-restores. Create an object in /image-restores.
+    POST /image-restores. Create an object in /image-restores. Answers the new object, with its path in the `Location`
+    header.
     .PARAMETER SourceImageId
     The field sourceImageId: a whole number.
     .PARAMETER Generation
@@ -26069,8 +26744,10 @@ function Get-FgV2ImageVerification {
     .SYNOPSIS
     List /image-verifications. Get one object of /image-verifications/{id}.
     .DESCRIPTION
-    GET /image-verifications. List /image-verifications.
-    GET /image-verifications/{id}. Get one object of /image-verifications/{id}.
+    GET /image-verifications. List /image-verifications. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
+    GET /image-verifications/{id}. Get one object of /image-verifications/{id}. Answers the object with its `etag`, or a
+    304 with no body when `If-None-Match` holds the current one.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfNoneMatch
@@ -26135,14 +26812,20 @@ function New-FgV2BootPin {
     interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task type:
     `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an
     Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same
-    user or OAuth client with the same scopes. The server keeps the answer encrypted.
+    user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object
+    was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409
+    that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new
+    secret with a new key.
     .DESCRIPTION
     POST /boot-pins. Create an object in /boot-pins. It makes a PIN that starts one image or joins one multicast session
     at the boot menu. If the answer is lost and the request had no Idempotency-Key, revoke the PIN on the Boot PINs page
     of the web interface, or let it end. No operation lists the PINs. The caller also needs the permission of the task
     type: `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this secret. Send an
     Idempotency-Key: the same request with the same key gets the same secret again for 24 hours, and only for the same
-    user or OAuth client with the same scopes. The server keeps the answer encrypted.
+    user or OAuth client with the same scopes, permissions and sites. After a change of one of them, or when the object
+    was deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409
+    that does not end. Then the secret has possibly changed, and its value is lost. Read the object, then make a new
+    secret with a new key.
     .PARAMETER ImageId
     The image the PIN deploys. Send this or `multicastSessionId`.
     .PARAMETER MulticastSessionId
@@ -26192,9 +26875,9 @@ function New-FgV2BootPin {
 function Remove-FgV2BootPin {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. The answer has no body.
     .DESCRIPTION
-    DELETE /boot-pins/{id}. Delete an object.
+    DELETE /boot-pins/{id}. Delete an object. The answer has no body.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Header
@@ -26234,7 +26917,8 @@ function Get-FgV2AgentToken {
     .SYNOPSIS
     List /agent-tokens.
     .DESCRIPTION
-    GET /agent-tokens. List /agent-tokens.
+    GET /agent-tokens. List /agent-tokens. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
     .PARAMETER Filter
     A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
     .PARAMETER Sort
@@ -26284,14 +26968,18 @@ function New-FgV2AgentToken {
     Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no approval. If the answer is
     lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its name, delete it and make it
     again. No other operation answers this secret. Send an Idempotency-Key: the same request with the same key gets the
-    same secret again for 24 hours, and only for the same user or OAuth client with the same scopes. The server keeps
-    the answer encrypted.
+    same secret again for 24 hours, and only for the same user or OAuth client with the same scopes, permissions and
+    sites. After a change of one of them, or when the object was deleted, the key answers 422. The server keeps the
+    answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly changed,
+    and its value is lost. Read the object, then make a new secret with a new key.
     .DESCRIPTION
     POST /agent-tokens. Create an object in /agent-tokens. An agent that sends the token at its sign-up needs no
     approval. If the answer is lost and the request had no Idempotency-Key, find the token in GET /agent-tokens by its
     name, delete it and make it again. No other operation answers this secret. Send an Idempotency-Key: the same request
     with the same key gets the same secret again for 24 hours, and only for the same user or OAuth client with the same
-    scopes. The server keeps the answer encrypted.
+    scopes, permissions and sites. After a change of one of them, or when the object was deleted, the key answers 422.
+    The server keeps the answer encrypted. A repeat can get a replayed 5xx, or a 409 that does not end. Then the secret
+    has possibly changed, and its value is lost. Read the object, then make a new secret with a new key.
     .PARAMETER Name
     The field name: text.
     .PARAMETER ExpiresTime
@@ -26338,9 +27026,9 @@ function New-FgV2AgentToken {
 function Remove-FgV2AgentToken {
     <#
     .SYNOPSIS
-    Delete an object.
+    Delete an object. The answer has no body.
     .DESCRIPTION
-    DELETE /agent-tokens/{id}. Delete an object.
+    DELETE /agent-tokens/{id}. Delete an object. The answer has no body.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Header
@@ -26380,7 +27068,8 @@ function Get-FgV2AgentEnrollment {
     .SYNOPSIS
     List /agent-enrollments.
     .DESCRIPTION
-    GET /agent-enrollments. List /agent-enrollments.
+    GET /agent-enrollments. List /agent-enrollments. Answers one page of the objects that the caller can see, and
+    `page.nextCursor` gives the next page.
     .PARAMETER Filter
     A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
     .PARAMETER Sort
@@ -26519,5 +27208,166 @@ function Invoke-FgV2AgentEnrollmentDeny {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/deny" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/deny'
         }
+    }
+}
+
+function Get-FgV2AvailableKernel {
+    <#
+    .SYNOPSIS
+    List /available-kernels.
+    .DESCRIPTION
+    GET /available-kernels. List /available-kernels. The kernels of the newest 100 FOS releases, read from GitHub and
+    kept for 15 minutes.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2AvailableKernel
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/available-kernels'
+}
+
+function Get-FgV2AvailableInitrd {
+    <#
+    .SYNOPSIS
+    List /available-initrds.
+    .DESCRIPTION
+    GET /available-initrds. List /available-initrds. The initrds of the newest 100 FOS releases, read from GitHub and
+    kept for 15 minutes.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2AvailableInitrd
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    Read-FgResource $PSCmdlet $PSBoundParameters '/available-initrds'
+}
+
+function Get-FgV2LogFile {
+    <#
+    .SYNOPSIS
+    List /storage-nodes/{id}/log-files.
+    .DESCRIPTION
+    GET /storage-nodes/{id}/log-files. List /storage-nodes/{id}/log-files. The names of the log files of a storage node,
+    never their content. The node is asked on each request. It reports names only, so another folder in a log directory
+    can be in the list. An external node keeps no FOG logs, so its list is empty.
+    .PARAMETER Id
+    The id of the StorageNode. A piped object of that kind gives its own.
+    .PARAMETER Filter
+    A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.
+    .PARAMETER Sort
+    The fields to sort by. A minus sign turns the order around, such as '-name'.
+    .PARAMETER Limit
+    The number of objects the server gives in one page.
+    .PARAMETER Cursor
+    The NextCursor or PrevCursor of a page, to start from there. -Sort must be the same.
+    .PARAMETER First
+    The number of objects to give, or of pages with -ByPage. No page is read after the last one that is needed.
+    .PARAMETER ByPage
+    Writes the pages, with Data, Total, NextCursor and PrevCursor, and not the objects.
+    .PARAMETER Fields
+    The fields to get, and not all of them.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2LogFile -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, DefaultParameterSetName = 'List')]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(ParameterSetName = 'List')] [System.Collections.IDictionary] $Filter,
+        [Parameter(ParameterSetName = 'List')] [object[]] $Sort,
+        [Parameter(ParameterSetName = 'List')] $Limit,
+        [Parameter(ParameterSetName = 'List')] $Cursor,
+        [Parameter(ParameterSetName = 'List')] $First,
+        [Parameter(ParameterSetName = 'List')] [switch] $ByPage,
+        [object[]] $Fields,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/storage-nodes'
+        Read-FgResource $PSCmdlet $PSBoundParameters '/storage-nodes/{id}/log-files'
     }
 }

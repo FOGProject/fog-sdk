@@ -13,6 +13,7 @@ from .._resource import (
     DeleteMethods,
     GetMethods,
     ListMethods,
+    ListOfOneMethods,
     ModifyMethods,
     PatchMethods,
     PlainDeleteMethods,
@@ -35,7 +36,9 @@ class OpenapiResource(Resource):
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.OpenApiDocument]:
-        """Get this document."""
+        """Get this document. The server makes the document for each request, so it has the
+        resources of the installed plugins too.
+        """
         return self._transport.send(
             "GET",
             self._path,
@@ -57,7 +60,9 @@ class ServerInformationResource(Resource):
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.ServerInformation]:
-        """Get the version and the facts of the server that answers."""
+        """Get the version and the facts of the server that answers. A fact that the server does
+        not know is null.
+        """
         return self._transport.send(
             "GET",
             self._path,
@@ -166,8 +171,10 @@ class TasksResource(
 ):
     """/tasks
 
-    - `list`: List /tasks.
-    - `get`: Get one object of /tasks/{id}.
+    - `list`: List /tasks. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /tasks/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
     - `replace`: Replace an object. The body holds every writable field. The caller also needs
       the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A
       change of the type needs the old and the new one. An OAuth token needs it as a scope. A
@@ -176,7 +183,8 @@ class TasksResource(
       type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old
       and the new one. An OAuth token needs it as a scope. A task with `firmwareFirst` also needs
       `tasktype.30`.
-    - `delete`: Delete an object.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/tasks"
@@ -232,8 +240,10 @@ class TaskLogsResource(
 ):
     """/task-logs
 
-    - `list`: List /task-logs.
-    - `get`: Get one object of /task-logs/{id}.
+    - `list`: List /task-logs. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /task-logs/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
     """
 
     _path = "/task-logs"
@@ -256,12 +266,18 @@ class TaskStatesResource(
 ):
     """/task-states
 
-    - `list`: List /task-states.
-    - `create`: Create an object in /task-states.
-    - `get`: Get one object of /task-states/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /task-states. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /task-states. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /task-states/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/task-states"
@@ -285,12 +301,19 @@ class TaskTypesResource(
 ):
     """/task-types
 
-    - `list`: List /task-types.
-    - `create`: Create an object in /task-types.
-    - `get`: Get one object of /task-types/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /task-types. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /task-types. The caller also needs `tasktype.*`. A list of
+      single task types is not enough. An OAuth token needs it as a scope.
+    - `get`: Get one object of /task-types/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. The caller also needs
+      `tasktype.*`. A list of single task types is not enough. An OAuth token needs it as a
+      scope.
+    - `patch`: Change the fields the body holds. The caller also needs `tasktype.*`. A list of
+      single task types is not enough. An OAuth token needs it as a scope.
+    - `delete`: Delete an object. The caller also needs `tasktype.*`. A list of single task types
+      is not enough. An OAuth token needs it as a scope.
     """
 
     _path = "/task-types"
@@ -324,18 +347,21 @@ class ScheduledTasksResource(
 ):
     """/scheduled-tasks
 
-    - `list`: List /scheduled-tasks.
+    - `list`: List /scheduled-tasks. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
     - `create`: Create an object in /scheduled-tasks. The caller also needs the permission of the
       task type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs
       the old and the new one. An OAuth token needs it as a scope.
-    - `get`: Get one object of /scheduled-tasks/{id}.
+    - `get`: Get one object of /scheduled-tasks/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
     - `replace`: Replace an object. The body holds every writable field. The caller also needs
       the permission of the task type, `tasktype.` and its id: `tasktype.1` for a deploy. A
       change of the type needs the old and the new one. An OAuth token needs it as a scope.
     - `patch`: Change the fields the body holds. The caller also needs the permission of the task
       type, `tasktype.` and its id: `tasktype.1` for a deploy. A change of the type needs the old
       and the new one. An OAuth token needs it as a scope.
-    - `delete`: Delete an object.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/scheduled-tasks"
@@ -381,12 +407,18 @@ class MulticastSessionsResource(
 ):
     """/multicast-sessions
 
-    - `list`: List /multicast-sessions.
-    - `create`: Create an object in /multicast-sessions.
-    - `get`: Get one object of /multicast-sessions/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /multicast-sessions. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /multicast-sessions. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /multicast-sessions/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/multicast-sessions"
@@ -454,12 +486,18 @@ class FileDeletionsResource(
 ):
     """/file-deletions
 
-    - `list`: List /file-deletions.
-    - `create`: Create an object in /file-deletions.
-    - `get`: Get one object of /file-deletions/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /file-deletions. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /file-deletions. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /file-deletions/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/file-deletions"
@@ -504,12 +542,18 @@ class NodeFailuresResource(
 ):
     """/node-failures
 
-    - `list`: List /node-failures.
-    - `create`: Create an object in /node-failures.
-    - `get`: Get one object of /node-failures/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /node-failures. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /node-failures. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /node-failures/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/node-failures"
@@ -527,12 +571,20 @@ class GroupsResource(
 ):
     """/groups
 
-    - `list`: List /groups.
-    - `create`: Create an object in /groups.
-    - `get`: Get one object of /groups/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /groups. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /groups. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /groups/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields. `hostIds` can
+      have any length, but one request can add at most 2500 ids to it.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list. `hostIds` can have any length, but
+      one request can add at most 2500 ids to it.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/groups"
@@ -611,12 +663,18 @@ class HostsResource(
 ):
     """/hosts
 
-    - `list`: List /hosts.
-    - `create`: Create an object in /hosts.
-    - `get`: Get one object of /hosts/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hosts. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hosts. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /hosts/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hosts"
@@ -753,12 +811,18 @@ class InventoriesResource(
 ):
     """/inventories
 
-    - `list`: List /inventories.
-    - `create`: Create an object in /inventories.
-    - `get`: Get one object of /inventories/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /inventories. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /inventories. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /inventories/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/inventories"
@@ -819,10 +883,14 @@ class MacAddressAssociationsResource(
 ):
     """/mac-address-associations
 
-    - `list`: List /mac-address-associations.
-    - `get`: Get one object of /mac-address-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /mac-address-associations. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /mac-address-associations/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/mac-address-associations"
@@ -846,12 +914,18 @@ class HostAutoLogoutsResource(
 ):
     """/host-auto-logouts
 
-    - `list`: List /host-auto-logouts.
-    - `create`: Create an object in /host-auto-logouts.
-    - `get`: Get one object of /host-auto-logouts/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-auto-logouts. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-auto-logouts. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /host-auto-logouts/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-auto-logouts"
@@ -875,12 +949,18 @@ class HostFactStatesResource(
 ):
     """/host-fact-states
 
-    - `list`: List /host-fact-states.
-    - `create`: Create an object in /host-fact-states.
-    - `get`: Get one object of /host-fact-states/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-fact-states. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-fact-states. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /host-fact-states/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-fact-states"
@@ -904,12 +984,18 @@ class HostSoftwareResource(
 ):
     """/host-software
 
-    - `list`: List /host-software.
-    - `create`: Create an object in /host-software.
-    - `get`: Get one object of /host-software/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-software. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-software. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /host-software/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-software"
@@ -944,11 +1030,16 @@ class HostDirectoriesResource(
 ):
     """/host-directories
 
-    - `list`: List /host-directories.
-    - `get`: Get one object of /host-directories/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-directories. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /host-directories/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-directories"
@@ -985,12 +1076,18 @@ class HostNetworksResource(
 ):
     """/host-networks
 
-    - `list`: List /host-networks.
-    - `create`: Create an object in /host-networks.
-    - `get`: Get one object of /host-networks/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-networks. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-networks. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /host-networks/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-networks"
@@ -1025,12 +1122,18 @@ class HostPrintersResource(
 ):
     """/host-printers
 
-    - `list`: List /host-printers.
-    - `create`: Create an object in /host-printers.
-    - `get`: Get one object of /host-printers/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-printers. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-printers. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /host-printers/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-printers"
@@ -1054,12 +1157,18 @@ class HostSpoolersResource(
 ):
     """/host-spoolers
 
-    - `list`: List /host-spoolers.
-    - `create`: Create an object in /host-spoolers.
-    - `get`: Get one object of /host-spoolers/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-spoolers. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-spoolers. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /host-spoolers/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-spoolers"
@@ -1083,12 +1192,18 @@ class HostUserSessionsResource(
 ):
     """/host-user-sessions
 
-    - `list`: List /host-user-sessions.
-    - `create`: Create an object in /host-user-sessions.
-    - `get`: Get one object of /host-user-sessions/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /host-user-sessions. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /host-user-sessions. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /host-user-sessions/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/host-user-sessions"
@@ -1125,12 +1240,18 @@ class PowerManagementEntriesResource(
 ):
     """/power-management-entries
 
-    - `list`: List /power-management-entries.
-    - `create`: Create an object in /power-management-entries.
-    - `get`: Get one object of /power-management-entries/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /power-management-entries. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /power-management-entries. Answers the new object, with its
+      path in the `Location` header.
+    - `get`: Get one object of /power-management-entries/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/power-management-entries"
@@ -1154,12 +1275,18 @@ class AgentWakesResource(
 ):
     """/agent-wakes
 
-    - `list`: List /agent-wakes.
-    - `create`: Create an object in /agent-wakes.
-    - `get`: Get one object of /agent-wakes/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /agent-wakes. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /agent-wakes. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /agent-wakes/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/agent-wakes"
@@ -1187,11 +1314,16 @@ class ImagesResource(
 ):
     """/images
 
-    - `list`: List /images.
-    - `create`: Create an object in /images.
-    - `get`: Get one object of /images/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /images. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /images. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     - `delete`: Delete an object. While FOG changes the imaging engine of the image (`dataState`
       is 2), the answer is a 409 and nothing is deleted.
     """
@@ -1433,10 +1565,14 @@ class ImageAssociationsResource(
 ):
     """/image-associations
 
-    - `list`: List /image-associations.
-    - `get`: Get one object of /image-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /image-associations. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /image-associations/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/image-associations"
@@ -1460,12 +1596,18 @@ class ImagePartitionTypesResource(
 ):
     """/image-partition-types
 
-    - `list`: List /image-partition-types.
-    - `create`: Create an object in /image-partition-types.
-    - `get`: Get one object of /image-partition-types/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /image-partition-types. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /image-partition-types. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /image-partition-types/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/image-partition-types"
@@ -1489,12 +1631,18 @@ class ImageTypesResource(
 ):
     """/image-types
 
-    - `list`: List /image-types.
-    - `create`: Create an object in /image-types.
-    - `get`: Get one object of /image-types/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /image-types. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /image-types. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /image-types/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/image-types"
@@ -1518,12 +1666,18 @@ class OperatingSystemsResource(
 ):
     """/operating-systems
 
-    - `list`: List /operating-systems.
-    - `create`: Create an object in /operating-systems.
-    - `get`: Get one object of /operating-systems/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /operating-systems. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /operating-systems. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /operating-systems/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/operating-systems"
@@ -1547,12 +1701,18 @@ class ArchitecturesResource(
 ):
     """/architectures
 
-    - `list`: List /architectures.
-    - `create`: Create an object in /architectures.
-    - `get`: Get one object of /architectures/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /architectures. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /architectures. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /architectures/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/architectures"
@@ -1570,12 +1730,18 @@ class SnapinsResource(
 ):
     """/snapins
 
-    - `list`: List /snapins.
-    - `create`: Create an object in /snapins.
-    - `get`: Get one object of /snapins/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /snapins. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /snapins. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /snapins/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/snapins"
@@ -1623,10 +1789,14 @@ class SnapinAssociationsResource(
 ):
     """/snapin-associations
 
-    - `list`: List /snapin-associations.
-    - `get`: Get one object of /snapin-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /snapin-associations. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /snapin-associations/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/snapin-associations"
@@ -1652,10 +1822,14 @@ class SnapinGroupAssociationsResource(
 ):
     """/snapin-group-associations
 
-    - `list`: List /snapin-group-associations.
-    - `get`: Get one object of /snapin-group-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /snapin-group-associations. Answers one page of the objects that the caller
+      can see, and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /snapin-group-associations/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/snapin-group-associations"
@@ -1679,12 +1853,18 @@ class SnapinJobsResource(
 ):
     """/snapin-jobs
 
-    - `list`: List /snapin-jobs.
-    - `create`: Create an object in /snapin-jobs.
-    - `get`: Get one object of /snapin-jobs/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /snapin-jobs. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /snapin-jobs. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /snapin-jobs/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/snapin-jobs"
@@ -1729,12 +1909,18 @@ class SnapinTasksResource(
 ):
     """/snapin-tasks
 
-    - `list`: List /snapin-tasks.
-    - `create`: Create an object in /snapin-tasks.
-    - `get`: Get one object of /snapin-tasks/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /snapin-tasks. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /snapin-tasks. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /snapin-tasks/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/snapin-tasks"
@@ -1784,12 +1970,18 @@ class PrintersResource(
 ):
     """/printers
 
-    - `list`: List /printers.
-    - `create`: Create an object in /printers.
-    - `get`: Get one object of /printers/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /printers. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /printers. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /printers/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/printers"
@@ -1821,10 +2013,14 @@ class PrinterAssociationsResource(
 ):
     """/printer-associations
 
-    - `list`: List /printer-associations.
-    - `get`: Get one object of /printer-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /printer-associations. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /printer-associations/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/printer-associations"
@@ -1840,10 +2036,14 @@ class ModulesResource(
 ):
     """/modules
 
-    - `list`: List /modules.
-    - `get`: Get one object of /modules/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
+    - `list`: List /modules. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /modules/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
     """
 
     _path = "/modules"
@@ -1867,12 +2067,18 @@ class ModuleAssociationsResource(
 ):
     """/module-associations
 
-    - `list`: List /module-associations.
-    - `create`: Create an object in /module-associations.
-    - `get`: Get one object of /module-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /module-associations. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /module-associations. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /module-associations/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/module-associations"
@@ -1896,12 +2102,18 @@ class StorageGroupsResource(
 ):
     """/storage-groups
 
-    - `list`: List /storage-groups.
-    - `create`: Create an object in /storage-groups.
-    - `get`: Get one object of /storage-groups/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /storage-groups. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /storage-groups. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /storage-groups/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/storage-groups"
@@ -1951,12 +2163,18 @@ class StorageNodesResource(
 ):
     """/storage-nodes
 
-    - `list`: List /storage-nodes.
-    - `create`: Create an object in /storage-nodes.
-    - `get`: Get one object of /storage-nodes/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /storage-nodes. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /storage-nodes. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /storage-nodes/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/storage-nodes"
@@ -2005,8 +2223,10 @@ class SyncPathsResource(
 ):
     """/sync-paths
 
-    - `list`: List /sync-paths.
-    - `get`: Get one object of /sync-paths/{id}.
+    - `list`: List /sync-paths. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /sync-paths/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/sync-paths"
@@ -2024,8 +2244,10 @@ class SyncPathAssociationsResource(
 ):
     """/sync-path-associations
 
-    - `list`: List /sync-path-associations.
-    - `get`: Get one object of /sync-path-associations/{id}.
+    - `list`: List /sync-path-associations. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /sync-path-associations/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/sync-path-associations"
@@ -2048,12 +2270,18 @@ class SoftwareResource(
 ):
     """/software
 
-    - `list`: List /software.
-    - `create`: Create an object in /software.
-    - `get`: Get one object of /software/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /software. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /software. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /software/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/software"
@@ -2096,12 +2324,18 @@ class SoftwareAssociationsResource(
 ):
     """/software-associations
 
-    - `list`: List /software-associations.
-    - `create`: Create an object in /software-associations.
-    - `get`: Get one object of /software-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /software-associations. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /software-associations. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /software-associations/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/software-associations"
@@ -2129,12 +2363,18 @@ class GroupSoftwareAssociationsResource(
 ):
     """/group-software-associations
 
-    - `list`: List /group-software-associations.
-    - `create`: Create an object in /group-software-associations.
-    - `get`: Get one object of /group-software-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /group-software-associations. Answers one page of the objects that the caller
+      can see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /group-software-associations. Answers the new object, with
+      its path in the `Location` header.
+    - `get`: Get one object of /group-software-associations/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/group-software-associations"
@@ -2158,12 +2398,18 @@ class SoftwareStatusesResource(
 ):
     """/software-statuses
 
-    - `list`: List /software-statuses.
-    - `create`: Create an object in /software-statuses.
-    - `get`: Get one object of /software-statuses/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /software-statuses. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /software-statuses. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /software-statuses/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/software-statuses"
@@ -2189,12 +2435,18 @@ class BundlesResource(
 ):
     """/bundles
 
-    - `list`: List /bundles.
-    - `create`: Create an object in /bundles.
-    - `get`: Get one object of /bundles/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /bundles. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /bundles. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /bundles/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/bundles"
@@ -2218,12 +2470,18 @@ class BundleItemsResource(
 ):
     """/bundle-items
 
-    - `list`: List /bundle-items.
-    - `create`: Create an object in /bundle-items.
-    - `get`: Get one object of /bundle-items/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /bundle-items. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /bundle-items. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /bundle-items/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/bundle-items"
@@ -2247,12 +2505,18 @@ class BundleAssociationsResource(
 ):
     """/bundle-associations
 
-    - `list`: List /bundle-associations.
-    - `create`: Create an object in /bundle-associations.
-    - `get`: Get one object of /bundle-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /bundle-associations. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /bundle-associations. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /bundle-associations/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/bundle-associations"
@@ -2280,12 +2544,18 @@ class GroupBundleAssociationsResource(
 ):
     """/group-bundle-associations
 
-    - `list`: List /group-bundle-associations.
-    - `create`: Create an object in /group-bundle-associations.
-    - `get`: Get one object of /group-bundle-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /group-bundle-associations. Answers one page of the objects that the caller
+      can see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /group-bundle-associations. Answers the new object, with its
+      path in the `Location` header.
+    - `get`: Get one object of /group-bundle-associations/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/group-bundle-associations"
@@ -2313,12 +2583,18 @@ class HardwareModelBundleAssociationsResource(
 ):
     """/hardware-model-bundle-associations
 
-    - `list`: List /hardware-model-bundle-associations.
-    - `create`: Create an object in /hardware-model-bundle-associations.
-    - `get`: Get one object of /hardware-model-bundle-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-model-bundle-associations. Answers one page of the objects that the
+      caller can see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-model-bundle-associations. Answers the new object,
+      with its path in the `Location` header.
+    - `get`: Get one object of /hardware-model-bundle-associations/{id}. Answers the object with
+      its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-model-bundle-associations"
@@ -2342,12 +2618,18 @@ class HardwareManufacturersResource(
 ):
     """/hardware-manufacturers
 
-    - `list`: List /hardware-manufacturers.
-    - `create`: Create an object in /hardware-manufacturers.
-    - `get`: Get one object of /hardware-manufacturers/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-manufacturers. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-manufacturers. Answers the new object, with its
+      path in the `Location` header.
+    - `get`: Get one object of /hardware-manufacturers/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-manufacturers"
@@ -2375,12 +2657,18 @@ class HardwareManufacturerAliasesResource(
 ):
     """/hardware-manufacturer-aliases
 
-    - `list`: List /hardware-manufacturer-aliases.
-    - `create`: Create an object in /hardware-manufacturer-aliases.
-    - `get`: Get one object of /hardware-manufacturer-aliases/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-manufacturer-aliases. Answers one page of the objects that the
+      caller can see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-manufacturer-aliases. Answers the new object, with
+      its path in the `Location` header.
+    - `get`: Get one object of /hardware-manufacturer-aliases/{id}. Answers the object with its
+      `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-manufacturer-aliases"
@@ -2404,12 +2692,18 @@ class HardwareModelsResource(
 ):
     """/hardware-models
 
-    - `list`: List /hardware-models.
-    - `create`: Create an object in /hardware-models.
-    - `get`: Get one object of /hardware-models/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-models. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-models. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /hardware-models/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-models"
@@ -2423,7 +2717,9 @@ class HardwareModelsResource(
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.FirmwareMinimumList]:
-        """List the firmware minimum versions for a hardware model."""
+        """List the firmware minimum versions for a hardware model. Each entry has the GUID of a
+        device, the lowest version that is accepted, and the format of that version.
+        """
         return self._transport.send(
             "GET",
             self._at(id, "/firmware-minimums"),
@@ -2473,12 +2769,18 @@ class HardwareModelRulesResource(
 ):
     """/hardware-model-rules
 
-    - `list`: List /hardware-model-rules.
-    - `create`: Create an object in /hardware-model-rules.
-    - `get`: Get one object of /hardware-model-rules/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-model-rules. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-model-rules. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /hardware-model-rules/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-model-rules"
@@ -2506,12 +2808,18 @@ class HardwareModelImageAssociationsResource(
 ):
     """/hardware-model-image-associations
 
-    - `list`: List /hardware-model-image-associations.
-    - `create`: Create an object in /hardware-model-image-associations.
-    - `get`: Get one object of /hardware-model-image-associations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hardware-model-image-associations. Answers one page of the objects that the
+      caller can see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hardware-model-image-associations. Answers the new object,
+      with its path in the `Location` header.
+    - `get`: Get one object of /hardware-model-image-associations/{id}. Answers the object with
+      its `etag`, or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hardware-model-image-associations"
@@ -2529,12 +2837,18 @@ class UsersResource(
 ):
     """/users
 
-    - `list`: List /users.
-    - `create`: Create an object in /users.
-    - `get`: Get one object of /users/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /users. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /users. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /users/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/users"
@@ -2559,12 +2873,20 @@ class UserGroupsResource(
 ):
     """/user-groups
 
-    - `list`: List /user-groups.
-    - `create`: Create an object in /user-groups.
-    - `get`: Get one object of /user-groups/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /user-groups. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /user-groups. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /user-groups/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields. `userIds` can
+      have any length, but one request can add at most 2500 ids to it.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list. `userIds` can have any length, but
+      one request can add at most 2500 ids to it.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/user-groups"
@@ -2582,12 +2904,20 @@ class RolesResource(
 ):
     """/roles
 
-    - `list`: List /roles.
-    - `create`: Create an object in /roles.
-    - `get`: Get one object of /roles/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /roles. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /roles. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /roles/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields. `userIds` can
+      have any length, but one request can add at most 2500 ids to it.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list. `userIds` can have any length, but
+      one request can add at most 2500 ids to it.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/roles"
@@ -2611,12 +2941,18 @@ class RolePermissionsResource(
 ):
     """/role-permissions
 
-    - `list`: List /role-permissions.
-    - `create`: Create an object in /role-permissions.
-    - `get`: Get one object of /role-permissions/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /role-permissions. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /role-permissions. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /role-permissions/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/role-permissions"
@@ -2634,12 +2970,18 @@ class SitesResource(
 ):
     """/sites
 
-    - `list`: List /sites.
-    - `create`: Create an object in /sites.
-    - `get`: Get one object of /sites/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /sites. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /sites. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /sites/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/sites"
@@ -2658,8 +3000,10 @@ class UserTrackingEntriesResource(
 ):
     """/user-tracking-entries
 
-    - `list`: List /user-tracking-entries.
-    - `get`: Get one object of /user-tracking-entries/{id}.
+    - `list`: List /user-tracking-entries. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /user-tracking-entries/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/user-tracking-entries"
@@ -2682,12 +3026,18 @@ class IpxeEntriesResource(
 ):
     """/ipxe-entries
 
-    - `list`: List /ipxe-entries.
-    - `create`: Create an object in /ipxe-entries.
-    - `get`: Get one object of /ipxe-entries/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /ipxe-entries. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /ipxe-entries. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /ipxe-entries/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/ipxe-entries"
@@ -2711,12 +3061,18 @@ class KeySequencesResource(
 ):
     """/key-sequences
 
-    - `list`: List /key-sequences.
-    - `create`: Create an object in /key-sequences.
-    - `get`: Get one object of /key-sequences/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /key-sequences. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /key-sequences. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /key-sequences/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/key-sequences"
@@ -2740,12 +3096,18 @@ class PxeMenuOptionsResource(
 ):
     """/pxe-menu-options
 
-    - `list`: List /pxe-menu-options.
-    - `create`: Create an object in /pxe-menu-options.
-    - `get`: Get one object of /pxe-menu-options/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /pxe-menu-options. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /pxe-menu-options. Answers the new object, with its path in
+      the `Location` header.
+    - `get`: Get one object of /pxe-menu-options/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/pxe-menu-options"
@@ -2782,12 +3144,18 @@ class RegistrationProfilesResource(
 ):
     """/registration-profiles
 
-    - `list`: List /registration-profiles.
-    - `create`: Create an object in /registration-profiles.
-    - `get`: Get one object of /registration-profiles/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /registration-profiles. Answers one page of the objects that the caller can
+      see, and `page.nextCursor` gives the next page.
+    - `create`: Create an object in /registration-profiles. Answers the new object, with its path
+      in the `Location` header.
+    - `get`: Get one object of /registration-profiles/{id}. Answers the object with its `etag`,
+      or a 304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/registration-profiles"
@@ -2815,12 +3183,18 @@ class SettingsResource(
 ):
     """/settings
 
-    - `list`: List /settings.
-    - `create`: Create an object in /settings.
-    - `get`: Get one object of /settings/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /settings. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /settings. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /settings/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/settings"
@@ -2839,12 +3213,18 @@ class PluginsResource(
 ):
     """/plugins
 
-    - `list`: List /plugins.
-    - `create`: Create an object in /plugins.
-    - `get`: Get one object of /plugins/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /plugins. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /plugins. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /plugins/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/plugins"
@@ -2889,12 +3269,18 @@ class HookEventsResource(
 ):
     """/hook-events
 
-    - `list`: List /hook-events.
-    - `create`: Create an object in /hook-events.
-    - `get`: Get one object of /hook-events/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /hook-events. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /hook-events. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /hook-events/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/hook-events"
@@ -2918,12 +3304,18 @@ class NotifyEventsResource(
 ):
     """/notify-events
 
-    - `list`: List /notify-events.
-    - `create`: Create an object in /notify-events.
-    - `get`: Get one object of /notify-events/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /notify-events. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /notify-events. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /notify-events/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/notify-events"
@@ -2942,8 +3334,10 @@ class HistoryEntriesResource(
 ):
     """/history-entries
 
-    - `list`: List /history-entries.
-    - `get`: Get one object of /history-entries/{id}.
+    - `list`: List /history-entries. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /history-entries/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/history-entries"
@@ -2960,12 +3354,18 @@ class OuisResource(
 ):
     """/ouis
 
-    - `list`: List /ouis.
-    - `create`: Create an object in /ouis.
-    - `get`: Get one object of /ouis/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /ouis. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /ouis. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /ouis/{id}. Answers the object with its `etag`, or a 304 with no
+      body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/ouis"
@@ -2983,16 +3383,24 @@ class WebhooksResource(
 ):
     """/webhooks
 
-    - `list`: List /webhooks.
+    - `list`: List /webhooks. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
     - `create`: Create an object in /webhooks. If the answer is lost and the request had no
       Idempotency-Key, find the webhook in GET /webhooks by its url, delete it and make it again.
       No other operation answers this secret. Send an Idempotency-Key: the same request with the
       same key gets the same secret again for 24 hours, and only for the same user or OAuth
-      client with the same scopes. The server keeps the answer encrypted.
-    - `get`: Get one object of /webhooks/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+      client with the same scopes, permissions and sites. After a change of one of them, or when
+      the object was deleted, the key answers 422. The server keeps the answer encrypted. A
+      repeat can get a replayed 5xx, or a 409 that does not end. Then the secret has possibly
+      changed, and its value is lost. Read the object, then make a new secret with a new key.
+    - `get`: Get one object of /webhooks/{id}. Answers the object with its `etag`, or a 304 with
+      no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. Send `If-Match` to delete the object only when it is still the
+      version that you read.
     """
 
     _path = "/webhooks"
@@ -3034,7 +3442,10 @@ class WebhooksResource(
         rotation drops the secret the receiver holds and ends those 24 hours. No other operation
         answers this secret. Send an Idempotency-Key: the same request with the same key gets the
         same secret again for 24 hours, and only for the same user or OAuth client with the same
-        scopes. The server keeps the answer encrypted.
+        scopes, permissions and sites. After a change of one of them, or when the object was
+        deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a
+        replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its
+        value is lost. Read the object, then make a new secret with a new key.
         """
         return self._transport.send(
             "POST",
@@ -3058,8 +3469,10 @@ class WebhookDeliveriesResource(
 ):
     """/webhook-deliveries
 
-    - `list`: List /webhook-deliveries.
-    - `get`: Get one object of /webhook-deliveries/{id}.
+    - `list`: List /webhook-deliveries. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /webhook-deliveries/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/webhook-deliveries"
@@ -3098,8 +3511,10 @@ class WebhookAttemptsResource(
 ):
     """/webhook-attempts
 
-    - `list`: List /webhook-attempts.
-    - `get`: Get one object of /webhook-attempts/{id}.
+    - `list`: List /webhook-attempts. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /webhook-attempts/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/webhook-attempts"
@@ -3117,8 +3532,10 @@ class WebhookEventsResource(
 ):
     """/webhook-events
 
-    - `list`: List /webhook-events.
-    - `get`: Get one object of /webhook-events/{id}.
+    - `list`: List /webhook-events. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `get`: Get one object of /webhook-events/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/webhook-events"
@@ -3140,11 +3557,16 @@ class ImageGenerationsResource(
 ):
     """/image-generations
 
-    - `list`: List /image-generations.
-    - `get`: Get one object of /image-generations/{id}.
-    - `replace`: Replace an object. The body holds every writable field.
-    - `patch`: Change the fields the body holds.
-    - `delete`: Delete an object.
+    - `list`: List /image-generations. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /image-generations/{id}. Answers the object with its `etag`, or a
+      304 with no body when `If-None-Match` holds the current one.
+    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
+      writable field out is refused with a 422. Use PATCH to change some fields.
+    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
+      value, and a list in the body replaces the whole list.
+    - `delete`: Delete an object. The server removes the files later, and the object has the
+      state `deleting` until then.
     """
 
     _path = "/image-generations"
@@ -3164,9 +3586,12 @@ class ImageRestoresResource(
 ):
     """/image-restores
 
-    - `list`: List /image-restores.
-    - `create`: Create an object in /image-restores.
-    - `get`: Get one object of /image-restores/{id}.
+    - `list`: List /image-restores. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
+    - `create`: Create an object in /image-restores. Answers the new object, with its path in the
+      `Location` header.
+    - `get`: Get one object of /image-restores/{id}. Answers the object with its `etag`, or a 304
+      with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/image-restores"
@@ -3184,8 +3609,10 @@ class ImageVerificationsResource(
 ):
     """/image-verifications
 
-    - `list`: List /image-verifications.
-    - `get`: Get one object of /image-verifications/{id}.
+    - `list`: List /image-verifications. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
+    - `get`: Get one object of /image-verifications/{id}. Answers the object with its `etag`, or
+      a 304 with no body when `If-None-Match` holds the current one.
     """
 
     _path = "/image-verifications"
@@ -3203,9 +3630,12 @@ class BootPinsResource(
       No operation lists the PINs. The caller also needs the permission of the task type:
       `tasktype.1` for an image and `tasktype.8` for a session. No other operation answers this
       secret. Send an Idempotency-Key: the same request with the same key gets the same secret
-      again for 24 hours, and only for the same user or OAuth client with the same scopes. The
-      server keeps the answer encrypted.
-    - `delete`: Delete an object.
+      again for 24 hours, and only for the same user or OAuth client with the same scopes,
+      permissions and sites. After a change of one of them, or when the object was deleted, the
+      key answers 422. The server keeps the answer encrypted. A repeat can get a replayed 5xx, or
+      a 409 that does not end. Then the secret has possibly changed, and its value is lost. Read
+      the object, then make a new secret with a new key.
+    - `delete`: Delete an object. The answer has no body.
     """
 
     _path = "/boot-pins"
@@ -3224,14 +3654,18 @@ class AgentTokensResource(
 ):
     """/agent-tokens
 
-    - `list`: List /agent-tokens.
+    - `list`: List /agent-tokens. Answers one page of the objects that the caller can see, and
+      `page.nextCursor` gives the next page.
     - `create`: Create an object in /agent-tokens. An agent that sends the token at its sign-up
       needs no approval. If the answer is lost and the request had no Idempotency-Key, find the
       token in GET /agent-tokens by its name, delete it and make it again. No other operation
       answers this secret. Send an Idempotency-Key: the same request with the same key gets the
       same secret again for 24 hours, and only for the same user or OAuth client with the same
-      scopes. The server keeps the answer encrypted.
-    - `delete`: Delete an object.
+      scopes, permissions and sites. After a change of one of them, or when the object was
+      deleted, the key answers 422. The server keeps the answer encrypted. A repeat can get a
+      replayed 5xx, or a 409 that does not end. Then the secret has possibly changed, and its
+      value is lost. Read the object, then make a new secret with a new key.
+    - `delete`: Delete an object. The answer has no body.
     """
 
     _path = "/agent-tokens"
@@ -3248,7 +3682,8 @@ class AgentEnrollmentsResource(
 ):
     """/agent-enrollments
 
-    - `list`: List /agent-enrollments.
+    - `list`: List /agent-enrollments. Answers one page of the objects that the caller can see,
+      and `page.nextCursor` gives the next page.
     """
 
     _path = "/agent-enrollments"
@@ -3294,6 +3729,62 @@ class AgentEnrollmentsResource(
             max_retries=max_retries,
             headers=headers,
         )
+
+
+class AvailableKernelsResource(
+    ListMethods[
+        t.AvailableKernel,
+        t.AvailableKernelPartial,
+        t.AvailableKernelFilter,
+        t.AvailableKernelField,
+        t.AvailableKernelSortField,
+    ],
+):
+    """/available-kernels
+
+    - `list`: List /available-kernels. The kernels of the newest 100 FOS releases, read from
+      GitHub and kept for 15 minutes.
+    """
+
+    _path = "/available-kernels"
+
+
+class AvailableInitrdsResource(
+    ListMethods[
+        t.AvailableInitrd,
+        t.AvailableInitrdPartial,
+        t.AvailableInitrdFilter,
+        t.AvailableInitrdField,
+        t.AvailableInitrdSortField,
+    ],
+):
+    """/available-initrds
+
+    - `list`: List /available-initrds. The initrds of the newest 100 FOS releases, read from
+      GitHub and kept for 15 minutes.
+    """
+
+    _path = "/available-initrds"
+
+
+class StorageNodesLogFilesResource(
+    ListOfOneMethods[
+        t.LogFile,
+        t.LogFilePartial,
+        t.LogFileFilter,
+        t.LogFileField,
+        t.LogFileSortField,
+    ],
+):
+    """/storage-nodes/{id}/log-files
+
+    - `list`: List /storage-nodes/{id}/log-files. The names of the log files of a storage node,
+      never their content. The node is asked on each request. It reports names only, so another
+      folder in a log directory can be in the list. An external node keeps no FOG logs, so its
+      list is empty.
+    """
+
+    _path = "/storage-nodes/{id}/log-files"
 
 
 class Resources:
@@ -3387,6 +3878,9 @@ class Resources:
     boot_pins: BootPinsResource
     agent_tokens: AgentTokensResource
     agent_enrollments: AgentEnrollmentsResource
+    available_kernels: AvailableKernelsResource
+    available_initrds: AvailableInitrdsResource
+    storage_nodes_log_files: StorageNodesLogFilesResource
 
     def __init__(self, transport: Transport) -> None:
         self.openapi = OpenapiResource(transport)
@@ -3479,3 +3973,6 @@ class Resources:
         self.boot_pins = BootPinsResource(transport)
         self.agent_tokens = AgentTokensResource(transport)
         self.agent_enrollments = AgentEnrollmentsResource(transport)
+        self.available_kernels = AvailableKernelsResource(transport)
+        self.available_initrds = AvailableInitrdsResource(transport)
+        self.storage_nodes_log_files = StorageNodesLogFilesResource(transport)

@@ -48,6 +48,22 @@ __all__ = [
     "ArchitecturePatch",
     "ArchitectureReplace",
     "ArchitectureSortField",
+    "AvailableInitrd",
+    "AvailableInitrdArchitecture",
+    "AvailableInitrdField",
+    "AvailableInitrdFilter",
+    "AvailableInitrdList",
+    "AvailableInitrdPartial",
+    "AvailableInitrdSortField",
+    "AvailableInitrdType",
+    "AvailableKernel",
+    "AvailableKernelArchitecture",
+    "AvailableKernelField",
+    "AvailableKernelFilter",
+    "AvailableKernelList",
+    "AvailableKernelPartial",
+    "AvailableKernelSortField",
+    "AvailableKernelType",
     "BooleanFilter",
     "BooleanFilterOperators",
     "BootPinCreate",
@@ -441,6 +457,12 @@ __all__ = [
     "KeySequenceReplace",
     "KeySequenceSortField",
     "KnownFogEvent",
+    "LogFile",
+    "LogFileField",
+    "LogFileFilter",
+    "LogFileList",
+    "LogFilePartial",
+    "LogFileSortField",
     "MacAddressAssociation",
     "MacAddressAssociationField",
     "MacAddressAssociationFilter",
@@ -956,6 +978,110 @@ ArchitectureField: TypeAlias = Literal["id", "name", "description", "access", "e
 ArchitectureSortField: TypeAlias = (
     Literal["id", "name", "description", "access", "-id", "-name", "-description", "-access"] | str
 )
+
+AvailableInitrdArchitecture: TypeAlias = Literal["i386", "x86_64", "arm64"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
+
+AvailableInitrdField: TypeAlias = (
+    Literal[
+        "id",
+        "name",
+        "version",
+        "architecture",
+        "type",
+        "releaseName",
+        "tagName",
+        "createdTime",
+        "size",
+        "downloadUrl",
+    ]
+    | str
+)
+
+AvailableInitrdSortField: TypeAlias = (
+    Literal[
+        "id",
+        "name",
+        "version",
+        "architecture",
+        "type",
+        "releaseName",
+        "tagName",
+        "createdTime",
+        "size",
+        "downloadUrl",
+        "-id",
+        "-name",
+        "-version",
+        "-architecture",
+        "-type",
+        "-releaseName",
+        "-tagName",
+        "-createdTime",
+        "-size",
+        "-downloadUrl",
+    ]
+    | str
+)
+
+AvailableInitrdType: TypeAlias = Literal["release", "development", "experimental", "other"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
+
+AvailableKernelArchitecture: TypeAlias = Literal["i386", "x86_64", "arm64"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
+
+AvailableKernelField: TypeAlias = (
+    Literal[
+        "id",
+        "name",
+        "version",
+        "architecture",
+        "type",
+        "releaseName",
+        "tagName",
+        "createdTime",
+        "size",
+        "downloadUrl",
+    ]
+    | str
+)
+
+AvailableKernelSortField: TypeAlias = (
+    Literal[
+        "id",
+        "name",
+        "version",
+        "architecture",
+        "type",
+        "releaseName",
+        "tagName",
+        "createdTime",
+        "size",
+        "downloadUrl",
+        "-id",
+        "-name",
+        "-version",
+        "-architecture",
+        "-type",
+        "-releaseName",
+        "-tagName",
+        "-createdTime",
+        "-size",
+        "-downloadUrl",
+    ]
+    | str
+)
+
+AvailableKernelType: TypeAlias = Literal["release", "development", "experimental", "other"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
 
 BundleAssociationField: TypeAlias = Literal["id", "hostId", "bundleId", "sequence", "etag"] | str
 
@@ -2256,6 +2382,10 @@ KeySequenceField: TypeAlias = Literal["id", "name", "ascii", "etag"] | str
 
 KeySequenceSortField: TypeAlias = Literal["id", "name", "ascii", "-id", "-name", "-ascii"] | str
 
+LogFileField: TypeAlias = Literal["path", "name"] | str
+
+LogFileSortField: TypeAlias = Literal["path", "name", "-path", "-name"] | str
+
 MacAddressAssociationField: TypeAlias = (
     Literal[
         "id",
@@ -2711,12 +2841,17 @@ ProblemCode: TypeAlias = (
         "software_status.not_found",
         "storage_group.not_found",
         "storage_node.not_found",
+        "storage_pool.conflict",
+        "storage_pool.invalid",
+        "storage_pool.not_found",
+        "storagenode.unavailable",
         "sync_path.not_found",
         "sync_path_association.not_found",
         "task.not_found",
         "task_log.not_found",
         "task_state.not_found",
         "task_type.not_found",
+        "upstream.unavailable",
         "user.not_found",
         "user_group.not_found",
         "user_group_member.not_found",
@@ -3763,6 +3898,7 @@ UserField: TypeAlias = (
         "authSource",
         "apiOnly",
         "disabled",
+        "apiOffBy",
         "etag",
     ]
     | str
@@ -3810,6 +3946,7 @@ UserSortField: TypeAlias = (
         "authSource",
         "apiOnly",
         "disabled",
+        "apiOffBy",
         "-id",
         "-name",
         "-createdTime",
@@ -3820,6 +3957,7 @@ UserSortField: TypeAlias = (
         "-authSource",
         "-apiOnly",
         "-disabled",
+        "-apiOffBy",
     ]
     | str
 )
@@ -4299,6 +4437,72 @@ class ArchitectureReplace(TypedDict):
     name: str
     description: str
     access: ArchitectureAccess
+
+
+class AvailableInitrd(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    id: int
+    """The id of the file on GitHub. No two files have the same one."""
+    name: str
+    """The file name."""
+    version: str
+    """The version of the kernel, or of Buildroot for an initrd. It sorts as text, so 6.6 comes
+    after 6.18.
+    """
+    architecture: AvailableInitrdArchitecture
+    """The architecture, as /architectures names it."""
+    type: AvailableInitrdType
+    """The kind of the release."""
+    releaseName: str
+    """The name of the FOS release."""
+    tagName: str
+    """The tag of the FOS release."""
+    createdTime: str
+    """When the file was made."""
+    size: int
+    """The size in bytes."""
+    downloadUrl: str
+    """The file on GitHub."""
+
+
+class AvailableInitrdList(TypedDict):
+    data: list[AvailableInitrd]
+    page: Page
+    links: PageLinks
+
+
+class AvailableKernel(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    id: int
+    """The id of the file on GitHub. No two files have the same one."""
+    name: str
+    """The file name."""
+    version: str
+    """The version of the kernel, or of Buildroot for an initrd. It sorts as text, so 6.6 comes
+    after 6.18.
+    """
+    architecture: AvailableKernelArchitecture
+    """The architecture, as /architectures names it."""
+    type: AvailableKernelType
+    """The kind of the release."""
+    releaseName: str
+    """The name of the FOS release."""
+    tagName: str
+    """The tag of the FOS release."""
+    createdTime: str
+    """When the file was made."""
+    size: int
+    """The size in bytes."""
+    downloadUrl: str
+    """The file on GitHub."""
+
+
+class AvailableKernelList(TypedDict):
+    data: list[AvailableKernel]
+    page: Page
+    links: PageLinks
 
 
 class BooleanFilterOperators(TypedDict, total=False):
@@ -7767,6 +7971,21 @@ class KeySequenceReplace(TypedDict):
     ascii: str
 
 
+class LogFile(TypedDict):
+    """Without the `fields` parameter the answer holds every property."""
+
+    path: str
+    """The full path of the file on the node."""
+    name: str
+    """The last part of the path."""
+
+
+class LogFileList(TypedDict):
+    data: list[LogFile]
+    page: Page
+    links: PageLinks
+
+
 class MacAddressAssociation(TypedDict):
     """Without the `fields` parameter the answer holds every property."""
 
@@ -10264,6 +10483,7 @@ class User(TypedDict):
     authSource: str
     apiOnly: bool
     disabled: bool
+    apiOffBy: str
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -12594,6 +12814,7 @@ class UserFilter(TypedDict, total=False):
     authSource: TextFilter
     apiOnly: BooleanFilter
     disabled: BooleanFilter
+    apiOffBy: TextFilter
 
 
 class _UserPartialRequired(TypedDict):
@@ -12612,6 +12833,7 @@ class UserPartial(_UserPartialRequired, total=False):
     authSource: str
     apiOnly: bool
     disabled: bool
+    apiOffBy: str
     etag: str
 
 
@@ -13250,6 +13472,83 @@ class AgentEnrollmentPartial(_AgentEnrollmentPartialRequired, total=False):
     created: str | None
     updated: str | None
     conflictHosts: list[AgentEnrollmentConflictHost]
+
+
+class AvailableKernelFilter(TypedDict, total=False):
+    id: IntegerFilter
+    name: TextFilter
+    version: TextFilter
+    architecture: NameFilter
+    type: NameFilter
+    releaseName: TextFilter
+    tagName: TextFilter
+    createdTime: DateFilter
+    size: IntegerFilter
+    downloadUrl: TextFilter
+
+
+class _AvailableKernelPartialRequired(TypedDict):
+    id: int
+
+
+class AvailableKernelPartial(_AvailableKernelPartialRequired, total=False):
+    """AvailableKernel, asked for with `fields`: any key but the id may be missing."""
+
+    name: str
+    version: str
+    architecture: AvailableKernelArchitecture
+    type: AvailableKernelType
+    releaseName: str
+    tagName: str
+    createdTime: str
+    size: int
+    downloadUrl: str
+
+
+class AvailableInitrdFilter(TypedDict, total=False):
+    id: IntegerFilter
+    name: TextFilter
+    version: TextFilter
+    architecture: NameFilter
+    type: NameFilter
+    releaseName: TextFilter
+    tagName: TextFilter
+    createdTime: DateFilter
+    size: IntegerFilter
+    downloadUrl: TextFilter
+
+
+class _AvailableInitrdPartialRequired(TypedDict):
+    id: int
+
+
+class AvailableInitrdPartial(_AvailableInitrdPartialRequired, total=False):
+    """AvailableInitrd, asked for with `fields`: any key but the id may be missing."""
+
+    name: str
+    version: str
+    architecture: AvailableInitrdArchitecture
+    type: AvailableInitrdType
+    releaseName: str
+    tagName: str
+    createdTime: str
+    size: int
+    downloadUrl: str
+
+
+class LogFileFilter(TypedDict, total=False):
+    path: TextFilter
+    name: TextFilter
+
+
+class _LogFilePartialRequired(TypedDict):
+    path: str
+
+
+class LogFilePartial(_LogFilePartialRequired, total=False):
+    """LogFile, asked for with `fields`: any key but path may be missing."""
+
+    name: str
 
 
 BooleanFilter: TypeAlias = bool | BooleanFilterOperators

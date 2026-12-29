@@ -324,6 +324,168 @@ export type ArchitectureSortField =
   | '-access'
   | (string & {});
 
+/** Without the `fields` parameter the answer holds every property. */
+export interface AvailableInitrd {
+  /** The id of the file on GitHub. No two files have the same one. */
+  id: number;
+  /** The file name. */
+  name: string;
+  /** The version of the kernel, or of Buildroot for an initrd. It sorts as text, so 6.6 comes after 6.18. */
+  version: string;
+  /** The architecture, as /architectures names it. */
+  architecture: AvailableInitrdArchitecture;
+  /** The kind of the release. */
+  type: AvailableInitrdType;
+  /** The name of the FOS release. */
+  releaseName: string;
+  /** The tag of the FOS release. */
+  tagName: string;
+  /** When the file was made. */
+  createdTime: string;
+  /** The size in bytes. */
+  size: number;
+  /** The file on GitHub. */
+  downloadUrl: string;
+}
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AvailableInitrdArchitecture =
+  | 'i386'
+  | 'x86_64'
+  | 'arm64'
+  | (string & {});
+
+export type AvailableInitrdField =
+  | 'id'
+  | 'name'
+  | 'version'
+  | 'architecture'
+  | 'type'
+  | 'releaseName'
+  | 'tagName'
+  | 'createdTime'
+  | 'size'
+  | 'downloadUrl'
+  | (string & {});
+
+export interface AvailableInitrdList {
+  data: AvailableInitrd[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type AvailableInitrdSortField =
+  | 'id'
+  | 'name'
+  | 'version'
+  | 'architecture'
+  | 'type'
+  | 'releaseName'
+  | 'tagName'
+  | 'createdTime'
+  | 'size'
+  | 'downloadUrl'
+  | '-id'
+  | '-name'
+  | '-version'
+  | '-architecture'
+  | '-type'
+  | '-releaseName'
+  | '-tagName'
+  | '-createdTime'
+  | '-size'
+  | '-downloadUrl'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AvailableInitrdType =
+  | 'release'
+  | 'development'
+  | 'experimental'
+  | 'other'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
+export interface AvailableKernel {
+  /** The id of the file on GitHub. No two files have the same one. */
+  id: number;
+  /** The file name. */
+  name: string;
+  /** The version of the kernel, or of Buildroot for an initrd. It sorts as text, so 6.6 comes after 6.18. */
+  version: string;
+  /** The architecture, as /architectures names it. */
+  architecture: AvailableKernelArchitecture;
+  /** The kind of the release. */
+  type: AvailableKernelType;
+  /** The name of the FOS release. */
+  releaseName: string;
+  /** The tag of the FOS release. */
+  tagName: string;
+  /** When the file was made. */
+  createdTime: string;
+  /** The size in bytes. */
+  size: number;
+  /** The file on GitHub. */
+  downloadUrl: string;
+}
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AvailableKernelArchitecture =
+  | 'i386'
+  | 'x86_64'
+  | 'arm64'
+  | (string & {});
+
+export type AvailableKernelField =
+  | 'id'
+  | 'name'
+  | 'version'
+  | 'architecture'
+  | 'type'
+  | 'releaseName'
+  | 'tagName'
+  | 'createdTime'
+  | 'size'
+  | 'downloadUrl'
+  | (string & {});
+
+export interface AvailableKernelList {
+  data: AvailableKernel[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type AvailableKernelSortField =
+  | 'id'
+  | 'name'
+  | 'version'
+  | 'architecture'
+  | 'type'
+  | 'releaseName'
+  | 'tagName'
+  | 'createdTime'
+  | 'size'
+  | 'downloadUrl'
+  | '-id'
+  | '-name'
+  | '-version'
+  | '-architecture'
+  | '-type'
+  | '-releaseName'
+  | '-tagName'
+  | '-createdTime'
+  | '-size'
+  | '-downloadUrl'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AvailableKernelType =
+  | 'release'
+  | 'development'
+  | 'experimental'
+  | 'other'
+  | (string & {});
+
 export type BooleanFilter = boolean | BooleanFilterOperators;
 
 export interface BooleanFilterOperators {
@@ -4285,6 +4447,32 @@ export type KeySequenceSortField =
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
+export interface LogFile {
+  /** The full path of the file on the node. */
+  path: string;
+  /** The last part of the path. */
+  name: string;
+}
+
+export type LogFileField =
+  | 'path'
+  | 'name'
+  | (string & {});
+
+export interface LogFileList {
+  data: LogFile[];
+  page: Page;
+  links: PageLinks;
+}
+
+export type LogFileSortField =
+  | 'path'
+  | 'name'
+  | '-path'
+  | '-name'
+  | (string & {});
+
+/** Without the `fields` parameter the answer holds every property. */
 export interface MacAddressAssociation {
   id: number;
   hostId: number;
@@ -5500,12 +5688,17 @@ export type ProblemCode =
   | 'software_status.not_found'
   | 'storage_group.not_found'
   | 'storage_node.not_found'
+  | 'storage_pool.conflict'
+  | 'storage_pool.invalid'
+  | 'storage_pool.not_found'
+  | 'storagenode.unavailable'
   | 'sync_path.not_found'
   | 'sync_path_association.not_found'
   | 'task.not_found'
   | 'task_log.not_found'
   | 'task_state.not_found'
   | 'task_type.not_found'
+  | 'upstream.unavailable'
   | 'user.not_found'
   | 'user_group.not_found'
   | 'user_group_member.not_found'
@@ -7876,6 +8069,7 @@ export interface User {
   authSource: string;
   apiOnly: boolean;
   disabled: boolean;
+  apiOffBy: string;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -7903,6 +8097,7 @@ export type UserField =
   | 'authSource'
   | 'apiOnly'
   | 'disabled'
+  | 'apiOffBy'
   | 'etag'
   | (string & {});
 
@@ -8020,6 +8215,7 @@ export type UserSortField =
   | 'authSource'
   | 'apiOnly'
   | 'disabled'
+  | 'apiOffBy'
   | '-id'
   | '-name'
   | '-createdTime'
@@ -8030,6 +8226,7 @@ export type UserSortField =
   | '-authSource'
   | '-apiOnly'
   | '-disabled'
+  | '-apiOffBy'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -9161,6 +9358,7 @@ export interface UserFilter {
   authSource?: TextFilter;
   apiOnly?: BooleanFilter;
   disabled?: BooleanFilter;
+  apiOffBy?: TextFilter;
 }
 
 export interface UserGroupFilter {
@@ -9401,6 +9599,37 @@ export interface AgentEnrollmentFilter {
   reason?: TextFilter;
   created?: DateFilter;
   updated?: DateFilter;
+}
+
+export interface AvailableKernelFilter {
+  id?: IntegerFilter;
+  name?: TextFilter;
+  version?: TextFilter;
+  architecture?: NameFilter;
+  type?: NameFilter;
+  releaseName?: TextFilter;
+  tagName?: TextFilter;
+  createdTime?: DateFilter;
+  size?: IntegerFilter;
+  downloadUrl?: TextFilter;
+}
+
+export interface AvailableInitrdFilter {
+  id?: IntegerFilter;
+  name?: TextFilter;
+  version?: TextFilter;
+  architecture?: NameFilter;
+  type?: NameFilter;
+  releaseName?: TextFilter;
+  tagName?: TextFilter;
+  createdTime?: DateFilter;
+  size?: IntegerFilter;
+  downloadUrl?: TextFilter;
+}
+
+export interface LogFileFilter {
+  path?: TextFilter;
+  name?: TextFilter;
 }
 
 /** A delivery. Its `type` may be one this package does not know. */
