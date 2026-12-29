@@ -92,6 +92,14 @@ $script:Rules = @{
             class = 'FogConflictError'
         }
         @{
+            match = 'storage_pool.conflict'
+            class = 'FogConflictError'
+        }
+        @{
+            match = 'storage_pool.invalid'
+            class = 'FogRequestError'
+        }
+        @{
             match = 'idempotency.*'
             class = 'FogIdempotencyError'
         }
