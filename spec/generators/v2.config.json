@@ -82,6 +82,11 @@
         "parameter": "snapinAssignments",
         "properties": ["PeerExportHost.snapinAssignmentIds", "PeerExportHost.snapinHost"],
         "schemas": ["PeerExportHostSnapinHost", "PeerExportHostSnapinHostType"]
+      },
+      {
+        "parameter": "hostSettings",
+        "properties": ["PeerExportHost.settings"],
+        "schemas": ["PeerExportHostSettings"]
       }
     ],
     "/remote-export/inventories": [
