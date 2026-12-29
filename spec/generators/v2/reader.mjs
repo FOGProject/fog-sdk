@@ -76,9 +76,17 @@ const ROOT_KEYS = new Set([
   'openapi', 'info', 'servers', 'security', 'x-fog-paging', 'tags', 'paths', 'webhooks', 'components',
 ]);
 const PARAMETER_KEYS = new Set(['name', 'in', 'required', 'description', 'schema']);
-const PARAMETER_SCHEMA_KEYS = new Set(['type', 'minimum', 'maximum', 'default']);
+const PARAMETER_SCHEMA_KEYS = new Set(['type', 'format', 'maxLength', 'minimum', 'maximum', 'default']);
+// The size of an integer. The clients read each integer the same way, so it
+// changes no code.
+const INTEGER_FORMATS = new Set(['int32', 'int64']);
 // A line break or another control character would break the generated text.
 const CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/;
+
+const integerFormat = (schema, where) => {
+  if (schema.format === undefined) return;
+  if (schema.type !== 'integer' || !INTEGER_FORMATS.has(schema.format)) fail(`${where}/format`, 'unknown integer format');
+};
 
 const onlyKeys = (object, allowed, where, what) => {
   for (const key of Object.keys(object)) if (!allowed.has(key)) fail(`${where}/${key}`, what);
@@ -254,7 +262,8 @@ export function read(source, config) {
     unique(schemaNames, renamed, where);
     const base = { name: renamed, description: schema.description };
     if (schema.enum) {
-      onlyKeys(schema, new Set(['type', 'enum', 'description']), where, 'unknown enum keyword');
+      onlyKeys(schema, new Set(['type', 'format', 'enum', 'description']), where, 'unknown enum keyword');
+      integerFormat(schema, where);
       const fits = { string: (value) => typeof value === 'string', integer: Number.isSafeInteger }[schema.type];
       if (!fits || !schema.enum.every(fits)) fail(where, 'only a string or an integer enum is understood');
       if (schema.enum.some((value) => CONTROL.test(value))) fail(`${where}/enum`, 'control character in a value');
@@ -335,6 +344,7 @@ export function read(source, config) {
     const type = known === 'id' || known === 'limit' ? 'integer' : 'string';
     if (target.schema?.type !== type) fail(`${where}/schema`, `expected ${type}`);
     onlyKeys(target.schema, PARAMETER_SCHEMA_KEYS, `${where}/schema`, 'unknown parameter schema keyword');
+    integerFormat(target.schema, `${where}/schema`);
   }
 
   const parameter = (entry, where) => {
