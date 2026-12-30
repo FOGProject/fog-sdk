@@ -571,6 +571,7 @@ __all__ = [
     "PeerHostSettingsVersion",
     "PeerImageAssignmentVersion",
     "PeerInventoryObservationVersion",
+    "PeerPrinterAssignmentVersion",
     "PeerSnapinAssignmentVersion",
     "Plugin",
     "PluginCreate",
@@ -2589,6 +2590,8 @@ PeerHostSettingsVersion: TypeAlias = Literal[1] | int
 PeerImageAssignmentVersion: TypeAlias = Literal[1] | int
 
 PeerInventoryObservationVersion: TypeAlias = Literal[1] | int
+
+PeerPrinterAssignmentVersion: TypeAlias = Literal[1] | int
 
 PeerSnapinAssignmentVersion: TypeAlias = Literal[1] | int
 
@@ -8630,6 +8633,7 @@ class PeerExportHostPage(TypedDict):
     imageAssignments: PeerImageAssignmentVersion
     hostSettings: PeerHostSettingsVersion
     snapinAssignments: PeerSnapinAssignmentVersion
+    printerAssignments: PeerPrinterAssignmentVersion
 
 
 class PeerExportInventory(TypedDict):
