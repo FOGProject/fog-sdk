@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 748
+# cmdlets: 752
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -710,6 +710,9 @@ Get-FgImagepartitiontypeId -> FogSdk.Models.IValueList
     -Filter
 Get-FgImagepartitiontypeName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgImagePool -> FogSdk.Models.IPaths146C62ZImageIdPoolsGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
 Get-FgImagetransfer -> FogSdk.Models.IPaths628I6KImagetransferGetResponses200ContentApplicationJsonSchema
     -Engines
 Get-FgImagetransferFirmwareCache -> FogSdk.Models.IPathsOan38UImagetransferFirmwareGetResponses200ContentApplicationJsonSchema
@@ -1688,6 +1691,10 @@ Invoke-FgRetryImageEngineChange -> FogSdk.Models.IPathsGmoemfImageIdEngineRetryP
     -Id*
     -IdempotencyKey
     -InputObject*
+Invoke-FgRetryImagePoolMove -> FogSdk.Models.IPaths1Omm1M9ImageIdPoolsRetryPostResponses202ContentApplicationJsonSchema
+    -Id*
+    -IdempotencyKey
+    -InputObject*
 Invoke-FgRotateWebhook -> FogSdk.Models.IWebhookCreated
     -Id*
     -InputObject*
@@ -1978,6 +1985,7 @@ Join-FgImage -> FogSdk.Models.IProblem
     -AllowRemotePull
     -ArchId
     -ArchiveKeep
+    -AutomaticStoragePool
     -Body*
     -Building
     -CleanBootEntries
@@ -2675,6 +2683,13 @@ Measure-FgUsergroupmember -> FogSdk.Models.IPaths1Qk9SdmUsergroupmemberCountGetR
     -Filter
 Measure-FgUsertracking -> FogSdk.Models.IPaths1Osyg79UsertrackingCountGetResponses200ContentApplicationJsonSchema
     -Filter
+Move-FgImageToPool -> FogSdk.Models.IPaths7FbsvfImageIdPoolsMovePostResponses202ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+    -NodeId*
+    -PoolId*
 New-FgAgentwake -> FogSdk.Models.IAgentwake
     -AdditionalProperties
     -Body*
@@ -2994,6 +3009,7 @@ New-FgImage -> FogSdk.Models.IImage
     -AllowRemotePull
     -ArchId
     -ArchiveKeep
+    -AutomaticStoragePool
     -Body*
     -Building
     -CleanBootEntries
@@ -4038,6 +4054,10 @@ Stop-FgImageEngineChange -> FogSdk.Models.IPaths1GgjuxpImageIdEngineCancelPostRe
     -Id*
     -IdempotencyKey
     -InputObject*
+Stop-FgImagePoolMove -> FogSdk.Models.IPathsRhopefImageIdPoolsCancelPostResponses200ContentApplicationJsonSchema
+    -Id*
+    -IdempotencyKey
+    -InputObject*
 Stop-FgMulticastsessionTask -> FogSdk.Models.IProblem
     -Id*
     -InputObject*
@@ -4400,6 +4420,7 @@ Update-FgImage -> FogSdk.Models.IImage
     -AllowRemotePull
     -ArchId
     -ArchiveKeep
+    -AutomaticStoragePool
     -Body*
     -Building
     -CleanBootEntries

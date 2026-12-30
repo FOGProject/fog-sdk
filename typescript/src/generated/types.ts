@@ -3342,6 +3342,10 @@ export interface ImageCreate {
   wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
+  /** true lets FOG choose the storage pool one time, when the image is created. FOG takes the pool with the most free space above its minimum. It looks at the master node of the primary storage group. The answer is a 409 `storage_pool.conflict` when no storage pool can take the image. It is the same when the node or its pools change before the save. Nothing is saved then. `GET /images/{id}/pools` shows the result. Do not send it with a `storagePoolId`. */
+  automaticStoragePool?: boolean;
+  /** The storage pool of the new image, on the master node of the primary storage group. null is the default pool. A create without this field and without `automaticStoragePool` uses it too. The other storage nodes use their own default pool. */
+  storagePoolId?: number | null;
 }
 
 export type ImageEngine =
@@ -3656,6 +3660,85 @@ export interface ImagePatch {
   wimFastStartupOff?: boolean;
   /** The whole list. A write replaces it. */
   storageGroupIds?: number[];
+}
+
+export interface ImagePool {
+  id: number;
+  path: string;
+}
+
+export interface ImagePoolCanceled {
+  /** The folders where files can stay. FOG does not delete them. */
+  folders: ImagePoolFolder[];
+}
+
+export interface ImagePoolCurrent {
+  /** null for the own folder of the storage node when it has no record as a storage pool. */
+  id: number | null;
+  path: string;
+}
+
+export interface ImagePoolFolder {
+  /** The full path of the folder on the storage node. */
+  path: string;
+  /** True when FOG started to delete the folder, so files can be gone. */
+  incomplete: boolean;
+}
+
+export interface ImagePoolJob {
+  /** The id of the storage node. */
+  nodeId: number;
+  /** The storage pool that had the files at the start. */
+  from: ImagePool;
+  /** The storage pool that gets the files. */
+  to: ImagePool;
+  /** `queued`, `copying`, `staged`, `switched`, `retiring` or `failed`. A client must accept a state it does not know. */
+  state: string;
+  /** What FOG does now, or why it waits or stopped. */
+  message: string;
+  /** True when the move stopped, or when the new files are missing. */
+  needsHelp: boolean;
+  /** The folders where files can stay after a cancel. */
+  folders: ImagePoolFolder[];
+  /** The user who started it. null when FOG has no record of it. */
+  createdBy: string | null;
+  /** When it started. null when it is not known. */
+  created: string | null;
+  /** When FOG last changed it. null when it is not known. */
+  updated: string | null;
+  /** Whether retry-pool-move can run now. */
+  canRetry: boolean;
+  /** Whether cancel-pool-move can run now. */
+  canCancel: boolean;
+}
+
+export interface ImagePoolJobAnswer {
+  job: ImagePoolJob;
+}
+
+export interface ImagePoolMove {
+  /** The `id` of a node in the answer of `/images/{id}/pools`. */
+  nodeId: number;
+  /** The `id` of one of the `targets` of that node. */
+  poolId: number;
+}
+
+export interface ImagePoolNode {
+  /** The id of the storage node. */
+  id: number;
+  /** The name of the storage node. */
+  name: string;
+  /** The storage pool that has the files now. */
+  pool: ImagePoolCurrent;
+  /** The storage pools of this storage node where a move can go. Empty when the storage node is disabled, or when `pool.id` is null. */
+  targets: ImagePool[];
+}
+
+export interface ImagePools {
+  /** The storage nodes of the image that the caller can see. */
+  nodes: ImagePoolNode[];
+  /** The move that runs now. null when there is none that the caller can see. */
+  job: ImagePoolJob | null;
 }
 
 export interface ImageReplace {

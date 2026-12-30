@@ -252,6 +252,10 @@ import type {
   ImagePartitionTypeReplace,
   ImagePartitionTypeSortField,
   ImagePatch,
+  ImagePoolCanceled,
+  ImagePoolJobAnswer,
+  ImagePoolMove,
+  ImagePools,
   ImageReplace,
   ImageRestore,
   ImageRestoreCreate,
@@ -1001,6 +1005,8 @@ export interface ImagesResource {
   modify: ModifyMethods<Image, ImagePatch, Image>['modify'];
   /** Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), or moves its files to another storage pool, the answer is a 409 and nothing is deleted. */
   delete: DeleteMethods['delete'];
+  /** Get where the files of an image are, and where they can go. Answers each storage node of the image that the caller can see, with the storage pool that has the files now and the other storage pools of that node. `job` is the move that runs now. The server asks no storage node. */
+  getPools(id: number, options?: CallOptions): Promise<Result<ImagePools>>;
   /** Check every copy of an image. It asks every storage node that holds the image to check its copy. The rows of /image-verifications show the results. */
   verify(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
   /** List the editions of the WIM file in the folder of an image. It opens the image.wim in the folder of the image on the storage node, and lists its editions. The server stores none of them, so they are no object to read. It needs the edit permission. The answer is a 409 when the file cannot be used. */
@@ -1017,6 +1023,12 @@ export interface ImagesResource {
   retryEngineChange(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageEngineJobAnswer>>;
   /** Cancel the imaging engine change of an image. It ends the delete of the files. When files are gone already, the image keeps its engine and waits for a new capture. The answer is a 409 when a delete runs at this moment, or when no change is there. */
   cancelEngineChange(id: number, options?: CallOptions & PostOptions): Promise<Result<ImageEngineCanceled>>;
+  /** Move the files of an image to another storage pool. FOG copies the files to another storage pool of the same storage node, changes the pool, and then removes the old files, so a write of a field would not do. Until the image is in its new pool, this storage node cannot deploy or capture it. The archived generations stay in the old pool. The answer is a 409 when the image cannot move now, also when it moves already. */
+  moveToPool(id: number, body: ImagePoolMove, options?: CallOptions & PostOptions): Promise<Result<ImagePoolJobAnswer>>;
+  /** Start the stopped move of an image again. It starts a stopped move from the beginning. The answer is a 409 when no move is there, or when it is not stopped. */
+  retryPoolMove(id: number, options?: CallOptions & PostOptions): Promise<Result<ImagePoolJobAnswer>>;
+  /** Cancel the move of an image. The image stays in the pool that it uses now, and FOG deletes no more files. The answer names the folders where files can stay. It is a 409 when no move is there, or when FOG works on the files at this moment. */
+  cancelPoolMove(id: number, options?: CallOptions & PostOptions): Promise<Result<ImagePoolCanceled>>;
 }
 
 export interface ImageAssociationsResource {
@@ -2404,6 +2416,7 @@ export const resourceTable: ResourceTable = {
       replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+      getPools: { kind: 'read', method: 'GET', path: '/{id}/pools', id: true },
       verify: { kind: 'action', method: 'POST', path: '/{id}/actions/verify', id: true },
       readWim: { kind: 'action', method: 'POST', path: '/{id}/actions/read-wim', id: true },
       importWim: { kind: 'action', method: 'POST', path: '/{id}/actions/import-wim', id: true, body: true },
@@ -2412,6 +2425,9 @@ export const resourceTable: ResourceTable = {
       changeEngine: { kind: 'action', method: 'POST', path: '/{id}/actions/change-engine', id: true, body: true },
       retryEngineChange: { kind: 'action', method: 'POST', path: '/{id}/actions/retry-engine-change', id: true },
       cancelEngineChange: { kind: 'action', method: 'POST', path: '/{id}/actions/cancel-engine-change', id: true },
+      moveToPool: { kind: 'action', method: 'POST', path: '/{id}/actions/move-to-pool', id: true, body: true },
+      retryPoolMove: { kind: 'action', method: 'POST', path: '/{id}/actions/retry-pool-move', id: true },
+      cancelPoolMove: { kind: 'action', method: 'POST', path: '/{id}/actions/cancel-pool-move', id: true },
     },
   },
   imageAssociations: {

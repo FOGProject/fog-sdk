@@ -1,24 +1,24 @@
 {
     "repo": "https://github.com/FOGProject/fogproject",
-    "commit": "f6780dce42df41819f9969283f287ef2004c8adb",
-    "date": "2026-12-30T01:15:35Z",
-    "fogVersion": "1.9.0-beta.6790",
+    "commit": "78e88c55167dc46f9d3001830644b43a18f50257",
+    "date": "2026-12-30T08:17:40Z",
+    "fogVersion": "1.9.0-beta.6899",
     "documents": [
         {
             "api": "v1",
             "file": "fog-v1.json",
-            "sha256": "d63214a2ac2c1accb7fcf361fa927a294e512da458d936de99d8afd6e3b46035",
-            "paths": 602,
-            "operations": 903,
+            "sha256": "75c41e926e7ca27e54a3c425a8c202235f36e66f132b18e200cafe7d09507e57",
+            "paths": 606,
+            "operations": 907,
             "schemas": 336
         },
         {
             "api": "v2",
             "file": "fog-v2.json",
-            "sha256": "8b6ff110f598e7d187b4770297b73f6e3f175d359076b6cc189c7573cb6e93f1",
-            "paths": 197,
-            "operations": 457,
-            "schemas": 700
+            "sha256": "c8b6404bd2a3aaec857a174b433218b0c5c4a0bf86472b1508be4281a5a9460b",
+            "paths": 201,
+            "operations": 461,
+            "schemas": 709
         }
     ]
 }
