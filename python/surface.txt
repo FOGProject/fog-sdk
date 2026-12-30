@@ -56,6 +56,7 @@ export PluginApi
 export PowermanagementApi
 export PrinterApi
 export PrinterassociationApi
+export PrintercatalogApi
 export PxemenuoptionsApi
 export RegprofileApi
 export RoleApi
@@ -351,6 +352,8 @@ export Printerassociation
 export PrinterassociationJoin
 export PrinterassociationPage
 export PrinterassociationUpdate
+export PrintercatalogList200Response
+export PrintercatalogList200ResponseDataInner
 export Problem
 export ProblemFieldError
 export Pxemenuoptions
@@ -1169,6 +1172,8 @@ api.PrinterassociationApi
     printerassociation_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
     printerassociation_patch(id*: StrictInt, printerassociation_update*: Annotated[PrinterassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Printerassociation
     printerassociation_update(id*: StrictInt, printerassociation_update*: Annotated[PrinterassociationUpdate], if_match: Annotated[Optional[StrictStr]]) -> Printerassociation
+api.PrintercatalogApi
+    printercatalog_list(printer: Optional[Annotated[int, Field(strict=True, ge=1)]], after: Optional[Annotated[int, Field(strict=True, ge=1)]], limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]]) -> PrintercatalogList200Response
 api.PxemenuoptionsApi
     pxemenuoptions_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     pxemenuoptions_create(pxemenuoptions*: Annotated[Pxemenuoptions], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Pxemenuoptions
@@ -4083,6 +4088,17 @@ models.PrinterassociationUpdate
     error: Optional[Annotated[str, Field(strict=True, max_length=255)]]
     host_link: Optional[StrictStr] as hostLink
     additional_properties: Dict[str, Any]
+models.PrintercatalogList200Response
+    server_id: Annotated[str, Field(strict=True)]* as serverId
+    next: Optional[StrictInt]*
+    data: List[PrintercatalogList200ResponseDataInner]*
+models.PrintercatalogList200ResponseDataInner
+    id: Annotated[int, Field(strict=True, ge=1)]*
+    name: StrictStr*
+    type: StrictStr*
+    has_driver: StrictBool* as hasDriver
+    has_config: StrictBool* as hasConfig
+    type in ['Local', 'iPrint', 'Network', 'Cups']
 models.Problem
     type: StrictStr*
     title: StrictStr*

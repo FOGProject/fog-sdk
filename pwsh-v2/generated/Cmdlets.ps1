@@ -9471,11 +9471,11 @@ function New-FgV2Image {
 function Set-FgV2Image {
     <#
     .SYNOPSIS
-    Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a
-    422. Use PATCH to change some fields.
+    Replace an object. The body holds every writable field. While FOG moves the files of the image to another storage
+    pool, another `path` answers a 409 and nothing is written.
     .DESCRIPTION
-    PUT /images/{id}. Replace an object. The body holds every writable field. A body that leaves a writable field out is
-    refused with a 422. Use PATCH to change some fields.
+    PUT /images/{id}. Replace an object. The body holds every writable field. While FOG moves the files of the image to
+    another storage pool, another `path` answers a 409 and nothing is written.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -9612,11 +9612,11 @@ function Set-FgV2Image {
 function Update-FgV2Image {
     <#
     .SYNOPSIS
-    Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces
-    the whole list.
+    Change the fields the body holds. While FOG moves the files of the image to another storage pool, another `path`
+    answers a 409 and nothing is written.
     .DESCRIPTION
-    PATCH /images/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
-    in the body replaces the whole list.
+    PATCH /images/{id}. Change the fields the body holds. While FOG moves the files of the image to another storage
+    pool, another `path` answers a 409 and nothing is written.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Name
@@ -9757,8 +9757,8 @@ function Edit-FgV2Image {
     .DESCRIPTION
     GET /images/{id}. Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no body when
     `If-None-Match` holds the current one.
-    PATCH /images/{id}. Change the fields the body holds. A field that the body leaves out keeps its value, and a list
-    in the body replaces the whole list.
+    PATCH /images/{id}. Change the fields the body holds. While FOG moves the files of the image to another storage
+    pool, another `path` answers a 409 and nothing is written.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER Change
@@ -9806,11 +9806,11 @@ function Edit-FgV2Image {
 function Remove-FgV2Image {
     <#
     .SYNOPSIS
-    Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and
-    nothing is deleted.
+    Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), or moves its files to
+    another storage pool, the answer is a 409 and nothing is deleted.
     .DESCRIPTION
-    DELETE /images/{id}. Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the
-    answer is a 409 and nothing is deleted.
+    DELETE /images/{id}. Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), or
+    moves its files to another storage pool, the answer is a 409 and nothing is deleted.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IfMatch

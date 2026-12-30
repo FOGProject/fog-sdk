@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 747
+# cmdlets: 748
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -976,6 +976,10 @@ Get-FgPrinterassociationId -> FogSdk.Models.IValueList
     -Filter
 Get-FgPrinterassociationName -> FogSdk.Models.INamedIdList
     -Filter
+Get-FgPrintercatalog -> FogSdk.Models.IPaths1FxxxcgPrintercatalogGetResponses200ContentApplicationJsonSchema
+    -After
+    -Limit
+    -Printer
 Get-FgPrinterId -> FogSdk.Models.IValueList
     -Filter
 Get-FgPrinterName -> FogSdk.Models.INamedIdList

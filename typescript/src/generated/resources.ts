@@ -993,13 +993,13 @@ export interface ImagesResource {
   create: CreateMethods<ImageCreate, Image>['create'];
   /** Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no body when `If-None-Match` holds the current one. */
   get: GetMethods<Image, ImageField>['get'];
-  /** Replace an object. The body holds every writable field. A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields. */
+  /** Replace an object. The body holds every writable field. While FOG moves the files of the image to another storage pool, another `path` answers a 409 and nothing is written. */
   replace: ReplaceMethods<ImageReplace, Image>['replace'];
-  /** Change the fields the body holds. A field that the body leaves out keeps its value, and a list in the body replaces the whole list. */
+  /** Change the fields the body holds. While FOG moves the files of the image to another storage pool, another `path` answers a 409 and nothing is written. */
   patch: PatchMethods<ImagePatch, Image>['patch'];
   /** Gets, calls `change`, and patches its result with If-Match. */
   modify: ModifyMethods<Image, ImagePatch, Image>['modify'];
-  /** Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and nothing is deleted. */
+  /** Delete an object. While FOG changes the imaging engine of the image (`dataState` is 2), or moves its files to another storage pool, the answer is a 409 and nothing is deleted. */
   delete: DeleteMethods['delete'];
   /** Check every copy of an image. It asks every storage node that holds the image to check its copy. The rows of /image-verifications show the results. */
   verify(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
