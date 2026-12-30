@@ -86,6 +86,11 @@
         "schemas": ["PeerExportHostSnapinHost", "PeerExportHostSnapinHostType"]
       },
       {
+        "parameter": "printerAssignments",
+        "properties": ["PeerExportHost.printerAssignmentIds", "PeerExportHost.printerHost"],
+        "schemas": ["PeerExportHostPrinterHost"]
+      },
+      {
         "parameter": "hostSettings",
         "properties": ["PeerExportHost.settings"],
         "schemas": ["PeerExportHostSettings"]
