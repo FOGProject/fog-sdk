@@ -5227,6 +5227,7 @@ export interface PeerExportHostPage {
   imageAssignments: PeerImageAssignmentVersion;
   hostSettings: PeerHostSettingsVersion;
   snapinAssignments: PeerSnapinAssignmentVersion;
+  printerAssignments: PeerPrinterAssignmentVersion;
 }
 
 export interface PeerExportInventory {
@@ -5306,6 +5307,10 @@ export type PeerImageAssignmentVersion =
   | (number & {});
 
 export type PeerInventoryObservationVersion =
+  | 1
+  | (number & {});
+
+export type PeerPrinterAssignmentVersion =
   | 1
   | (number & {});
 

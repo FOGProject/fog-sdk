@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.6899",
+        "x-fog-version": "1.9.0-beta.6928",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -520,6 +520,14 @@
                             "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
                         },
                         "description": "Request ordered Snapin references after the host export advertises snapinAssignments. The same token must be allowed to pull every assigned Snapin: one that it may not pull omits the list of that host. The page then also holds the hosts that this server bound to another server."
+                    },
+                    {
+                        "name": "printerAssignments",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PeerPrinterAssignmentVersion"
+                        },
+                        "description": "Request direct, locally assigned printer references after the host export advertises printerAssignments. The page then also holds the hosts that this server bound to another server. Requires HTTPS and the explicit printercatalog.export Bearer scope. The user of the token also needs printer.view. Without the scope or that permission the answer is still 200 and leaves the lists out."
                     },
                     {
                         "name": "hostSettings",
@@ -154710,6 +154718,19 @@
                     },
                     "snapinHost": {
                         "$ref": "#/components/schemas/PeerExportHostSnapinHost"
+                    },
+                    "printerAssignmentIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "format": "int64"
+                        },
+                        "uniqueItems": true,
+                        "description": "Source printer IDs for visible direct local associations. The list is omitted when unavailable."
+                    },
+                    "printerHost": {
+                        "$ref": "#/components/schemas/PeerExportHostPrinterHost"
                     }
                 },
                 "required": [
@@ -154772,6 +154793,9 @@
                     },
                     "snapinAssignments": {
                         "$ref": "#/components/schemas/PeerSnapinAssignmentVersion"
+                    },
+                    "printerAssignments": {
+                        "$ref": "#/components/schemas/PeerPrinterAssignmentVersion"
                     }
                 },
                 "required": [
@@ -154780,6 +154804,30 @@
                     "data",
                     "page",
                     "links"
+                ]
+            },
+            "PeerExportHostPrinterHost": {
+                "type": "object",
+                "properties": {
+                    "serverId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "example": "21111111111111111111111111111112",
+                        "description": "The persistent origin ID of this server. Together with the collection and row ID, it identifies a record."
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/PeerExportHostSnapinHostType"
+                    },
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "format": "int64"
+                    }
+                },
+                "required": [
+                    "serverId",
+                    "type",
+                    "id"
                 ]
             },
             "PeerExportHostSettings": {
@@ -155324,6 +155372,13 @@
                 ]
             },
             "PeerInventoryObservationVersion": {
+                "type": "integer",
+                "enum": [
+                    1
+                ],
+                "format": "int32"
+            },
+            "PeerPrinterAssignmentVersion": {
                 "type": "integer",
                 "enum": [
                     1
