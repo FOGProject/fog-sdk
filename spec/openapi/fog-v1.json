@@ -3,7 +3,7 @@
     "info": {
         "title": "FOG Project API",
         "version": "1.2.0",
-        "x-fog-version": "1.9.0-beta.6669",
+        "x-fog-version": "1.9.0-beta.6743",
         "description": "Generated from this server's own routing and model metadata,\nso it describes the classes and routes THIS server exposes,\nincluding any a plugin has added.\n\nEnable under FOG Configuration > FOG Settings > API System.\nPreferred: issue an API token from the API tab and send it\nas `Authorization: Bearer <token>`, which needs nothing\nelse. These are `fog_` prefixed, hashed at rest and shown\nonce; a user may hold several, each revocable on its own.\nThey are a separate credential from the per-user token that\n`fog-user-token` carries, which Bearer does not accept.\nOtherwise the `fog-api-token` (server-wide) header is\nrequired, plus one caller identity -- either the\n`fog-user-token` header or HTTP basic auth. Basic auth does\nnot replace the `fog-api-token` header.\n\nHTTPS: send credentials over HTTPS. The unversioned routes\nstill answer over plain HTTP, and every such response\ncarries a `Deprecation` header (RFC 9745) and a `Link` to\nthe migration page. `<base>/api/v1` refuses every API\ncredential over plain HTTP (a Bearer token, Basic auth, the\n`fog-api-token` or `fog-user-token` header) or a session\ncookie with 403\n`auth.tls_required`, and its token endpoint refuses plain\nHTTP outright.\n\nField names: the REST API reads and writes property names\nonly. A request body key spelled as a database column name\nis ignored, and the response carries a `Deprecation` header\nso the script that sends it can be found. `x-fog-column` on\na property names its column and is informational, for\ntooling.\n\nVersions: `<base>/api/v1` is version 1 of this contract. It\nserves its own document at `<base>/api/v1/system/openapi`.\nThe unversioned routes under `<base>` are frozen: they keep\ntoday's status codes and body keys. They are also\ndeprecated: every answer carries a `Deprecation` header and\na `Link` with `rel=\"successor-version\"` to the same path\nunder `<base>/api/v1`. No removal date is set, so there is\nno `Sunset`. Version 1 differs from\nthem in its errors and in its data layer. A validation\nfailure is 422 where the unversioned route answers 400. An\nobject outside the caller's sites is 404, the same answer\nas a missing object. A request is never refused with 406.\nEvery v1 error is `application/problem+json`.\n`info.version` is the contract\nversion and `info.x-fog-version` is the FOG release.\nA deprecated item is announced with a `Deprecation` header\n(RFC 9745), a `Sunset` header (RFC 8594) when a removal date\nis decided, and a `Link` header with `rel=\"deprecation\"` to\nthe migration page. The FOG server logs each use.\n\nErrors: every 4xx and 5xx body is a problem document (RFC\n9457) that also keeps the legacy `error` key. Branch on\n`code`, a stable key such as `host.not_found`, never on\n`title` or `detail`, which are translated. `errors[]` lists\nthe fields of a validation failure. `instance` carries the\nrequest id, which every response also returns in the\n`FOG-Request-Id` header. A 5xx never carries the cause:\nquote the request id to the administrator, who finds the\ncause in the PHP error log. To join your own traces, send\na W3C `traceparent` or an `X-Request-Id`: a valid one comes\nback in `FOG-Trace-Id` and `traceId`, and the log writes it\nbeside the request id. It never replaces the request id.\nThe body is\n`application/problem+json` when the request sends that in\n`Accept`, else `application/json`.\n\nWrite safety: a single GET carries an `ETag`. Send it as\n`If-Match` on the PUT or the DELETE of that object and a\nchange made by someone else in between answers 412\n`request.precondition_failed` and nothing changes; send it\nas `If-None-Match` on a GET to get a 304. A create or a\ntask create with an `Idempotency-Key` header runs once: a\nrepeat with the same access gets the stored answer with\n`Idempotent-Replayed: true`. Every list is ordered by the primary key as its last\nsort key, so paging with start and length repeats and\nskips no row. Rate limits answer 429 with `Retry-After` and\nthe `RateLimit` and `RateLimit-Policy` headers; the\nfog-agent channel and the web interface are not limited.\nOnly a presented credential that is refused counts as a\nfailed sign-in. A failed sign-in of the web form counts in\nthe same limit, for the same address and user name.\nFOG_API_AUTH_FAIL_LIMIT=0 disables the failed sign-in\nlimit; the window is at least 1 second.\n\nData layer (v1 only): v1 shapes entity lists and entity\nbodies. A datetime is an RFC 3339 instant in UTC with a Z,\nor null. A tinyint(1) column is true or false. An empty\ndate, id or nullable string is null. A list, a search, a\ncurrent list and pendingmacs answer `{data, page, links}`.\nFollow `links.next` until it is null. A create answers 201\nwith a `Location` header. A request or filter datetime with\nno zone answers 422. Names, ids, unisearch and saved filters\ntype their stored values as a list does, and keep their keys\nand envelopes. Count, status and the other system routes\nkeep the unversioned bodies.\n\nWebhooks (v1 only): this document lists the events FOG sends\nin its top-level `webhooks`. A delivery is a POST with a JSON\nbody and the headers `X-FOG-Event`, `X-FOG-Delivery`,\n`X-FOG-Timestamp` and `X-FOG-Signature`. The signature is\n`v1=` and the lowercase hex HMAC-SHA256, keyed with the\nendpoint secret, of the string\n`{X-FOG-Timestamp}.{X-FOG-Delivery}.{raw body}`. During the 24\nhours after a rotation the header holds two `v1=` values,\ncomma separated, and one of them matches. Compare in constant\ntime, reject a timestamp more than 300 seconds from your\nclock, and dedupe on `X-FOG-Delivery`. FOG does not follow\nredirects.",
         "license": {
             "name": "GPL-3.0",
@@ -385,6 +385,10 @@
         {
             "name": "network",
             "description": "Operations on network."
+        },
+        {
+            "name": "printercatalog",
+            "description": "Operations on printercatalog."
         },
         {
             "name": "settingscache",
@@ -55186,7 +55190,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. Another `path` for a wim image that has an active task answers this too, and nothing is written. The same `path` is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. Another `path` for a wim image that has an active task answers this too, and nothing is written. The same `path` is not refused. Another `path` answers this too while FOG moves the files of the image to another storage pool, and nothing is written. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -55402,7 +55406,7 @@
                         }
                     },
                     "409": {
-                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. Another `path` for a wim image that has an active task answers this too, and nothing is written. The same `path` is not refused. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
+                        "description": "Another object already has this name. Classes whose names need not be unique never answer this. Another `path` for a wim image that has an active task answers this too, and nothing is written. The same `path` is not refused. Another `path` answers this too while FOG moves the files of the image to another storage pool, and nothing is written. A name that another object has answers `request.conflict`. Any other value that another row holds under a unique key, or a race for the same value, answers `resource.duplicate`, with each clashing field in `errors`. The body never holds the other row or the value. Nothing is written.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -55729,7 +55733,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /delete and /remove. A success answers 200 with no object or message; the body is a placeholder to ignore. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is 409 and nothing is deleted. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path.",
+                "description": "Also reachable as /delete and /remove. A success answers 200 with no object or message; the body is a placeholder to ignore. While FOG changes the imaging engine of the image (`dataState` is 2), the answer is 409 and nothing is deleted. While FOG moves the files of the image to another storage pool, the answer is 409 and nothing is deleted. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -97330,6 +97334,235 @@
                     "/printerassociation/{id}/delete",
                     "/printerassociation/{id}/remove"
                 ]
+            }
+        },
+        "/printercatalog": {
+            "get": {
+                "tags": [
+                    "printercatalog"
+                ],
+                "operationId": "Printercatalog_List",
+                "summary": "List printers for remote mapping",
+                "responses": {
+                    "200": {
+                        "description": "The source identity, visible printers and the next cursor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "serverId",
+                                        "data",
+                                        "next"
+                                    ],
+                                    "properties": {
+                                        "serverId": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{32}$"
+                                        },
+                                        "next": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "type",
+                                                    "hasDriver",
+                                                    "hasConfig"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "minimum": 1
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "Local",
+                                                            "iPrint",
+                                                            "Network",
+                                                            "Cups"
+                                                        ]
+                                                    },
+                                                    "hasDriver": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "hasConfig": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid printer, cursor or limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "`auth.bearer_required`: this route needs a Bearer API token. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "`auth.tls_required`: the request did not use HTTPS. `auth.forbidden`: the token does not name printercatalog.export, or its user does not have printercatalog.export and printer.view. An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "`server.unavailable`: this server has no export identity yet.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Requires HTTPS and an API token with the explicit printercatalog.export scope. The scope * does not include it. The user of the token also needs printer.view. The answer has no driver path, no settings path and no address.",
+                "parameters": [
+                    {
+                        "name": "printer",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "x-fog-permission": "printercatalog.export"
             }
         },
         "/pxemenuoptions": {
@@ -159741,6 +159974,8 @@
                             "printer.delete": "The printer.delete permission.",
                             "printer.edit": "The printer.edit permission.",
                             "printer.view": "The printer.view permission.",
+                            "printercatalog.*": "The printercatalog.* permission.",
+                            "printercatalog.export": "The printercatalog.export permission.",
                             "regprofile.*": "The regprofile.* permission.",
                             "regprofile.create": "The regprofile.create permission.",
                             "regprofile.delete": "The regprofile.delete permission.",

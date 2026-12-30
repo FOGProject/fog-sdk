@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.6669",
+    "fogVersion": "1.9.0-beta.6743",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
@@ -114,7 +114,7 @@
   },
   "stats": {
     "snapshotClasses": 77,
-    "snapshotOperations": 902,
+    "snapshotOperations": 903,
     "tieredClasses": 77,
     "candidateOps": 239,
     "toGenerate": 234,

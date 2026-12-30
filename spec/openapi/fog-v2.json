@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.6669",
+        "x-fog-version": "1.9.0-beta.6743",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -40434,6 +40434,7 @@
                     }
                 ],
                 "x-fog-permission": "image.edit",
+                "description": "While FOG moves the files of the image to another storage pool, another `path` answers a 409 and nothing is written.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -40452,7 +40453,6 @@
                         }
                     }
                 },
-                "description": "A body that leaves a writable field out is refused with a 422. Use PATCH to change some fields.",
                 "responses": {
                     "200": {
                         "description": "The saved object.",
@@ -40743,6 +40743,7 @@
                     }
                 ],
                 "x-fog-permission": "image.edit",
+                "description": "While FOG moves the files of the image to another storage pool, another `path` answers a 409 and nothing is written.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -40761,7 +40762,6 @@
                         }
                     }
                 },
-                "description": "A field that the body leaves out keeps its value, and a list in the body replaces the whole list.",
                 "responses": {
                     "200": {
                         "description": "The saved object.",
@@ -41052,7 +41052,7 @@
                     }
                 ],
                 "x-fog-permission": "image.delete",
-                "description": "While FOG changes the imaging engine of the image (`dataState` is 2), the answer is a 409 and nothing is deleted.",
+                "description": "While FOG changes the imaging engine of the image (`dataState` is 2), or moves its files to another storage pool, the answer is a 409 and nothing is deleted.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -130305,6 +130305,8 @@
                             "printer.delete": "The printer.delete permission.",
                             "printer.edit": "The printer.edit permission.",
                             "printer.view": "The printer.view permission.",
+                            "printercatalog.*": "Every permission of printercatalog.",
+                            "printercatalog.export": "The printercatalog.export permission.",
                             "regprofile.*": "Every permission of regprofile.",
                             "regprofile.create": "The regprofile.create permission.",
                             "regprofile.delete": "The regprofile.delete permission.",

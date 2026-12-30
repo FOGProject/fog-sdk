@@ -1320,12 +1320,14 @@ class ImagesResource(
       `Location` header.
     - `get`: Get one object of /images/{id}. Answers the object with its `etag`, or a 304 with no
       body when `If-None-Match` holds the current one.
-    - `replace`: Replace an object. The body holds every writable field. A body that leaves a
-      writable field out is refused with a 422. Use PATCH to change some fields.
-    - `patch`: Change the fields the body holds. A field that the body leaves out keeps its
-      value, and a list in the body replaces the whole list.
+    - `replace`: Replace an object. The body holds every writable field. While FOG moves the
+      files of the image to another storage pool, another `path` answers a 409 and nothing is
+      written.
+    - `patch`: Change the fields the body holds. While FOG moves the files of the image to
+      another storage pool, another `path` answers a 409 and nothing is written.
     - `delete`: Delete an object. While FOG changes the imaging engine of the image (`dataState`
-      is 2), the answer is a 409 and nothing is deleted.
+      is 2), or moves its files to another storage pool, the answer is a 409 and nothing is
+      deleted.
     """
 
     _path = "/images"
