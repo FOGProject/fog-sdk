@@ -9405,6 +9405,16 @@ function New-FgV2Image {
     `wimfaststartupoff` to WinPE.
     .PARAMETER StorageGroupIds
     The whole list. A write replaces it.
+    .PARAMETER AutomaticStoragePool
+    true lets FOG choose the storage pool one time, when the image is created. FOG takes the pool with the most free
+    space above its minimum. It looks at the master node of the primary storage group. The answer is a 409
+    `storage_pool.conflict` when no storage pool can take the image. It is the same when the node or its pools change
+    before the save. Nothing is saved then. `GET /images/{id}/pools` shows the result. Do not send it with a
+    `storagePoolId`.
+    .PARAMETER StoragePoolId
+    The storage pool of the new image, on the master node of the primary storage group. null is the default pool. A
+    create without this field and without `automaticStoragePool` uses it too. The other storage nodes use their own
+    default pool.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -9450,6 +9460,8 @@ function New-FgV2Image {
         $WimRecovery,
         $WimFastStartupOff,
         [object[]] $StorageGroupIds,
+        $AutomaticStoragePool,
+        $StoragePoolId,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -9463,7 +9475,7 @@ function New-FgV2Image {
             'imagePartitionTypeId:integer osId:integer deployed:string format:string magnet:string protected',
             'compress:integer isEnabled toReplicate srvSize:integer archId:integer sectorSize:integer',
             'allowRemotePull archiveKeep:integer engine:string wimCompress:string cleanBootEntries:integer',
-            'wimRecovery wimFastStartupOff storageGroupIds:integer'
+            'wimRecovery wimFastStartupOff storageGroupIds:integer automaticStoragePool storagePoolId:integer'
         )
     }
 }
@@ -9846,6 +9858,48 @@ function Remove-FgV2Image {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id" 'DELETE') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'DELETE' '/images/{id}'
         }
+    }
+}
+
+function Get-FgV2ImagePools {
+    <#
+    .SYNOPSIS
+    Get where the files of an image are, and where they can go. Answers each storage node of the image that the caller
+    can see, with the storage pool that has the files now and the other storage pools of that node. `job` is the move
+    that runs now. The server asks no storage node.
+    .DESCRIPTION
+    GET /images/{id}/pools. Get where the files of an image are, and where they can go. Answers each storage node of the
+    image that the caller can see, with the storage pool that has the files now and the other storage pools of that
+    node. `job` is the move that runs now. The server asks no storage node.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2ImagePools -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        Write-FgResource $PSCmdlet $PSBoundParameters 'GET' '/images/{id}/pools'
     }
 }
 
@@ -10290,6 +10344,167 @@ function Invoke-FgV2ImageCancelEngineChange {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/cancel-engine-change" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/cancel-engine-change'
+        }
+    }
+}
+
+function Invoke-FgV2ImageMoveToPool {
+    <#
+    .SYNOPSIS
+    Move the files of an image to another storage pool. FOG copies the files to another storage pool of the same storage
+    node, changes the pool, and then removes the old files, so a write of a field would not do. Until the image is in
+    its new pool, this storage node cannot deploy or capture it. The archived generations stay in the old pool. The
+    answer is a 409 when the image cannot move now, also when it moves already.
+    .DESCRIPTION
+    POST /images/{id}/actions/move-to-pool. Move the files of an image to another storage pool. FOG copies the files to
+    another storage pool of the same storage node, changes the pool, and then removes the old files, so a write of a
+    field would not do. Until the image is in its new pool, this storage node cannot deploy or capture it. The archived
+    generations stay in the old pool. The answer is a 409 when the image cannot move now, also when it moves already.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER NodeId
+    The `id` of a node in the answer of `/images/{id}/pools`.
+    .PARAMETER PoolId
+    The `id` of one of the `targets` of that node.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageMoveToPool -Id 1 -NodeId 1 -PoolId 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $NodeId,
+        [Parameter(Mandatory)] [AllowNull()] $PoolId,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/move-to-pool" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/move-to-pool' -Field @(
+            'nodeId:integer poolId:integer'
+        )
+        }
+    }
+}
+
+function Invoke-FgV2ImageRetryPoolMove {
+    <#
+    .SYNOPSIS
+    Start the stopped move of an image again. It starts a stopped move from the beginning. The answer is a 409 when no
+    move is there, or when it is not stopped.
+    .DESCRIPTION
+    POST /images/{id}/actions/retry-pool-move. Start the stopped move of an image again. It starts a stopped move from
+    the beginning. The answer is a 409 when no move is there, or when it is not stopped.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageRetryPoolMove -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/retry-pool-move" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/retry-pool-move'
+        }
+    }
+}
+
+function Invoke-FgV2ImageCancelPoolMove {
+    <#
+    .SYNOPSIS
+    Cancel the move of an image. The image stays in the pool that it uses now, and FOG deletes no more files. The answer
+    names the folders where files can stay. It is a 409 when no move is there, or when FOG works on the files at this
+    moment.
+    .DESCRIPTION
+    POST /images/{id}/actions/cancel-pool-move. Cancel the move of an image. The image stays in the pool that it uses
+    now, and FOG deletes no more files. The answer names the folders where files can stay. It is a 409 when no move is
+    there, or when FOG works on the files at this moment.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2ImageCancelPoolMove -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/images'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/images/$Id/actions/cancel-pool-move" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/images/{id}/actions/cancel-pool-move'
         }
     }
 }

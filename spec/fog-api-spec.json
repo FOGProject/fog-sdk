@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.6790",
+    "fogVersion": "1.9.0-beta.6899",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
@@ -114,7 +114,7 @@
   },
   "stats": {
     "snapshotClasses": 77,
-    "snapshotOperations": 903,
+    "snapshotOperations": 907,
     "tieredClasses": 77,
     "candidateOps": 239,
     "toGenerate": 234,
@@ -14179,6 +14179,20 @@
           "type": "integer",
           "column": null,
           "nullable": true,
+          "readOnly": false,
+          "updateOnly": false,
+          "sensitive": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "automaticStoragePool",
+          "type": "boolean",
+          "column": null,
+          "nullable": false,
           "readOnly": false,
           "updateOnly": false,
           "sensitive": false,

@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.6790",
+        "x-fog-version": "1.9.0-beta.6899",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -43533,6 +43533,250 @@
                 }
             }
         },
+        "/images/{id}/pools": {
+            "get": {
+                "operationId": "Image_GetPools",
+                "summary": "Get where the files of an image are, and where they can go.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.view"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.view",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    }
+                ],
+                "description": "Answers each storage node of the image that the caller can see, with the storage pool that has the files now and the other storage pools of that node. `job` is the move that runs now. The server asks no storage node.",
+                "responses": {
+                    "200": {
+                        "description": "The storage nodes of the image, and the move.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImagePools"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/images/{id}/actions/verify": {
             "post": {
                 "operationId": "Image_Verify",
@@ -45831,6 +46075,964 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ImageEngineCanceled"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body has more than 8388608 bytes.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/move-to-pool": {
+            "post": {
+                "operationId": "Image_MoveToPool",
+                "summary": "Move the files of an image to another storage pool.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "FOG copies the files to another storage pool of the same storage node, changes the pool, and then removes the old files, so a write of a field would not do. Until the image is in its new pool, this storage node cannot deploy or capture it. The archived generations stay in the old pool. The answer is a 409 when the image cannot move now, also when it moves already.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImagePoolMove"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "FOG moves the files later. `/images/{id}/pools` shows the progress.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImagePoolJobAnswer"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body has more than 8388608 bytes.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/retry-pool-move": {
+            "post": {
+                "operationId": "Image_RetryPoolMove",
+                "summary": "Start the stopped move of an image again.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "It starts a stopped move from the beginning. The answer is a 409 when no move is there, or when it is not stopped.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "FOG moves the files later. `/images/{id}/pools` shows the progress.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImagePoolJobAnswer"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body has more than 8388608 bytes.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/images/{id}/actions/cancel-pool-move": {
+            "post": {
+                "operationId": "Image_CancelPoolMove",
+                "summary": "Cancel the move of an image.",
+                "tags": [
+                    "images"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "image.edit"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "image.edit",
+                "description": "The image stays in the pool that it uses now, and FOG deletes no more files. The answer names the folders where files can stay. It is a 409 when no move is there, or when FOG works on the files at this moment.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The move is canceled.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImagePoolCanceled"
                                 }
                             }
                         },
@@ -147782,6 +148984,19 @@
                         },
                         "description": "The whole list. A write replaces it.",
                         "maxItems": 2500
+                    },
+                    "automaticStoragePool": {
+                        "type": "boolean",
+                        "description": "true lets FOG choose the storage pool one time, when the image is created. FOG takes the pool with the most free space above its minimum. It looks at the master node of the primary storage group. The answer is a 409 `storage_pool.conflict` when no storage pool can take the image. It is the same when the node or its pools change before the save. Nothing is saved then. `GET /images/{id}/pools` shows the result. Do not send it with a `storagePoolId`."
+                    },
+                    "storagePoolId": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "description": "The storage pool of the new image, on the master node of the primary storage group. null is the default pool. A create without this field and without `automaticStoragePool` uses it too. The other storage nodes use their own default pool.",
+                        "format": "int64"
                     }
                 },
                 "additionalProperties": false,
@@ -148763,6 +149978,248 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "ImagePool": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "path"
+                ]
+            },
+            "ImagePoolCanceled": {
+                "type": "object",
+                "properties": {
+                    "folders": {
+                        "type": "array",
+                        "description": "The folders where files can stay. FOG does not delete them.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImagePoolFolder"
+                        }
+                    }
+                },
+                "required": [
+                    "folders"
+                ]
+            },
+            "ImagePoolCurrent": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "null for the own folder of the storage node when it has no record as a storage pool.",
+                        "format": "int64"
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "path"
+                ]
+            },
+            "ImagePoolFolder": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "The full path of the folder on the storage node."
+                    },
+                    "incomplete": {
+                        "type": "boolean",
+                        "description": "True when FOG started to delete the folder, so files can be gone."
+                    }
+                },
+                "required": [
+                    "path",
+                    "incomplete"
+                ]
+            },
+            "ImagePoolJob": {
+                "type": "object",
+                "properties": {
+                    "nodeId": {
+                        "type": "integer",
+                        "description": "The id of the storage node.",
+                        "format": "int64"
+                    },
+                    "from": {
+                        "$ref": "#/components/schemas/ImagePool",
+                        "description": "The storage pool that had the files at the start."
+                    },
+                    "to": {
+                        "$ref": "#/components/schemas/ImagePool",
+                        "description": "The storage pool that gets the files."
+                    },
+                    "state": {
+                        "type": "string",
+                        "description": "`queued`, `copying`, `staged`, `switched`, `retiring` or `failed`. A client must accept a state it does not know.",
+                        "example": "copying"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "What FOG does now, or why it waits or stopped."
+                    },
+                    "needsHelp": {
+                        "type": "boolean",
+                        "description": "True when the move stopped, or when the new files are missing."
+                    },
+                    "folders": {
+                        "type": "array",
+                        "description": "The folders where files can stay after a cancel.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImagePoolFolder"
+                        }
+                    },
+                    "createdBy": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The user who started it. null when FOG has no record of it."
+                    },
+                    "created": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When it started. null when it is not known."
+                    },
+                    "updated": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When FOG last changed it. null when it is not known."
+                    },
+                    "canRetry": {
+                        "type": "boolean",
+                        "description": "Whether retry-pool-move can run now."
+                    },
+                    "canCancel": {
+                        "type": "boolean",
+                        "description": "Whether cancel-pool-move can run now."
+                    }
+                },
+                "required": [
+                    "nodeId",
+                    "from",
+                    "to",
+                    "state",
+                    "message",
+                    "needsHelp",
+                    "folders",
+                    "createdBy",
+                    "created",
+                    "updated",
+                    "canRetry",
+                    "canCancel"
+                ]
+            },
+            "ImagePoolJobAnswer": {
+                "type": "object",
+                "properties": {
+                    "job": {
+                        "$ref": "#/components/schemas/ImagePoolJob"
+                    }
+                },
+                "required": [
+                    "job"
+                ]
+            },
+            "ImagePoolMove": {
+                "type": "object",
+                "properties": {
+                    "nodeId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The `id` of a node in the answer of `/images/{id}/pools`.",
+                        "format": "int64"
+                    },
+                    "poolId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The `id` of one of the `targets` of that node.",
+                        "format": "int64"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "nodeId",
+                    "poolId"
+                ]
+            },
+            "ImagePoolNode": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "description": "The id of the storage node.",
+                        "format": "int64"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "The name of the storage node."
+                    },
+                    "pool": {
+                        "$ref": "#/components/schemas/ImagePoolCurrent",
+                        "description": "The storage pool that has the files now."
+                    },
+                    "targets": {
+                        "type": "array",
+                        "description": "The storage pools of this storage node where a move can go. Empty when the storage node is disabled, or when `pool.id` is null.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImagePool"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "pool",
+                    "targets"
+                ]
+            },
+            "ImagePools": {
+                "type": "object",
+                "properties": {
+                    "nodes": {
+                        "type": "array",
+                        "description": "The storage nodes of the image that the caller can see.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImagePoolNode"
+                        }
+                    },
+                    "job": {
+                        "description": "The move that runs now. null when there is none that the caller can see.",
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ImagePoolJob"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "nodes",
+                    "job"
+                ]
             },
             "ImageReplace": {
                 "type": "object",

@@ -390,6 +390,15 @@ __all__ = [
     "ImagePartitionTypeReplace",
     "ImagePartitionTypeSortField",
     "ImagePatch",
+    "ImagePool",
+    "ImagePoolCanceled",
+    "ImagePoolCurrent",
+    "ImagePoolFolder",
+    "ImagePoolJob",
+    "ImagePoolJobAnswer",
+    "ImagePoolMove",
+    "ImagePoolNode",
+    "ImagePools",
     "ImageReplace",
     "ImageRestore",
     "ImageRestoreChecked",
@@ -7194,6 +7203,18 @@ class ImageCreate(_ImageCreateRequired, total=False):
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
+    automaticStoragePool: bool
+    """true lets FOG choose the storage pool one time, when the image is created. FOG takes the
+    pool with the most free space above its minimum. It looks at the master node of the primary
+    storage group. The answer is a 409 `storage_pool.conflict` when no storage pool can take the
+    image. It is the same when the node or its pools change before the save. Nothing is saved
+    then. `GET /images/{id}/pools` shows the result. Do not send it with a `storagePoolId`.
+    """
+    storagePoolId: int | None
+    """The storage pool of the new image, on the master node of the primary storage group. null
+    is the default pool. A create without this field and without `automaticStoragePool` uses it
+    too. The other storage nodes use their own default pool.
+    """
 
 
 class ImageEngineCanceled(TypedDict):
@@ -7448,6 +7469,90 @@ class ImagePatch(TypedDict, total=False):
     """
     storageGroupIds: list[int]
     """The whole list. A write replaces it."""
+
+
+class ImagePool(TypedDict):
+    id: int
+    path: str
+
+
+class ImagePoolCanceled(TypedDict):
+    folders: list[ImagePoolFolder]
+    """The folders where files can stay. FOG does not delete them."""
+
+
+class ImagePoolCurrent(TypedDict):
+    id: int | None
+    """null for the own folder of the storage node when it has no record as a storage pool."""
+    path: str
+
+
+class ImagePoolFolder(TypedDict):
+    path: str
+    """The full path of the folder on the storage node."""
+    incomplete: bool
+    """True when FOG started to delete the folder, so files can be gone."""
+
+
+_ImagePoolJobKeys = TypedDict("_ImagePoolJobKeys", {"from": "ImagePool"})
+
+
+class ImagePoolJob(_ImagePoolJobKeys):
+    nodeId: int
+    """The id of the storage node."""
+    to: ImagePool
+    """The storage pool that gets the files."""
+    state: str
+    """`queued`, `copying`, `staged`, `switched`, `retiring` or `failed`. A client must accept a
+    state it does not know.
+    """
+    message: str
+    """What FOG does now, or why it waits or stopped."""
+    needsHelp: bool
+    """True when the move stopped, or when the new files are missing."""
+    folders: list[ImagePoolFolder]
+    """The folders where files can stay after a cancel."""
+    createdBy: str | None
+    """The user who started it. null when FOG has no record of it."""
+    created: str | None
+    """When it started. null when it is not known."""
+    updated: str | None
+    """When FOG last changed it. null when it is not known."""
+    canRetry: bool
+    """Whether retry-pool-move can run now."""
+    canCancel: bool
+    """Whether cancel-pool-move can run now."""
+
+
+class ImagePoolJobAnswer(TypedDict):
+    job: ImagePoolJob
+
+
+class ImagePoolMove(TypedDict):
+    nodeId: int
+    """The `id` of a node in the answer of `/images/{id}/pools`."""
+    poolId: int
+    """The `id` of one of the `targets` of that node."""
+
+
+class ImagePoolNode(TypedDict):
+    id: int
+    """The id of the storage node."""
+    name: str
+    """The name of the storage node."""
+    pool: ImagePoolCurrent
+    """The storage pool that has the files now."""
+    targets: list[ImagePool]
+    """The storage pools of this storage node where a move can go. Empty when the storage node is
+    disabled, or when `pool.id` is null.
+    """
+
+
+class ImagePools(TypedDict):
+    nodes: list[ImagePoolNode]
+    """The storage nodes of the image that the caller can see."""
+    job: ImagePoolJob | None
+    """The move that runs now. null when there is none that the caller can see."""
 
 
 class ImageReplace(TypedDict):

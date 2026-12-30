@@ -1360,6 +1360,27 @@ class ImagesResource(
         "storageGroupIds",
     )
 
+    def get_pools(
+        self,
+        id: int,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImagePools]:
+        """Get where the files of an image are, and where they can go. Answers each storage node
+        of the image that the caller can see, with the storage pool that has the files now and
+        the other storage pools of that node. `job` is the move that runs now. The server asks no
+        storage node.
+        """
+        return self._transport.send(
+            "GET",
+            self._at(id, "/pools"),
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
     def verify(
         self,
         id: int,
@@ -1545,6 +1566,75 @@ class ImagesResource(
         return self._transport.send(
             "POST",
             self._at(id, "/actions/cancel-engine-change"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def move_to_pool(
+        self,
+        id: int,
+        body: t.ImagePoolMove,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImagePoolJobAnswer]:
+        """Move the files of an image to another storage pool. FOG copies the files to another
+        storage pool of the same storage node, changes the pool, and then removes the old files,
+        so a write of a field would not do. Until the image is in its new pool, this storage node
+        cannot deploy or capture it. The archived generations stay in the old pool. The answer is
+        a 409 when the image cannot move now, also when it moves already.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/move-to-pool"),
+            body,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def retry_pool_move(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImagePoolJobAnswer]:
+        """Start the stopped move of an image again. It starts a stopped move from the beginning.
+        The answer is a 409 when no move is there, or when it is not stopped.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/retry-pool-move"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def cancel_pool_move(
+        self,
+        id: int,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.ImagePoolCanceled]:
+        """Cancel the move of an image. The image stays in the pool that it uses now, and FOG
+        deletes no more files. The answer names the folders where files can stay. It is a 409
+        when no move is there, or when FOG works on the files at this moment.
+        """
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/cancel-pool-move"),
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
