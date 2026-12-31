@@ -150,9 +150,16 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             resource = own or by_path.get(base)
             resource = resource or by_path[max(filter(base.startswith, by_path), key=len)]
             args: list[Any] = [1] if has_id else []
-            content = op.get("requestBody", {}).get("content")
+            match: dict[str, Any] = {}
+            request_body = op.get("requestBody", {})
+            content = request_body.get("content")
             if content:
-                args.append(sample(next(iter(content.values()))["schema"]))
+                body = sample(next(iter(content.values()))["schema"])
+                # A body that the document makes optional is a keyword argument.
+                if request_body.get("required"):
+                    args.append(body)
+                else:
+                    match["body"] = body
             listed = verb == "get" and (not has_id or resource._path == path)
             listed = listed and hasattr(resource, "list")
             if listed:
@@ -168,7 +175,6 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             methods_used.add((type(resource).__name__, name))
             # Where the operation takes one, so a misspelled name shows.
             names = {resolved(one)["name"] for one in op.get("parameters", [])}
-            match: dict[str, Any] = {}
             if "If-Match" in names:
                 match["if_match"] = '"1"'
             if "If-None-Match" in names:
