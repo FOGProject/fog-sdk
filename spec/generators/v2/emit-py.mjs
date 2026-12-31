@@ -295,15 +295,16 @@ export function emit(model) {
         const args = [
           'self',
           ...(op.hasId ? ['id: int'] : []),
-          ...(op.requestSchema ? [`body: ${named(op.requestSchema)}`] : []),
+          ...(op.requestSchema && !op.optionalBody ? [`body: ${named(op.requestSchema)}`] : []),
           '*',
+          ...(op.optionalBody ? [`body: ${named(op.requestSchema)} | None = None`] : []),
           ...options.map(([option, kind]) => `${option}: ${kind} = None`),
         ];
         const path = op.hasId ? `self._at(id, ${quote(op.subPath.replace('/{id}', ''))})` : 'self._path';
         const passed = [
           quote(op.method),
           path,
-          ...(op.requestSchema ? ['body'] : []),
+          ...(op.requestSchema ? [op.optionalBody ? 'body=body' : 'body'] : []),
           ...(op.multipart ? ['multipart=True'] : []),
           ...options.map(([option]) => `${option}=${option}`),
         ];
@@ -311,7 +312,7 @@ export function emit(model) {
           `    def ${method}(\n${args.map((arg) => `        ${arg},\n`).join('')}    ) -> Result[${
             named(op.responseSchema)}]:\n`,
           docstring(about(op), '        '),
-          `        return self.${op.requestSchema ? '_write' : '_transport.send'}(\n`,
+          `        return self.${op.requestSchema && !op.optionalBody ? '_write' : '_transport.send'}(\n`,
           `${passed.map((arg) => `            ${arg},\n`).join('')}        )\n`,
         ].join(''));
         continue;

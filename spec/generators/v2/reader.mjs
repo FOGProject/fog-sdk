@@ -439,27 +439,34 @@ export function read(source, config) {
     return fields;
   };
 
-  // The content of a request body, which must be required.
-  const bodyContent = (body, where) => {
+  // The content of a request body, which must be required. Only an action can
+  // have an optional one.
+  const bodyContent = (body, where, optional = false) => {
     onlyKeys(body ?? {}, BODY_KEYS, where, 'unknown request body keyword');
-    if (body?.required !== true) fail(where, 'an optional request body is not understood');
+    if (body?.required !== true && !(optional && body.required === false)) {
+      fail(where, 'an optional request body is not understood');
+    }
     const content = Object.entries(body.content ?? {});
     for (const [type, media] of content) onlyKeys(media, MEDIA_KEYS, `${where}/content/${type}`, 'unknown media keyword');
     return content;
   };
 
-  const request = (method, operation, where) => {
-    if (!operation.requestBody) return { requestSchema: null, multipart: false };
+  const request = (method, operation, where, isAction) => {
+    if (!operation.requestBody) return { requestSchema: null, multipart: false, optionalBody: false };
     if (method === 'get' || method === 'delete') fail(`${where}/requestBody`, `a ${method} cannot have a body`);
-    const content = bodyContent(operation.requestBody, `${where}/requestBody`);
+    const content = bodyContent(operation.requestBody, `${where}/requestBody`, isAction);
     const [type, media] = content[0] ?? [];
     if (content.length !== 1 || (type !== 'application/json' && type !== 'multipart/form-data')) {
       fail(`${where}/requestBody`, `unknown content type ${type}`);
     }
-    return {
-      requestSchema: schemaName(bodyRef(media.schema, `${where}/requestBody/content/${type}/schema`)),
-      multipart: type === 'multipart/form-data',
-    };
+    const multipart = type === 'multipart/form-data';
+    const requestSchema = schemaName(bodyRef(media.schema, `${where}/requestBody/content/${type}/schema`));
+    const optionalBody = operation.requestBody.required === false;
+    // PowerShell sends an object with no fields when the caller gives none.
+    if (optionalBody && (multipart || schemas.get(requestSchema).properties?.some((property) => property.required))) {
+      fail(`${where}/requestBody`, 'an optional request body with a required field or a form is not understood');
+    }
+    return { requestSchema, multipart, optionalBody };
   };
 
   const parameterRules = (kind, entries, where) => {
@@ -534,7 +541,7 @@ export function read(source, config) {
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
       if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
       const { responseSchema, secret } = responses(operation, where, shaped === 'action');
-      const { requestSchema, multipart } = request(method, operation, where);
+      const { requestSchema, multipart, optionalBody } = request(method, operation, where, shaped === 'action');
 
       let kind = shaped;
       if (shaped === 'collection' || shaped === 'export' || shaped === 'part') {
@@ -607,6 +614,7 @@ export function read(source, config) {
         requestSchema,
         responseSchema,
         multipart,
+        optionalBody,
         summary: operation.summary,
         description: operation.description,
         query,

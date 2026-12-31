@@ -7,6 +7,8 @@ there. This package follows [semantic versioning](https://semver.org).
 
 - The client can read a paged list that belongs to one object. The id of that
   object comes first: `list(id, query)`. The type is `ListOfOneMethods`.
+- An action with an optional body takes it as the option `body`. A call without
+  one does not change.
 
 ## 1.0.0
 

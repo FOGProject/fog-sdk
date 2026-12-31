@@ -137,7 +137,8 @@ export interface OperationEntry {
   method: string;
   path: string;
   id?: boolean;
-  body?: boolean;
+  /** `option`: the body is not required, and the options hold it. */
+  body?: boolean | 'option';
   multipart?: boolean;
 }
 
@@ -379,9 +380,10 @@ export const buildResource = (transport: Transport, entry: ResourceEntry): objec
     } else {
       methods[name] = async (...args: unknown[]) => {
         const id = op.id ? (args.shift() as number) : undefined;
-        const body = op.body ? args.shift() : undefined;
-        const options = (args.shift() ?? {}) as MatchOptions & PostOptions;
-        if (op.body && body === undefined) throw new FogError(`${name} needs a body.`);
+        const first = op.body === true ? args.shift() : undefined;
+        const options = (args.shift() ?? {}) as MatchOptions & PostOptions & { body?: unknown };
+        if (op.body === true && first === undefined) throw new FogError(`${name} needs a body.`);
+        const body = op.body === 'option' ? options.body : first;
         const sent = op.multipart ? { form: body as Record<string, unknown> } : { body };
         return result(await transport.send(op.method, path(id), { ...options, ...sent }));
       };
