@@ -24,6 +24,11 @@ export interface AgentEnrollment {
   conflictHosts: AgentEnrollmentConflictHost[];
 }
 
+export interface AgentEnrollmentApproval {
+  /** The host of the computer, for a request that has no host because its MAC addresses belong to several hosts. It must be one of these hosts, or the one host that matches now. Leave it out for a request that has a host. */
+  hostId?: number;
+}
+
 export interface AgentEnrollmentConflictHost {
   id: number;
   name: string;
@@ -1501,6 +1506,8 @@ export interface HardwareModel {
   firmwarePolicy: HardwareModelFirmwarePolicy;
   /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
   shutdown: boolean;
+  /** Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model. */
+  ipxeDriver: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -1563,6 +1570,8 @@ export interface HardwareModelCreate {
   firmwarePolicy?: HardwareModelFirmwarePolicy;
   /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
   shutdown?: boolean;
+  /** Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model. */
+  ipxeDriver?: boolean;
 }
 
 export type HardwareModelField =
@@ -1573,6 +1582,7 @@ export type HardwareModelField =
   | 'createdBy'
   | 'firmwarePolicy'
   | 'shutdown'
+  | 'ipxeDriver'
   | 'etag'
   | (string & {});
 
@@ -1643,6 +1653,8 @@ export interface HardwareModelPatch {
   firmwarePolicy?: HardwareModelFirmwarePolicy;
   /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
   shutdown?: boolean;
+  /** Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model. */
+  ipxeDriver?: boolean;
 }
 
 export interface HardwareModelReplace {
@@ -1652,6 +1664,8 @@ export interface HardwareModelReplace {
   firmwarePolicy: HardwareModelFirmwarePolicy;
   /** Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts. */
   shutdown: boolean;
+  /** Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model. */
+  ipxeDriver?: boolean;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -1794,6 +1808,7 @@ export type HardwareModelSortField =
   | 'createdBy'
   | 'firmwarePolicy'
   | 'shutdown'
+  | 'ipxeDriver'
   | '-id'
   | '-name'
   | '-description'
@@ -1801,6 +1816,7 @@ export type HardwareModelSortField =
   | '-createdBy'
   | '-firmwarePolicy'
   | '-shutdown'
+  | '-ipxeDriver'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -9422,6 +9438,7 @@ export interface HardwareModelFilter {
   createdBy?: TextFilter;
   firmwarePolicy?: NameFilter;
   shutdown?: BooleanFilter;
+  ipxeDriver?: BooleanFilter;
 }
 
 export interface HardwareModelRuleFilter {

@@ -19843,6 +19843,10 @@ function New-FgV2HardwareModel {
     .PARAMETER Shutdown
     Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
     hosts.
+    .PARAMETER IpxeDriver
+    Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays
+    black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of
+    the model.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -19866,6 +19870,7 @@ function New-FgV2HardwareModel {
         $Description,
         $FirmwarePolicy,
         $Shutdown,
+        $IpxeDriver,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -19875,7 +19880,7 @@ function New-FgV2HardwareModel {
     )
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hardware-models' -Field @(
-            'name:string description:string firmwarePolicy:string shutdown'
+            'name:string description:string firmwarePolicy:string shutdown ipxeDriver'
         )
     }
 }
@@ -19903,6 +19908,10 @@ function Set-FgV2HardwareModel {
     .PARAMETER Shutdown
     Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
     hosts.
+    .PARAMETER IpxeDriver
+    Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays
+    black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of
+    the model.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19925,6 +19934,7 @@ function Set-FgV2HardwareModel {
         [Parameter(Mandatory)] [AllowNull()] $Description,
         [Parameter(Mandatory)] [AllowNull()] $FirmwarePolicy,
         [Parameter(Mandatory)] [AllowNull()] $Shutdown,
+        $IpxeDriver,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -19939,7 +19949,7 @@ function Set-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/hardware-models/{id}' -Field @(
-            'name:string description:string firmwarePolicy:string shutdown'
+            'name:string description:string firmwarePolicy:string shutdown ipxeDriver'
         )
         }
     }
@@ -19968,6 +19978,10 @@ function Update-FgV2HardwareModel {
     .PARAMETER Shutdown
     Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered
     hosts.
+    .PARAMETER IpxeDriver
+    Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays
+    black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of
+    the model.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -19990,6 +20004,7 @@ function Update-FgV2HardwareModel {
         $Description,
         $FirmwarePolicy,
         $Shutdown,
+        $IpxeDriver,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -20004,7 +20019,7 @@ function Update-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/hardware-models/{id}' -Field @(
-            'name:string description:string firmwarePolicy:string shutdown'
+            'name:string description:string firmwarePolicy:string shutdown ipxeDriver'
         )
         }
     }
@@ -20055,7 +20070,7 @@ function Edit-FgV2HardwareModel {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/hardware-models'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hardware-models/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/hardware-models/{id}' -Writable @(
-            'name description firmwarePolicy shutdown'
+            'name description firmwarePolicy shutdown ipxeDriver'
         )
         }
     }
@@ -27331,13 +27346,18 @@ function Get-FgV2AgentEnrollment {
 function Invoke-FgV2AgentEnrollmentApprove {
     <#
     .SYNOPSIS
-    Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. The answer is a
-    409 when the request is not pending or names no host.
+    Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. `hostId` selects
+    the host of a request that has none. The answer is a 409 when the request is not pending, when it has no host and
+    the body names none, or when that host cannot be selected.
     .DESCRIPTION
     POST /agent-enrollments/{id}/actions/approve. Approve the sign-up of an agent. It signs the request of the agent and
-    binds its key to the host. The answer is a 409 when the request is not pending or names no host.
+    binds its key to the host. `hostId` selects the host of a request that has none. The answer is a 409 when the
+    request is not pending, when it has no host and the body names none, or when that host cannot be selected.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER HostId
+    The host of the computer, for a request that has no host because its MAC addresses belong to several hosts. It must
+    be one of these hosts, or the one host that matches now. Leave it out for a request that has a host.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -27353,11 +27373,12 @@ function Invoke-FgV2AgentEnrollmentApprove {
     The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
     that it came from.
     .EXAMPLE
-    Invoke-FgV2AgentEnrollmentApprove -Id 1
+    Invoke-FgV2AgentEnrollmentApprove -Id 1 -HostId 1
     #>
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $HostId,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -27372,7 +27393,9 @@ function Invoke-FgV2AgentEnrollmentApprove {
     process {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/approve" 'POST') {
-            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/approve'
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/approve' -Field @(
+            'hostId:integer'
+        )
         }
     }
 }

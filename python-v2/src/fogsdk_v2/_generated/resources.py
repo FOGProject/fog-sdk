@@ -2799,7 +2799,7 @@ class HardwareModelsResource(
     """
 
     _path = "/hardware-models"
-    _writable = ("name", "description", "firmwarePolicy", "shutdown")
+    _writable = ("name", "description", "firmwarePolicy", "shutdown", "ipxeDriver")
 
     def get_firmware_minimums(
         self,
@@ -3784,17 +3784,21 @@ class AgentEnrollmentsResource(
         self,
         id: int,
         *,
+        body: t.AgentEnrollmentApproval | None = None,
         idempotency_key: str | Literal[False] | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.AgentEnrollmentDecision]:
         """Approve the sign-up of an agent. It signs the request of the agent and binds its key
-        to the host. The answer is a 409 when the request is not pending or names no host.
+        to the host. `hostId` selects the host of a request that has none. The answer is a 409
+        when the request is not pending, when it has no host and the body names none, or when
+        that host cannot be selected.
         """
         return self._transport.send(
             "POST",
             self._at(id, "/actions/approve"),
+            body=body,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

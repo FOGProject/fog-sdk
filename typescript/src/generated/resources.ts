@@ -20,6 +20,7 @@ import type {
 } from '../core/resource.js';
 import type {
   AgentEnrollment,
+  AgentEnrollmentApproval,
   AgentEnrollmentDecision,
   AgentEnrollmentField,
   AgentEnrollmentFilter,
@@ -1893,8 +1894,8 @@ export interface AgentTokensResource {
 export interface AgentEnrollmentsResource {
   /** List /agent-enrollments. Answers one page of the objects that the caller can see, and `page.nextCursor` gives the next page. */
   list: ListMethods<AgentEnrollment, AgentEnrollmentFilter, AgentEnrollmentField, AgentEnrollmentSortField>['list'];
-  /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. The answer is a 409 when the request is not pending or names no host. */
-  approve(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
+  /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. `hostId` selects the host of a request that has none. The answer is a 409 when the request is not pending, when it has no host and the body names none, or when that host cannot be selected. */
+  approve(id: number, options?: CallOptions & PostOptions & { body?: AgentEnrollmentApproval | undefined }): Promise<Result<AgentEnrollmentDecision>>;
   /** Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending. */
   deny(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
 }
@@ -2764,7 +2765,7 @@ export const resourceTable: ResourceTable = {
   },
   hardwareModels: {
     path: '/hardware-models',
-    writable: ['name', 'description', 'firmwarePolicy', 'shutdown'],
+    writable: ['name', 'description', 'firmwarePolicy', 'shutdown', 'ipxeDriver'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },
@@ -3066,7 +3067,7 @@ export const resourceTable: ResourceTable = {
     path: '/agent-enrollments',
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
-      approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true },
+      approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true, body: 'option' },
       deny: { kind: 'action', method: 'POST', path: '/{id}/actions/deny', id: true },
     },
   },

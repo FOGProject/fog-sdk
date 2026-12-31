@@ -2038,6 +2038,7 @@ models.Hardwaremodel
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
     shutdown: Optional[StrictBool]
+    ipxe_driver: Optional[StrictBool] as ipxeDriver
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
     firmware_policy in ['', 'off', 'required', 'none']
@@ -2049,6 +2050,7 @@ models.HardwaremodelJoin
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
     shutdown: Optional[StrictBool]
+    ipxe_driver: Optional[StrictBool] as ipxeDriver
     mainlink: Optional[StrictStr]
     ids: Annotated[List[StrictInt], Field(max_length=2500)]*
     firmware_policy in ['', 'off', 'required', 'none']
@@ -2064,6 +2066,7 @@ models.HardwaremodelUpdate
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
     firmware_policy: Optional[Annotated[str, Field(strict=True, max_length=20)]] as firmwarePolicy
     shutdown: Optional[StrictBool]
+    ipxe_driver: Optional[StrictBool] as ipxeDriver
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
     firmware_policy in ['', 'off', 'required', 'none']

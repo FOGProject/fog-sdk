@@ -11,6 +11,7 @@ from .._body import File
 
 __all__ = [
     "AgentEnrollment",
+    "AgentEnrollmentApproval",
     "AgentEnrollmentConflictHost",
     "AgentEnrollmentDecision",
     "AgentEnrollmentField",
@@ -1342,6 +1343,7 @@ HardwareModelField: TypeAlias = (
         "createdBy",
         "firmwarePolicy",
         "shutdown",
+        "ipxeDriver",
         "etag",
     ]
     | str
@@ -1404,6 +1406,7 @@ HardwareModelSortField: TypeAlias = (
         "createdBy",
         "firmwarePolicy",
         "shutdown",
+        "ipxeDriver",
         "-id",
         "-name",
         "-description",
@@ -1411,6 +1414,7 @@ HardwareModelSortField: TypeAlias = (
         "-createdBy",
         "-firmwarePolicy",
         "-shutdown",
+        "-ipxeDriver",
     ]
     | str
 )
@@ -4224,6 +4228,14 @@ class AgentEnrollment(TypedDict):
     """
 
 
+class AgentEnrollmentApproval(TypedDict, total=False):
+    hostId: int
+    """The host of the computer, for a request that has no host because its MAC addresses belong
+    to several hosts. It must be one of these hosts, or the one host that matches now. Leave it
+    out for a request that has a host.
+    """
+
+
 class AgentEnrollmentConflictHost(TypedDict):
     id: int
     name: str
@@ -5508,6 +5520,11 @@ class HardwareModel(TypedDict):
     """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
     to the tasks of registered hosts.
     """
+    ipxeDriver: bool
+    """Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a
+    computer whose screen stays black after init.xz at a network boot. UEFI computers only. It
+    applies to registered and unregistered computers of the model.
+    """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -5576,6 +5593,11 @@ class HardwareModelCreate(_HardwareModelCreateRequired, total=False):
     """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
     to the tasks of registered hosts.
     """
+    ipxeDriver: bool
+    """Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a
+    computer whose screen stays black after init.xz at a network boot. UEFI computers only. It
+    applies to registered and unregistered computers of the model.
+    """
 
 
 class HardwareModelImageAssociation(TypedDict):
@@ -5633,9 +5655,14 @@ class HardwareModelPatch(TypedDict, total=False):
     """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
     to the tasks of registered hosts.
     """
+    ipxeDriver: bool
+    """Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a
+    computer whose screen stays black after init.xz at a network boot. UEFI computers only. It
+    applies to registered and unregistered computers of the model.
+    """
 
 
-class HardwareModelReplace(TypedDict):
+class _HardwareModelReplaceRequired(TypedDict):
     name: str
     description: str
     firmwarePolicy: HardwareModelFirmwarePolicy
@@ -5649,6 +5676,14 @@ class HardwareModelReplace(TypedDict):
     shutdown: bool
     """Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not
     to the tasks of registered hosts.
+    """
+
+
+class HardwareModelReplace(_HardwareModelReplaceRequired, total=False):
+    ipxeDriver: bool
+    """Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a
+    computer whose screen stays black after init.xz at a network boot. UEFI computers only. It
+    applies to registered and unregistered computers of the model.
     """
 
 
@@ -12851,6 +12886,7 @@ class HardwareModelFilter(TypedDict, total=False):
     createdBy: TextFilter
     firmwarePolicy: NameFilter
     shutdown: BooleanFilter
+    ipxeDriver: BooleanFilter
 
 
 class _HardwareModelPartialRequired(TypedDict):
@@ -12866,6 +12902,7 @@ class HardwareModelPartial(_HardwareModelPartialRequired, total=False):
     createdBy: str
     firmwarePolicy: HardwareModelFirmwarePolicy
     shutdown: bool
+    ipxeDriver: bool
     etag: str
 
 
