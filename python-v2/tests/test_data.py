@@ -20,6 +20,8 @@ from fogsdk_v2 import (
     FogPreconditionFailedError,
     NotModified,
 )
+from fogsdk_v2._resource import Resource
+from fogsdk_v2._transport import Result
 
 HOST = {"id": 5, "name": "lab01", "description": "a", "imageId": 1, "macs": ["m1"]}
 STALE = problem(412, "request.precondition_failed")
@@ -509,6 +511,39 @@ def test_dt_7_what_cannot_be_uploaded_raises(fog: FogClient, stub: Stub, body: A
     with pytest.raises(FogError):
         fog.storage_groups.upload_snapin_files(1, body)
     assert stub.requests == []
+
+
+class Widgets(Resource):
+    """The pinned document has no optional body yet. This is what the generator writes for one."""
+
+    _path = "/widgets"
+
+    def spin(
+        self,
+        id: int,
+        *,
+        body: dict[str, int] | None = None,
+        timeout: float | None = None,
+    ) -> Result[Any]:
+        return self._transport.send(
+            "POST",
+            self._at(id, "/actions/spin"),
+            body=body,
+            timeout=timeout,
+        )
+
+
+def test_an_action_with_an_optional_body_sends_one_only_when_it_is_given(
+    fog: FogClient, stub: Stub
+) -> None:
+    stub.steps += [Answer(200, {}), Answer(200, {})]
+    widgets = Widgets(fog._transport)
+    widgets.spin(5)
+    widgets.spin(5, body={"speed": 3})
+    assert [(r.target, r.body, r.headers.get("content-type")) for r in stub.requests] == [
+        ("/fog/api/v2/widgets/5/actions/spin", b"", None),
+        ("/fog/api/v2/widgets/5/actions/spin", b'{"speed": 3}', "application/json"),
+    ]
 
 
 def test_dt_7_a_call_that_needs_a_body_raises_without_one(fog: FogClient, stub: Stub) -> None:

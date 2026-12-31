@@ -3,8 +3,10 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FogError, FogPreconditionFailedError } from '../dist/index.js';
-import { client, drop, json, problem, stub } from './stub.mjs';
+import { FogError, FogPreconditionFailedError, StaticToken } from '../dist/index.js';
+import { buildResource } from '../dist/core/resource.js';
+import { Transport } from '../dist/core/transport.js';
+import { client, drop, fakeClock, json, problem, stub } from './stub.mjs';
 
 const host = (tag, description = 'a') =>
   json(200, { id: 5, name: 'lab01', description, createdBy: 'fog', extra: 1 },
@@ -164,6 +166,25 @@ test('DT-7 a multipart field takes a file, a named file, a list or text', async 
   const [, one, two] = server.requests;
   assert.equal(one.text.match(/name="snapinFiles"; filename="a\.sh"/g).length, 1);
   assert.equal(two.text.match(/name="snapinFiles\[\]"/g).length, 2);
+});
+
+// The pinned document has no optional body yet, so the entry is made here, as the generator writes it.
+test('an action with an optional body sends one only when the options have it', async (t) => {
+  const server = await stub(t, json(200, {}));
+  const transport = new Transport(
+    { baseUrl: server.url, allowHttp: true, credential: new StaticToken('fog_test'), clock: fakeClock() });
+  const widgets = buildResource(transport, {
+    path: '/widgets',
+    operations: { spin: { kind: 'action', method: 'POST', path: '/{id}/actions/spin', id: true, body: 'option' } },
+  });
+  await widgets.spin(5);
+  await widgets.spin(5, { headers: { 'x-a': '1' } });
+  await widgets.spin(5, { headers: { 'x-a': '1' }, body: { speed: 3 } });
+  assert.deepEqual(server.requests.map((r) => [r.url, r.text, r.headers['content-type'], r.headers['x-a']]), [
+    ['/fog/api/v2/widgets/5/actions/spin', '', undefined, undefined],
+    ['/fog/api/v2/widgets/5/actions/spin', '', undefined, '1'],
+    ['/fog/api/v2/widgets/5/actions/spin', '{"speed":3}', 'application/json', '1'],
+  ]);
 });
 
 test('CL-12 resource() gives every method for a plugin path, with no writable or masked field', async (t) => {

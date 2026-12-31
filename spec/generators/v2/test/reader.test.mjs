@@ -667,6 +667,30 @@ test('an optional request body fails, and a body on a GET or a DELETE', () => {
   }, 'delete/requestBody', /cannot have a body/);
 });
 
+test('the optional body of an action is an option of the call', () => {
+  const spin = (required, more = {}) => (d, p, s) => {
+    s.WidgetSpin = { ...object({ speed: { type: 'integer' } }), ...more };
+    p['/widgets/{id}/actions/spin'].post.requestBody = { required, ...json('WidgetSpin') };
+  };
+  const files = (change) => {
+    const model = broken(change)();
+    return Object.fromEntries(Object.entries(emitters).map(([name, emitter]) => [name, emitter.emit(model)]));
+  };
+  const optional = files(spin(false));
+  assert.match(optional.ts.get('resources.ts'),
+    /spin\(id: number, options\?: CallOptions & PostOptions & \{ body\?: WidgetSpin \| undefined \}\)/);
+  assert.match(optional.ts.get('resources.ts'), /id: true, body: 'option' \}/);
+  assert.match(optional.py.get('resources.py'),
+    /id: int,\n {8}\*,\n {8}body: t\.WidgetSpin \| None = None,[^]*?self\._transport\.send\([^]*?body=body,/);
+  assert.match(optional.ps.get('Cmdlets.ps1'), /^ {8}\$Speed,$/m);
+  const required = files(spin(true));
+  assert.match(required.ts.get('resources.ts'), /spin\(id: number, body: WidgetSpin, options\?/);
+  assert.match(required.py.get('resources.py'), /id: int,\n {8}body: t\.WidgetSpin,\n {8}\*,/);
+  // PowerShell always sends the object, so no field can be required.
+  fails(spin(false, { required: ['speed'] }), 'actions/spin/post/requestBody', /required field/);
+  fails(spin(undefined), 'actions/spin/post/requestBody', /optional/);
+});
+
 test('the model keeps which writable fields are masked or write-only', () => {
   const document = probe();
   const { schemas } = document.components;

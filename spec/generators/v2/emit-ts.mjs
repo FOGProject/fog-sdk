@@ -166,14 +166,17 @@ export function emit(model) {
       } else {
         const args = [];
         if (op.hasId) args.push('id: number');
-        if (op.requestSchema) args.push(`body: ${use(op.requestSchema)}`);
-        args.push(`options?: ${methods('CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}`);
+        // An optional body is an option: a call that sends none stays the same
+        // when an operation gets one.
+        if (op.requestSchema && !op.optionalBody) args.push(`body: ${use(op.requestSchema)}`);
+        args.push(`options?: ${methods('CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}${
+          op.optionalBody ? ` & { body?: ${use(op.requestSchema)} | undefined }` : ''}`);
         const answer = op.responseSchema ? use(op.responseSchema) : 'void';
         own.push(`${about(op)}  ${camel(op.name)}(${args.join(', ')}): Promise<${methods('Result')}<${answer}>>;\n`);
       }
       const entry = [`kind: ${quote(op.kind)}`, `method: ${quote(op.method)}`, `path: ${quote(op.subPath)}`];
       if (op.hasId) entry.push('id: true');
-      if (op.requestSchema) entry.push('body: true');
+      if (op.requestSchema) entry.push(op.optionalBody ? "body: 'option'" : 'body: true');
       if (op.multipart) entry.push('multipart: true');
       const method = op.kind === 'action' || op.kind === 'read' ? camel(op.name) : op.kind;
       ops.push(`      ${key(method)}: { ${entry.join(', ')} },\n`);
