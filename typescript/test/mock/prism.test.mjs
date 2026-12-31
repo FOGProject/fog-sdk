@@ -60,7 +60,7 @@ const resolved = (one) => (one.$ref ? document.components.parameters[one.$ref.sp
 const operations = Object.entries(document.paths).flatMap(([path, item]) =>
   Object.entries(item).map(([method, operation]) => ({
     method: method.toUpperCase(),
-    pattern: new RegExp(`^${path.replaceAll('{id}', '[0-9]+')}$`),
+    pattern: new RegExp(`^${path.replace(/\{[a-zA-Z][a-zA-Z0-9]*\}/g, '[0-9]+')}$`),
     parameters: (operation.parameters ?? []).map(resolved),
   })));
 
@@ -161,8 +161,11 @@ test('every generated operation is accepted by the mock and its answer parses', 
           check(operationId, value.headers);
           assert.ok(Array.isArray(value.data));
         } else {
-          const args = [];
-          if (op.id) args.push(1);
+          const args = op.id ? [1] : [];
+          for (const parameter of op.pathParameters ?? []) {
+            assert.ok(takes(parameter), `missing path parameter ${parameter}`);
+            args.push(1);
+          }
           if (op.body) args.push(bodyOf(path, op.method));
           if (takes('If-Match')) args.push({ ifMatch: '"1"' });
           if (takes('If-None-Match')) args.push({ ifNoneMatch: '"1"' });

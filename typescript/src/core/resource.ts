@@ -137,6 +137,7 @@ export interface OperationEntry {
   method: string;
   path: string;
   id?: boolean;
+  pathParameters?: readonly string[];
   /** `option`: the body is not required, and the options hold it. */
   body?: boolean | 'option';
   multipart?: boolean;
@@ -291,10 +292,9 @@ const pager = <T>(transport: Transport, path: string, query: object, options: Ca
   };
 };
 
-const at = (path: string, id: number | undefined): string => {
-  if (!path.includes('{id}')) return path;
+const pathId = (id: unknown): string => {
   if (!Number.isSafeInteger(id) || (id as number) < 1) throw new FogError('An id is a whole number above 0.');
-  return path.replace('{id}', String(id));
+  return String(id);
 };
 
 type Get = (id: number, options: CallOptions) => Promise<Result<Item>>;
@@ -356,7 +356,14 @@ const modifier = (get: Get, patch: Patch, { writable, masked = [] }: ResourceEnt
 export const buildResource = (transport: Transport, entry: ResourceEntry): object => {
   const methods: Record<string, unknown> = {};
   for (const [name, op] of Object.entries(entry.operations)) {
-    const path = (id?: number) => at(`${entry.path}${op.path}`, id);
+    const path = (id?: number, ids: unknown[] = []) => {
+      let value = `${entry.path}${op.path}`;
+      if (value.includes('{id}')) value = value.replace('{id}', pathId(id));
+      for (const [index, name] of (op.pathParameters ?? []).entries()) {
+        value = value.replace(`{${name}}`, pathId(ids[index]));
+      }
+      return value;
+    };
     if (op.kind === 'list') {
       methods[name] = (...args: unknown[]) => {
         // A list of what belongs to one object takes the id of that object first.
@@ -380,12 +387,13 @@ export const buildResource = (transport: Transport, entry: ResourceEntry): objec
     } else {
       methods[name] = async (...args: unknown[]) => {
         const id = op.id ? (args.shift() as number) : undefined;
+        const ids = args.splice(0, op.pathParameters?.length ?? 0);
         const first = op.body === true ? args.shift() : undefined;
         const options = (args.shift() ?? {}) as MatchOptions & PostOptions & { body?: unknown };
         if (op.body === true && first === undefined) throw new FogError(`${name} needs a body.`);
         const body = op.body === 'option' ? options.body : first;
         const sent = op.multipart ? { form: body as Record<string, unknown> } : { body };
-        return result(await transport.send(op.method, path(id), { ...options, ...sent }));
+        return result(await transport.send(op.method, path(id, ids), { ...options, ...sent }));
       };
     }
   }

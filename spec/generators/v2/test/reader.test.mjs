@@ -83,6 +83,31 @@ test('the probe reads: operations, read-only fields and writable fields', () => 
   assert.match(files.get('types.ts'), /export interface WidgetPatch \{\n {2}name\?: string;\n\}/);
 });
 
+test('all clients generate the nested profile and revision IDs without losing the owner ID', () => {
+  const document = probe();
+  document.components.parameters.ProfileId = { name: 'profileId', in: 'path', required: true, schema: { type: 'integer' } };
+  document.components.parameters.RevisionId = { name: 'revisionId', in: 'path', required: true, schema: { type: 'integer' } };
+  const profile = { $ref: '#/components/parameters/ProfileId' };
+  const revision = { $ref: '#/components/parameters/RevisionId' };
+  const path = '/widgets/{id}/bios-profiles/{profileId}/revisions/{revisionId}';
+  document.paths[path] = {
+    get: { operationId: 'Widget_GetBiosProfileRevision', parameters: [id, profile, revision], responses: { 200: json('Widget') } },
+  };
+  document.paths['/widgets/{id}/bios-profiles/{profileId}'] = {
+    delete: { operationId: 'Widget_DeleteBiosProfile', parameters: [id, profile], responses: { 204: {} } },
+  };
+  const model = read(document, config);
+  const nested = model.resources[0].operations.find((operation) => operation.path === path);
+  assert.deepEqual(nested.pathParameters, ['profileId', 'revisionId']);
+  const text = (language) => [...emitters[language].emit(model).values()].join('\n');
+  assert.match(text('ts'), /getBiosProfileRevision\(id: number, profileId: number, revisionId: number/);
+  assert.match(text('py'), /self\._at\(id, ["']\/bios-profiles\/\{profileId\}\/revisions\/\{revisionId\}["'], profileId=profile_id, revisionId=revision_id\)/);
+  assert.match(text('ps'), /-ProfileId 1 -RevisionId 1/);
+  assert.match(text('ps'), /'DELETE' '\/widgets\/\{id\}\/bios-profiles\/\{profileId\}'/);
+  document.paths[path].get.parameters.pop();
+  assert.throws(() => read(document, config), /id parameters do not match the path/);
+});
+
 const filtered = (document, property) => {
   document.components.schemas.TextOperators = object({ like: { type: 'string' } });
   document.components.schemas.TextFilter = { oneOf: [{ type: 'string' }, ref('TextOperators')] };

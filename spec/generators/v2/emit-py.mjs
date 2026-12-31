@@ -295,12 +295,14 @@ export function emit(model) {
         const args = [
           'self',
           ...(op.hasId ? ['id: int'] : []),
+          ...(op.pathParameters ?? []).map((name) => `${snake(name)}: int`),
           ...(op.requestSchema && !op.optionalBody ? [`body: ${named(op.requestSchema)}`] : []),
           '*',
           ...(op.optionalBody ? [`body: ${named(op.requestSchema)} | None = None`] : []),
           ...options.map(([option, kind]) => `${option}: ${kind} = None`),
         ];
-        const path = op.hasId ? `self._at(id, ${quote(op.subPath.replace('/{id}', ''))})` : 'self._path';
+        const pathArgs = (op.pathParameters ?? []).map((name) => `, ${name}=${snake(name)}`).join('');
+        const path = op.hasId ? `self._at(id, ${quote(op.subPath.replace('/{id}', ''))}${pathArgs})` : 'self._path';
         const passed = [
           quote(op.method),
           path,
