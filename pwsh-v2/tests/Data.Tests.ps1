@@ -356,6 +356,23 @@ Describe 'data' {
         (Get-Raised { Invoke-FgV2StorageGroupUploadSnapinFiles -Id 1 -SnapinFiles $bad }).Exception.GetType().Name | Should -Be 'FogError'
     }
 
+    It 'an action with an optional body sends the fields that are given' {
+        Add-Step $stub @{ Status = 204 } @{ Status = 204 }
+        # The pinned document has no optional body yet, so the function is
+        # made here, as the generator writes it.
+        & $script:Module {
+            function Invoke-Spin {
+                [CmdletBinding()]
+                param($Id, $Speed)
+                Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/widgets/{id}/actions/spin' -Field 'speed'
+            }
+            Invoke-Spin -Id 5
+            Invoke-Spin -Id 5 -Speed 3
+        }
+        $stub.Requests[0].Text | Should -BeExactly '{}'
+        $stub.Requests[1].Text | Should -BeExactly '{"speed":3}'
+    }
+
     It 'a function that changes something asks first' {
         New-FgV2Host -Name a -WhatIf | Should -BeNullOrEmpty
         Update-FgV2Host -Id 1 -Name a -WhatIf | Should -BeNullOrEmpty
