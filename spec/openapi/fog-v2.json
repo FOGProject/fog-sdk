@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.6928",
+        "x-fog-version": "1.9.0-beta.7114",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -94871,6 +94871,9 @@
                                 },
                                 "shutdown": {
                                     "$ref": "#/components/schemas/BooleanFilter"
+                                },
+                                "ipxeDriver": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -135946,7 +135949,7 @@
                 ],
                 "x-fog-permission": "host.edit",
                 "x-fog-token-scope": "agent.approve",
-                "description": "It signs the request of the agent and binds its key to the host. The answer is a 409 when the request is not pending or names no host.",
+                "description": "It signs the request of the agent and binds its key to the host. `hostId` selects the host of a request that has none. The answer is a 409 when the request is not pending, when it has no host and the body names none, or when that host cannot be selected.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -135955,6 +135958,16 @@
                         "$ref": "#/components/parameters/IdempotencyKey"
                     }
                 ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AgentEnrollmentApproval"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "The decision.",
@@ -135984,7 +135997,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -138726,6 +138739,18 @@
                     "id"
                 ],
                 "description": "Without the `fields` parameter the answer holds every property."
+            },
+            "AgentEnrollmentApproval": {
+                "type": "object",
+                "properties": {
+                    "hostId": {
+                        "type": "integer",
+                        "description": "The host of the computer, for a request that has no host because its MAC addresses belong to several hosts. It must be one of these hosts, or the one host that matches now. Leave it out for a request that has a host.",
+                        "example": 42,
+                        "format": "int64"
+                    }
+                },
+                "additionalProperties": false
             },
             "AgentEnrollmentConflictHost": {
                 "type": "object",
@@ -143053,6 +143078,11 @@
                         "default": false,
                         "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
                     },
+                    "ipxeDriver": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model."
+                    },
                     "etag": {
                         "readOnly": true,
                         "type": "string",
@@ -143253,6 +143283,11 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
+                    },
+                    "ipxeDriver": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model."
                     }
                 },
                 "additionalProperties": false,
@@ -143270,6 +143305,7 @@
                     "createdBy",
                     "firmwarePolicy",
                     "shutdown",
+                    "ipxeDriver",
                     "etag"
                 ]
             },
@@ -143484,6 +143520,11 @@
                         "default": false,
                         "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
                     },
+                    "ipxeDriver": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model."
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -143530,6 +143571,11 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Shut down after deploy. It applies to Deploy by Hardware Model on the boot menu only, not to the tasks of registered hosts."
+                    },
+                    "ipxeDriver": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Use the network driver of iPXE. The boot menu loads ipxe.efi before it goes on, for a computer whose screen stays black after init.xz at a network boot. UEFI computers only. It applies to registered and unregistered computers of the model."
                     },
                     "etag": {
                         "type": "string",
@@ -143936,13 +143982,15 @@
                     "createdBy",
                     "firmwarePolicy",
                     "shutdown",
+                    "ipxeDriver",
                     "-id",
                     "-name",
                     "-description",
                     "-createdTime",
                     "-createdBy",
                     "-firmwarePolicy",
-                    "-shutdown"
+                    "-shutdown",
+                    "-ipxeDriver"
                 ]
             },
             "HistoryEntry": {

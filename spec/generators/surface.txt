@@ -1812,6 +1812,7 @@ Join-FgHardwaremodel -> FogSdk.Models.IProblem
     -Description
     -FirmwarePolicy
     -Ids*
+    -IpxeDriver
     -Name
     -PassThru
     -Shutdown
@@ -2832,6 +2833,7 @@ New-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
     -Description
     -FirmwarePolicy
     -IdempotencyKey
+    -IpxeDriver
     -Name*
     -Shutdown
 New-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation
@@ -4221,6 +4223,7 @@ Update-FgHardwaremodel -> FogSdk.Models.IHardwaremodel
     -Id*
     -IfMatch
     -InputObject*
+    -IpxeDriver
     -Name
     -Shutdown
 Update-FgHardwaremodelbundleassociation -> FogSdk.Models.IHardwaremodelbundleassociation

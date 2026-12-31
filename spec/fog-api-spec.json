@@ -9,7 +9,7 @@
   "specVersion": 1,
   "source": {
     "openapi": "spec/openapi/fog-v1.json",
-    "fogVersion": "1.9.0-beta.6928",
+    "fogVersion": "1.9.0-beta.7114",
     "overlay": "spec/overlay/fog-api-overlay.json",
     "oasVersion": "3.1.0"
   },
@@ -10436,6 +10436,20 @@
           "name": "shutdown",
           "type": "boolean",
           "column": "hwmShutdown",
+          "nullable": false,
+          "readOnly": false,
+          "updateOnly": false,
+          "sensitive": false,
+          "maxLength": null,
+          "pattern": null,
+          "enum": null,
+          "required": false,
+          "aliases": []
+        },
+        {
+          "name": "ipxeDriver",
+          "type": "boolean",
+          "column": "hwmIpxeDriver",
           "nullable": false,
           "readOnly": false,
           "updateOnly": false,
