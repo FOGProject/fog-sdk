@@ -514,7 +514,7 @@ def test_dt_7_what_cannot_be_uploaded_raises(fog: FogClient, stub: Stub, body: A
 
 
 class Widgets(Resource):
-    """The pinned document has no optional body yet. This is what the generator writes for one."""
+    """What the generator writes for an optional body."""
 
     _path = "/widgets"
 
