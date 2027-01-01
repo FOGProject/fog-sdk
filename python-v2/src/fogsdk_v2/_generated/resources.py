@@ -3261,6 +3261,7 @@ class RegistrationProfilesResource(
         "deploy",
         "enabled",
         "manageMenu",
+        "shutdown",
     )
 
 

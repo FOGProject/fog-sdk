@@ -2953,6 +2953,7 @@ RegistrationProfileField: TypeAlias = (
         "menuId",
         "createdTime",
         "createdBy",
+        "shutdown",
         "etag",
     ]
     | str
@@ -2972,6 +2973,7 @@ RegistrationProfileSortField: TypeAlias = (
         "manageMenu",
         "createdTime",
         "createdBy",
+        "shutdown",
         "-id",
         "-name",
         "-slug",
@@ -2984,6 +2986,7 @@ RegistrationProfileSortField: TypeAlias = (
         "-manageMenu",
         "-createdTime",
         "-createdBy",
+        "-shutdown",
     ]
     | str
 )
@@ -9101,6 +9104,11 @@ class RegistrationProfile(TypedDict):
     with no zone answers 422.
     """
     createdBy: str
+    shutdown: bool
+    """Shutdown after deployment. The computer powers off when the deploy task that this profile
+    makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not
+    change.
+    """
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -9128,6 +9136,11 @@ class RegistrationProfileCreate(_RegistrationProfileCreateRequired, total=False)
     """When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>,
     and each save of the profile updates it. Setting it to 0 deletes that entry.
     """
+    shutdown: bool
+    """Shutdown after deployment. The computer powers off when the deploy task that this profile
+    makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not
+    change.
+    """
 
 
 class RegistrationProfileList(TypedDict):
@@ -9149,9 +9162,14 @@ class RegistrationProfilePatch(TypedDict, total=False):
     """When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>,
     and each save of the profile updates it. Setting it to 0 deletes that entry.
     """
+    shutdown: bool
+    """Shutdown after deployment. The computer powers off when the deploy task that this profile
+    makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not
+    change.
+    """
 
 
-class RegistrationProfileReplace(TypedDict):
+class _RegistrationProfileReplaceRequired(TypedDict):
     name: str
     slug: str
     description: str
@@ -9163,6 +9181,14 @@ class RegistrationProfileReplace(TypedDict):
     manageMenu: bool
     """When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>,
     and each save of the profile updates it. Setting it to 0 deletes that entry.
+    """
+
+
+class RegistrationProfileReplace(_RegistrationProfileReplaceRequired, total=False):
+    shutdown: bool
+    """Shutdown after deployment. The computer powers off when the deploy task that this profile
+    makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not
+    change.
     """
 
 
@@ -13205,6 +13231,7 @@ class RegistrationProfileFilter(TypedDict, total=False):
     menuId: IntegerFilter
     createdTime: DateFilter
     createdBy: TextFilter
+    shutdown: BooleanFilter
 
 
 class _RegistrationProfilePartialRequired(TypedDict):
@@ -13227,6 +13254,7 @@ class RegistrationProfilePartial(_RegistrationProfilePartialRequired, total=Fals
     menuId: int | None
     createdTime: str | None
     createdBy: str
+    shutdown: bool
     etag: str
 
 

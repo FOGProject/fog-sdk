@@ -2907,7 +2907,7 @@ export const resourceTable: ResourceTable = {
   },
   registrationProfiles: {
     path: '/registration-profiles',
-    writable: ['name', 'slug', 'description', 'mask', 'imageId', 'productKey', 'deploy', 'enabled', 'manageMenu'],
+    writable: ['name', 'slug', 'description', 'mask', 'imageId', 'productKey', 'deploy', 'enabled', 'manageMenu', 'shutdown'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
       create: { kind: 'create', method: 'POST', path: '', body: true },

@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.7114",
+        "x-fog-version": "1.9.0-beta.7440",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -115588,6 +115588,9 @@
                                 },
                                 "createdBy": {
                                     "$ref": "#/components/schemas/TextFilter"
+                                },
+                                "shutdown": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
                             "additionalProperties": false
@@ -157097,6 +157100,11 @@
                         "type": "string",
                         "maxLength": 50
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change."
+                    },
                     "etag": {
                         "readOnly": true,
                         "type": "string",
@@ -157156,6 +157164,11 @@
                         "type": "boolean",
                         "default": true,
                         "description": "When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile updates it. Setting it to 0 deletes that entry."
+                    },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change."
                     }
                 },
                 "additionalProperties": false,
@@ -157182,6 +157195,7 @@
                     "menuId",
                     "createdTime",
                     "createdBy",
+                    "shutdown",
                     "etag"
                 ]
             },
@@ -157285,6 +157299,11 @@
                         "type": "string",
                         "maxLength": 50
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change."
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -157371,6 +157390,11 @@
                         "type": "string",
                         "maxLength": 50
                     },
+                    "shutdown": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change."
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -157405,6 +157429,7 @@
                     "manageMenu",
                     "createdTime",
                     "createdBy",
+                    "shutdown",
                     "-id",
                     "-name",
                     "-slug",
@@ -157416,7 +157441,8 @@
                     "-enabled",
                     "-manageMenu",
                     "-createdTime",
-                    "-createdBy"
+                    "-createdBy",
+                    "-shutdown"
                 ]
             },
             "Role": {

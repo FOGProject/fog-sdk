@@ -5959,6 +5959,8 @@ export interface RegistrationProfile {
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   createdTime: string | null;
   createdBy: string;
+  /** Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change. */
+  shutdown: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -5976,6 +5978,8 @@ export interface RegistrationProfileCreate {
   enabled?: boolean;
   /** When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile updates it. Setting it to 0 deletes that entry. */
   manageMenu?: boolean;
+  /** Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change. */
+  shutdown?: boolean;
 }
 
 export type RegistrationProfileField =
@@ -5993,6 +5997,7 @@ export type RegistrationProfileField =
   | 'menuId'
   | 'createdTime'
   | 'createdBy'
+  | 'shutdown'
   | 'etag'
   | (string & {});
 
@@ -6013,6 +6018,8 @@ export interface RegistrationProfilePatch {
   enabled?: boolean;
   /** When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile updates it. Setting it to 0 deletes that entry. */
   manageMenu?: boolean;
+  /** Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change. */
+  shutdown?: boolean;
 }
 
 export interface RegistrationProfileReplace {
@@ -6026,6 +6033,8 @@ export interface RegistrationProfileReplace {
   enabled: boolean;
   /** When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile updates it. Setting it to 0 deletes that entry. */
   manageMenu: boolean;
+  /** Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has no effect when `deploy` is off. The host and its later tasks do not change. */
+  shutdown?: boolean;
 }
 
 export type RegistrationProfileSortField =
@@ -6041,6 +6050,7 @@ export type RegistrationProfileSortField =
   | 'manageMenu'
   | 'createdTime'
   | 'createdBy'
+  | 'shutdown'
   | '-id'
   | '-name'
   | '-slug'
@@ -6053,6 +6063,7 @@ export type RegistrationProfileSortField =
   | '-manageMenu'
   | '-createdTime'
   | '-createdBy'
+  | '-shutdown'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -9562,6 +9573,7 @@ export interface RegistrationProfileFilter {
   menuId?: IntegerFilter;
   createdTime?: DateFilter;
   createdBy?: TextFilter;
+  shutdown?: BooleanFilter;
 }
 
 export interface SettingFilter {

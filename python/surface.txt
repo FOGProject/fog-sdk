@@ -4257,6 +4257,7 @@ models.Regprofile
     menu_id: Optional[StrictInt] as menuID
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     groups: Optional[Any]
@@ -4276,6 +4277,7 @@ models.RegprofileJoin
     menu_id: Optional[StrictInt] as menuID
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     groups: Optional[Any]
@@ -4299,6 +4301,7 @@ models.RegprofileUpdate
     menu_id: Optional[StrictInt] as menuID
     created_time: Optional[datetime] as createdTime
     created_by: Optional[Annotated[str, Field(strict=True, max_length=50)]] as createdBy
+    shutdown: Optional[StrictBool]
     mainlink: Optional[StrictStr]
     image_link: Optional[StrictStr] as imageLink
     groups: Optional[Any]
@@ -5487,6 +5490,8 @@ models.SystemAgentpoll200ResponseStateTaskWinpeConfig
     web: StrictStr*
     pin: StrictStr*
     protocol: StrictStr*
+    fogmac: Optional[StrictStr]
+    fogtaskid: Optional[StrictStr]
 models.SystemAgentpoll200ResponseStateTaskWinpeFiles
     wim: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
     sdi: SystemAgentpoll200ResponseStateTaskWinpeFilesWim*
