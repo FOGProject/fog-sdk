@@ -1411,10 +1411,14 @@ export interface GroupTaskStart {
   generation?: number;
   /** The image every host receives. */
   imageId?: number;
-  /** For a host that has a queued task: exclude the host, or replace the task. */
+  /** For a host that has a queued task: exclude the host, or replace the task. With `reportTaskConflicts: true` the request answers 400. */
   conflicts?: GroupConflicts;
   /** Multicast only: start one session for each storage group. */
   splitByStorageGroup?: boolean;
+  /** Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire target set. It cannot go with `conflicts`: the request then answers 400. */
+  reportTaskConflicts?: boolean;
+  /** With reportTaskConflicts enabled, use exactly these reachable group members. */
+  targetHostIds?: number[];
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3031,6 +3035,8 @@ export interface HostTaskStart {
   sessionJoin?: boolean;
   /** Deploy only, unicast or multicast. Select an archived generation of the image the task deploys. A multicast needs a capture manifest for it, and always starts a new session. Omit for Current. */
   generation?: number;
+  /** Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire target set. */
+  reportTaskConflicts?: boolean;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -5759,6 +5765,8 @@ export type ProblemCode =
   | 'image_generation.not_found'
   | 'image_partition_type.not_found'
   | 'image_restore.not_found'
+  | 'image_store.invalid'
+  | 'image_store.not_found'
   | 'image_type.not_found'
   | 'image_verification.not_found'
   | 'imagetransfer.engine_unsupported'
@@ -5824,6 +5832,8 @@ export type ProblemCode =
   | 'storagenode.unavailable'
   | 'sync_path.not_found'
   | 'sync_path_association.not_found'
+  | 'task.active_conflict'
+  | 'task.confirmation_changed'
   | 'task.not_found'
   | 'task_log.not_found'
   | 'task_state.not_found'
@@ -7441,6 +7451,8 @@ export interface StorageNode {
   pullHttps: boolean;
   acceptUpload: boolean;
   isExternal: boolean;
+  replicationIp: string;
+  replicationFallback: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -7476,6 +7488,8 @@ export interface StorageNodeCreate {
   pullHttps?: boolean;
   acceptUpload?: boolean;
   isExternal?: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export type StorageNodeField =
@@ -7507,6 +7521,8 @@ export type StorageNodeField =
   | 'pullHttps'
   | 'acceptUpload'
   | 'isExternal'
+  | 'replicationIp'
+  | 'replicationFallback'
   | 'etag'
   | (string & {});
 
@@ -7547,6 +7563,8 @@ export interface StorageNodePatch {
   pullHttps?: boolean;
   acceptUpload?: boolean;
   isExternal?: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export interface StorageNodeReplace {
@@ -7580,6 +7598,8 @@ export interface StorageNodeReplace {
   pullHttps: boolean;
   acceptUpload: boolean;
   isExternal: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export type StorageNodeSortField =
@@ -7611,6 +7631,8 @@ export type StorageNodeSortField =
   | 'pullHttps'
   | 'acceptUpload'
   | 'isExternal'
+  | 'replicationIp'
+  | 'replicationFallback'
   | '-id'
   | '-name'
   | '-description'
@@ -7639,6 +7661,8 @@ export type StorageNodeSortField =
   | '-pullHttps'
   | '-acceptUpload'
   | '-isExternal'
+  | '-replicationIp'
+  | '-replicationFallback'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -7965,6 +7989,17 @@ export interface TaskReplace {
   stateChangedTime: string | null;
   multicastSessionId: number | null;
   firmwareFirst: boolean;
+}
+
+export interface TaskScreen {
+  rows: number;
+  cols: number;
+  /** The seconds since FOS sent the screen. */
+  age: number;
+  /** True when the task ended, so this is its last screen. */
+  ended: boolean;
+  /** One list for each row. Each entry is a run of one color: the text, then the color as a VGA attribute from 0 to 127. */
+  lines: Array<Array<Array<string | number>>>;
 }
 
 export type TaskSortField =
@@ -9340,6 +9375,8 @@ export interface StorageNodeFilter {
   pullHttps?: BooleanFilter;
   acceptUpload?: BooleanFilter;
   isExternal?: BooleanFilter;
+  replicationIp?: TextFilter;
+  replicationFallback?: BooleanFilter;
 }
 
 export interface SyncPathFilter {

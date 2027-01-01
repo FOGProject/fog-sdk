@@ -112,6 +112,10 @@ export const errorFamilies = [
     class: 'FogConflictError'
   },
   {
+    match: 'image_store.invalid',
+    class: 'FogRequestError'
+  },
+  {
     match: 'storage_pool.conflict',
     class: 'FogConflictError'
   },

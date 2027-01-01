@@ -172,6 +172,7 @@
         'Get-FgV2SyncPathAssociation'
         'Get-FgV2Task'
         'Get-FgV2TaskLog'
+        'Get-FgV2TaskScreen'
         'Get-FgV2TaskState'
         'Get-FgV2TaskType'
         'Get-FgV2User'

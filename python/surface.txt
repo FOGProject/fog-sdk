@@ -33,6 +33,7 @@ export HostusersessionApi
 export ImageApi
 export ImageassociationApi
 export ImagepartitiontypeApi
+export ImagestoreApi
 export ImagetransferApi
 export ImagetypeApi
 export InitrdApi
@@ -271,6 +272,10 @@ export Imagepartitiontype
 export ImagepartitiontypeJoin
 export ImagepartitiontypePage
 export ImagepartitiontypeUpdate
+export ImagestoreList200Response
+export ImagestoreList200ResponseStoresInner
+export ImagestoreList200ResponseStoresInnerFoldersInner
+export ImagestoreRenameRequest
 export ImagetransferGetFirmwareCache200Response
 export ImagetransferGetFirmwareCache200ResponseFilesValue
 export ImagetransferGetSharedSettings200Response
@@ -445,6 +450,7 @@ export StoragegroupJoin
 export StoragegroupPage
 export StoragegroupUpdate
 export Storagenode
+export StoragenodeCreatePool201Response
 export StoragenodeCreatePoolRequest
 export StoragenodeDeletePool200Response
 export StoragenodeJoin
@@ -467,6 +473,8 @@ export SystemAgentenroll200Response
 export SystemAgentenroll202Response
 export SystemAgentenroll409Response
 export SystemAgentenrollRequest
+export SystemAgentenrollmentdecideRequest
+export SystemAgentenrollments200Response
 export SystemAgentfeatures200Response
 export SystemAgentidentitycheck200Response
 export SystemAgentidentitycheck200ResponseIdentity
@@ -506,6 +514,8 @@ export SystemAgentresultRequestItem
 export SystemAgentseatremoveRequest
 export SystemFostaskprogress200Response
 export SystemFostaskprogressRequest
+export SystemFostaskscreen200Response
+export SystemFostaskscreenRequest
 export SystemGetBandwidth200Response
 export SystemGetInfo200Response
 export SystemGetInfo200ResponseApiVersionsInner
@@ -964,6 +974,10 @@ api.ImagepartitiontypeApi
     imagepartitiontype_patch(id*: StrictInt, imagepartitiontype_update*: Annotated[ImagepartitiontypeUpdate], if_match: Annotated[Optional[StrictStr]]) -> Imagepartitiontype
     imagepartitiontype_search(item*: Annotated[StrictStr], start: Annotated[Optional[Annotated[int, Field(strict=True, ge=0)]]], length: Annotated[Optional[StrictInt]]) -> ImagepartitiontypePage
     imagepartitiontype_update(id*: StrictInt, imagepartitiontype_update*: Annotated[ImagepartitiontypeUpdate], if_match: Annotated[Optional[StrictStr]]) -> Imagepartitiontype
+api.ImagestoreApi
+    imagestore_get(id*: StrictInt) -> ImagestoreList200ResponseStoresInner
+    imagestore_list() -> ImagestoreList200Response
+    imagestore_rename(id*: StrictInt, imagestore_rename_request*: ImagestoreRenameRequest) -> ImagestoreList200ResponseStoresInner
 api.ImagetransferApi
     imagetransfer_get_firmware_cache(file: Optional[StrictStr]) -> ImagetransferGetFirmwareCache200Response
     imagetransfer_get_shared_settings() -> ImagetransferGetSharedSettings200Response
@@ -1427,7 +1441,7 @@ api.StoragegroupApi
 api.StoragenodeApi
     storagenode_count(filter: Annotated[Optional[StrictStr]]) -> AgentwakeCount200Response
     storagenode_create(storagenode*: Annotated[Storagenode], idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> Storagenode
-    storagenode_create_pool(id*: StrictInt, storagenode_create_pool_request*: StoragenodeCreatePoolRequest, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> StoragenodeListPools200ResponsePoolsInner
+    storagenode_create_pool(id*: StrictInt, storagenode_create_pool_request*: StoragenodeCreatePoolRequest, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]]) -> StoragenodeCreatePool201Response
     storagenode_delete(id*: StrictInt, if_match: Annotated[Optional[StrictStr]]) -> None
     storagenode_delete_pool(id*: StrictInt, pool_id*: Annotated[StrictInt]) -> StoragenodeDeletePool200Response
     storagenode_export() -> GroupExport200Response
@@ -1458,6 +1472,8 @@ api.SyncpathassociationApi
     syncpathassociation_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
 api.SystemApi
     system_agentenroll(system_agentenroll_request*: SystemAgentenrollRequest) -> SystemAgentenroll200Response
+    system_agentenrollmentdecide(id*: StrictInt, action*: StrictStr, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]], system_agentenrollmentdecide_request: Optional[SystemAgentenrollmentdecideRequest]) -> None
+    system_agentenrollments(state: Optional[StrictStr]) -> SystemAgentenrollments200Response
     system_agentfeatures() -> SystemAgentfeatures200Response
     system_agentidentitycheck(system_agentidentitycheck_request*: SystemAgentidentitycheckRequest) -> SystemAgentidentitycheck200Response
     system_agentpayload(capability*: StrictStr, id*: StrictInt) -> bytes
@@ -1470,6 +1486,7 @@ api.SystemApi
     system_delete_saved_filter(id*: Annotated[StrictInt]) -> SystemUpdateSavedFilter200Response
     system_export() -> str
     system_fostaskprogress(system_fostaskprogress_request: Optional[SystemFostaskprogressRequest]) -> SystemFostaskprogress200Response
+    system_fostaskscreen(system_fostaskscreen_request: Optional[SystemFostaskscreenRequest]) -> SystemFostaskscreen200Response
     system_get_bandwidth(dev*: Annotated[StrictStr]) -> SystemGetBandwidth200Response
     system_get_info() -> SystemGetInfo200Response
     system_get_metrics() -> str
@@ -3330,6 +3347,22 @@ models.ImagepartitiontypeUpdate
     type: Optional[Annotated[str, Field(strict=True, max_length=10)]]
     mainlink: Optional[StrictStr]
     additional_properties: Dict[str, Any]
+models.ImagestoreList200Response
+    stores: Optional[List[ImagestoreList200ResponseStoresInner]]
+models.ImagestoreList200ResponseStoresInner
+    id: Optional[StrictInt]
+    name: Optional[StrictStr]
+    named: Optional[StrictBool]
+    min_free: Optional[Annotated[int, Field(strict=True, ge=0)]] as minFree
+    folders: Optional[List[ImagestoreList200ResponseStoresInnerFoldersInner]]
+models.ImagestoreList200ResponseStoresInnerFoldersInner
+    node_id: Optional[StrictInt] as nodeID
+    node_name: Optional[StrictStr] as nodeName
+    node_enabled: Optional[StrictBool] as nodeEnabled
+    path: Optional[StrictStr]
+models.ImagestoreRenameRequest
+    name: Optional[Annotated[str, Field(strict=True, max_length=250)]]
+    min_free: Optional[Annotated[int, Field(strict=True, ge=0)]] as minFree
 models.ImagetransferGetFirmwareCache200Response
     files: Dict[str, ImagetransferGetFirmwareCache200ResponseFilesValue]*
 models.ImagetransferGetFirmwareCache200ResponseFilesValue
@@ -5151,6 +5184,8 @@ models.Storagenode
     pull_https: Optional[StrictBool] as pullHttps
     accept_upload: Optional[StrictBool] as acceptUpload
     is_external: Optional[StrictBool] as isExternal
+    replication_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as replicationIP
+    replication_fallback: Optional[StrictBool] as replicationFallback
     storagegroup_name: Optional[Any] as storagegroupName
     clientload: Optional[Any]
     mainlink: Optional[StrictStr]
@@ -5163,6 +5198,20 @@ models.Storagenode
     location_url: Optional[Any]
     online: Optional[Any]
     additional_properties: Dict[str, Any]
+models.StoragenodeCreatePool201Response
+    id: Optional[StrictInt]
+    node_id: Optional[StrictInt] as nodeID
+    path: Optional[StrictStr]
+    ftppath: Optional[StrictStr]
+    own: Optional[StrictBool]
+    filesystem_uuid: Optional[StrictStr] as filesystemUUID
+    default: Optional[StrictBool]
+    enabled: Optional[StrictBool]
+    min_free: Optional[Annotated[int, Field(strict=True, ge=0)]] as minFree
+    images: Optional[StrictInt]
+    generations: Optional[StrictInt]
+    state: Optional[StoragenodeListPools200ResponsePoolsInnerState]
+    notice: Optional[StrictStr]
 models.StoragenodeCreatePoolRequest
     path: Annotated[str, Field(min_length=1, strict=True)]*
     min_free: Optional[Annotated[int, Field(strict=True, ge=0)]] as minFree
@@ -5200,6 +5249,8 @@ models.StoragenodeJoin
     pull_https: Optional[StrictBool] as pullHttps
     accept_upload: Optional[StrictBool] as acceptUpload
     is_external: Optional[StrictBool] as isExternal
+    replication_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as replicationIP
+    replication_fallback: Optional[StrictBool] as replicationFallback
     storagegroup_name: Optional[Any] as storagegroupName
     clientload: Optional[Any]
     mainlink: Optional[StrictStr]
@@ -5273,6 +5324,8 @@ models.StoragenodeUpdate
     pull_https: Optional[StrictBool] as pullHttps
     accept_upload: Optional[StrictBool] as acceptUpload
     is_external: Optional[StrictBool] as isExternal
+    replication_ip: Optional[Annotated[str, Field(strict=True, max_length=45)]] as replicationIP
+    replication_fallback: Optional[StrictBool] as replicationFallback
     storagegroup_name: Optional[Any] as storagegroupName
     clientload: Optional[Any]
     mainlink: Optional[StrictStr]
@@ -5401,6 +5454,12 @@ models.SystemAgentenrollRequest
     token: Optional[StrictStr]
     protocol in [1]
     features in ['directory-join-target-v1']
+models.SystemAgentenrollmentdecideRequest
+    decision_version: Optional[StrictStr] as decisionVersion
+    host_id: Optional[StrictInt] as hostID
+models.SystemAgentenrollments200Response
+    data: Optional[List[Dict[str, Any]]]
+    msg: Optional[StrictStr]
 models.SystemAgentfeatures200Response
     status: Optional[StrictStr]
     features: Optional[List[StrictStr]]
@@ -5645,6 +5704,16 @@ models.SystemFostaskprogressRequest
     percent: Optional[Union[Annotated[float, Field(le=100, strict=True, ge=0)], Annotated[int, Field(le=100, strict=True, ge=0)]]]
     link_mbps: Optional[Annotated[int, Field(le=400000, strict=True, ge=1)]]
     partition_bytes: Optional[Annotated[int, Field(strict=True, ge=1)]]
+models.SystemFostaskscreen200Response
+    status: Optional[StrictStr]
+    next_s: Optional[StrictInt]
+    status in ['ok']
+models.SystemFostaskscreenRequest
+    mac: StrictStr*
+    fogreporttoken: StrictStr*
+    rows: Annotated[int, Field(le=300, strict=True, ge=1)]*
+    cols: Annotated[int, Field(le=600, strict=True, ge=1)]*
+    screen: Annotated[str, Field(strict=True, max_length=262144)]*
 models.SystemGetBandwidth200Response
     dev: StrictStr*
     rx: Union[StrictFloat, StrictInt]*

@@ -5,6 +5,7 @@
 
 import type {
   CallOptions,
+  ConfirmOptions,
   CreateMethods,
   DeleteMethods,
   GetMethods,
@@ -530,6 +531,7 @@ import type {
   TaskLogSortField,
   TaskPatch,
   TaskReplace,
+  TaskScreen,
   TaskSortField,
   TaskState,
   TaskStateCreate,
@@ -633,8 +635,10 @@ export interface TasksResource {
   modify: ModifyMethods<Task, TaskPatch, Task>['modify'];
   /** Delete an object. Send `If-Match` to delete the object only when it is still the version that you read. */
   delete: DeleteMethods['delete'];
+  /** Get the last screen of a task. Answers the last text screen that FOS sent for the task. A read of an active task counts as a person who looks, so FOS sends faster. The last screen of a task that ended is deleted 7 days after FOS sent it. A task with no screen answers 404, as a missing task does. */
+  getScreen(id: number, options?: CallOptions): Promise<Result<TaskScreen>>;
   /** Cancel. The answer is a 409 when nothing is active. A cancel keeps the task and moves it to a final state. It also cancels the snapin job and frees the multicast session, so it is not a write of stateId. */
-  cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
+  cancel(id: number, options?: ConfirmOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface TaskLogsResource {
@@ -2155,6 +2159,7 @@ export const resourceTable: ResourceTable = {
       replace: { kind: 'replace', method: 'PUT', path: '/{id}', id: true, body: true },
       patch: { kind: 'patch', method: 'PATCH', path: '/{id}', id: true, body: true },
       delete: { kind: 'delete', method: 'DELETE', path: '/{id}', id: true },
+      getScreen: { kind: 'read', method: 'GET', path: '/{id}/screen', id: true },
       cancel: { kind: 'action', method: 'POST', path: '/{id}/actions/cancel', id: true },
     },
   },
@@ -2609,7 +2614,7 @@ export const resourceTable: ResourceTable = {
   },
   storageNodes: {
     path: '/storage-nodes',
-    writable: ['name', 'description', 'isMaster', 'storageGroupId', 'isEnabled', 'isGraphEnabled', 'path', 'ftpPath', 'bitrate', 'helloInterval', 'snapinPath', 'sslPath', 'ip', 'maxClients', 'user', 'pass', 'key', 'interface', 'bandwidth', 'webroot', 'graphColor', 'sshPort', 'ftpPort', 'imagingBudget', 'serveHttps', 'pullHttps', 'acceptUpload', 'isExternal'],
+    writable: ['name', 'description', 'isMaster', 'storageGroupId', 'isEnabled', 'isGraphEnabled', 'path', 'ftpPath', 'bitrate', 'helloInterval', 'snapinPath', 'sslPath', 'ip', 'maxClients', 'user', 'pass', 'key', 'interface', 'bandwidth', 'webroot', 'graphColor', 'sshPort', 'ftpPort', 'imagingBudget', 'serveHttps', 'pullHttps', 'acceptUpload', 'isExternal', 'replicationIp', 'replicationFallback'],
     masked: ['pass', 'key'],
     operations: {
       list: { kind: 'list', method: 'GET', path: '' },
