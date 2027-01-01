@@ -88,7 +88,7 @@ def mock() -> Iterator[str]:
                 break
         else:
             pytest.fail(f"Prism ended: {log[-2000:]}")
-        # Prism logs each request. Keep its pipe from blocking later requests.
+        # A full stdout pipe stops Prism from answering the remaining requests.
         drain = Thread(target=child.stdout.read, daemon=True)
         drain.start()
         yield found[1]
@@ -157,7 +157,7 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             own = by_path.get(path) if verb == "get" else None
             resource = own or by_path.get(base)
             resource = resource or by_path[max(filter(base.startswith, by_path), key=len)]
-            args: list[Any] = [1] if has_id else []
+            args: list[Any] = [1 for _ in re.finditer(r"\{[a-zA-Z][a-zA-Z0-9]*\}", path)]
             match: dict[str, Any] = {}
             request_body = op.get("requestBody", {})
             content = request_body.get("content")

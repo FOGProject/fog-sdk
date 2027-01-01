@@ -49,6 +49,8 @@ const TAKEN = new Set([
 // The help of the parameters that are no field of an object.
 const HELP = {
   Id: 'The id of the object. A piped object of the same kind gives its own.',
+  ProfileId: 'The id of the BIOS profile within the hardware model.',
+  RevisionId: 'The id of the revision within the BIOS profile.',
   IfNoneMatch: 'An ETag. When the object still has it, the function writes an object with NotModified = $true.',
   Filter: "A hashtable of the fields and what they must match, such as @{ name = @{ like = 'lab*' } }.",
   Sort: "The fields to sort by. A minus sign turns the order around, such as '-name'.",
@@ -311,11 +313,14 @@ export function emit(model) {
     for (const op of resource.operations) {
       if (op.kind === 'list' || op.kind === 'get') continue;
       const at = `#/paths/${op.path}`;
+      const pathParameters = (op.pathParameters ?? []).map((name) =>
+        option(pascal(name), '[Parameter(Mandatory)]', '[AllowNull()]'));
+      const pathExample = pathParameters.map(({ name }) => `-${name} 1`).join(' ');
       if (op.kind === 'read' && op.hasId) {
         // A part of one object. The verb of the function says "Get" already.
         const name = `Get-FgV2${resource.noun}${pascal(op.name).replace(/^Get(?=[A-Z])/, '')}`;
         add(at, name, {
-          ops: [op], parameters: [oneId, ...shared], example: `${name} -Id 1`,
+          ops: [op], parameters: [oneId, ...pathParameters, ...shared], example: `${name} -Id 1 ${pathExample}`.trimEnd(),
           body: each(resource.path, [call('Write-FgResource', "'GET'", quote(op.path))]),
         });
         continue;
@@ -353,6 +358,7 @@ export function emit(model) {
       const conditional = op.ifMatch;
       const parameters = [
         ...(op.hasId ? [oneId] : []),
+        ...pathParameters,
         ...fields.filter((f) => f.required),
         ...fields.filter((f) => !f.required),
         ...(conditional ? [
@@ -368,8 +374,9 @@ export function emit(model) {
         ] : []),
         ...shared,
       ];
-      const attributes = ['SupportsShouldProcess', ...(op.kind === 'delete' ? ["ConfirmImpact = 'High'"] : [])];
-      const target = `"${op.path.replace('{id}', '$Id')}"`;
+      const attributes = ['SupportsShouldProcess', ...(op.method === 'DELETE' ? ["ConfirmImpact = 'High'"] : [])];
+      const target = pathParameters.length
+        ? `(Resolve-FgPath ${quote(op.path)} $PSBoundParameters)` : `"${op.path.replace('{id}', '$Id')}"`;
       const args = [quote(op.method), quote(op.path)];
       if (op.multipart) args.push('-Multipart');
       if (op.requestSchema) args.push('-Field', listed(fields.map((f) => f.spec)));
@@ -384,7 +391,8 @@ export function emit(model) {
         ops: [op],
         attributes,
         parameters,
-        example: [name, ...(op.hasId ? ['-Id 1'] : []), ...shown.map((f) => `-${f.name} ${example(f.type)}`)].join(' '),
+        example: [name, ...(op.hasId ? ['-Id 1'] : []), ...(pathExample ? [pathExample] : []),
+          ...shown.map((f) => `-${f.name} ${example(f.type)}`)].join(' '),
         body: op.hasId ? each(resource.path, body) : body,
       });
 
