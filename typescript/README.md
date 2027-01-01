@@ -43,6 +43,14 @@ one in the body, or the `ETag` header when FOG sends none in the body. A list
 entry has an `etag` only when FOG sends one in the body. If it has none, get the
 object first.
 
+`ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
+`fog.resource('/ext/widgets')` reaches a plugin resource, and
+`fog.request(method, path, options)` reaches any v2 path.
+`verifyWebhook(rawBody, headers, secrets)` checks a delivery and returns a
+`FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
+the type of that event. The event types are the bodies of a webhook with
+`apiVersion: v2`.
+
 ## A task conflict
 
 `startTask` with `reportTaskConflicts: true` raises a `FogConflictError` with the
@@ -66,14 +74,6 @@ A `taskConfirmation` that is `undefined` is not given: no
 `FOG-Task-Confirmation` is sent, and the cancel runs without the check. A `null`
 or a blank one raises. A client that was generated from a FOG document without
 task conflicts does not have these options in its types.
-
-`ClientCredentials(clientId, clientSecret, scope?)` is the other credential.
-`fog.resource('/ext/widgets')` reaches a plugin resource, and
-`fog.request(method, path, options)` reaches any v2 path.
-`verifyWebhook(rawBody, headers, secrets)` checks a delivery and returns a
-`FogEvent`. `isKnownEvent(event)` narrows it, so a check of `event.type` gives
-the type of that event. The event types are the bodies of a webhook with
-`apiVersion: v2`.
 
 ## Operations that answer with a secret
 
