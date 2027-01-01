@@ -47,6 +47,7 @@ const PARAMETERS = {
   'header Idempotency-Key': 'idempotencyKey',
   'header If-Match': 'ifMatch',
   'header If-None-Match': 'ifNoneMatch',
+  'header FOG-Task-Confirmation': 'taskConfirmation',
 };
 // What the clients handle on each kind of operation, and what they always send
 // there. Nothing else may be on it, and none of these may be required. A POST
@@ -55,7 +56,7 @@ const HANDLED = {
   list: ['query cursor', 'query limit', 'query fields', 'query sort', 'query filter'],
   get: ['query fields', 'header If-None-Match'],
   create: ['header Idempotency-Key'],
-  action: ['header Idempotency-Key'],
+  action: ['header Idempotency-Key', 'header FOG-Task-Confirmation'],
   put: ['header If-Match'],
   replace: ['header If-Match'],
   patch: ['header If-Match'],
@@ -617,6 +618,7 @@ export function read(source, config) {
         subPath: owned ? '' : subPath,
         hasId,
         ifMatch: has('ifMatch'),
+        taskConfirmation: has('taskConfirmation'),
         itemSchema,
         requestSchema,
         responseSchema,

@@ -35,6 +35,7 @@ export {
 } from './core/errors.js';
 export type {
   CallOptions,
+  ConfirmOptions,
   CreateMethods,
   DeleteMethods,
   GetMethods,

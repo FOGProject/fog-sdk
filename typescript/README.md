@@ -51,6 +51,30 @@ object first.
 the type of that event. The event types are the bodies of a webhook with
 `apiVersion: v2`.
 
+## A task conflict
+
+`startTask` with `reportTaskConflicts: true` raises a `FogConflictError` with the
+code `task.active_conflict` when a task is in the way. The confirmation of each
+one is in the body, at `conflicts[].actions.cancelConfirmation`. Show the task to
+the user, and cancel it only after the user agrees:
+
+```ts
+try {
+  await fog.hosts.startTask(5, { taskTypeId: 1, reportTaskConflicts: true });
+} catch (error) {
+  if (!(error instanceof FogConflictError) || error.code !== 'task.active_conflict') throw error;
+  for (const { existingTask, actions } of JSON.parse(error.body).conflicts ?? []) {
+    const taskConfirmation = actions.cancelConfirmation; // absent when you may not cancel
+    if (taskConfirmation) await fog.tasks.cancel(existingTask.id, { taskConfirmation });
+  }
+}
+```
+
+A `taskConfirmation` that is `undefined` is not given: no
+`FOG-Task-Confirmation` is sent, and the cancel runs without the check. A `null`
+or a blank one raises. A client that was generated from a FOG document without
+task conflicts does not have these options in its types.
+
 ## Operations that answer with a secret
 
 | Method | Secret field |

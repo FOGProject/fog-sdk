@@ -208,6 +208,43 @@ Describe 'faults' {
         $stub.Requests.Count | Should -Be 0
     }
 
+    # Through the core: the generated cancel has the parameter when the pinned document does.
+    It 'DT-3 -TaskConfirmation is sent as FOG-Task-Confirmation, and <Name> raises' -ForEach @(
+        @{ Name = 'a blank one'; Value = '  '; Match = 'FOG-Task-Confirmation is empty' }
+        @{ Name = '$null'; Value = $null; Match = 'FOG-Task-Confirmation' }
+    ) {
+        $send = {
+            param($Bound)
+            Send-FgCall (Resolve-FgConnection $Bound) @{
+                Method = 'POST'; Path = '/tasks/5/actions/cancel'; Option = Get-FgOption $Bound
+            }
+        }
+        (Get-Raised { & $script:Module $send @{ TaskConfirmation = $Value } }).Exception.Message | Should -Match $Match
+        $stub.Requests.Count | Should -Be 0
+        Add-Step $stub @{ Status = 204 } @{ Status = 204 }
+        $null = & $script:Module $send @{ TaskConfirmation = 'abc123' }
+        $null = & $script:Module $send @{}
+        $stub.Requests[0].Headers['FOG-Task-Confirmation'] | Should -Be 'abc123'
+        $stub.Requests[1].Headers['FOG-Task-Confirmation'] | Should -BeNullOrEmpty
+    }
+
+    # Existing behavior that stays: an error keeps the raw body.
+    It 'ER-2 the extra members of a task conflict stay in the Body of the error' {
+        $extra = @{
+            requestedTask = @{ typeId = 1 }; conflicts = @(@{ host = @{ id = 5 } }); targetHostIds = @(5)
+            otherConflicts = $true
+        }
+        Add-Step $stub (Get-Problem 409 'task.active_conflict' @{} $extra)
+        $failure = (Get-Raised { Invoke-FgV2HostStartTask -Id 5 -TaskTypeId 1 }).Exception
+        $failure.GetType().Name | Should -Be 'FogConflictError'
+        $failure.Code | Should -Be 'task.active_conflict'
+        $body = $failure.Body | ConvertFrom-Json
+        $body.requestedTask.typeId | Should -Be 1
+        $body.conflicts[0].host.id | Should -Be 5
+        $body.targetHostIds | Should -Be 5
+        $body.otherConflicts | Should -BeTrue
+    }
+
     It 'ER-2 a POST with no key clears LastIdempotencyKey' {
         Add-Step $stub $Good $Good
         $null = New-FgV2Host -Name one
