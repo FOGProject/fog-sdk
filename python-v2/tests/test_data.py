@@ -134,9 +134,10 @@ def test_dt_3_task_confirmation_is_sent_as_its_header(fog: FogClient, stub: Stub
     assert [r.headers.get("FOG-Task-Confirmation") for r in stub.requests] == ["abc123", None]
 
 
-def test_er_1_the_extra_members_of_a_task_conflict_are_in_the_body(
+def test_er_2_the_extra_members_of_a_task_conflict_stay_in_the_body(
     fog: FogClient, stub: Stub
 ) -> None:
+    """Existing behavior that stays: an error keeps the raw body."""
     extra = {
         "requestedTask": {"typeId": 1},
         "conflicts": [{"host": {"id": 5}}],

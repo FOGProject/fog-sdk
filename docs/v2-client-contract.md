@@ -52,7 +52,8 @@ sent" means that no request leaves the client.
 - **CL-7** `User-Agent` is `[appId ]fog-sdk-<lang>/<version> <runtime>/<version> (<os>)`.
 - **CL-8** `request(method, path, options)` reaches any v2 path with the same
   credentials, retries and errors. The query is an option, not part of the
-  path. All of these raise, and nothing is sent:
+  path. A generic call has no option for a task confirmation: it sends it as a
+  plain header, `FOG-Task-Confirmation`. All of these raise, and nothing is sent:
   - a path that does not start with exactly one `/`;
   - a path with a control character, a backslash, `?` or `#`;
   - a path that holds `%2f`, `%5c` or `%00`, in any letter case;
@@ -262,6 +263,11 @@ sent" means that no request leaves the client.
   | `request.conflict` | any | `FogConflictError` |
   | `resource.duplicate` | any | `FogConflictError` |
   | `imagetransfer.*` | any | `FogConflictError` |
+  | `snapintransfer.*` | any | `FogConflictError` |
+  | `storage_pool.conflict` | any | `FogConflictError` |
+  | `storage_pool.invalid` | any | `FogRequestError` |
+  | `task.active_conflict` | any | `FogConflictError` |
+  | `task.confirmation_changed` | any | `FogConflictError` |
   | `idempotency.*` | any | `FogIdempotencyError` |
   | `rate_limit.*` | any | `FogRateLimitError` |
   | `server.*` | any | `FogServerError` |
@@ -326,7 +332,10 @@ sent" means that no request leaves the client.
   have no guard. `null` in TypeScript and PowerShell raises too. A value that
   says "not given" (`undefined` in TypeScript, `None` in Python) sends no
   header. The cancel of a task takes `taskConfirmation`, which is sent as
-  `FOG-Task-Confirmation`, by the same rules.
+  `FOG-Task-Confirmation`, by the same rules. The reason for a blank one
+  differs: FOG does not read it as none, and answers 409
+  `task.confirmation_changed`. It is never a confirmation, so the client raises
+  before it sends.
 - **DT-4** `modify(id, change, {preconditionRetries})` changes an object safely.
   1. A caller's `If-Match` or `If-None-Match` header, in any letter case,
      raises and nothing is sent: `modify` owns them. Read the object. Call

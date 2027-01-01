@@ -169,7 +169,7 @@ export function emit(model) {
         // An optional body is an option: a call that sends none stays the same
         // when an operation gets one.
         if (op.requestSchema && !op.optionalBody) args.push(`body: ${use(op.requestSchema)}`);
-        // Each of these two extends CallOptions.
+        // MatchOptions and ConfirmOptions extend CallOptions, so each one replaces it.
         const guards = [
           ...(op.ifMatch ? [methods('MatchOptions')] : []),
           ...(op.taskConfirmation ? [methods('ConfirmOptions')] : []),

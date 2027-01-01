@@ -228,7 +228,8 @@ Describe 'faults' {
         $stub.Requests[1].Headers['FOG-Task-Confirmation'] | Should -BeNullOrEmpty
     }
 
-    It 'ER-1 the extra members of a task conflict are in the Body of the error' {
+    # Existing behavior that stays: an error keeps the raw body.
+    It 'ER-2 the extra members of a task conflict stay in the Body of the error' {
         $extra = @{
             requestedTask = @{ typeId = 1 }; conflicts = @(@{ host = @{ id = 5 } }); targetHostIds = @(5)
             otherConflicts = $true

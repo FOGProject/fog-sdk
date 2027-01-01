@@ -375,7 +375,8 @@ class Transport:
             sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
         if task_confirmation is not None:
             sent["FOG-Task-Confirmation"] = header_value("FOG-Task-Confirmation", task_confirmation)
-        # The server reads a blank one as none, so the write would have no guard.
+        # The server reads a blank If-Match or If-None-Match as none, so the write would have no
+        # guard. It answers a blank FOG-Task-Confirmation with 409 task.confirmation_changed.
         for name in ("If-Match", "If-None-Match", "FOG-Task-Confirmation"):
             if sent.get(name) == "":
                 give = "an ETag" if name.startswith("If-") else "its value"

@@ -35,7 +35,8 @@ const WIDTH = 120;
 // A field of that name gets "Field" behind it.
 const TAKEN = new Set([
   'Id', 'IfMatch', 'ETag', 'IfNoneMatch', 'IdempotencyKey', 'NoIdempotencyKey', 'Header', 'TimeoutSeconds', 'MaxRetries',
-  'TaskConfirmation', 'Connection', 'Verbose', 'Debug', 'ErrorAction', 'WarningAction', 'InformationAction', 'ProgressAction',
+  'TaskConfirmation', 'Connection', 'Verbose', 'Debug', 'ErrorAction', 'WarningAction', 'InformationAction',
+  'ProgressAction',
   'ErrorVariable', 'WarningVariable', 'InformationVariable', 'OutVariable', 'OutBuffer', 'PipelineVariable', 'WhatIf',
   'Confirm', 'UseTransaction', 'vb', 'db', 'ea', 'wa', 'infa', 'proga', 'ev', 'wv', 'iv', 'ov', 'ob', 'pv', 'wi', 'cf',
   'usetx', 'Args', 'ConsoleFileName', 'EnabledExperimentalFeatures', 'Error', 'Event', 'EventArgs', 'EventSubscriber',
@@ -61,8 +62,8 @@ const HELP = {
   IdempotencyKey: 'The key of the request, in place of a new one. With the key of a call that failed, the server does ' +
     'the work once. It is for one object.',
   NoIdempotencyKey: 'Sends no key. A call that gets no answer is then not sent again.',
-  TaskConfirmation: 'The cancelConfirmation of the task conflict that you reviewed. If the task has changed, the ' +
-    'function raises FogConflictError and cancels nothing.',
+  TaskConfirmation: 'The conflicts[].actions.cancelConfirmation of the task conflict that you reviewed. If the task ' +
+    'has changed, the function raises FogConflictError and cancels nothing.',
   Change: 'Gets the object, and returns a hashtable of only the fields to change.',
   PreconditionRetries: 'How often -Change is called again when the object changed meanwhile.',
   Header: 'A hashtable of more headers to send.',

@@ -304,7 +304,8 @@ test('DT-3 taskConfirmation is sent as FOG-Task-Confirmation, and a null or blan
   assert.deepEqual(server.requests.map((request) => request.headers['fog-task-confirmation']), ['abc123', undefined]);
 });
 
-test('ER-1 the extra members of a task conflict are in the body of the error', async (t) => {
+// Existing behavior that stays: an error keeps the raw body.
+test('ER-2 the extra members of a task conflict stay in the body of the error', async (t) => {
   const extra = { requestedTask: { typeId: 1 }, conflicts: [{ host: { id: 5 } }], targetHostIds: [5], otherConflicts: true };
   const server = await stub(t, problem(409, 'task.active_conflict', {}, extra));
   const error = await caught(client(server).hosts.startTask(5, { taskTypeId: 1, reportTaskConflicts: true }));

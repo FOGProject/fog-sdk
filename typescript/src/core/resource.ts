@@ -63,7 +63,7 @@ export interface MatchOptions extends CallOptions {
 }
 
 export interface ConfirmOptions extends CallOptions {
-  /** The cancelConfirmation of the task conflict that was reviewed. */
+  /** The `conflicts[].actions.cancelConfirmation` of the task conflict that was reviewed. */
   taskConfirmation?: string | undefined;
 }
 

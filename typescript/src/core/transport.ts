@@ -297,7 +297,8 @@ export class Transport {
     const give = (name: string) => (/^if-/i.test(name) ? 'an ETag' : 'its value');
     if (refused) throw new FogError(`${refused[0]} is null. Give ${give(refused[0])}, or leave it out.`);
     const base = headerSet(entries.filter((entry) => !conditional(entry) || (entry[1] as unknown) !== undefined));
-    // The server reads a blank one as none, so the write would have no guard (DT-3).
+    // The server reads a blank If-Match or If-None-Match as none, so the write would have no guard. It answers a
+    // blank FOG-Task-Confirmation with 409 task.confirmation_changed, and that is no confirmation either (DT-3).
     for (const name of ['If-Match', 'If-None-Match', 'FOG-Task-Confirmation']) {
       if (base.get(name)?.trim() === '') throw new FogError(`${name} is empty. Give ${give(name)}, or leave it out.`);
     }

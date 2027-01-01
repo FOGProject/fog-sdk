@@ -569,7 +569,8 @@ function Send-FgCall {
     if ($option.ContainsKey('TaskConfirmation')) {
         Add-FgHeader $headers 'FOG-Task-Confirmation' @{ Value = $option['TaskConfirmation'] }
     }
-    # The server reads a blank one as none, so the write would have no guard.
+    # The server reads a blank If-Match or If-None-Match as none, so the write would have no
+    # guard. It answers a blank FOG-Task-Confirmation with 409 task.confirmation_changed.
     foreach ($name in 'If-Match', 'If-None-Match', 'FOG-Task-Confirmation') {
         if ($headers.ContainsKey($name) -and $headers[$name] -ceq '') {
             $give = if ($name -like 'If-*') { 'an ETag' } else { 'its value' }
