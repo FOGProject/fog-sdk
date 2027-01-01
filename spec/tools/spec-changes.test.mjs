@@ -190,6 +190,7 @@ test('the text names both commits, and refuses a value that is not one', () => {
     { repo: 'https://example.com/a/b' },
     { repo: 'https://github.com/other/fogproject' },
     { documents: [{ api: 'v2', file: '../secret.json' }] },
+    { documents: [] },
   ];
   for (const value of wrong) assert.throws(() => body(old, { ...next, ...value }, probe, probe, names), /PROVENANCE/);
 });

@@ -85,8 +85,9 @@ Each night, the workflow `spec update` does steps 1 and 2 with the newest
 to `dev` and keeps it up to date. It never publishes.
 
 The pull request merges itself when its checks are green. It waits for a person
-when a name went away, when the overlay needs a decision, or when the generator
-has other warnings. What a person does then:
+when an operation, a schema or a name of a v1 client went away, when the overlay
+needs a decision, when the generator has other warnings, or after a commit of a
+person on its branch. What a person does then:
 
 1. Read the lists in the pull request. A removed operation, or a name that went
    away from a v1 client, can break users. The job writes the two files with
