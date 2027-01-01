@@ -3,7 +3,7 @@
     "info": {
         "title": "FOG Project API",
         "version": "1.2.0",
-        "x-fog-version": "1.10.0-beta.7573",
+        "x-fog-version": "1.10.0-beta.7618",
         "description": "Generated from this server's own routing and model metadata,\nso it describes the classes and routes THIS server exposes,\nincluding any a plugin has added.\n\nEnable under FOG Configuration > FOG Settings > API System.\nPreferred: issue an API token from the API tab and send it\nas `Authorization: Bearer <token>`, which needs nothing\nelse. These are `fog_` prefixed, hashed at rest and shown\nonce; a user may hold several, each revocable on its own.\nThey are a separate credential from the per-user token that\n`fog-user-token` carries, which Bearer does not accept.\nOtherwise the `fog-api-token` (server-wide) header is\nrequired, plus one caller identity -- either the\n`fog-user-token` header or HTTP basic auth. Basic auth does\nnot replace the `fog-api-token` header.\n\nHTTPS: send credentials over HTTPS. The unversioned routes\nstill answer over plain HTTP, and every such response\ncarries a `Deprecation` header (RFC 9745) and a `Link` to\nthe migration page. `<base>/api/v1` refuses every API\ncredential over plain HTTP (a Bearer token, Basic auth, the\n`fog-api-token` or `fog-user-token` header) or a session\ncookie with 403\n`auth.tls_required`, and its token endpoint refuses plain\nHTTP outright.\n\nField names: the REST API reads and writes property names\nonly. A request body key spelled as a database column name\nis ignored, and the response carries a `Deprecation` header\nso the script that sends it can be found. `x-fog-column` on\na property names its column and is informational, for\ntooling.\n\nVersions: `<base>/api/v1` is version 1 of this contract. It\nserves its own document at `<base>/api/v1/system/openapi`.\nThe unversioned routes under `<base>` are frozen: they keep\ntoday's status codes and body keys. They are also\ndeprecated: every answer carries a `Deprecation` header and\na `Link` with `rel=\"successor-version\"` to the same path\nunder `<base>/api/v1`. No removal date is set, so there is\nno `Sunset`. Version 1 differs from\nthem in its errors and in its data layer. A validation\nfailure is 422 where the unversioned route answers 400. An\nobject outside the caller's sites is 404, the same answer\nas a missing object. A request is never refused with 406.\nEvery v1 error is `application/problem+json`.\n`info.version` is the contract\nversion and `info.x-fog-version` is the FOG release.\nA deprecated item is announced with a `Deprecation` header\n(RFC 9745), a `Sunset` header (RFC 8594) when a removal date\nis decided, and a `Link` header with `rel=\"deprecation\"` to\nthe migration page. The FOG server logs each use.\n\nErrors: every 4xx and 5xx body is a problem document (RFC\n9457) that also keeps the legacy `error` key. Branch on\n`code`, a stable key such as `host.not_found`, never on\n`title` or `detail`, which are translated. `errors[]` lists\nthe fields of a validation failure. `instance` carries the\nrequest id, which every response also returns in the\n`FOG-Request-Id` header. A 5xx never carries the cause:\nquote the request id to the administrator, who finds the\ncause in the PHP error log. To join your own traces, send\na W3C `traceparent` or an `X-Request-Id`: a valid one comes\nback in `FOG-Trace-Id` and `traceId`, and the log writes it\nbeside the request id. It never replaces the request id.\nThe body is\n`application/problem+json` when the request sends that in\n`Accept`, else `application/json`.\n\nWrite safety: a single GET carries an `ETag`. Send it as\n`If-Match` on the PUT or the DELETE of that object and a\nchange made by someone else in between answers 412\n`request.precondition_failed` and nothing changes; send it\nas `If-None-Match` on a GET to get a 304. A create or a\ntask create with an `Idempotency-Key` header runs once: a\nrepeat with the same access gets the stored answer with\n`Idempotent-Replayed: true`. Every list is ordered by the primary key as its last\nsort key, so paging with start and length repeats and\nskips no row. Rate limits answer 429 with `Retry-After` and\nthe `RateLimit` and `RateLimit-Policy` headers; the\nfog-agent channel and the web interface are not limited.\nOnly a presented credential that is refused counts as a\nfailed sign-in. A failed sign-in of the web form counts in\nthe same limit, for the same address and user name.\nFOG_API_AUTH_FAIL_LIMIT=0 disables the failed sign-in\nlimit; the window is at least 1 second.\n\nData layer (v1 only): v1 shapes entity lists and entity\nbodies. A datetime is an RFC 3339 instant in UTC with a Z,\nor null. A tinyint(1) column is true or false. An empty\ndate, id or nullable string is null. A list, a search, a\ncurrent list and pendingmacs answer `{data, page, links}`.\nFollow `links.next` until it is null. A create answers 201\nwith a `Location` header. A request or filter datetime with\nno zone answers 422. Names, ids, unisearch and saved filters\ntype their stored values as a list does, and keep their keys\nand envelopes. Count, status and the other system routes\nkeep the unversioned bodies.\n\nWebhooks (v1 only): this document lists the events FOG sends\nin its top-level `webhooks`. A delivery is a POST with a JSON\nbody and the headers `X-FOG-Event`, `X-FOG-Delivery`,\n`X-FOG-Timestamp` and `X-FOG-Signature`. The signature is\n`v1=` and the lowercase hex HMAC-SHA256, keyed with the\nendpoint secret, of the string\n`{X-FOG-Timestamp}.{X-FOG-Delivery}.{raw body}`. During the 24\nhours after a rotation the header holds two `v1=` values,\ncomma separated, and one of them matches. Compare in constant\ntime, reject a timestamp more than 300 seconds from your\nclock, and dedupe on `X-FOG-Delivery`. FOG does not follow\nredirects.",
         "license": {
             "name": "GPL-3.0",
@@ -602,6 +602,384 @@
                         }
                     }
                 }
+            }
+        },
+        "/agent/enrollment/{id}/{action}": {
+            "post": {
+                "tags": [
+                    "system"
+                ],
+                "operationId": "System_Agentenrollmentdecide",
+                "summary": "Decide or reopen an agent enrollment",
+                "responses": {
+                    "200": {
+                        "description": "Decided."
+                    },
+                    "404": {
+                        "description": "No such enrollment, or no such action.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The signer is unavailable; nothing changed. A request with an Idempotency-Key was sent and the idempotency store cannot be used (`server.unavailable`). The store fails closed: the request is not run, because a retry of an unprotected request could create a second object. Retry later, or send the request without the header.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The decision version is missing or malformed. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The decision could not be stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The enrollment state or decision version changed, or the host cannot be approved. Also answered when the Idempotency-Key names a request that is still running, or that ended without an answer (`idempotency.in_progress`, with Retry-After).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication missing or invalid. A Bearer token that expired answers with the problem code auth.token_expired and a WWW-Authenticate: Bearer error=\"invalid_token\" header. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The Idempotency-Key was already used by this user for a request with another method, path or body, or with other permissions, sites or token scopes (`idempotency.key_reused`). The first request may have run.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "approve signs the CSR, binds the certificate to the host and takes the host out of pending; deny records the refusal. The agent learns the outcome on its next poll. An enrollment with no host needs hostID to be approved. Audited as agent.enroll. allow-again returns a reviewed denial to pending for manual approval.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "approve",
+                                "deny",
+                                "allow-again"
+                            ]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "decisionVersion": {
+                                        "type": "string",
+                                        "description": "Required for allow-again. Use the version from the denied list."
+                                    },
+                                    "hostID": {
+                                        "type": "integer",
+                                        "description": "For approve: the host of an enrollment that has none because its MAC addresses belong to several hosts. It must be one of these hosts, or the one host that matches now. deny ignores it."
+                                    }
+                                }
+                            },
+                            "example": {
+                                "decisionVersion": "example",
+                                "hostID": 2147483647
+                            }
+                        }
+                    }
+                },
+                "x-fog-permission": "host.edit",
+                "x-fog-token-scope": "agent.approve"
+            }
+        },
+        "/agent/enrollments": {
+            "get": {
+                "tags": [
+                    "system"
+                ],
+                "operationId": "System_Agentenrollments",
+                "summary": "Pending or denied agent enrollments",
+                "responses": {
+                    "200": {
+                        "description": "Enrollment rows for the selected state.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication missing or invalid. A Bearer token that expired answers with the problem code auth.token_expired and a WWW-Authenticate: Bearer error=\"invalid_token\" header. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "The enrollments of the hosts in the caller's sites that still wait for a decision, without the CSR. One with no host is listed when a host in those sites, and no host outside them, has one of its MAC addresses. A caller with no site limit gets all of them. An identity that is much larger than an agent sends is cut to the fields that name the machine. A usual one is cut too when the identities before it fill the size limit of the list. When many are cut, the last of them have no MAC addresses. Nothing in a row says that its identity is cut. What the Pending Agents page reads. The denied view includes its decision version and denial time.",
+                "parameters": [
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "denied"
+                            ],
+                            "default": "pending"
+                        }
+                    }
+                ],
+                "x-fog-permission": "host.view"
             }
         },
         "/agent/v1/directory/rejoin/start": {

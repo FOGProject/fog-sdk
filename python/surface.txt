@@ -473,6 +473,8 @@ export SystemAgentenroll200Response
 export SystemAgentenroll202Response
 export SystemAgentenroll409Response
 export SystemAgentenrollRequest
+export SystemAgentenrollmentdecideRequest
+export SystemAgentenrollments200Response
 export SystemAgentfeatures200Response
 export SystemAgentidentitycheck200Response
 export SystemAgentidentitycheck200ResponseIdentity
@@ -1470,6 +1472,8 @@ api.SyncpathassociationApi
     syncpathassociation_list_name(filter: Annotated[Optional[StrictStr]]) -> NamedIdList
 api.SystemApi
     system_agentenroll(system_agentenroll_request*: SystemAgentenrollRequest) -> SystemAgentenroll200Response
+    system_agentenrollmentdecide(id*: StrictInt, action*: StrictStr, idempotency_key: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]]], system_agentenrollmentdecide_request: Optional[SystemAgentenrollmentdecideRequest]) -> None
+    system_agentenrollments(state: Optional[StrictStr]) -> SystemAgentenrollments200Response
     system_agentfeatures() -> SystemAgentfeatures200Response
     system_agentidentitycheck(system_agentidentitycheck_request*: SystemAgentidentitycheckRequest) -> SystemAgentidentitycheck200Response
     system_agentpayload(capability*: StrictStr, id*: StrictInt) -> bytes
@@ -5450,6 +5454,12 @@ models.SystemAgentenrollRequest
     token: Optional[StrictStr]
     protocol in [1]
     features in ['directory-join-target-v1']
+models.SystemAgentenrollmentdecideRequest
+    decision_version: Optional[StrictStr] as decisionVersion
+    host_id: Optional[StrictInt] as hostID
+models.SystemAgentenrollments200Response
+    data: Optional[List[Dict[str, Any]]]
+    msg: Optional[StrictStr]
 models.SystemAgentfeatures200Response
     status: Optional[StrictStr]
     features: Optional[List[StrictStr]]

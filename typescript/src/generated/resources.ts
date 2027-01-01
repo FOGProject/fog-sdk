@@ -5,6 +5,7 @@
 
 import type {
   CallOptions,
+  ConfirmOptions,
   CreateMethods,
   DeleteMethods,
   GetMethods,
@@ -24,6 +25,7 @@ import type {
   AgentEnrollmentDecision,
   AgentEnrollmentField,
   AgentEnrollmentFilter,
+  AgentEnrollmentReopening,
   AgentEnrollmentSortField,
   AgentSeatRemoval,
   AgentToken,
@@ -636,7 +638,7 @@ export interface TasksResource {
   /** Get the last screen of a task. Answers the last text screen that FOS sent for the task. A read of an active task counts as a person who looks, so FOS sends faster. The last screen of a task that ended is deleted 7 days after FOS sent it. A task with no screen answers 404, as a missing task does. */
   getScreen(id: number, options?: CallOptions): Promise<Result<TaskScreen>>;
   /** Cancel. The answer is a 409 when nothing is active. A cancel keeps the task and moves it to a final state. It also cancels the snapin job and frees the multicast session, so it is not a write of stateId. */
-  cancel(id: number, options?: CallOptions & PostOptions): Promise<Result<void>>;
+  cancel(id: number, options?: ConfirmOptions & PostOptions): Promise<Result<void>>;
 }
 
 export interface TaskLogsResource {
@@ -1899,8 +1901,10 @@ export interface AgentEnrollmentsResource {
   list: ListMethods<AgentEnrollment, AgentEnrollmentFilter, AgentEnrollmentField, AgentEnrollmentSortField>['list'];
   /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. `hostId` selects the host of a request that has none. The answer is a 409 when the request is not pending, when it has no host and the body names none, or when that host cannot be selected. */
   approve(id: number, options?: CallOptions & PostOptions & { body?: AgentEnrollmentApproval | undefined }): Promise<Result<AgentEnrollmentDecision>>;
-  /** Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending. */
+  /** Deny the sign-up of an agent. It refuses enrollment requests with this key while the row is denied. The answer is a 409 when the request is not pending. */
   deny(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
+  /** Return a denied agent enrollment to Pending for manual approval. Returns the reviewed denial to Pending for manual approval. The decision version must match the denied row. */
+  allowAgain(id: number, body: AgentEnrollmentReopening, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
 }
 
 export interface AvailableKernelsResource {
@@ -3073,6 +3077,7 @@ export const resourceTable: ResourceTable = {
       list: { kind: 'list', method: 'GET', path: '' },
       approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true, body: 'option' },
       deny: { kind: 'action', method: 'POST', path: '/{id}/actions/deny', id: true },
+      allowAgain: { kind: 'action', method: 'POST', path: '/{id}/actions/allow-again', id: true, body: true },
     },
   },
   availableKernels: {

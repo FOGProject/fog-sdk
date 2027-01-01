@@ -16,10 +16,15 @@ export interface AgentEnrollment {
   agentVersion: string;
   remoteIp: string;
   reason: string;
+  state: AgentEnrollmentState;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   created: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   updated: string | null;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  decided: string | null;
+  /** The version of the denial. Send it when reopening this request. */
+  decisionVersion: string | null;
   /** The other hosts that have a MAC address of this computer, when that is why the request waits. A host you may not see is not here, so the list can be empty. */
   conflictHosts: AgentEnrollmentConflictHost[];
 }
@@ -39,7 +44,7 @@ export interface AgentEnrollmentDecision {
   id: number;
   /** The host of the agent. */
   hostId: number | null;
-  /** `issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more. */
+  /** `issued` after approval, `denied` after denial, or `pending` after reopening. */
   state: string;
 }
 
@@ -54,8 +59,11 @@ export type AgentEnrollmentField =
   | 'agentVersion'
   | 'remoteIp'
   | 'reason'
+  | 'state'
   | 'created'
   | 'updated'
+  | 'decided'
+  | 'decisionVersion'
   | 'conflictHosts'
   | (string & {});
 
@@ -63,6 +71,11 @@ export interface AgentEnrollmentList {
   data: AgentEnrollment[];
   page: Page;
   links: PageLinks;
+}
+
+export interface AgentEnrollmentReopening {
+  /** The decision version returned for this denied enrollment. */
+  decisionVersion: string;
 }
 
 export type AgentEnrollmentSortField =
@@ -74,6 +87,7 @@ export type AgentEnrollmentSortField =
   | 'agentVersion'
   | 'remoteIp'
   | 'reason'
+  | 'state'
   | '-id'
   | '-fingerprint'
   | '-hostname'
@@ -82,6 +96,13 @@ export type AgentEnrollmentSortField =
   | '-agentVersion'
   | '-remoteIp'
   | '-reason'
+  | '-state'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AgentEnrollmentState =
+  | 'pending'
+  | 'denied'
   | (string & {});
 
 export interface AgentSeatRemoval {
@@ -1390,10 +1411,14 @@ export interface GroupTaskStart {
   generation?: number;
   /** The image every host receives. */
   imageId?: number;
-  /** For a host that has a queued task: exclude the host, or replace the task. */
+  /** For a host that has a queued task: exclude the host, or replace the task. With `reportTaskConflicts: true` the request answers 400. */
   conflicts?: GroupConflicts;
   /** Multicast only: start one session for each storage group. */
   splitByStorageGroup?: boolean;
+  /** Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire target set. It cannot go with `conflicts`: the request then answers 400. */
+  reportTaskConflicts?: boolean;
+  /** With reportTaskConflicts enabled, use exactly these reachable group members. */
+  targetHostIds?: number[];
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -3010,6 +3035,8 @@ export interface HostTaskStart {
   sessionJoin?: boolean;
   /** Deploy only, unicast or multicast. Select an archived generation of the image the task deploys. A multicast needs a capture manifest for it, and always starts a new session. Omit for Current. */
   generation?: number;
+  /** Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire target set. */
+  reportTaskConflicts?: boolean;
 }
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -5805,6 +5832,8 @@ export type ProblemCode =
   | 'storagenode.unavailable'
   | 'sync_path.not_found'
   | 'sync_path_association.not_found'
+  | 'task.active_conflict'
+  | 'task.confirmation_changed'
   | 'task.not_found'
   | 'task_log.not_found'
   | 'task_state.not_found'
@@ -9748,8 +9777,10 @@ export interface AgentEnrollmentFilter {
   agentVersion?: TextFilter;
   remoteIp?: TextFilter;
   reason?: TextFilter;
+  state?: NameFilter;
   created?: DateFilter;
   updated?: DateFilter;
+  decided?: DateFilter;
 }
 
 export interface AvailableKernelFilter {

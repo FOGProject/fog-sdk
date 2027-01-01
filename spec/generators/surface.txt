@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 755
+# cmdlets: 757
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -1574,6 +1574,17 @@ Install-FgPlugin -> FogSdk.Models.IProblem
     -IdempotencyKey
     -InputObject*
     -PassThru
+Invoke-FgAgentenrollmentdecideSystem -> FogSdk.Models.IProblem
+    -Action*
+    -Body*
+    -DecisionVersion
+    -HostId
+    -Id*
+    -IdempotencyKey
+    -InputObject*
+    -PassThru
+Invoke-FgAgentenrollmentSystem -> FogSdk.Models.IPaths9InklAgentEnrollmentsGetResponses200ContentApplicationJsonSchema
+    -State
 Invoke-FgAgentenrollSystem -> FogSdk.Models.IPaths1Bqe36YAgentV1EnrollPostResponses200ContentApplicationJsonSchema
     -AgentVersion
     -Arch

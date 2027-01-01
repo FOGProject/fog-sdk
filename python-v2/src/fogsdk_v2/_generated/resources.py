@@ -236,6 +236,7 @@ class TasksResource(
         self,
         id: int,
         *,
+        task_confirmation: str | None = None,
         idempotency_key: str | Literal[False] | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
@@ -248,6 +249,7 @@ class TasksResource(
         return self._transport.send(
             "POST",
             self._at(id, "/actions/cancel"),
+            task_confirmation=task_confirmation,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -3838,12 +3840,35 @@ class AgentEnrollmentsResource(
         max_retries: int | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Result[t.AgentEnrollmentDecision]:
-        """Deny the sign-up of an agent. It refuses the key of the agent, and every later request
-        with that key. The answer is a 409 when the request is not pending.
+        """Deny the sign-up of an agent. It refuses enrollment requests with this key while the
+        row is denied. The answer is a 409 when the request is not pending.
         """
         return self._transport.send(
             "POST",
             self._at(id, "/actions/deny"),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
+    def allow_again(
+        self,
+        id: int,
+        body: t.AgentEnrollmentReopening,
+        *,
+        idempotency_key: str | Literal[False] | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.AgentEnrollmentDecision]:
+        """Return a denied agent enrollment to Pending for manual approval. Returns the reviewed
+        denial to Pending for manual approval. The decision version must match the denied row.
+        """
+        return self._write(
+            "POST",
+            self._at(id, "/actions/allow-again"),
+            body,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

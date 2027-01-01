@@ -726,6 +726,9 @@ function Invoke-FgV2TaskCancel {
     stateId.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER TaskConfirmation
+    The conflicts[].actions.cancelConfirmation of the task conflict that you reviewed. If the task has changed, the
+    function raises FogConflictError and cancels nothing.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -746,6 +749,7 @@ function Invoke-FgV2TaskCancel {
     [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        $TaskConfirmation,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -3815,9 +3819,15 @@ function Invoke-FgV2GroupStartTask {
     .PARAMETER ImageId
     The image every host receives.
     .PARAMETER Conflicts
-    For a host that has a queued task: exclude the host, or replace the task.
+    For a host that has a queued task: exclude the host, or replace the task. With `reportTaskConflicts: true` the
+    request answers 400.
     .PARAMETER SplitByStorageGroup
     Multicast only: start one session for each storage group.
+    .PARAMETER ReportTaskConflicts
+    Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire
+    target set. It cannot go with `conflicts`: the request then answers 400.
+    .PARAMETER TargetHostIds
+    With reportTaskConflicts enabled, use exactly these reachable group members.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -3853,6 +3863,8 @@ function Invoke-FgV2GroupStartTask {
         $ImageId,
         $Conflicts,
         $SplitByStorageGroup,
+        $ReportTaskConflicts,
+        [object[]] $TargetHostIds,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -3870,7 +3882,7 @@ function Invoke-FgV2GroupStartTask {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/groups/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
             'cancelSnapins firmwareFirst passReset:string sessionJoin generation:integer imageId:integer',
-            'conflicts:string splitByStorageGroup'
+            'conflicts:string splitByStorageGroup reportTaskConflicts targetHostIds:integer'
         )
         }
     }
@@ -4687,6 +4699,9 @@ function Invoke-FgV2HostStartTask {
     .PARAMETER Generation
     Deploy only, unicast or multicast. Select an archived generation of the image the task deploys. A multicast needs a
     capture manifest for it, and always starts a new session. Omit for Current.
+    .PARAMETER ReportTaskConflicts
+    Opt in to a task.active_conflict problem with authorized task details. A conflict stops creation for the entire
+    target set.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -4719,6 +4734,7 @@ function Invoke-FgV2HostStartTask {
         $PassReset,
         $SessionJoin,
         $Generation,
+        $ReportTaskConflicts,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -4735,7 +4751,7 @@ function Invoke-FgV2HostStartTask {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/hosts/$Id/tasks" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/hosts/{id}/tasks' -Field @(
             'taskTypeId:integer taskName:string shutdown debug=DebugField wol deploySnapins snapinAbortOnFailure',
-            'cancelSnapins firmwareFirst passReset:string sessionJoin generation:integer'
+            'cancelSnapins firmwareFirst passReset:string sessionJoin generation:integer reportTaskConflicts'
         )
         }
     }
@@ -27475,11 +27491,11 @@ function Invoke-FgV2AgentEnrollmentApprove {
 function Invoke-FgV2AgentEnrollmentDeny {
     <#
     .SYNOPSIS
-    Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is
-    a 409 when the request is not pending.
+    Deny the sign-up of an agent. It refuses enrollment requests with this key while the row is denied. The answer is a
+    409 when the request is not pending.
     .DESCRIPTION
-    POST /agent-enrollments/{id}/actions/deny. Deny the sign-up of an agent. It refuses the key of the agent, and every
-    later request with that key. The answer is a 409 when the request is not pending.
+    POST /agent-enrollments/{id}/actions/deny. Deny the sign-up of an agent. It refuses enrollment requests with this
+    key while the row is denied. The answer is a 409 when the request is not pending.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IdempotencyKey
@@ -27517,6 +27533,60 @@ function Invoke-FgV2AgentEnrollmentDeny {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/deny" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/deny'
+        }
+    }
+}
+
+function Invoke-FgV2AgentEnrollmentAllowAgain {
+    <#
+    .SYNOPSIS
+    Return a denied agent enrollment to Pending for manual approval. Returns the reviewed denial to Pending for manual
+    approval. The decision version must match the denied row.
+    .DESCRIPTION
+    POST /agent-enrollments/{id}/actions/allow-again. Return a denied agent enrollment to Pending for manual approval.
+    Returns the reviewed denial to Pending for manual approval. The decision version must match the denied row.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER DecisionVersion
+    The decision version returned for this denied enrollment.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2AgentEnrollmentAllowAgain -Id 1 -DecisionVersion 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $DecisionVersion,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/allow-again" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/allow-again' -Field @(
+            'decisionVersion:string'
+        )
         }
     }
 }

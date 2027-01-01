@@ -139,3 +139,17 @@ test('the agent operations reach their paths', async (t) => {
   for (const sent of server.requests.filter((r) => r.method === 'POST')) assert.ok(sent.headers['idempotency-key']);
   assert.equal(server.requests[6].text, '{"os":"linux"}');
 });
+
+test('a denied enrollment can be listed and reopened with its version', async (t) => {
+  const version = '2:0123456789abcdef0123456789abcdef';
+  const server = await stub(t, () => page([{ id: 2, state: 'denied', decisionVersion: version }]),
+    () => json(200, { id: 2, hostId: 5, state: 'pending' }));
+  const fog = client(server);
+  for await (const row of fog.agentEnrollments.list({ filter: { state: 'denied' } })) {
+    const answer = await fog.agentEnrollments.allowAgain(row.id, { decisionVersion: row.decisionVersion });
+    assert.equal(answer.data.state, 'pending');
+  }
+  assert.equal(new URL(server.requests[0].url, 'https://fog.example').searchParams.get('filter[state]'), 'denied');
+  assert.match(server.requests[1].url, /\/agent-enrollments\/2\/actions\/allow-again$/);
+  assert.deepEqual(JSON.parse(server.requests[1].text), { decisionVersion: version });
+});

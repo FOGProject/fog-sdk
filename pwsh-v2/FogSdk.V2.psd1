@@ -182,6 +182,7 @@
         'Get-FgV2WebhookAttempt'
         'Get-FgV2WebhookDelivery'
         'Get-FgV2WebhookEvent'
+        'Invoke-FgV2AgentEnrollmentAllowAgain'
         'Invoke-FgV2AgentEnrollmentApprove'
         'Invoke-FgV2AgentEnrollmentDeny'
         'Invoke-FgV2FileDeletionCancel'

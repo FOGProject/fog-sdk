@@ -271,6 +271,7 @@ $script:Rules = @{
         '/agent-enrollments' = 'AgentEnrollment'
         '/agent-enrollments/{id}/actions/approve' = 'AgentEnrollmentDecision'
         '/agent-enrollments/{id}/actions/deny' = 'AgentEnrollmentDecision'
+        '/agent-enrollments/{id}/actions/allow-again' = 'AgentEnrollmentDecision'
         '/available-kernels' = 'AvailableKernel'
         '/available-initrds' = 'AvailableInitrd'
         '/storage-nodes/{id}/log-files' = 'LogFile'
