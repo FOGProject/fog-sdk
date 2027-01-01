@@ -9,6 +9,8 @@ there. This module follows [semantic versioning](https://semver.org).
   takes `-IfMatch` when the API does, and not from a piped object.
 - The module can read a paged list that belongs to one object. `-Id` is the id
   of that object, and a piped object of that kind gives its own.
+- The cancel of a task takes `-TaskConfirmation` when the API does. It sends the
+  header `FOG-Task-Confirmation`. A call without one does not change.
 
 ## 1.0.0
 

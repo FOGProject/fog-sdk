@@ -122,6 +122,37 @@ except FogConnectionError:
 A failed POST has `error.idempotency_key`. Give it again as
 `idempotency_key=` to resume the call. Ctrl+C in a POST carries it too.
 
+## A task conflict
+
+`start_task` with `"reportTaskConflicts": True` raises a `FogConflictError` with
+the code `task.active_conflict` when a task is in the way. The confirmation of
+each one is in the body, at `conflicts[].actions.cancelConfirmation`. Show the
+task to the user, and cancel it only after the user agrees:
+
+```python
+import json
+
+from fogsdk_v2 import FogConflictError
+
+
+def start_or_cancel(host_id: int) -> None:
+    try:
+        fog.hosts.start_task(host_id, {"taskTypeId": 1, "reportTaskConflicts": True})
+    except FogConflictError as error:
+        if error.code != "task.active_conflict":
+            raise
+        for conflict in json.loads(error.body).get("conflicts", []):
+            # Absent when you may not cancel.
+            confirmation = conflict["actions"].get("cancelConfirmation")
+            if confirmation:
+                fog.tasks.cancel(conflict["existingTask"]["id"], task_confirmation=confirmation)
+```
+
+A `task_confirmation` that is `None` is not given: no `FOG-Task-Confirmation` is
+sent, and the cancel runs without the check. A blank one raises. A client that
+was generated from a FOG document without task conflicts does not have
+`task_confirmation`.
+
 ## Webhooks
 
 ```python

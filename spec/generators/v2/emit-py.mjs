@@ -287,6 +287,7 @@ export function emit(model) {
         const post = op.method === 'POST';
         const options = [
           ...(op.ifMatch ? [['if_match', 'str | None']] : []),
+          ...(op.taskConfirmation ? [['task_confirmation', 'str | None']] : []),
           ...(post ? [['idempotency_key', 'str | Literal[False] | None']] : []),
           ['timeout', 'float | None'],
           ['max_retries', 'int | None'],

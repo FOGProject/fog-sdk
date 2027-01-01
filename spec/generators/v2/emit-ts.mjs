@@ -169,7 +169,12 @@ export function emit(model) {
         // An optional body is an option: a call that sends none stays the same
         // when an operation gets one.
         if (op.requestSchema && !op.optionalBody) args.push(`body: ${use(op.requestSchema)}`);
-        args.push(`options?: ${methods(op.ifMatch ? 'MatchOptions' : 'CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}${
+        // MatchOptions and ConfirmOptions extend CallOptions, so each one replaces it.
+        const guards = [
+          ...(op.ifMatch ? [methods('MatchOptions')] : []),
+          ...(op.taskConfirmation ? [methods('ConfirmOptions')] : []),
+        ];
+        args.push(`options?: ${guards.join(' & ') || methods('CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}${
           op.optionalBody ? ` & { body?: ${use(op.requestSchema)} | undefined }` : ''}`);
         const answer = op.responseSchema ? use(op.responseSchema) : 'void';
         own.push(`${about(op)}  ${camel(op.name)}(${args.join(', ')}): Promise<${methods('Result')}<${answer}>>;\n`);
