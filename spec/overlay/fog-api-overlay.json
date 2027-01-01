@@ -313,6 +313,7 @@
     "imagetransfer": "One FOG server reads the images of another one.",
     "printercatalog": "One FOG server reads the printers of another one.",
     "snapintransfer": "One FOG server reads the snapins of another one.",
+    "imagestore":        "Names the image stores that FOG finds. A user cannot create or delete one.",
     "initrd":        "The list of available initrds, tier 5 route initrdUpdate.",
     "kernel":        "The list of available kernels, tier 5 route kernelUpdate.",
     "logfile":       "Reads a server log, tier 5 route logfiles.",
