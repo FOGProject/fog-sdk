@@ -135748,10 +135748,16 @@
                                 "reason": {
                                     "$ref": "#/components/schemas/TextFilter"
                                 },
+                                "state": {
+                                    "$ref": "#/components/schemas/NameFilter"
+                                },
                                 "created": {
                                     "$ref": "#/components/schemas/DateFilter"
                                 },
                                 "updated": {
+                                    "$ref": "#/components/schemas/DateFilter"
+                                },
+                                "decided": {
                                     "$ref": "#/components/schemas/DateFilter"
                                 }
                             },
@@ -136280,7 +136286,7 @@
                 ],
                 "x-fog-permission": "host.edit",
                 "x-fog-token-scope": "agent.approve",
-                "description": "It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending.",
+                "description": "It refuses enrollment requests with this key while the row is denied. The answer is a 409 when the request is not pending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Id"
@@ -136319,6 +136325,334 @@
                     },
                     "400": {
                         "description": "The request has a body that is not a JSON object. The operation takes no body. Or: The Idempotency-Key is not valid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "It conflicts with the stored state.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "The body has more than 8388608 bytes.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/agent-enrollments/{id}/actions/allow-again": {
+            "post": {
+                "operationId": "AgentEnrollment_AllowAgain",
+                "summary": "Return a denied agent enrollment to Pending for manual approval.",
+                "tags": [
+                    "agents"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "host.edit",
+                            "agent.approve"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "host.edit",
+                "x-fog-token-scope": "agent.approve",
+                "description": "Returns the reviewed denial to Pending for manual approval. The decision version must match the denied row.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AgentEnrollmentReopening"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The decision.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentEnrollmentDecision"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Idempotent-Replayed": {
+                                "$ref": "#/components/headers/IdempotentReplayed"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body is not a JSON object. Or: The Idempotency-Key is not valid.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -138711,6 +139045,11 @@
                         "type": "string",
                         "maxLength": 32
                     },
+                    "state": {
+                        "readOnly": true,
+                        "$ref": "#/components/schemas/AgentEnrollmentState",
+                        "default": "pending"
+                    },
                     "created": {
                         "readOnly": true,
                         "type": [
@@ -138728,6 +139067,23 @@
                         ],
                         "format": "date-time",
                         "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
+                    },
+                    "decided": {
+                        "readOnly": true,
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422."
+                    },
+                    "decisionVersion": {
+                        "readOnly": true,
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The version of the denial. Send it when reopening this request."
                     },
                     "conflictHosts": {
                         "readOnly": true,
@@ -138789,7 +139145,7 @@
                     },
                     "state": {
                         "type": "string",
-                        "description": "`issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more."
+                        "description": "`issued` after approval, `denied` after denial, or `pending` after reopening."
                     }
                 },
                 "required": [
@@ -138811,8 +139167,11 @@
                     "agentVersion",
                     "remoteIp",
                     "reason",
+                    "state",
                     "created",
                     "updated",
+                    "decided",
+                    "decisionVersion",
                     "conflictHosts"
                 ]
             },
@@ -138838,6 +139197,19 @@
                     "links"
                 ]
             },
+            "AgentEnrollmentReopening": {
+                "type": "object",
+                "properties": {
+                    "decisionVersion": {
+                        "type": "string",
+                        "description": "The decision version returned for this denied enrollment."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "decisionVersion"
+                ]
+            },
             "AgentEnrollmentSortField": {
                 "type": "string",
                 "enum": [
@@ -138849,6 +139221,7 @@
                     "agentVersion",
                     "remoteIp",
                     "reason",
+                    "state",
                     "-id",
                     "-fingerprint",
                     "-hostname",
@@ -138856,7 +139229,16 @@
                     "-arch",
                     "-agentVersion",
                     "-remoteIp",
-                    "-reason"
+                    "-reason",
+                    "-state"
+                ]
+            },
+            "AgentEnrollmentState": {
+                "type": "string",
+                "description": "The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it.",
+                "enum": [
+                    "pending",
+                    "denied"
                 ]
             },
             "AgentSeatRemoval": {

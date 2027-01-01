@@ -132,6 +132,17 @@ Describe 'an answer with a secret' {
         $stub.Requests[6].Text | Should -Be '{"os":"linux"}'
     }
 
+    It 'a denied enrollment can be reopened with its version' {
+        $version = '2:0123456789abcdef0123456789abcdef'
+        $denied = Get-Page @(@{ id = 2; state = 'denied'; decisionVersion = $version })
+        Add-Step $stub $denied @{ Body = @{ id = 2; hostId = 5; state = 'pending' } }
+        $row = Get-FgV2AgentEnrollment -Filter @{ state = 'denied' }
+        (Invoke-FgV2AgentEnrollmentAllowAgain -Id $row.id -DecisionVersion $row.decisionVersion).state | Should -Be 'pending'
+        [uri]::UnescapeDataString(@(Get-Call $stub)[0]) | Should -Match 'filter\[state\]=denied'
+        @(Get-Call $stub)[1] | Should -Be 'POST /api/v2/agent-enrollments/2/actions/allow-again'
+        ($stub.Requests[1].Text | ConvertFrom-Json).decisionVersion | Should -Be $version
+    }
+
     It 'RT-9 a piped new object gives its id to the next function' {
         Add-Step $stub @{ Status = 201; Body = @{ id = 3; pin = $Secret } } @{ Status = 204 }
         New-FgV2BootPin -ImageId 1 | Remove-FgV2BootPin -Confirm:$false

@@ -160,3 +160,17 @@ def test_a_delete_with_no_version_to_compare_offers_no_if_match(fog: FogClient) 
     for resource in (fog.boot_pins, fog.agent_tokens):
         assert "if_match" not in inspect.signature(resource.delete).parameters
     assert "if_match" in inspect.signature(fog.hosts.delete).parameters
+
+
+def test_a_denied_enrollment_can_be_reopened_with_its_version(fog: FogClient, stub: Stub) -> None:
+    version = "2:0123456789abcdef0123456789abcdef"
+    stub.script(
+        page([{"id": 2, "state": "denied", "decisionVersion": version}]),
+        Answer(200, {"id": 2, "hostId": 5, "state": "pending"}),
+    )
+    rows = list(fog.agent_enrollments.list(filter={"state": "denied"}))
+    result = fog.agent_enrollments.allow_again(rows[0]["id"], {"decisionVersion": version})
+    assert result.data["state"] == "pending"
+    assert "filter%5Bstate%5D=denied" in stub.requests[0].target
+    assert stub.requests[1].target.endswith("/agent-enrollments/2/actions/allow-again")
+    assert stub.requests[1].json == {"decisionVersion": version}

@@ -16,10 +16,15 @@ export interface AgentEnrollment {
   agentVersion: string;
   remoteIp: string;
   reason: string;
+  state: AgentEnrollmentState;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   created: string | null;
   /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
   updated: string | null;
+  /** An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value with no zone answers 422. */
+  decided: string | null;
+  /** The version of the denial. Send it when reopening this request. */
+  decisionVersion: string | null;
   /** The other hosts that have a MAC address of this computer, when that is why the request waits. A host you may not see is not here, so the list can be empty. */
   conflictHosts: AgentEnrollmentConflictHost[];
 }
@@ -39,7 +44,7 @@ export interface AgentEnrollmentDecision {
   id: number;
   /** The host of the agent. */
   hostId: number | null;
-  /** `issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more. */
+  /** `issued` after approval, `denied` after denial, or `pending` after reopening. */
   state: string;
 }
 
@@ -54,8 +59,11 @@ export type AgentEnrollmentField =
   | 'agentVersion'
   | 'remoteIp'
   | 'reason'
+  | 'state'
   | 'created'
   | 'updated'
+  | 'decided'
+  | 'decisionVersion'
   | 'conflictHosts'
   | (string & {});
 
@@ -63,6 +71,11 @@ export interface AgentEnrollmentList {
   data: AgentEnrollment[];
   page: Page;
   links: PageLinks;
+}
+
+export interface AgentEnrollmentReopening {
+  /** The decision version returned for this denied enrollment. */
+  decisionVersion: string;
 }
 
 export type AgentEnrollmentSortField =
@@ -74,6 +87,7 @@ export type AgentEnrollmentSortField =
   | 'agentVersion'
   | 'remoteIp'
   | 'reason'
+  | 'state'
   | '-id'
   | '-fingerprint'
   | '-hostname'
@@ -82,6 +96,13 @@ export type AgentEnrollmentSortField =
   | '-agentVersion'
   | '-remoteIp'
   | '-reason'
+  | '-state'
+  | (string & {});
+
+/** The list is open: a newer server or a plugin can answer a value that is not here, so a client must accept it. */
+export type AgentEnrollmentState =
+  | 'pending'
+  | 'denied'
   | (string & {});
 
 export interface AgentSeatRemoval {
@@ -9719,8 +9740,10 @@ export interface AgentEnrollmentFilter {
   agentVersion?: TextFilter;
   remoteIp?: TextFilter;
   reason?: TextFilter;
+  state?: NameFilter;
   created?: DateFilter;
   updated?: DateFilter;
+  decided?: DateFilter;
 }
 
 export interface AvailableKernelFilter {

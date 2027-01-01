@@ -598,8 +598,8 @@ $script:CompletedBy = @{
 }
 
 $script:Enums = @{
-    AgentEnrollmentField = @('id', 'hostId', 'fingerprint', 'identity', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', 'created', 'updated', 'conflictHosts')
-    AgentEnrollmentSortField = @('id', 'fingerprint', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', '-id', '-fingerprint', '-hostname', '-os', '-arch', '-agentVersion', '-remoteIp', '-reason')
+    AgentEnrollmentField = @('id', 'hostId', 'fingerprint', 'identity', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', 'state', 'created', 'updated', 'decided', 'decisionVersion', 'conflictHosts')
+    AgentEnrollmentSortField = @('id', 'fingerprint', 'hostname', 'os', 'arch', 'agentVersion', 'remoteIp', 'reason', 'state', '-id', '-fingerprint', '-hostname', '-os', '-arch', '-agentVersion', '-remoteIp', '-reason', '-state')
     AgentTokenField = @('id', 'name', 'uses', 'expiresTime', 'createdBy', 'created', 'state')
     AgentTokenSortField = @('id', 'name', 'createdBy', '-id', '-name', '-createdBy')
     AgentWakeField = @('id', 'targetId', 'senderId', 'requestedAt', 'expiresAt', 'status', 'packets', 'detail', 'reportedAt', 'requestedBy', 'etag')

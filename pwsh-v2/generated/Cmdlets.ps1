@@ -27415,11 +27415,11 @@ function Invoke-FgV2AgentEnrollmentApprove {
 function Invoke-FgV2AgentEnrollmentDeny {
     <#
     .SYNOPSIS
-    Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is
-    a 409 when the request is not pending.
+    Deny the sign-up of an agent. It refuses enrollment requests with this key while the row is denied. The answer is a
+    409 when the request is not pending.
     .DESCRIPTION
-    POST /agent-enrollments/{id}/actions/deny. Deny the sign-up of an agent. It refuses the key of the agent, and every
-    later request with that key. The answer is a 409 when the request is not pending.
+    POST /agent-enrollments/{id}/actions/deny. Deny the sign-up of an agent. It refuses enrollment requests with this
+    key while the row is denied. The answer is a 409 when the request is not pending.
     .PARAMETER Id
     The id of the object. A piped object of the same kind gives its own.
     .PARAMETER IdempotencyKey
@@ -27457,6 +27457,60 @@ function Invoke-FgV2AgentEnrollmentDeny {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/deny" 'POST') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/deny'
+        }
+    }
+}
+
+function Invoke-FgV2AgentEnrollmentAllowAgain {
+    <#
+    .SYNOPSIS
+    Return a denied agent enrollment to Pending for manual approval. Returns the reviewed denial to Pending for manual
+    approval. The decision version must match the denied row.
+    .DESCRIPTION
+    POST /agent-enrollments/{id}/actions/allow-again. Return a denied agent enrollment to Pending for manual approval.
+    Returns the reviewed denial to Pending for manual approval. The decision version must match the denied row.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER DecisionVersion
+    The decision version returned for this denied enrollment.
+    .PARAMETER IdempotencyKey
+    The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
+    is for one object.
+    .PARAMETER NoIdempotencyKey
+    Sends no key. A call that gets no answer is then not sent again.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Invoke-FgV2AgentEnrollmentAllowAgain -Id 1 -DecisionVersion 'text'
+    #>
+    [CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [Parameter(Mandatory)] [AllowNull()] $DecisionVersion,
+        $IdempotencyKey,
+        [switch] $NoIdempotencyKey,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/agent-enrollments'
+        if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/agent-enrollments/$Id/actions/allow-again" 'POST') {
+            Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/agent-enrollments/{id}/actions/allow-again' -Field @(
+            'decisionVersion:string'
+        )
         }
     }
 }

@@ -18,7 +18,9 @@ __all__ = [
     "AgentEnrollmentFilter",
     "AgentEnrollmentList",
     "AgentEnrollmentPartial",
+    "AgentEnrollmentReopening",
     "AgentEnrollmentSortField",
+    "AgentEnrollmentState",
     "AgentSeatRemoval",
     "AgentToken",
     "AgentTokenCreate",
@@ -899,8 +901,11 @@ AgentEnrollmentField: TypeAlias = (
         "agentVersion",
         "remoteIp",
         "reason",
+        "state",
         "created",
         "updated",
+        "decided",
+        "decisionVersion",
         "conflictHosts",
     ]
     | str
@@ -916,6 +921,7 @@ AgentEnrollmentSortField: TypeAlias = (
         "agentVersion",
         "remoteIp",
         "reason",
+        "state",
         "-id",
         "-fingerprint",
         "-hostname",
@@ -924,9 +930,15 @@ AgentEnrollmentSortField: TypeAlias = (
         "-agentVersion",
         "-remoteIp",
         "-reason",
+        "-state",
     ]
     | str
 )
+
+AgentEnrollmentState: TypeAlias = Literal["pending", "denied"] | str
+"""The list is open: a newer server or a plugin can answer a value that is not here, so a client
+must accept it.
+"""
 
 AgentTokenField: TypeAlias = (
     Literal["id", "name", "uses", "expiresTime", "createdBy", "created", "state"] | str
@@ -4217,6 +4229,7 @@ class AgentEnrollment(TypedDict):
     agentVersion: str
     remoteIp: str
     reason: str
+    state: AgentEnrollmentState
     created: str | None
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
@@ -4225,6 +4238,12 @@ class AgentEnrollment(TypedDict):
     """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
     with no zone answers 422.
     """
+    decided: str | None
+    """An RFC 3339 instant in UTC, written with a Z. A request value must carry a zone. A value
+    with no zone answers 422.
+    """
+    decisionVersion: str | None
+    """The version of the denial. Send it when reopening this request."""
     conflictHosts: list[AgentEnrollmentConflictHost]
     """The other hosts that have a MAC address of this computer, when that is why the request
     waits. A host you may not see is not here, so the list can be empty.
@@ -4250,13 +4269,18 @@ class AgentEnrollmentDecision(TypedDict):
     hostId: int | None
     """The host of the agent."""
     state: str
-    """`issued` after an approval, or `denied`. GET /agent-enrollments shows the request no more."""
+    """`issued` after approval, `denied` after denial, or `pending` after reopening."""
 
 
 class AgentEnrollmentList(TypedDict):
     data: list[AgentEnrollment]
     page: Page
     links: PageLinks
+
+
+class AgentEnrollmentReopening(TypedDict):
+    decisionVersion: str
+    """The decision version returned for this denied enrollment."""
 
 
 class AgentSeatRemoval(TypedDict):
@@ -13627,8 +13651,10 @@ class AgentEnrollmentFilter(TypedDict, total=False):
     agentVersion: TextFilter
     remoteIp: TextFilter
     reason: TextFilter
+    state: NameFilter
     created: DateFilter
     updated: DateFilter
+    decided: DateFilter
 
 
 class _AgentEnrollmentPartialRequired(TypedDict):
@@ -13647,8 +13673,11 @@ class AgentEnrollmentPartial(_AgentEnrollmentPartialRequired, total=False):
     agentVersion: str
     remoteIp: str
     reason: str
+    state: AgentEnrollmentState
     created: str | None
     updated: str | None
+    decided: str | None
+    decisionVersion: str | None
     conflictHosts: list[AgentEnrollmentConflictHost]
 
 

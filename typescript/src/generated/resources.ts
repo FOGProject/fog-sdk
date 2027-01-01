@@ -24,6 +24,7 @@ import type {
   AgentEnrollmentDecision,
   AgentEnrollmentField,
   AgentEnrollmentFilter,
+  AgentEnrollmentReopening,
   AgentEnrollmentSortField,
   AgentSeatRemoval,
   AgentToken,
@@ -1896,8 +1897,10 @@ export interface AgentEnrollmentsResource {
   list: ListMethods<AgentEnrollment, AgentEnrollmentFilter, AgentEnrollmentField, AgentEnrollmentSortField>['list'];
   /** Approve the sign-up of an agent. It signs the request of the agent and binds its key to the host. `hostId` selects the host of a request that has none. The answer is a 409 when the request is not pending, when it has no host and the body names none, or when that host cannot be selected. */
   approve(id: number, options?: CallOptions & PostOptions & { body?: AgentEnrollmentApproval | undefined }): Promise<Result<AgentEnrollmentDecision>>;
-  /** Deny the sign-up of an agent. It refuses the key of the agent, and every later request with that key. The answer is a 409 when the request is not pending. */
+  /** Deny the sign-up of an agent. It refuses enrollment requests with this key while the row is denied. The answer is a 409 when the request is not pending. */
   deny(id: number, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
+  /** Return a denied agent enrollment to Pending for manual approval. Returns the reviewed denial to Pending for manual approval. The decision version must match the denied row. */
+  allowAgain(id: number, body: AgentEnrollmentReopening, options?: CallOptions & PostOptions): Promise<Result<AgentEnrollmentDecision>>;
 }
 
 export interface AvailableKernelsResource {
@@ -3069,6 +3072,7 @@ export const resourceTable: ResourceTable = {
       list: { kind: 'list', method: 'GET', path: '' },
       approve: { kind: 'action', method: 'POST', path: '/{id}/actions/approve', id: true, body: 'option' },
       deny: { kind: 'action', method: 'POST', path: '/{id}/actions/deny', id: true },
+      allowAgain: { kind: 'action', method: 'POST', path: '/{id}/actions/allow-again', id: true, body: true },
     },
   },
   availableKernels: {
