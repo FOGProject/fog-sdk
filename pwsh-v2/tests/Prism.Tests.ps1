@@ -107,7 +107,7 @@ Describe 'the mock' -Tag Prism {
             }
         } else {
             Test-Path $Prism | Should -BeTrue -Because 'Prism is needed: run "npm ci" in spec/tools/prism'
-            $node = (Get-Command node -CommandType Application -ErrorAction Stop).Source
+            $node = @(Get-Command node -CommandType Application -ErrorAction Stop)[0].Source
             $start = [System.Diagnostics.ProcessStartInfo]::new($node,
                 "`"$Prism`" mock -p 0 -h 127.0.0.1 `"$Repo/spec/openapi/fog-v2.json`"")
             $start.UseShellExecute = $false
