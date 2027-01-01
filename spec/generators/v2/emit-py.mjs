@@ -286,6 +286,7 @@ export function emit(model) {
         if (KEYWORDS.has(method)) throw new ReadError(where, `${method} is not usable as a Python method name`);
         const post = op.method === 'POST';
         const options = [
+          ...(op.ifMatch ? [['if_match', 'str | None']] : []),
           ...(post ? [['idempotency_key', 'str | Literal[False] | None']] : []),
           ['timeout', 'float | None'],
           ['max_retries', 'int | None'],

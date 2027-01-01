@@ -5,6 +5,8 @@ there. This module follows [semantic versioning](https://semver.org).
 
 ### Next version
 
+- A part of an object that a PUT replaces has an `Invoke-FgV2` function. It
+  takes `-IfMatch` when the API does, and not from a piped object.
 - The module can read a paged list that belongs to one object. `-Id` is the id
   of that object, and a piped object of that kind gives its own.
 
