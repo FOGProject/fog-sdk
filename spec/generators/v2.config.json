@@ -52,6 +52,7 @@
     { "match": "resource.duplicate", "class": "FogConflictError" },
     { "match": "imagetransfer.*", "class": "FogConflictError" },
     { "match": "snapintransfer.*", "class": "FogConflictError" },
+    { "match": "image_store.invalid", "class": "FogRequestError" },
     { "match": "storage_pool.conflict", "class": "FogConflictError" },
     { "match": "storage_pool.invalid", "class": "FogRequestError" },
     { "match": "task.active_conflict", "class": "FogConflictError" },

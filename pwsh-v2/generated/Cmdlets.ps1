@@ -673,6 +673,48 @@ function Remove-FgV2Task {
     }
 }
 
+function Get-FgV2TaskScreen {
+    <#
+    .SYNOPSIS
+    Get the last screen of a task. Answers the last text screen that FOS sent for the task. A read of an active task
+    counts as a person who looks, so FOS sends faster. The last screen of a task that ended is deleted 7 days after FOS
+    sent it. A task with no screen answers 404, as a missing task does.
+    .DESCRIPTION
+    GET /tasks/{id}/screen. Get the last screen of a task. Answers the last text screen that FOS sent for the task. A
+    read of an active task counts as a person who looks, so FOS sends faster. The last screen of a task that ended is
+    deleted 7 days after FOS sent it. A task with no screen answers 404, as a missing task does.
+    .PARAMETER Id
+    The id of the object. A piped object of the same kind gives its own.
+    .PARAMETER Header
+    A hashtable of more headers to send.
+    .PARAMETER TimeoutSeconds
+    The time for one attempt, its answer included, in place of the one of the connection.
+    .PARAMETER MaxRetries
+    How often the request is sent again, in place of the number of the connection.
+    .PARAMETER Connection
+    The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the connection
+    that it came from.
+    .EXAMPLE
+    Get-FgV2TaskScreen -Id 1
+    #>
+    [CmdletBinding(PositionalBinding = $false)]
+    param(
+        [Parameter(Mandatory, Position = 0, ValueFromPipelineByPropertyName)] [AllowNull()] $Id,
+        [System.Collections.IDictionary] $Header,
+        $TimeoutSeconds,
+        $MaxRetries,
+        $Connection
+    )
+    begin {
+        $pipe = New-FgPipe $PSCmdlet $PSBoundParameters
+        if ($null -ne $pipe.Preference) { $ErrorActionPreference = $pipe.Preference }
+    }
+    process {
+        Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/tasks'
+        Write-FgResource $PSCmdlet $PSBoundParameters 'GET' '/tasks/{id}/screen'
+    }
+}
+
 function Invoke-FgV2TaskCancel {
     <#
     .SYNOPSIS
@@ -15444,6 +15486,10 @@ function New-FgV2StorageNode {
     The field acceptUpload: $true or $false.
     .PARAMETER IsExternal
     The field isExternal: $true or $false.
+    .PARAMETER ReplicationIp
+    The field replicationIp: text.
+    .PARAMETER ReplicationFallback
+    The field replicationFallback: $true or $false.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -15491,6 +15537,8 @@ function New-FgV2StorageNode {
         $PullHttps,
         $AcceptUpload,
         $IsExternal,
+        $ReplicationIp,
+        $ReplicationFallback,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -15504,7 +15552,7 @@ function New-FgV2StorageNode {
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
             'maxClients:integer user:string pass:string key:string interface:string bandwidth:integer',
             'webroot:string graphColor:string sshPort:integer ftpPort:integer imagingBudget:integer serveHttps',
-            'pullHttps acceptUpload isExternal'
+            'pullHttps acceptUpload isExternal replicationIp:string replicationFallback'
         )
     }
 }
@@ -15575,6 +15623,10 @@ function Set-FgV2StorageNode {
     Never returned by the API.
     .PARAMETER Key
     Never returned by the API.
+    .PARAMETER ReplicationIp
+    The field replicationIp: text.
+    .PARAMETER ReplicationFallback
+    The field replicationFallback: $true or $false.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -15621,6 +15673,8 @@ function Set-FgV2StorageNode {
         [Parameter(Mandatory)] [AllowNull()] $IsExternal,
         $Pass,
         $Key,
+        $ReplicationIp,
+        $ReplicationFallback,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -15639,7 +15693,7 @@ function Set-FgV2StorageNode {
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
             'maxClients:integer user:string pass:string key:string interface:string bandwidth:integer',
             'webroot:string graphColor:string sshPort:integer ftpPort:integer imagingBudget:integer serveHttps',
-            'pullHttps acceptUpload isExternal'
+            'pullHttps acceptUpload isExternal replicationIp:string replicationFallback'
         )
         }
     }
@@ -15711,6 +15765,10 @@ function Update-FgV2StorageNode {
     The field acceptUpload: $true or $false.
     .PARAMETER IsExternal
     The field isExternal: $true or $false.
+    .PARAMETER ReplicationIp
+    The field replicationIp: text.
+    .PARAMETER ReplicationFallback
+    The field replicationFallback: $true or $false.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -15757,6 +15815,8 @@ function Update-FgV2StorageNode {
         $PullHttps,
         $AcceptUpload,
         $IsExternal,
+        $ReplicationIp,
+        $ReplicationFallback,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -15775,7 +15835,7 @@ function Update-FgV2StorageNode {
             'ftpPath:string bitrate:string helloInterval:string snapinPath:string sslPath:string ip:string',
             'maxClients:integer user:string pass:string key:string interface:string bandwidth:integer',
             'webroot:string graphColor:string sshPort:integer ftpPort:integer imagingBudget:integer serveHttps',
-            'pullHttps acceptUpload isExternal'
+            'pullHttps acceptUpload isExternal replicationIp:string replicationFallback'
         )
         }
     }
@@ -15828,7 +15888,7 @@ function Edit-FgV2StorageNode {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/storage-nodes/{id}' -Writable @(
             'name description isMaster storageGroupId isEnabled isGraphEnabled path ftpPath bitrate helloInterval',
             'snapinPath sslPath ip maxClients user pass key interface bandwidth webroot graphColor sshPort',
-            'ftpPort imagingBudget serveHttps pullHttps acceptUpload isExternal'
+            'ftpPort imagingBudget serveHttps pullHttps acceptUpload isExternal replicationIp replicationFallback'
         ) -Masked @(
             'pass key'
         )

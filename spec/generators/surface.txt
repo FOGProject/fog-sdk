@@ -9,7 +9,7 @@
 # A trailing * marks a mandatory parameter. Generator plumbing
 # (Break, HttpPipeline*, Proxy*) is excluded.
 
-# cmdlets: 752
+# cmdlets: 755
 
 Clear-FgSettingsCache -> FogSdk.Models.IPaths1MlribcSettingsCacheFlushPostResponses200ContentApplicationJsonSchema
     -IdempotencyKey
@@ -711,6 +711,9 @@ Get-FgImagepartitiontypeId -> FogSdk.Models.IValueList
 Get-FgImagepartitiontypeName -> FogSdk.Models.INamedIdList
     -Filter
 Get-FgImagePool -> FogSdk.Models.IPaths146C62ZImageIdPoolsGetResponses200ContentApplicationJsonSchema
+    -Id*
+    -InputObject*
+Get-FgImagestore -> FogSdk.Models.IPaths1O99Lo4ImagestoreIdGetResponses200ContentApplicationJsonSchema, FogSdk.Models.IPaths1XjuuldImagestoreGetResponses200ContentApplicationJsonSchema
     -Id*
     -InputObject*
 Get-FgImagetransfer -> FogSdk.Models.IPaths628I6KImagetransferGetResponses200ContentApplicationJsonSchema
@@ -1672,6 +1675,13 @@ Invoke-FgFostaskprogressSystem -> FogSdk.Models.IPaths1Xwwd7EFosV1TaskProgressPo
     -Percent
     -RateBps
     -RemainingS
+Invoke-FgFostaskscreenSystem -> FogSdk.Models.IPathsX3F0HfFosV1TaskScreenPostResponses200ContentApplicationJsonSchema
+    -Body*
+    -Cols
+    -Fogreporttoken
+    -Mac
+    -Rows
+    -Screen
 Invoke-FgIssueImagePin -> FogSdk.Models.IPaths1LqcqzaImageIdPinPostResponses201ContentApplicationJsonSchema
     -Body*
     -Id*
@@ -2453,6 +2463,8 @@ Join-FgStoragenode -> FogSdk.Models.IProblem
     -PassThru
     -Path
     -PullHttps
+    -ReplicationFallback
+    -ReplicationIP
     -ServeHttps
     -Snapinpath
     -Sshport
@@ -3561,6 +3573,8 @@ New-FgStoragenode -> FogSdk.Models.IStoragenode
     -Pass*
     -Path*
     -PullHttps
+    -ReplicationFallback
+    -ReplicationIP
     -ServeHttps
     -Snapinpath
     -Sshport
@@ -4026,6 +4040,12 @@ Rename-FgImageEngine -> FogSdk.Models.IPaths1503Z8JImageIdEnginePostResponses200
     -IdempotencyKey
     -InputObject*
     -Token*
+Rename-FgImagestore -> FogSdk.Models.IPathsBluprzImagestoreIdPatchResponses200ContentApplicationJsonSchema
+    -Body*
+    -Id*
+    -InputObject*
+    -MinFree
+    -Name
 Restore-FgImageGeneration -> FogSdk.Models.IPaths12Yw49AImageIdGenerationsGenRestorePostResponses202ContentApplicationJsonSchema
     -Gen*
     -Id*
@@ -4978,6 +4998,8 @@ Update-FgStoragenode -> FogSdk.Models.IStoragenode
     -Pass
     -Path
     -PullHttps
+    -ReplicationFallback
+    -ReplicationIP
     -ServeHttps
     -Snapinpath
     -Sshport

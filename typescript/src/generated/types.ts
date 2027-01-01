@@ -5738,6 +5738,8 @@ export type ProblemCode =
   | 'image_generation.not_found'
   | 'image_partition_type.not_found'
   | 'image_restore.not_found'
+  | 'image_store.invalid'
+  | 'image_store.not_found'
   | 'image_type.not_found'
   | 'image_verification.not_found'
   | 'imagetransfer.engine_unsupported'
@@ -7420,6 +7422,8 @@ export interface StorageNode {
   pullHttps: boolean;
   acceptUpload: boolean;
   isExternal: boolean;
+  replicationIp: string;
+  replicationFallback: boolean;
   /** The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match. */
   etag: string;
 }
@@ -7455,6 +7459,8 @@ export interface StorageNodeCreate {
   pullHttps?: boolean;
   acceptUpload?: boolean;
   isExternal?: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export type StorageNodeField =
@@ -7486,6 +7492,8 @@ export type StorageNodeField =
   | 'pullHttps'
   | 'acceptUpload'
   | 'isExternal'
+  | 'replicationIp'
+  | 'replicationFallback'
   | 'etag'
   | (string & {});
 
@@ -7526,6 +7534,8 @@ export interface StorageNodePatch {
   pullHttps?: boolean;
   acceptUpload?: boolean;
   isExternal?: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export interface StorageNodeReplace {
@@ -7559,6 +7569,8 @@ export interface StorageNodeReplace {
   pullHttps: boolean;
   acceptUpload: boolean;
   isExternal: boolean;
+  replicationIp?: string;
+  replicationFallback?: boolean;
 }
 
 export type StorageNodeSortField =
@@ -7590,6 +7602,8 @@ export type StorageNodeSortField =
   | 'pullHttps'
   | 'acceptUpload'
   | 'isExternal'
+  | 'replicationIp'
+  | 'replicationFallback'
   | '-id'
   | '-name'
   | '-description'
@@ -7618,6 +7632,8 @@ export type StorageNodeSortField =
   | '-pullHttps'
   | '-acceptUpload'
   | '-isExternal'
+  | '-replicationIp'
+  | '-replicationFallback'
   | (string & {});
 
 /** Without the `fields` parameter the answer holds every property. */
@@ -7944,6 +7960,17 @@ export interface TaskReplace {
   stateChangedTime: string | null;
   multicastSessionId: number | null;
   firmwareFirst: boolean;
+}
+
+export interface TaskScreen {
+  rows: number;
+  cols: number;
+  /** The seconds since FOS sent the screen. */
+  age: number;
+  /** True when the task ended, so this is its last screen. */
+  ended: boolean;
+  /** One list for each row. Each entry is a run of one color: the text, then the color as a VGA attribute from 0 to 127. */
+  lines: Array<Array<Array<string | number>>>;
 }
 
 export type TaskSortField =
@@ -9319,6 +9346,8 @@ export interface StorageNodeFilter {
   pullHttps?: BooleanFilter;
   acceptUpload?: BooleanFilter;
   isExternal?: BooleanFilter;
+  replicationIp?: TextFilter;
+  replicationFallback?: BooleanFilter;
 }
 
 export interface SyncPathFilter {

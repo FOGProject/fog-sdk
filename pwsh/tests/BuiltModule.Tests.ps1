@@ -1078,7 +1078,7 @@ foreach ($type in [FogSdk.FogConnection].Assembly.GetTypes()) {
 }
 # For a path with more than one method. Any other verb is a POST there.
 $byVerb = @{ Get = 'get'; Find = 'get'; Measure = 'get'; Export = 'get'; Update = 'patch', 'post', 'put'; Join = 'put'; Remove = 'delete'; Clear = 'delete' }
-$byName = @{ 'Invoke-FgAgentfeatureSystem' = 'get'; 'Join-FgGroupByName' = 'post' }
+$byName = @{ 'Invoke-FgAgentfeatureSystem' = 'get'; 'Join-FgGroupByName' = 'post'; 'Rename-FgImagestore' = 'patch' }
 
 foreach ($command in Get-Command -Module FogSdk | Where-Object Definition -NotLike '*FogSdk.custom\*') {
     # An identity gives the same request as the id in it.

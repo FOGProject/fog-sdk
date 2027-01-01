@@ -4,7 +4,7 @@
         "title": "FOG Project API",
         "version": "2.0.0",
         "x-fog-stability": "stable",
-        "x-fog-version": "1.9.0-beta.7440",
+        "x-fog-version": "1.10.0-beta.7573",
         "description": "Version 2 of the FOG API. It is stable: it changes by additions. A client must accept a field, and a value of an enum, that it does not know. The release notes name each bug fix that changes an answer. Version 1 stays supported.",
         "contact": {
             "name": "FOG Project",
@@ -3093,6 +3093,226 @@
                             },
                             "Retry-After": {
                                 "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/{id}/screen": {
+            "get": {
+                "operationId": "Task_GetScreen",
+                "summary": "Get the last screen of a task.",
+                "tags": [
+                    "tasks"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "clientCredentials": [
+                            "task.view"
+                        ]
+                    }
+                ],
+                "x-fog-permission": "task.view",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Id"
+                    }
+                ],
+                "description": "Answers the last text screen that FOS sent for the task. A read of an active task counts as a person who looks, so FOS sends faster. The last screen of a task that ended is deleted 7 days after FOS sent it. A task with no screen answers 404, as a missing task does.",
+                "responses": {
+                    "200": {
+                        "description": "The screen.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskScreen"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Bearer token, or a bad one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "WWW-Authenticate": {
+                                "$ref": "#/components/headers/WWWAuthenticate"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The role, the token scope or the network does not allow it, or the request is plain HTTP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object, or it is outside the caller's sites.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field or a query parameter is not valid. `errors` names each one.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "Retry-After": {
+                                "$ref": "#/components/headers/RetryAfter"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body holds the request id, not the cause.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The API is off, or the server is busy.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "FOG-Request-Id": {
+                                "$ref": "#/components/headers/RequestId"
+                            },
+                            "FOG-API-Stability": {
+                                "$ref": "#/components/headers/Stability"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimitPolicy"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
                             }
                         }
                     }
@@ -72294,6 +72514,12 @@
                                     "$ref": "#/components/schemas/BooleanFilter"
                                 },
                                 "isExternal": {
+                                    "$ref": "#/components/schemas/BooleanFilter"
+                                },
+                                "replicationIp": {
+                                    "$ref": "#/components/schemas/TextFilter"
+                                },
+                                "replicationFallback": {
                                     "$ref": "#/components/schemas/BooleanFilter"
                                 }
                             },
@@ -156542,6 +156768,8 @@
                     "image_generation.not_found",
                     "image_partition_type.not_found",
                     "image_restore.not_found",
+                    "image_store.invalid",
+                    "image_store.not_found",
                     "image_type.not_found",
                     "image_verification.not_found",
                     "imagetransfer.engine_unsupported",
@@ -161682,6 +161910,14 @@
                         "type": "boolean",
                         "default": false
                     },
+                    "replicationIp": {
+                        "type": "string",
+                        "maxLength": 45
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "readOnly": true,
                         "type": "string",
@@ -161822,6 +162058,14 @@
                     "isExternal": {
                         "type": "boolean",
                         "default": false
+                    },
+                    "replicationIp": {
+                        "type": "string",
+                        "maxLength": 45
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false
                     }
                 },
                 "additionalProperties": false,
@@ -161865,6 +162109,8 @@
                     "pullHttps",
                     "acceptUpload",
                     "isExternal",
+                    "replicationIp",
+                    "replicationFallback",
                     "etag"
                 ]
             },
@@ -162029,6 +162275,14 @@
                         "type": "boolean",
                         "default": false
                     },
+                    "replicationIp": {
+                        "type": "string",
+                        "maxLength": 45
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -162176,6 +162430,14 @@
                         "type": "boolean",
                         "default": false
                     },
+                    "replicationIp": {
+                        "type": "string",
+                        "maxLength": 45
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false
+                    },
                     "etag": {
                         "type": "string",
                         "description": "The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is the ETag header before a web server changes it for a compressed answer. In the body of a PUT or a PATCH it works as an If-Match.",
@@ -162243,6 +162505,8 @@
                     "pullHttps",
                     "acceptUpload",
                     "isExternal",
+                    "replicationIp",
+                    "replicationFallback",
                     "-id",
                     "-name",
                     "-description",
@@ -162270,7 +162534,9 @@
                     "-serveHttps",
                     "-pullHttps",
                     "-acceptUpload",
-                    "-isExternal"
+                    "-isExternal",
+                    "-replicationIp",
+                    "-replicationFallback"
                 ]
             },
             "SyncPath": {
@@ -163368,6 +163634,59 @@
                     "stateChangedTime",
                     "multicastSessionId",
                     "firmwareFirst"
+                ]
+            },
+            "TaskScreen": {
+                "type": "object",
+                "properties": {
+                    "rows": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "format": "int32"
+                    },
+                    "cols": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 600,
+                        "format": "int32"
+                    },
+                    "age": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The seconds since FOS sent the screen.",
+                        "format": "int64"
+                    },
+                    "ended": {
+                        "type": "boolean",
+                        "description": "True when the task ended, so this is its last screen."
+                    },
+                    "lines": {
+                        "type": "array",
+                        "description": "One list for each row. Each entry is a run of one color: the text, then the color as a VGA attribute from 0 to 127.",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": [
+                                        "string",
+                                        "integer"
+                                    ],
+                                    "format": "int64"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "rows",
+                    "cols",
+                    "age",
+                    "ended",
+                    "lines"
                 ]
             },
             "TaskSortField": {

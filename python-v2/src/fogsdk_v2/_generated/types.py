@@ -804,6 +804,7 @@ __all__ = [
     "TaskPartial",
     "TaskPatch",
     "TaskReplace",
+    "TaskScreen",
     "TaskSortField",
     "TaskState",
     "TaskStateCreate",
@@ -2801,6 +2802,8 @@ ProblemCode: TypeAlias = (
         "image_generation.not_found",
         "image_partition_type.not_found",
         "image_restore.not_found",
+        "image_store.invalid",
+        "image_store.not_found",
         "image_type.not_found",
         "image_verification.not_found",
         "imagetransfer.engine_unsupported",
@@ -3562,6 +3565,8 @@ StorageNodeField: TypeAlias = (
         "pullHttps",
         "acceptUpload",
         "isExternal",
+        "replicationIp",
+        "replicationFallback",
         "etag",
     ]
     | str
@@ -3597,6 +3602,8 @@ StorageNodeSortField: TypeAlias = (
         "pullHttps",
         "acceptUpload",
         "isExternal",
+        "replicationIp",
+        "replicationFallback",
         "-id",
         "-name",
         "-description",
@@ -3625,6 +3632,8 @@ StorageNodeSortField: TypeAlias = (
         "-pullHttps",
         "-acceptUpload",
         "-isExternal",
+        "-replicationIp",
+        "-replicationFallback",
     ]
     | str
 )
@@ -10167,6 +10176,8 @@ class StorageNode(TypedDict):
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    replicationIp: str
+    replicationFallback: bool
     etag: str
     """The entity tag of the object, with its double quotes. Send it as it is in If-Match. It is
     the ETag header before a web server changes it for a compressed answer. In the body of a PUT
@@ -10209,6 +10220,8 @@ class StorageNodeCreate(_StorageNodeCreateKeys, _StorageNodeCreateRequired, tota
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    replicationIp: str
+    replicationFallback: bool
 
 
 class StorageNodeList(TypedDict):
@@ -10255,6 +10268,8 @@ class StorageNodePatch(_StorageNodePatchOptionalKeys, total=False):
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    replicationIp: str
+    replicationFallback: bool
 
 
 _StorageNodeReplaceOptionalKeys = TypedDict(
@@ -10298,6 +10313,8 @@ class _StorageNodeReplaceRequired(TypedDict):
 class StorageNodeReplace(_StorageNodeReplaceOptionalKeys, _StorageNodeReplaceRequired, total=False):
     key: str
     """Never returned by the API."""
+    replicationIp: str
+    replicationFallback: bool
 
 
 class SyncPath(TypedDict):
@@ -10520,6 +10537,19 @@ class TaskReplace(TypedDict):
     """
     multicastSessionId: int | None
     firmwareFirst: bool
+
+
+class TaskScreen(TypedDict):
+    rows: int
+    cols: int
+    age: int
+    """The seconds since FOS sent the screen."""
+    ended: bool
+    """True when the task ended, so this is its last screen."""
+    lines: list[list[list[str | int]]]
+    """One list for each row. Each entry is a run of one color: the text, then the color as a VGA
+    attribute from 0 to 127.
+    """
 
 
 class TaskState(TypedDict):
@@ -12525,6 +12555,8 @@ class StorageNodeFilter(TypedDict, total=False):
     pullHttps: BooleanFilter
     acceptUpload: BooleanFilter
     isExternal: BooleanFilter
+    replicationIp: TextFilter
+    replicationFallback: BooleanFilter
 
 
 class _StorageNodePartialRequired(TypedDict):
@@ -12561,6 +12593,8 @@ class StorageNodePartial(_StorageNodePartialRequired, total=False):
     pullHttps: bool
     acceptUpload: bool
     isExternal: bool
+    replicationIp: str
+    replicationFallback: bool
     etag: str
 
 
