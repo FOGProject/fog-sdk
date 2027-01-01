@@ -14,10 +14,8 @@ BeforeAll {
     else { "$Repo/spec/tools/prism/node_modules/@stoplight/prism-cli/dist/index.js" }
     $script:Read = {
         param($Path)
-        $value = $null
-        & $Module { param($Source, $Out) Read-FgJson $Source $Out } @{ Text = [System.IO.File]::ReadAllText($Path) } ([ref]$value) |
-            Should -BeTrue
-        $value
+        # Read the local contract independently. The SDK still parses every HTTP answer.
+        ConvertFrom-Json -InputObject ([System.IO.File]::ReadAllText($Path)) -ErrorAction Stop
     }
 
     # The value of a name, for an object and for a dictionary.
@@ -100,29 +98,40 @@ BeforeAll {
 
 Describe 'the mock' -Tag Prism {
     BeforeAll {
-        Test-Path $Prism | Should -BeTrue -Because 'Prism is needed: run "npm ci" in spec/tools/prism'
         $script:Document = & $Read "$Repo/spec/openapi/fog-v2.json"
-        $start = [System.Diagnostics.ProcessStartInfo]::new('node',
-            "`"$Prism`" mock -p 0 -h 127.0.0.1 `"$Repo/spec/openapi/fog-v2.json`"")
-        $start.UseShellExecute = $false
-        $start.RedirectStandardOutput = $true
-        $start.EnvironmentVariables['SCARF_ANALYTICS'] = 'false'
-        $start.EnvironmentVariables['NO_COLOR'] = '1'
-        $script:Child = [System.Diagnostics.Process]::Start($start)
-        $script:Url = $null
-        while ($true) {
-            $next = $Child.StandardOutput.ReadLineAsync()
-            if (-not $next.Wait(60000)) { throw 'Prism said nothing for 60 s' }
-            $line = $next.Result
-            if ($null -eq $line) { break }
-            if ($line -match 'listening on (http://127\.0\.0\.1:\d+)') {
-                $script:Url = $Matches[1]
-                break
+        # A caller can supervise the loopback mock separately from Pester.
+        $script:Url = $env:FOG_SDK_PRISM_URL
+        if ($Url) {
+            if ($Url -cnotmatch '^http://127\.0\.0\.1:[1-9][0-9]{0,4}$') {
+                throw 'FOG_SDK_PRISM_URL must be an HTTP loopback address with a port'
             }
+        } else {
+            Test-Path $Prism | Should -BeTrue -Because 'Prism is needed: run "npm ci" in spec/tools/prism'
+            $node = (Get-Command node -CommandType Application -ErrorAction Stop).Source
+            $start = [System.Diagnostics.ProcessStartInfo]::new($node,
+                "`"$Prism`" mock -p 0 -h 127.0.0.1 `"$Repo/spec/openapi/fog-v2.json`"")
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $start.EnvironmentVariables['SCARF_ANALYTICS'] = 'false'
+            $start.EnvironmentVariables['NO_COLOR'] = '1'
+            $script:Child = [System.Diagnostics.Process]::Start($start)
+            $script:PrismErrors = $Child.StandardError.ReadToEndAsync()
+            while (!$Url) {
+                $next = $Child.StandardOutput.ReadLineAsync()
+                if (-not $next.Wait(60000)) { throw 'Prism said nothing for 60 s' }
+                $line = $next.Result
+                if ($null -eq $line) {
+                    $errorText = if ($PrismErrors.Wait(3000)) { $PrismErrors.Result }
+                    throw "Prism stopped before opening its listener. $errorText"
+                }
+                if ($line -match 'listening on (http://127\.0\.0\.1:\d+)') {
+                    $script:Url = $Matches[1]
+                }
+            }
+            # The log of Prism is read, or its pipe would fill and stop it.
+            $script:Rest = $Child.StandardOutput.ReadToEndAsync()
         }
-        $Url | Should -Not -BeNullOrEmpty
-        # The log of Prism is read, or its pipe would fill and stop it.
-        $script:Rest = $Child.StandardOutput.ReadToEndAsync()
         $null = Connect-FgV2Server $Url -AllowHttp -Token (ConvertTo-Secret 'fog_mock') -MaxRetries 0 -TimeoutSeconds 120
         # Prism serves the paths at its root.
         & $Module {
