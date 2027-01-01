@@ -120,12 +120,16 @@ class Resource:
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._path!r})"
 
-    def _at(self, id: int, action: str = "") -> str:
+    def _at(self, id: int, action: str = "", **path_ids: int) -> str:
         if isinstance(id, bool) or not isinstance(id, int) or not 1 <= id <= _MAX_ID:
             raise FogError(f"An id is a whole number from 1 to {_MAX_ID}.")
         # The path of a list of what belongs to one object names the place of the id.
         if "{id}" in self._path:
             return self._path.replace("{id}", str(id))
+        for name, value in path_ids.items():
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= _MAX_ID:
+                raise FogError(f"{name} is a whole number from 1 to {_MAX_ID}.")
+            action = action.replace("{" + name + "}", str(value))
         return f"{self._path}/{id}{action}"
 
     def _write(

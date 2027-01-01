@@ -14,6 +14,7 @@ import re
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import httpx
@@ -77,6 +78,7 @@ def mock() -> Iterator[str]:
         text=True,
     )
     assert child.stdout
+    drain = None
     try:
         log = ""
         for line in child.stdout:
@@ -86,10 +88,16 @@ def mock() -> Iterator[str]:
                 break
         else:
             pytest.fail(f"Prism ended: {log[-2000:]}")
+        # A full stdout pipe stops Prism from answering the remaining requests.
+        drain = Thread(target=child.stdout.read, daemon=True)
+        drain.start()
         yield found[1]
     finally:
         child.kill()
-        child.communicate()
+        child.wait()
+        if drain is not None:
+            drain.join()
+        child.stdout.close()
 
 
 # What HTTP and the library send by themselves. Every other header of a request must be one
@@ -149,7 +157,7 @@ def test_cl_8_every_generated_operation_is_accepted(mock: str) -> None:
             own = by_path.get(path) if verb == "get" else None
             resource = own or by_path.get(base)
             resource = resource or by_path[max(filter(base.startswith, by_path), key=len)]
-            args: list[Any] = [1] if has_id else []
+            args: list[Any] = [1 for _ in re.finditer(r"\{[a-zA-Z][a-zA-Z0-9]*\}", path)]
             match: dict[str, Any] = {}
             request_body = op.get("requestBody", {})
             content = request_body.get("content")
