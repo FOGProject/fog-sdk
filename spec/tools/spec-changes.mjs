@@ -222,11 +222,16 @@ export function body(before, after, readBefore, readAfter, surfaces, problems = 
   checked(before);
   checked(after);
   if (before.repo !== after.repo) throw new Error('PROVENANCE.json: another repository');
+  // A document that is not in the list is not compared here or in `ci`.
+  const names = ({ documents }) => documents.map(({ file }) => file).sort().join();
+  if (names(before) !== names(after)) throw new Error('PROVENANCE.json: other documents');
   const commit = ({ repo, commit: id, fogVersion }) => `[\`${id.slice(0, 7)}\`](${repo}/commit/${id}) (${fogVersion})`;
   const found = after.documents.map(({ api, file }) => [api, changes(readBefore(file), readAfter(file))]);
   const write = (limit) => [
     'The FOG API documents changed. The nightly job `spec update` made this pull request and keeps it up to date.',
-    'It never merges. After a commit of a person on this branch, the job leaves the branch alone.',
+    'It merges itself when the checks are green. It waits for a person when an operation, a schema or a name of a v1',
+    'client went away, when the overlay needs a decision, or when the generator has other warnings.',
+    'After a commit of a person on this branch, the job leaves the branch alone.',
     '',
     `- Old pin: ${commit(before)}`,
     `- New pin: ${commit(after)}`,

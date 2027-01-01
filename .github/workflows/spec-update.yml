@@ -1,6 +1,7 @@
 # Each night: when the API documents of the newest FOG development branch differ
-# from the pins, one pull request to dev has the new pins. It never merges and
-# never publishes. GitHub runs the schedule from the default branch.
+# from the pins, one pull request to dev has the new pins. It merges when its
+# checks are green, unless a person has to read it: see spec/tools/propose-pins.
+# It never publishes. GitHub runs the schedule from the default branch.
 name: spec update
 
 on:
@@ -162,7 +163,7 @@ jobs:
           owner: FOGProject
           repositories: fog-sdk
           permission-contents: write # push BRANCH
-          permission-pull-requests: write # open, update, comment and close
+          permission-pull-requests: write # open, update, comment, close and merge
       # With no difference there is no folder, and an open pull request closes.
       - run: spec/tools/propose-pins ${CHANGED:+"$RUNNER_TEMP/files"}
         env:

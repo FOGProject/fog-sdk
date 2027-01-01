@@ -2,7 +2,8 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 #
-# Opens the one pull request with new pins, or updates it. It never merges.
+# Opens the one pull request with new pins, or updates it. GitHub merges it when
+# the checks are green, unless a person has to read it first: see `hold`.
 # With no folder, the API is the same as in $BASE: then it closes the pull request.
 #
 # Usage: propose-pins [folder with the changed files]
@@ -53,6 +54,19 @@ comment_once() {
 	gh api "$api/issues/$number/comments" -F "body=@$work/comment.md" --jq .html_url
 }
 
+# GitHub merges the pull request when the checks are green.
+arm() {
+	gh pr merge "$number" -R "$GITHUB_REPOSITORY" --auto --merge --match-head-commit "$1"
+	echo "#$number merges when its checks are green."
+}
+# The pull request waits for a person.
+disarm() {
+	local armed
+	armed="$(gh pr view "$number" -R "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest.enabledAt // empty')"
+	[ -z "$armed" ] || gh pr merge "$number" -R "$GITHUB_REPOSITORY" --disable-auto
+	echo "#$number waits for a person."
+}
+
 # Each read goes into a variable first, so that a failed read stops the run.
 number="$(pulls open .number)"
 tip="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
@@ -72,6 +86,7 @@ if [ -z "$files" ]; then
 	if [ -z "$number" ]; then
 		echo 'There is no difference and no open pull request.'
 	elif [ -n "$person" ]; then
+		disarm
 		comment_once 'no difference, not closed' 'The FOG API is the same as dev again.' \
 			'This branch has a commit of a person, so the nightly job does not close the pull request.'
 		echo "#$number has a commit of a person. It stays as it is."
@@ -111,6 +126,25 @@ node spec/tools/spec-changes.mjs body "$work/old" . "$files/$problems" >"$work/b
 	"The number of warnings changed. Read the change of \`$counts\` before the merge." >>"$work/body.md"
 title="$(node spec/tools/spec-changes.mjs title spec/openapi)"
 
+# The pin must be on the newest working-* branch. GitHub also serves the commits
+# of forks by their ID, and nobody reads the pin before the merge.
+source="$(jq -r .repo spec/openapi/PROVENANCE.json)"
+heads="$(git ls-remote --heads "$source" 'refs/heads/working-*')"
+newest="$(cut -f2 <<<"$heads" | grep -Ex 'refs/heads/working-[0-9]+(\.[0-9]+)*' | sort -V | tail -n1)"
+where="$(gh api "repos/${source#https://github.com/}/compare/${newest#refs/heads/}...$(jq -r .commit spec/openapi/PROVENANCE.json)?per_page=1" --jq .status)"
+case "$where" in
+identical | behind) ;;
+*) fail "The new pin is not a commit of ${newest#refs/heads/}." ;;
+esac
+
+# A person merges when a name went away, when the overlay needs a decision, or
+# when the generator has other warnings. Names are in code spans in the text, so
+# only a heading of spec-changes.mjs can match here.
+hold=
+if grep -q '^\*\*.*: can break users (' "$work/body.md" || [ -s "$files/$problems" ] || [ -e "$files/$counts" ]; then
+	hold=1
+fi
+
 git switch -q -C "$BRANCH"
 git add -- "${paths[@]}"
 if git diff --cached --quiet; then
@@ -148,6 +182,7 @@ fi
 # After its pull request ended, the branch starts again from BASE.
 if [ -n "$person" ] && [ -z "$ended" ]; then
 	[ -n "$number" ] || fail "$BRANCH has a commit of a person that no pull request has. Open one, or delete the branch."
+	disarm
 	comment_once 'a commit of a person' \
 		'This branch has a commit of a person, so the nightly job leaves it as it is from now on.' \
 		'Merge this pull request. The job opens the next one when the API differs again.'
@@ -157,6 +192,8 @@ fi
 if [ -n "$tip" ] && same_content; then
 	if [ -n "$number" ]; then
 		echo "#$number has this content already."
+		# Again, because the last run can have failed before it.
+		if [ -n "$hold" ]; then disarm; else arm "$tip"; fi
 		exit 0
 	fi
 	if [ "$ended" = CLOSED ]; then
@@ -165,10 +202,16 @@ if [ -n "$tip" ] && same_content; then
 	fi
 fi
 
+# Before the push: the content of the last night can wait for its checks only.
+if [ -n "$hold" ] && [ -n "$number" ]; then disarm; fi
+
 # Refused when a person pushed after the check.
 push --force-with-lease="refs/heads/$BRANCH:$tip" origin "HEAD:refs/heads/$BRANCH"
 if [ -n "$number" ]; then
 	gh api -X PATCH "$api/pulls/$number" -f "title=$title" -F "body=@$work/body.md" --jq .html_url
 else
-	gh api "$api/pulls" -f "title=$title" -f "head=$BRANCH" -f "base=$BASE" -F "body=@$work/body.md" --jq .html_url
+	number="$(gh api "$api/pulls" -f "title=$title" -f "head=$BRANCH" -f "base=$BASE" -F "body=@$work/body.md" --jq .number)"
+	echo "Opened #$number"
 fi
+
+if [ -n "$hold" ]; then echo "#$number waits for a person."; else arm "$(git rev-parse HEAD)"; fi

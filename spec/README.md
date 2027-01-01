@@ -82,8 +82,12 @@ deltas are hand-recorded in the overlay's `fifteen` block.
 
 Each night, the workflow `spec update` does steps 1 and 2 with the newest
 `working-*` branch of fogproject. When the API changed, it opens one pull request
-to `dev` and keeps it up to date. It never merges and never publishes. What a
-person does:
+to `dev` and keeps it up to date. It never publishes.
+
+The pull request merges itself when its checks are green. It waits for a person
+when an operation, a schema or a name of a v1 client went away, when the overlay
+needs a decision, when the generator has other warnings, or after a commit of a
+person on its branch. What a person does then:
 
 1. Read the lists in the pull request. A removed operation, or a name that went
    away from a v1 client, can break users. The job writes the two files with
@@ -91,8 +95,11 @@ person does:
 2. If the overlay needs a decision, the pull request says which. Push it to the
    same branch. The job then leaves that branch alone.
 3. Merge the pull request.
-4. Raise the version of each client that changed, and publish it. See
-   [`docs/publishing.md`](../docs/publishing.md).
+
+After each merge, also one without a person:
+
+- Raise the version of each client that changed, and publish it. See
+  [`docs/publishing.md`](../docs/publishing.md).
 
 A pull request of fogproject that changes the v2 document runs
 `spec/tools/check-document.mjs` of `dev`. The check does not block the merge. It
