@@ -14,6 +14,7 @@ import re
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import httpx
@@ -77,6 +78,7 @@ def mock() -> Iterator[str]:
         text=True,
     )
     assert child.stdout
+    drain = None
     try:
         log = ""
         for line in child.stdout:
@@ -86,10 +88,16 @@ def mock() -> Iterator[str]:
                 break
         else:
             pytest.fail(f"Prism ended: {log[-2000:]}")
+        # Prism logs each request. Keep its pipe from blocking later requests.
+        drain = Thread(target=child.stdout.read, daemon=True)
+        drain.start()
         yield found[1]
     finally:
         child.kill()
-        child.communicate()
+        child.wait()
+        if drain is not None:
+            drain.join()
+        child.stdout.close()
 
 
 # What HTTP and the library send by themselves. Every other header of a request must be one
