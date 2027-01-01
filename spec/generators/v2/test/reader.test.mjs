@@ -162,7 +162,7 @@ test('another shape on a part of one object fails', () => {
   const where = '/widgets/{id}/parts';
   // An answer in pages makes it a list, and a list takes a cursor.
   fails(changed((item) => { item.get.responses[200] = json('WidgetList'); }), `${where}/get/parameters`, /query cursor/);
-  for (const method of ['put', 'patch', 'delete']) {
+  for (const method of ['patch', 'delete']) {
     fails(changed((item) => { item[method] = { ...item.post, operationId: 'Widget_Other' }; }),
       `${where}/${method}`, /unknown operation shape/);
   }
@@ -173,6 +173,42 @@ test('another shape on a part of one object fails', () => {
   fails(changed((item) => { item.get.parameters = [id, cursor]; }), `${where}/get/parameters`, /do not handle/);
   fails(changed((item) => { item.get.parameters = []; }), `${where}/get`, /id parameter/);
   fails(changed((item) => { item.get.responses = { 204: {} }; }), `${where}/get`, /no response body/);
+});
+
+// A part of one object that a PUT replaces, with a version of its own or without.
+const replaced = (parameters, responses) => (d, p, s) => {
+  s.PartSet = object({ size: { type: 'integer' } }, ['size']);
+  p['/widgets/{id}/part-set'] = {
+    put: { operationId: 'Widget_ReplacePartSet', parameters, requestBody: body('PartSet'), responses },
+  };
+};
+
+test('a PUT of a part of one object is a method of its resource, with If-Match when it has one', () => {
+  const guarded = broken(replaced([id, match], { 200: json('Widget') }))();
+  const operation = guarded.resources[0].operations.at(-1);
+  assert.deepEqual([operation.kind, operation.name, operation.method, operation.subPath, operation.ifMatch],
+    ['action', 'ReplacePartSet', 'PUT', '/{id}/part-set', true]);
+  assert.match(emitters.ts.emit(guarded).get('resources.ts'),
+    /^ {2}replacePartSet\(id: number, body: PartSet, options\?: MatchOptions\): Promise<Result<Widget>>;$/m);
+  const py = emitters.py.emit(guarded).get('resources.py');
+  assert.match(py, /def replace_part_set\([^)]*if_match: str \| None = None,/);
+  assert.match(py, /"PUT",\n *self\._at\(id, "\/part-set"\),\n *body,\n *if_match=if_match,/);
+  const ps = emitters.ps.emit(guarded).get('Cmdlets.ps1');
+  const own = ps.slice(ps.indexOf('function Invoke-FgV2WidgetReplacePartSet'));
+  // No ETag alias and no binding by name: a piped widget must not give its own.
+  assert.match(own, /^ {8}\$IfMatch,$/m);
+
+  const plain = broken(replaced([id], { 204: {} }))();
+  assert.match(emitters.ts.emit(plain).get('resources.ts'),
+    /^ {2}replacePartSet\(id: number, body: PartSet, options\?: CallOptions\): Promise<Result<void>>;$/m);
+  assert.doesNotMatch(emitters.py.emit(plain).get('resources.py'), /def replace_part_set\([^)]*if_match/);
+
+  const where = '/widgets/{id}/part-set/put';
+  fails(replaced([id, once], { 204: {} }), `${where}/parameters`, /do not handle/);
+  fails((d, p, s) => { replaced([id], { 204: {} })(d, p, s); delete p['/widgets/{id}/part-set'].put.requestBody; },
+    where, /without a body/);
+  fails((d, p, s) => { replaced([id], { 204: {} })(d, p, s); p['/widgets/{id}/part-set'].put.requestBody.required = false; },
+    `${where}/requestBody`, /optional request body/);
 });
 
 // A list that belongs to one object, of rows with no id.

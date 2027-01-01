@@ -477,6 +477,9 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
   own path is `Get-FgV2<Noun><Part> -Id`
   (`Get-FgV2HardwareModelFirmwareMinimums`). A list that belongs to one object
   has the noun of its rows, and the id of that object: `Get-FgV2LogFile -Id`.
+  A PUT of a part of an
+  object is an `Invoke-` cmdlet. Its `-IfMatch` is the tag of that part, so the
+  ETag of a piped object does not fill it.
   `Invoke-FgV2Request` is
   `request()`. `Test-FgV2Webhook` is `verifyWebhook`, `Test-FgV2KnownEvent` is
   `isKnownEvent`.

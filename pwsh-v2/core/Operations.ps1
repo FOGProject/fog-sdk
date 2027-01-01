@@ -106,7 +106,9 @@ function Assert-FgPiped {
         $Bound['Connection'] = Resolve-FgOrigin $Source $Bound $Pipe
         # Read from the object: after one with an ETag, PowerShell keeps the
         # parameter for the next one that has none.
-        if (-not $Pipe.HasIfMatch -and $Cmdlet.MyInvocation.MyCommand.Parameters.ContainsKey('IfMatch')) {
+        # Only an IfMatch with the alias ETag is about the piped object itself.
+        if (-not $Pipe.HasIfMatch -and $Cmdlet.MyInvocation.MyCommand.Parameters.ContainsKey('IfMatch') -and
+            $Cmdlet.MyInvocation.MyCommand.Parameters['IfMatch'].Aliases -contains 'ETag') {
             $tag = $Source.Object.PSObject.Properties['ETag']
             if ($tag -and $null -ne $tag.Value) { $Bound['IfMatch'] = $tag.Value } else { [void]$Bound.Remove('IfMatch') }
         }

@@ -69,6 +69,8 @@ const HELP = {
   Connection: 'The connection to use, in place of the last one that Connect-FgV2Server made. A piped object uses the ' +
     'connection that it came from.',
 };
+const PART_IF_MATCH = 'The ETag of the version to change. If it has changed, the function raises ' +
+  'FogPreconditionFailedError and changes nothing. The ETag of a piped object is not used.';
 const option = (name, ...attributes) => ({ name, attributes, help: HELP[name] });
 
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
@@ -345,13 +347,15 @@ export function emit(model) {
           spec: `${property.name}${conversionOf}${renamed}`,
         };
       });
-      const conditional = ['replace', 'patch', 'delete'].includes(op.kind) && op.ifMatch;
+      const conditional = op.ifMatch;
       const parameters = [
         ...(op.hasId ? [oneId] : []),
         ...fields.filter((f) => f.required),
         ...fields.filter((f) => !f.required),
         ...(conditional ? [
-          option('IfMatch', '[Parameter(ValueFromPipelineByPropertyName)]', "[Alias('ETag')]"),
+          // A part of an object has its own version, so the ETag of a piped object is not it.
+          op.kind === 'action' ? { ...option('IfMatch'), help: PART_IF_MATCH }
+            : option('IfMatch', '[Parameter(ValueFromPipelineByPropertyName)]', "[Alias('ETag')]"),
         ] : []),
         // A POST that takes no key offers none.
         ...(op.method === 'POST' ? [

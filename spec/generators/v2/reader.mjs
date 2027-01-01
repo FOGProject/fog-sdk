@@ -56,6 +56,7 @@ const HANDLED = {
   get: ['query fields', 'header If-None-Match'],
   create: ['header Idempotency-Key'],
   action: ['header Idempotency-Key'],
+  put: ['header If-Match'],
   replace: ['header If-Match'],
   patch: ['header If-Match'],
   delete: ['header If-Match'],
@@ -507,6 +508,10 @@ export function read(source, config) {
       if (method === 'get' && parts.length === 3 && literal(parts[2])) {
         return { segment, kind: 'part', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
       }
+      // What belongs to one object, replaced as a whole.
+      if (method === 'put' && parts.length === 3 && literal(parts[2])) {
+        return { segment, kind: 'put', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
+      }
     }
     return fail(where, 'unknown operation shape');
   };
@@ -559,7 +564,7 @@ export function read(source, config) {
       if (hidden.length) posts.secrets[path] = hidden;
       const expected = shaped === 'export' ? EXPORT : owned ? `List${pascal(path.split('/').pop())}` : CRUD[kind];
       if (expected && action !== expected) fail(`${where}/operationId`, `expected ${group}_${expected}`);
-      if (['create', 'replace', 'patch'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
+      if (['create', 'replace', 'patch', 'put'].includes(kind) && !requestSchema) fail(where, 'a write without a body');
       if (['get', 'create', 'replace', 'patch', 'read'].includes(kind) && !responseSchema) fail(where, 'no response body');
 
       let itemSchema = responseSchema;
@@ -597,6 +602,8 @@ export function read(source, config) {
       if (groups.get(segment) !== group) {
         fail(`${where}/operationId`, `group ${group} differs from ${groups.get(segment)}`);
       }
+      // The emitters write it as an action. Only its rules are its own.
+      if (kind === 'put') kind = 'action';
       const query = {};
       for (const entry of parameters) {
         if (entry.kind === 'fields' || entry.kind === 'sort') query[entry.kind] = entry.schema;
