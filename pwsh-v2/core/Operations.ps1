@@ -10,12 +10,14 @@ $script:MaxId = 9007199254740991
 # The path of a call, with its id.
 function Resolve-FgPath {
     param([string] $Path, [System.Collections.IDictionary] $Bound)
-    if (-not $Path.Contains('{id}')) { return $Path }
-    $id = $Bound['Id']
-    if (-not (Test-FgWhole $id) -or $id -lt 1 -or $id -gt $script:MaxId) {
-        throw (Get-FgError "An id is a whole number from 1 to $script:MaxId.")
+    foreach ($match in [regex]::Matches($Path, '\{(id|profileId|revisionId)\}')) {
+        $id = $Bound[$match.Groups[1].Value]
+        if (-not (Test-FgWhole $id) -or $id -lt 1 -or $id -gt $script:MaxId) {
+            throw (Get-FgError "An id is a whole number from 1 to $script:MaxId.")
+        }
+        $Path = $Path.Replace($match.Value, $id.ToString([cultureinfo]::InvariantCulture))
     }
-    $Path.Replace('{id}', $id.ToString([cultureinfo]::InvariantCulture))
+    $Path
 }
 
 # The kind of the objects of a path: the name the document has for it, or the
@@ -119,8 +121,8 @@ function Assert-FgPiped {
 function Get-FgOption {
     param([System.Collections.IDictionary] $Bound)
     $option = @{}
-    foreach ($name in 'IfMatch', 'IfNoneMatch', 'IdempotencyKey', 'NoIdempotencyKey', 'Header', 'TimeoutSeconds',
-        'MaxRetries') {
+    foreach ($name in 'IfMatch', 'IfNoneMatch', 'TaskConfirmation', 'IdempotencyKey', 'NoIdempotencyKey', 'Header',
+        'TimeoutSeconds', 'MaxRetries') {
         if ($Bound.ContainsKey($name)) { $option[$name] = $Bound[$name] }
     }
     $option

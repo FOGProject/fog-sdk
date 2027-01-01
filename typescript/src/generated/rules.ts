@@ -124,6 +124,14 @@ export const errorFamilies = [
     class: 'FogRequestError'
   },
   {
+    match: 'task.active_conflict',
+    class: 'FogConflictError'
+  },
+  {
+    match: 'task.confirmation_changed',
+    class: 'FogConflictError'
+  },
+  {
     match: 'idempotency.*',
     class: 'FogIdempotencyError'
   },

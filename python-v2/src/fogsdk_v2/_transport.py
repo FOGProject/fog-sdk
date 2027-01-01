@@ -336,6 +336,7 @@ class Transport:
         form: object = None,
         if_match: str | None = None,
         if_none_match: str | None = None,
+        task_confirmation: str | None = None,
         idempotency_key: str | Literal[False] | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
@@ -372,10 +373,14 @@ class Transport:
             sent["If-Match"] = header_value("If-Match", if_match)
         if if_none_match is not None:
             sent["If-None-Match"] = header_value("If-None-Match", if_none_match)
-        # The server reads a blank one as none, so the write would have no guard.
-        for name in ("If-Match", "If-None-Match"):
+        if task_confirmation is not None:
+            sent["FOG-Task-Confirmation"] = header_value("FOG-Task-Confirmation", task_confirmation)
+        # The server reads a blank If-Match or If-None-Match as none, so the write would have no
+        # guard. It answers a blank FOG-Task-Confirmation with 409 task.confirmation_changed.
+        for name in ("If-Match", "If-None-Match", "FOG-Task-Confirmation"):
             if sent.get(name) == "":
-                raise FogError(f"{name} is empty. Give an ETag, or leave it out.")
+                give = "an ETag" if name.startswith("If-") else "its value"
+                raise FogError(f"{name} is empty. Give {give}, or leave it out.")
 
         # The path under /api/v2 that is sent, with its dots resolved and its
         # escapes decoded, as the server reads it.

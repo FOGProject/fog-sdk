@@ -166,16 +166,23 @@ export function emit(model) {
       } else {
         const args = [];
         if (op.hasId) args.push('id: number');
+        for (const parameter of op.pathParameters ?? []) args.push(`${parameter}: number`);
         // An optional body is an option: a call that sends none stays the same
         // when an operation gets one.
         if (op.requestSchema && !op.optionalBody) args.push(`body: ${use(op.requestSchema)}`);
-        args.push(`options?: ${methods(op.ifMatch ? 'MatchOptions' : 'CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}${
+        // MatchOptions and ConfirmOptions extend CallOptions, so each one replaces it.
+        const guards = [
+          ...(op.ifMatch ? [methods('MatchOptions')] : []),
+          ...(op.taskConfirmation ? [methods('ConfirmOptions')] : []),
+        ];
+        args.push(`options?: ${guards.join(' & ') || methods('CallOptions')}${op.method === 'POST' ? ` & ${methods('PostOptions')}` : ''}${
           op.optionalBody ? ` & { body?: ${use(op.requestSchema)} | undefined }` : ''}`);
         const answer = op.responseSchema ? use(op.responseSchema) : 'void';
         own.push(`${about(op)}  ${camel(op.name)}(${args.join(', ')}): Promise<${methods('Result')}<${answer}>>;\n`);
       }
       const entry = [`kind: ${quote(op.kind)}`, `method: ${quote(op.method)}`, `path: ${quote(op.subPath)}`];
       if (op.hasId) entry.push('id: true');
+      if (op.pathParameters) entry.push(`pathParameters: [${op.pathParameters.map(quote).join(', ')}]`);
       if (op.requestSchema) entry.push(op.optionalBody ? "body: 'option'" : 'body: true');
       if (op.multipart) entry.push('multipart: true');
       const method = op.kind === 'action' || op.kind === 'read' ? camel(op.name) : op.kind;

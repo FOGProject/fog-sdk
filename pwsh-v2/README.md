@@ -156,6 +156,28 @@ A failed POST has `$_.Exception.IdempotencyKey`. Give it again as
 Ctrl+C. After it, the key is in `(Get-FgV2Connection).LastIdempotencyKey`, or in the
 `LastIdempotencyKey` of the connection that the call used.
 
+## A task conflict
+
+`Invoke-FgV2HostStartTask` with `-ReportTaskConflicts $true` raises a
+`FogConflictError` with the code `task.active_conflict` when a task is in the
+way. The confirmation of each one is in the body, at
+`conflicts[].actions.cancelConfirmation`:
+
+```powershell
+# In "catch [FogConflictError]", when $_.Exception.Code is 'task.active_conflict':
+foreach ($conflict in ($_.Exception.Body | ConvertFrom-Json).conflicts) {
+    $id = $conflict.existingTask.id
+    $confirmation = $conflict.actions.cancelConfirmation  # $null when you may not cancel
+}
+```
+
+Show the task to the user. After the user agrees, give `$id` to
+`Invoke-FgV2TaskCancel -Id`, and `$confirmation` to its `-TaskConfirmation`. A
+`-TaskConfirmation` that is `$null` or blank raises. A cancel that leaves the
+parameter out sends no `FOG-Task-Confirmation`, and runs without the check. A
+module that was generated from a FOG document without task conflicts does not
+have these two parameters.
+
 ## Webhooks
 
 ```powershell

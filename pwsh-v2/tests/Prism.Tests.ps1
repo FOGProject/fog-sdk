@@ -168,7 +168,9 @@ Describe 'the mock' -Tag Prism {
                     continue
                 }
                 $option = @{}
-                if ($path.Name.Contains('{id}')) { $option.Id = 1 }
+                foreach ($parameter in [regex]::Matches($path.Name, '\{([a-zA-Z][a-zA-Z0-9]*)\}')) {
+                    $option[$parameter.Groups[1].Value] = 1
+                }
                 $body = Get-Part $verb.Value 'requestBody'
                 if ($body) {
                     $schema = @($body.content.PSObject.Properties)[0].Value.schema

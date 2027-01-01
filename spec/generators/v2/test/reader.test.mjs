@@ -83,6 +83,31 @@ test('the probe reads: operations, read-only fields and writable fields', () => 
   assert.match(files.get('types.ts'), /export interface WidgetPatch \{\n {2}name\?: string;\n\}/);
 });
 
+test('all clients generate the nested profile and revision IDs without losing the owner ID', () => {
+  const document = probe();
+  document.components.parameters.ProfileId = { name: 'profileId', in: 'path', required: true, schema: { type: 'integer' } };
+  document.components.parameters.RevisionId = { name: 'revisionId', in: 'path', required: true, schema: { type: 'integer' } };
+  const profile = { $ref: '#/components/parameters/ProfileId' };
+  const revision = { $ref: '#/components/parameters/RevisionId' };
+  const path = '/widgets/{id}/bios-profiles/{profileId}/revisions/{revisionId}';
+  document.paths[path] = {
+    get: { operationId: 'Widget_GetBiosProfileRevision', parameters: [id, profile, revision], responses: { 200: json('Widget') } },
+  };
+  document.paths['/widgets/{id}/bios-profiles/{profileId}'] = {
+    delete: { operationId: 'Widget_DeleteBiosProfile', parameters: [id, profile], responses: { 204: {} } },
+  };
+  const model = read(document, config);
+  const nested = model.resources[0].operations.find((operation) => operation.path === path);
+  assert.deepEqual(nested.pathParameters, ['profileId', 'revisionId']);
+  const text = (language) => [...emitters[language].emit(model).values()].join('\n');
+  assert.match(text('ts'), /getBiosProfileRevision\(id: number, profileId: number, revisionId: number/);
+  assert.match(text('py'), /self\._at\(id, ["']\/bios-profiles\/\{profileId\}\/revisions\/\{revisionId\}["'], profileId=profile_id, revisionId=revision_id\)/);
+  assert.match(text('ps'), /-ProfileId 1 -RevisionId 1/);
+  assert.match(text('ps'), /'DELETE' '\/widgets\/\{id\}\/bios-profiles\/\{profileId\}'/);
+  document.paths[path].get.parameters.pop();
+  assert.throws(() => read(document, config), /id parameters do not match the path/);
+});
+
 const filtered = (document, property) => {
   document.components.schemas.TextOperators = object({ like: { type: 'string' } });
   document.components.schemas.TextFilter = { oneOf: [{ type: 'string' }, ref('TextOperators')] };
@@ -209,6 +234,32 @@ test('a PUT of a part of one object is a method of its resource, with If-Match w
     where, /without a body/);
   fails((d, p, s) => { replaced([id], { 204: {} })(d, p, s); p['/widgets/{id}/part-set'].put.requestBody.required = false; },
     `${where}/requestBody`, /optional request body/);
+});
+
+const confirmed = (name) => (d, p) => {
+  d.components.parameters.Confirm = { name, in: 'header', schema: { type: 'string' } };
+  p['/widgets/{id}/actions/spin'].post.parameters = [id, once, { $ref: '#/components/parameters/Confirm' }];
+};
+
+test('FOG-Task-Confirmation on an action is an option of each client', () => {
+  const model = broken(confirmed('FOG-Task-Confirmation'))();
+  assert.equal(model.resources[0].operations.at(-1).taskConfirmation, true);
+  assert.match(emitters.ts.emit(model).get('resources.ts'),
+    /spin\(id: number, options\?: ConfirmOptions & PostOptions\)/);
+  assert.match(emitters.py.emit(model).get('resources.py'),
+    /def spin\([^)]*task_confirmation: str \| None = None,[^]*?task_confirmation=task_confirmation,/);
+  const ps = emitters.ps.emit(model).get('Cmdlets.ps1');
+  assert.match(ps.slice(ps.indexOf('function Invoke-FgV2WidgetSpin')), /^ {8}\$TaskConfirmation,$/m);
+  // An action without it offers none.
+  assert.doesNotMatch(emitters.py.emit(broken(() => {})()).get('resources.py'), /task_confirmation/);
+});
+
+test('a header the clients do not know fails, and FOG-Task-Confirmation off an action', () => {
+  fails(confirmed('FOG-Other'), '#/components/parameters/Confirm', /unknown parameter header FOG-Other/);
+  fails((d, p, s) => {
+    confirmed('FOG-Task-Confirmation')(d, p, s);
+    p['/widgets/{id}'].patch.parameters = [id, match, { $ref: '#/components/parameters/Confirm' }];
+  }, '/widgets/{id}/patch/parameters', /do not handle the parameter header FOG-Task-Confirmation/);
 });
 
 // A list that belongs to one object, of rows with no id.

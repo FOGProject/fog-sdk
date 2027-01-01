@@ -42,11 +42,14 @@ const EVENT_HEADERS = ['X-FOG-Event', 'X-FOG-Delivery', 'X-FOG-Timestamp', 'X-FO
 const SCALARS = ['string', 'integer', 'number', 'boolean', 'null'];
 const PARAMETERS = {
   'path id': 'id',
+  'path profileId': 'profileId',
+  'path revisionId': 'revisionId',
   'query limit': 'limit',
   'query cursor': 'cursor',
   'header Idempotency-Key': 'idempotencyKey',
   'header If-Match': 'ifMatch',
   'header If-None-Match': 'ifNoneMatch',
+  'header FOG-Task-Confirmation': 'taskConfirmation',
 };
 // What the clients handle on each kind of operation, and what they always send
 // there. Nothing else may be on it, and none of these may be required. A POST
@@ -55,7 +58,7 @@ const HANDLED = {
   list: ['query cursor', 'query limit', 'query fields', 'query sort', 'query filter'],
   get: ['query fields', 'header If-None-Match'],
   create: ['header Idempotency-Key'],
-  action: ['header Idempotency-Key'],
+  action: ['header Idempotency-Key', 'header FOG-Task-Confirmation'],
   put: ['header If-Match'],
   replace: ['header If-Match'],
   patch: ['header If-Match'],
@@ -342,7 +345,7 @@ export function read(source, config) {
     onlyKeys(target, PARAMETER_KEYS, where, 'unknown parameter keyword');
     const known = PARAMETERS[`${target.in} ${target.name}`];
     if (!known) fail(where, `unknown parameter ${target.in} ${target.name}`);
-    const type = known === 'id' || known === 'limit' ? 'integer' : 'string';
+    const type = target.in === 'path' || known === 'limit' ? 'integer' : 'string';
     if (target.schema?.type !== type) fail(`${where}/schema`, `expected ${type}`);
     onlyKeys(target.schema, PARAMETER_SCHEMA_KEYS, `${where}/schema`, 'unknown parameter schema keyword');
     integerFormat(target.schema, `${where}/schema`);
@@ -355,7 +358,7 @@ export function read(source, config) {
       if (!target) fail(where, `unknown parameter ${name}`);
       onlyKeys(entry, new Set(['$ref']), where, 'unknown parameter keyword');
       // Every shared parameter was checked above.
-      return { kind: PARAMETERS[`${target.in} ${target.name}`] };
+      return { kind: PARAMETERS[`${target.in} ${target.name}`], path: target.in === 'path' };
     }
     onlyKeys(entry, INLINE_PARAMETER_KEYS, where, 'unknown parameter keyword');
     if (entry.in === 'query' && (entry.name === 'fields' || entry.name === 'sort')) {
@@ -504,6 +507,12 @@ export function read(source, config) {
       if (method === 'post' && action) {
         return { segment, kind: 'action', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
       }
+      const childId = (part) => /^\{(?:profileId|revisionId)\}$/.test(part ?? '');
+      const nested = parts.length >= 4
+        && parts.slice(2).every((part, index) => index % 2 === 0 ? literal(part) : childId(part));
+      if (nested && (method === 'get' || method === 'post' || method === 'patch' || method === 'delete')) {
+        return { segment, kind: method === 'get' ? 'part' : 'action', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
+      }
       // What belongs to one object, read as a whole.
       if (method === 'get' && parts.length === 3 && literal(parts[2])) {
         return { segment, kind: 'part', subPath: `/${parts.slice(1).join('/')}`, hasId: true };
@@ -544,7 +553,13 @@ export function read(source, config) {
         parameter(entry, `${where}/parameters/${index}`));
       // A list has the id parameter only when its path has one.
       const has = (kind) => parameters.some((entry) => entry.kind === kind);
-      if (has('id') !== hasId) fail(where, 'the id parameter does not match the path');
+      const pathNames = [...path.matchAll(/\{([A-Za-z]+)\}/g)].map((hit) => hit[1]);
+      const declared = parameters.filter((entry) => entry.path).map((entry) => entry.kind);
+      if (pathNames.length !== declared.length || new Set(declared).size !== declared.length
+          || pathNames.some((name) => !declared.includes(name))) {
+        fail(where, 'the id parameters do not match the path');
+      }
+      const pathParameters = pathNames.filter((name) => name !== 'id');
       const { responseSchema, secret } = responses(operation, where, shaped === 'action');
       const { requestSchema, multipart, optionalBody } = request(method, operation, where, shaped === 'action');
 
@@ -616,7 +631,9 @@ export function read(source, config) {
         path,
         subPath: owned ? '' : subPath,
         hasId,
+        ...(pathParameters.length ? { pathParameters } : {}),
         ifMatch: has('ifMatch'),
+        taskConfirmation: has('taskConfirmation'),
         itemSchema,
         requestSchema,
         responseSchema,

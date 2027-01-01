@@ -11,6 +11,8 @@ there. This package follows [semantic versioning](https://semver.org).
   object comes first: `list(id, ...)`.
 - An action with an optional body takes it as the keyword `body`. A call without
   one does not change.
+- The cancel of a task takes `task_confirmation` when the API does. It sends the
+  header `FOG-Task-Confirmation`. A call without one does not change.
 
 ## 1.0.0
 

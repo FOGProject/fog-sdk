@@ -17,7 +17,8 @@ README = Path(__file__).parents[1] / "README.md"
 
 def test_the_readme_blocks_run_in_order(stub: Stub, monkeypatch: Any) -> None:
     blocks = re.findall(r"^```python\n(.*?)^```", README.read_text(encoding="utf-8"), re.M | re.S)
-    assert len(blocks) == 4
+    # The block of a task conflict only defines a function: its cancel needs the next pin.
+    assert len(blocks) == 5
     init = fogsdk_v2.FogClient.__init__
 
     made: list[Any] = []
