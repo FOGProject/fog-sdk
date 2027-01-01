@@ -170,6 +170,7 @@ $script:Rules = @{
         '/remote-export/mac-address-associations' = 'PeerExportMacAddressAssociation'
         '/remote-export/inventories' = 'PeerExportInventory'
         '/tasks' = 'Task'
+        '/tasks/{id}/screen' = 'TaskScreen'
         '/task-logs' = 'TaskLog'
         '/task-states' = 'TaskState'
         '/task-types' = 'TaskType'

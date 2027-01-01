@@ -211,6 +211,27 @@ class TasksResource(
         "firmwareFirst",
     )
 
+    def get_screen(
+        self,
+        id: int,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Result[t.TaskScreen]:
+        """Get the last screen of a task. Answers the last text screen that FOS sent for the
+        task. A read of an active task counts as a person who looks, so FOS sends faster. The
+        last screen of a task that ended is deleted 7 days after FOS sent it. A task with no
+        screen answers 404, as a missing task does.
+        """
+        return self._transport.send(
+            "GET",
+            self._at(id, "/screen"),
+            timeout=timeout,
+            max_retries=max_retries,
+            headers=headers,
+        )
+
     def cancel(
         self,
         id: int,
@@ -2299,6 +2320,8 @@ class StorageNodesResource(
         "pullHttps",
         "acceptUpload",
         "isExternal",
+        "replicationIp",
+        "replicationFallback",
     )
     _masked = ("pass", "key")
 

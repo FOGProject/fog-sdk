@@ -3,7 +3,7 @@
     "info": {
         "title": "FOG Project API",
         "version": "1.2.0",
-        "x-fog-version": "1.9.0-beta.7440",
+        "x-fog-version": "1.10.0-beta.7573",
         "description": "Generated from this server's own routing and model metadata,\nso it describes the classes and routes THIS server exposes,\nincluding any a plugin has added.\n\nEnable under FOG Configuration > FOG Settings > API System.\nPreferred: issue an API token from the API tab and send it\nas `Authorization: Bearer <token>`, which needs nothing\nelse. These are `fog_` prefixed, hashed at rest and shown\nonce; a user may hold several, each revocable on its own.\nThey are a separate credential from the per-user token that\n`fog-user-token` carries, which Bearer does not accept.\nOtherwise the `fog-api-token` (server-wide) header is\nrequired, plus one caller identity -- either the\n`fog-user-token` header or HTTP basic auth. Basic auth does\nnot replace the `fog-api-token` header.\n\nHTTPS: send credentials over HTTPS. The unversioned routes\nstill answer over plain HTTP, and every such response\ncarries a `Deprecation` header (RFC 9745) and a `Link` to\nthe migration page. `<base>/api/v1` refuses every API\ncredential over plain HTTP (a Bearer token, Basic auth, the\n`fog-api-token` or `fog-user-token` header) or a session\ncookie with 403\n`auth.tls_required`, and its token endpoint refuses plain\nHTTP outright.\n\nField names: the REST API reads and writes property names\nonly. A request body key spelled as a database column name\nis ignored, and the response carries a `Deprecation` header\nso the script that sends it can be found. `x-fog-column` on\na property names its column and is informational, for\ntooling.\n\nVersions: `<base>/api/v1` is version 1 of this contract. It\nserves its own document at `<base>/api/v1/system/openapi`.\nThe unversioned routes under `<base>` are frozen: they keep\ntoday's status codes and body keys. They are also\ndeprecated: every answer carries a `Deprecation` header and\na `Link` with `rel=\"successor-version\"` to the same path\nunder `<base>/api/v1`. No removal date is set, so there is\nno `Sunset`. Version 1 differs from\nthem in its errors and in its data layer. A validation\nfailure is 422 where the unversioned route answers 400. An\nobject outside the caller's sites is 404, the same answer\nas a missing object. A request is never refused with 406.\nEvery v1 error is `application/problem+json`.\n`info.version` is the contract\nversion and `info.x-fog-version` is the FOG release.\nA deprecated item is announced with a `Deprecation` header\n(RFC 9745), a `Sunset` header (RFC 8594) when a removal date\nis decided, and a `Link` header with `rel=\"deprecation\"` to\nthe migration page. The FOG server logs each use.\n\nErrors: every 4xx and 5xx body is a problem document (RFC\n9457) that also keeps the legacy `error` key. Branch on\n`code`, a stable key such as `host.not_found`, never on\n`title` or `detail`, which are translated. `errors[]` lists\nthe fields of a validation failure. `instance` carries the\nrequest id, which every response also returns in the\n`FOG-Request-Id` header. A 5xx never carries the cause:\nquote the request id to the administrator, who finds the\ncause in the PHP error log. To join your own traces, send\na W3C `traceparent` or an `X-Request-Id`: a valid one comes\nback in `FOG-Trace-Id` and `traceId`, and the log writes it\nbeside the request id. It never replaces the request id.\nThe body is\n`application/problem+json` when the request sends that in\n`Accept`, else `application/json`.\n\nWrite safety: a single GET carries an `ETag`. Send it as\n`If-Match` on the PUT or the DELETE of that object and a\nchange made by someone else in between answers 412\n`request.precondition_failed` and nothing changes; send it\nas `If-None-Match` on a GET to get a 304. A create or a\ntask create with an `Idempotency-Key` header runs once: a\nrepeat with the same access gets the stored answer with\n`Idempotent-Replayed: true`. Every list is ordered by the primary key as its last\nsort key, so paging with start and length repeats and\nskips no row. Rate limits answer 429 with `Retry-After` and\nthe `RateLimit` and `RateLimit-Policy` headers; the\nfog-agent channel and the web interface are not limited.\nOnly a presented credential that is refused counts as a\nfailed sign-in. A failed sign-in of the web form counts in\nthe same limit, for the same address and user name.\nFOG_API_AUTH_FAIL_LIMIT=0 disables the failed sign-in\nlimit; the window is at least 1 second.\n\nData layer (v1 only): v1 shapes entity lists and entity\nbodies. A datetime is an RFC 3339 instant in UTC with a Z,\nor null. A tinyint(1) column is true or false. An empty\ndate, id or nullable string is null. A list, a search, a\ncurrent list and pendingmacs answer `{data, page, links}`.\nFollow `links.next` until it is null. A create answers 201\nwith a `Location` header. A request or filter datetime with\nno zone answers 422. Names, ids, unisearch and saved filters\ntype their stored values as a list does, and keep their keys\nand envelopes. Count, status and the other system routes\nkeep the unversioned bodies.\n\nWebhooks (v1 only): this document lists the events FOG sends\nin its top-level `webhooks`. A delivery is a POST with a JSON\nbody and the headers `X-FOG-Event`, `X-FOG-Delivery`,\n`X-FOG-Timestamp` and `X-FOG-Signature`. The signature is\n`v1=` and the lowercase hex HMAC-SHA256, keyed with the\nendpoint secret, of the string\n`{X-FOG-Timestamp}.{X-FOG-Delivery}.{raw body}`. During the 24\nhours after a rotation the header holds two `v1=` values,\ncomma separated, and one of them matches. Compare in constant\ntime, reject a timestamp more than 300 seconds from your\nclock, and dedupe on `X-FOG-Delivery`. FOG does not follow\nredirects.",
         "license": {
             "name": "GPL-3.0",
@@ -45,6 +45,10 @@
         {
             "name": "webhook",
             "description": "Outbound webhooks: endpoints that FOG sends signed task events to, and their deliveries."
+        },
+        {
+            "name": "imagestore",
+            "description": "The image stores that the folders of the storage nodes lead to."
         },
         {
             "name": "oauth",
@@ -14637,6 +14641,220 @@
                                 "percent": 1,
                                 "link_mbps": 1,
                                 "partition_bytes": 1
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/fos/v1/task/screen": {
+            "post": {
+                "tags": [
+                    "system"
+                ],
+                "operationId": "System_Fostaskscreen",
+                "summary": "FOS text screen",
+                "responses": {
+                    "200": {
+                        "description": "The screen was stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "ok"
+                                            ]
+                                        },
+                                        "next_s": {
+                                            "type": "integer",
+                                            "description": "The seconds to wait before the next post."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unknown host, no active task, or a missing or wrong report token. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The task is a debug task.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A field is missing or out of range. The reason names it.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Posted by FOS while a task runs, so that the task list can show the screen of the computer. No token or session applies: the body carries the MAC of a registered host and the report token of its task. The server keeps the last screen only.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "mac",
+                                    "fogreporttoken",
+                                    "rows",
+                                    "cols",
+                                    "screen"
+                                ],
+                                "properties": {
+                                    "mac": {
+                                        "type": "string"
+                                    },
+                                    "fogreporttoken": {
+                                        "type": "string",
+                                        "writeOnly": true,
+                                        "description": "The report token of the host's task: 64 lowercase hex characters."
+                                    },
+                                    "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 300
+                                    },
+                                    "cols": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 600
+                                    },
+                                    "screen": {
+                                        "type": "string",
+                                        "maxLength": 262144,
+                                        "description": "Base64 of gzip data with two bytes for each position: the character and its color."
+                                    }
+                                }
+                            },
+                            "example": {
+                                "mac": "00:00:5e:00:53:01",
+                                "fogreporttoken": "<secret>",
+                                "rows": 1,
+                                "cols": 1,
+                                "screen": "example"
                             }
                         }
                     }
@@ -63720,6 +63938,576 @@
                     "/imagepartitiontype/{id}/delete",
                     "/imagepartitiontype/{id}/remove"
                 ]
+            }
+        },
+        "/imagestore": {
+            "get": {
+                "tags": [
+                    "imagestore"
+                ],
+                "operationId": "Imagestore_List",
+                "summary": "List the image stores",
+                "responses": {
+                    "200": {
+                        "description": "The image stores, in the order of their names.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "stores": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "description": "The name that a person set. Without one it is the storage node and the path of the first folder in `folders`."
+                                                    },
+                                                    "named": {
+                                                        "type": "boolean",
+                                                        "description": "True when a person set the name."
+                                                    },
+                                                    "minFree": {
+                                                        "type": "integer",
+                                                        "format": "int64",
+                                                        "minimum": 0,
+                                                        "description": "The minimum of free bytes, 0 for none. Each storage pool of the store has it."
+                                                    },
+                                                    "folders": {
+                                                        "type": "array",
+                                                        "description": "The folders that lead to the store, of the storage nodes that the caller can see.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "nodeID": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "nodeName": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nodeEnabled": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "path": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication missing or invalid. A Bearer token that expired answers with the problem code auth.token_expired and a WWW-Authenticate: Bearer error=\"invalid_token\" header. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such object.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "An image store is one set of image files. Folders of several storage nodes, such as a share of a NAS, can lead to one store. FOG finds the stores itself. The list has the stores that a storage node of the caller leads to. Needs storagenode.view.",
+                "x-fog-permission": "storagenode.view"
+            }
+        },
+        "/imagestore/{id}": {
+            "get": {
+                "tags": [
+                    "imagestore"
+                ],
+                "operationId": "Imagestore_Get",
+                "summary": "Read an image store",
+                "responses": {
+                    "200": {
+                        "description": "The image store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "description": "The name that a person set. Without one it is the storage node and the path of the first folder in `folders`."
+                                        },
+                                        "named": {
+                                            "type": "boolean",
+                                            "description": "True when a person set the name."
+                                        },
+                                        "minFree": {
+                                            "type": "integer",
+                                            "format": "int64",
+                                            "minimum": 0,
+                                            "description": "The minimum of free bytes, 0 for none. Each storage pool of the store has it."
+                                        },
+                                        "folders": {
+                                            "type": "array",
+                                            "description": "The folders that lead to the store, of the storage nodes that the caller can see.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "nodeID": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nodeName": {
+                                                        "type": "string"
+                                                    },
+                                                    "nodeEnabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "path": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`image_store.not_found`: no such image store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication missing or invalid. A Bearer token that expired answers with the problem code auth.token_expired and a WWW-Authenticate: Bearer error=\"invalid_token\" header. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Needs storagenode.view.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "x-fog-permission": "storagenode.view"
+            },
+            "patch": {
+                "tags": [
+                    "imagestore"
+                ],
+                "operationId": "Imagestore_Rename",
+                "summary": "Change an image store",
+                "responses": {
+                    "200": {
+                        "description": "The image store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "description": "The name that a person set. Without one it is the storage node and the path of the first folder in `folders`."
+                                        },
+                                        "named": {
+                                            "type": "boolean",
+                                            "description": "True when a person set the name."
+                                        },
+                                        "minFree": {
+                                            "type": "integer",
+                                            "format": "int64",
+                                            "minimum": 0,
+                                            "description": "The minimum of free bytes, 0 for none. Each storage pool of the store has it."
+                                        },
+                                        "folders": {
+                                            "type": "array",
+                                            "description": "The folders that lead to the store, of the storage nodes that the caller can see.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "nodeID": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nodeName": {
+                                                        "type": "string"
+                                                    },
+                                                    "nodeEnabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "path": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`image_store.invalid`: the body is empty, or has an unknown key or a bad value, or no folder of the store is a storage pool, so FOG cannot keep a minimum. Nothing changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`image_store.not_found`: no such image store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication missing or invalid. A Bearer token that expired answers with the problem code auth.token_expired and a WWW-Authenticate: Bearer error=\"invalid_token\" header. Basic auth or the fog-api-token and fog-user-token headers answer `auth.legacy_refused` when FOG_API_REFUSE_LEGACY_AUTH is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "WWW-Authenticate": {
+                                "description": "`Bearer`. With `error=\"invalid_token\"` when a Bearer token was sent and refused (RFC 6750 section 3).",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated but not permitted. When only a Bearer token's scope list is missing the permission, the answer also carries a WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"<permission>\" header (RFC 6750 section 3.1). An API credential (Bearer, Basic, the fog-api-token or fog-user-token header) or a session cookie sent over plain HTTP is refused (`auth.tls_required`), unless FOG_API_ALLOW_HTTP is on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An internal error. The body carries a request id, not the cause.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: the caller is over a rate limit (`rate_limit.exceeded`), or its IP address and credential had too many failed sign-ins (`rate_limit.auth_failures`). Retry after the Retry-After header.",
+                        "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/Retry-After"
+                            },
+                            "RateLimit": {
+                                "$ref": "#/components/headers/RateLimit"
+                            },
+                            "RateLimit-Policy": {
+                                "$ref": "#/components/headers/RateLimit-Policy"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Changes the name, the minimum of free space, or both. All the changes are saved, or none. Send at least one key. The name is only a label, and every user sees it. Needs storagenode.view and storagenode.edit. A caller who cannot see each storage node of the store gets a 403 for another minimum.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 250,
+                                        "description": "One line of text, with no emoji. FOG removes the spaces around it. An empty text, or the automatic name, brings the automatic name back.",
+                                        "example": "Main NAS"
+                                    },
+                                    "minFree": {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "minimum": 0,
+                                        "description": "The minimum of free bytes, 0 for none. Each storage pool of the store has it."
+                                    }
+                                }
+                            },
+                            "example": {
+                                "name": "example",
+                                "minFree": 1
+                            }
+                        }
+                    }
+                },
+                "x-fog-permission": "storagenode.edit"
             }
         },
         "/imagetransfer": {
@@ -136944,7 +137732,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, a required field is missing or empty, or a string is longer than its column (see maxLength). One answer names every missing or refused field, each in `errors`. Also answered when one of these names no object: storagegroupID. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "description": "The request body is not a JSON object, a required field is missing or empty, or a string is longer than its column (see maxLength). One answer names every missing or refused field, each in `errors`. Also answered when one of these names no object: storagegroupID. A new replicationIP that is not an IPv4 or IPv6 address, or that no storage node can use, such as a loopback or link-local address, is refused. So is the ip of the node, and an address that a node with another ip uses. An empty replicationIP is accepted. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -137098,7 +137886,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /create and /new. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example values are placeholders. Edit them before you send the request. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /create and /new. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, replicationIP, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example values are placeholders. Edit them before you send the request. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IdempotencyKey"
@@ -137863,7 +138651,7 @@
                         "description": "Applied. No body is returned."
                     },
                     "400": {
-                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target.",
+                        "description": "The request body is not a JSON object. Or ids holds an id that is not a whole number, such as \"%\". Nothing is read or written. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target. A new replicationIP that is not an IPv4 or IPv6 address, or that no storage node can use, such as a loopback or link-local address, is refused. So is the ip of the node, and an address that a node with another ip uses. An empty replicationIP is accepted.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -138002,7 +138790,7 @@
                         }
                     }
                 },
-                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
+                "description": "Applies one set of field values to every object named in ids. Fields left out of the body keep their current value on each object, so this edits rather than replaces. It never creates anything, and it matches on nothing but the ids given: a body with no ids matches nothing and succeeds without changing anything. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, replicationIP, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. An id that matches no object is skipped: nothing is written for it and the answer is still 202. The example names no existing record; set the ids before sending.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -138506,7 +139294,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target. A new replicationIP that is not an IPv4 or IPv6 address, or that no storage node can use, such as a loopback or link-local address, is refused. So is the ip of the node, and an address that a node with another ip uses. An empty replicationIP is accepted.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -138680,7 +139468,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, replicationIP, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -138737,7 +139525,7 @@
                         }
                     },
                     "400": {
-                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target.",
+                        "description": "The request body is not a JSON object, it sets name to an empty value, or a string is longer than its column (see maxLength). The message names the field. Also answered when one of these names no object: storagegroupID. An edit that changes ip, user, sshport or ftpport and carries no new non-empty pass is refused, as on the edit page. The stored password never goes to a changed target. A new replicationIP that is not an IPv4 or IPv6 address, or that no storage node can use, such as a loopback or link-local address, is refused. So is the ip of the node, and an address that a node with another ip uses. An empty replicationIP is accepted.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -138911,7 +139699,7 @@
                         }
                     }
                 },
-                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
+                "description": "Also reachable as /update and /edit. Send only the fields being changed. On 1.x PUT is also a partial update. That is a known deviation from RFC 9110, and PATCH is the verb to use for it. Only a caller with full access can create a storage node, or change its path, ftppath, snapinpath, sslpath, ip, replicationIP, webroot, user, pass or key. Otherwise the answer is 403 and nothing is written. A snapinpath that is the FOG web folder or a folder that FOG uses for its own files (programs, sessions, cache, PKI and others), a folder in one, or a folder above one, is refused for every caller. The other spellings in x-fog-deprecated-aliases still answer, with a Deprecation header and a Link rel=\"successor-version\" to this path. A {filter} segment is the same field=value string as ?filter=, sent in the path. The example names no existing record; set the ids before sending.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/IfMatch"
@@ -139528,6 +140316,13 @@
                                                     "description": "True when the node exports the folder over NFS. null when FOG does not know, and for the folder of the node itself."
                                                 }
                                             }
+                                        },
+                                        "notice": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Whether FOG attached the folder to an image store, or why not. Null when no other folder of that store is known."
                                         }
                                     }
                                 }
@@ -139689,7 +140484,7 @@
                         }
                     }
                 },
-                "description": "FOG signs in to the node and checks the folder. The folder must be there, and the storage account must own it. FOG reads the filesystem UUID itself. The new pool is on, and it is not the default, except the folder of the node when the node has no default. Run the FOG installer on the node to export the folder. Needs full access: a user, and the scopes of a token, that hold `*`.",
+                "description": "FOG signs in to the node and checks the folder. The folder must be there, and the storage account must own it. FOG reads the filesystem UUID itself. The new pool is on, and it is not the default, except the folder of the node when the node has no default. Run the FOG installer on the node to export the folder. When the folder is part of an image store that FOG knows, FOG attaches it to that store at once. Needs full access: a user, and the scopes of a token, that hold `*`.",
                 "parameters": [
                     {
                         "name": "id",
@@ -140290,7 +141085,7 @@
                         }
                     }
                 },
-                "description": "Changes the minimum, the switch or the default. All the changes are saved, or none. Send at least one key. Needs storagenode.edit.",
+                "description": "Changes the minimum, the switch or the default. All the changes are saved, or none. Send at least one key. Needs storagenode.edit. When the folder is part of an image store, the minimum goes to each pool of that store. Then a caller who cannot see each storage node of the store gets a 403 for another minimum.",
                 "parameters": [
                     {
                         "name": "id",
@@ -177806,6 +178601,16 @@
                         "default": false,
                         "x-fog-column": "ngmIsExternal"
                     },
+                    "replicationIP": {
+                        "type": "string",
+                        "maxLength": 45,
+                        "x-fog-column": "ngmReplicationIP"
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false,
+                        "x-fog-column": "ngmReplicationFallback"
+                    },
                     "storagegroupName": {
                         "readOnly": true,
                         "x-fog-computed": true,
@@ -178106,6 +178911,16 @@
                         "type": "boolean",
                         "default": false,
                         "x-fog-column": "ngmIsExternal"
+                    },
+                    "replicationIP": {
+                        "type": "string",
+                        "maxLength": 45,
+                        "x-fog-column": "ngmReplicationIP"
+                    },
+                    "replicationFallback": {
+                        "type": "boolean",
+                        "default": false,
+                        "x-fog-column": "ngmReplicationFallback"
                     },
                     "storagegroupName": {
                         "readOnly": true,
