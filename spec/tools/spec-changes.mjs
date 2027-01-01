@@ -226,7 +226,9 @@ export function body(before, after, readBefore, readAfter, surfaces, problems = 
   const found = after.documents.map(({ api, file }) => [api, changes(readBefore(file), readAfter(file))]);
   const write = (limit) => [
     'The FOG API documents changed. The nightly job `spec update` made this pull request and keeps it up to date.',
-    'It never merges. After a commit of a person on this branch, the job leaves the branch alone.',
+    'It merges itself when the checks are green. It waits for a person when a name went away, when the overlay needs',
+    'a decision, or when the generator has other warnings.',
+    'After a commit of a person on this branch, the job leaves the branch alone.',
     '',
     `- Old pin: ${commit(before)}`,
     `- New pin: ${commit(after)}`,

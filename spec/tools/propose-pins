@@ -2,7 +2,8 @@
 # MIT License
 # Copyright (c) 2026 FOG Project
 #
-# Opens the one pull request with new pins, or updates it. It never merges.
+# Opens the one pull request with new pins, or updates it. GitHub merges it when
+# the checks are green, unless a person has to read it first: see `hold`.
 # With no folder, the API is the same as in $BASE: then it closes the pull request.
 #
 # Usage: propose-pins [folder with the changed files]
@@ -111,6 +112,14 @@ node spec/tools/spec-changes.mjs body "$work/old" . "$files/$problems" >"$work/b
 	"The number of warnings changed. Read the change of \`$counts\` before the merge." >>"$work/body.md"
 title="$(node spec/tools/spec-changes.mjs title spec/openapi)"
 
+# A person merges when a name went away, when the overlay needs a decision, or
+# when the generator has other warnings. Names are in code spans in the text, so
+# only a heading of spec-changes.mjs can match here.
+hold=
+if grep -q '^\*\*.*: can break users (' "$work/body.md" || [ -s "$files/$problems" ] || [ -e "$files/$counts" ]; then
+	hold=1
+fi
+
 git switch -q -C "$BRANCH"
 git add -- "${paths[@]}"
 if git diff --cached --quiet; then
@@ -165,10 +174,24 @@ if [ -n "$tip" ] && same_content; then
 	fi
 fi
 
+# Before the push: the content of the last night can wait for its checks only.
+if [ -n "$hold" ] && [ -n "$number" ]; then
+	armed="$(gh pr view "$number" -R "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest.enabledAt // empty')"
+	[ -z "$armed" ] || gh pr merge "$number" -R "$GITHUB_REPOSITORY" --disable-auto
+fi
+
 # Refused when a person pushed after the check.
 push --force-with-lease="refs/heads/$BRANCH:$tip" origin "HEAD:refs/heads/$BRANCH"
 if [ -n "$number" ]; then
 	gh api -X PATCH "$api/pulls/$number" -f "title=$title" -F "body=@$work/body.md" --jq .html_url
 else
-	gh api "$api/pulls" -f "title=$title" -f "head=$BRANCH" -f "base=$BASE" -F "body=@$work/body.md" --jq .html_url
+	number="$(gh api "$api/pulls" -f "title=$title" -f "head=$BRANCH" -f "base=$BASE" -F "body=@$work/body.md" --jq .number)"
+	echo "Opened #$number"
+fi
+
+if [ -n "$hold" ]; then
+	echo "#$number waits for a person."
+else
+	gh pr merge "$number" -R "$GITHUB_REPOSITORY" --auto --merge --match-head-commit "$(git rev-parse HEAD)"
+	echo "#$number merges when its checks are green."
 fi
