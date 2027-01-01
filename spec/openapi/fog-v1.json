@@ -611,21 +611,6 @@
                     "200": {
                         "description": "Decided."
                     },
-                    "400": {
-                        "description": "The decision version is missing or malformed. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            },
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Problem"
-                                }
-                            }
-                        }
-                    },
                     "404": {
                         "description": "No such enrollment, or no such action.",
                         "content": {
@@ -641,8 +626,8 @@
                             }
                         }
                     },
-                    "500": {
-                        "description": "The decision could not be stored.",
+                    "503": {
+                        "description": "The signer is unavailable; nothing changed. A request with an Idempotency-Key was sent and the idempotency store cannot be used (`server.unavailable`). The store fails closed: the request is not run, because a retry of an unprotected request could create a second object. Retry later, or send the request without the header.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -656,8 +641,23 @@
                             }
                         }
                     },
-                    "503": {
-                        "description": "The signer is unavailable; nothing changed. A request with an Idempotency-Key was sent and the idempotency store cannot be used (`server.unavailable`). The store fails closed: the request is not run, because a retry of an unprotected request could create a second object. Retry later, or send the request without the header.",
+                    "400": {
+                        "description": "The decision version is missing or malformed. The Idempotency-Key header is empty, longer than 255 characters or not printable ASCII (`idempotency.key_invalid`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The decision could not be stored.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -766,7 +766,7 @@
                         }
                     }
                 },
-                "description": "approve signs the CSR, binds the certificate to the host and takes the host out of pending; deny records the refusal. allow-again returns a reviewed denial to pending for manual approval. The agent learns the outcome on its next poll. An enrollment with no host needs hostID to be approved. Audited as agent.enroll.",
+                "description": "approve signs the CSR, binds the certificate to the host and takes the host out of pending; deny records the refusal. The agent learns the outcome on its next poll. An enrollment with no host needs hostID to be approved. Audited as agent.enroll. allow-again returns a reviewed denial to pending for manual approval.",
                 "parameters": [
                     {
                         "name": "id",
