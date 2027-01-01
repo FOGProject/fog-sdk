@@ -23860,6 +23860,9 @@ function New-FgV2RegistrationProfile {
     .PARAMETER ManageMenu
     When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile
     updates it. Setting it to 0 deletes that entry.
+    .PARAMETER Shutdown
+    Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has
+    no effect when `deploy` is off. The host and its later tasks do not change.
     .PARAMETER IdempotencyKey
     The key of the request, in place of a new one. With the key of a call that failed, the server does the work once. It
     is for one object.
@@ -23889,6 +23892,7 @@ function New-FgV2RegistrationProfile {
         $Deploy,
         $Enabled,
         $ManageMenu,
+        $Shutdown,
         $IdempotencyKey,
         [switch] $NoIdempotencyKey,
         [System.Collections.IDictionary] $Header,
@@ -23899,7 +23903,7 @@ function New-FgV2RegistrationProfile {
     if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles" 'POST') {
         Write-FgResource $PSCmdlet $PSBoundParameters 'POST' '/registration-profiles' -Field @(
             'name:string slug:string description:string mask:string nextNumber:integer imageId:integer productKey',
-            'deploy enabled manageMenu'
+            'deploy enabled manageMenu shutdown'
         )
     }
 }
@@ -23933,6 +23937,9 @@ function Set-FgV2RegistrationProfile {
     .PARAMETER ManageMenu
     When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile
     updates it. Setting it to 0 deletes that entry.
+    .PARAMETER Shutdown
+    Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has
+    no effect when `deploy` is off. The host and its later tasks do not change.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -23960,6 +23967,7 @@ function Set-FgV2RegistrationProfile {
         [Parameter(Mandatory)] [AllowNull()] $Deploy,
         [Parameter(Mandatory)] [AllowNull()] $Enabled,
         [Parameter(Mandatory)] [AllowNull()] $ManageMenu,
+        $Shutdown,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -23975,7 +23983,7 @@ function Set-FgV2RegistrationProfile {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PUT') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PUT' '/registration-profiles/{id}' -Field @(
             'name:string slug:string description:string mask:string imageId:integer productKey deploy enabled',
-            'manageMenu'
+            'manageMenu shutdown'
         )
         }
     }
@@ -24010,6 +24018,9 @@ function Update-FgV2RegistrationProfile {
     .PARAMETER ManageMenu
     When 1 (the default), the profile keeps one iPXE boot menu entry, named fog.reg.<slug>, and each save of the profile
     updates it. Setting it to 0 deletes that entry.
+    .PARAMETER Shutdown
+    Shutdown after deployment. The computer powers off when the deploy task that this profile makes is complete. It has
+    no effect when `deploy` is off. The host and its later tasks do not change.
     .PARAMETER IfMatch
     The ETag of the version to change. If the object has changed, the function raises FogPreconditionFailedError and
     changes nothing. A piped object that has an ETag gives its own.
@@ -24037,6 +24048,7 @@ function Update-FgV2RegistrationProfile {
         $Deploy,
         $Enabled,
         $ManageMenu,
+        $Shutdown,
         [Parameter(ValueFromPipelineByPropertyName)] [Alias('ETag')] $IfMatch,
         [System.Collections.IDictionary] $Header,
         $TimeoutSeconds,
@@ -24052,7 +24064,7 @@ function Update-FgV2RegistrationProfile {
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PATCH') {
             Write-FgResource $PSCmdlet $PSBoundParameters 'PATCH' '/registration-profiles/{id}' -Field @(
             'name:string slug:string description:string mask:string imageId:integer productKey deploy enabled',
-            'manageMenu'
+            'manageMenu shutdown'
         )
         }
     }
@@ -24103,7 +24115,7 @@ function Edit-FgV2RegistrationProfile {
         Assert-FgPiped $PSCmdlet $PSBoundParameters $pipe @{ Object = $_ } '/registration-profiles'
         if (Confirm-FgWrite $PSCmdlet $PSBoundParameters "/registration-profiles/$Id" 'PATCH') {
             Edit-FgResource $PSCmdlet $PSBoundParameters '/registration-profiles/{id}' -Writable @(
-            'name slug description mask imageId productKey deploy enabled manageMenu'
+            'name slug description mask imageId productKey deploy enabled manageMenu shutdown'
         )
         }
     }

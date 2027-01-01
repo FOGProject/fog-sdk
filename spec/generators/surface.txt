@@ -2249,6 +2249,7 @@ Join-FgRegprofile -> FogSdk.Models.IProblem
     -NextNumber
     -PassThru
     -ProductKey
+    -Shutdown
     -Slug
 Join-FgRole -> FogSdk.Models.IProblem
     -Allowednetworks
@@ -3299,6 +3300,7 @@ New-FgRegprofile -> FogSdk.Models.IRegprofile
     -Name*
     -NextNumber
     -ProductKey
+    -Shutdown
     -Slug*
 New-FgRole -> FogSdk.Models.IRole
     -AdditionalProperties
@@ -4736,6 +4738,7 @@ Update-FgRegprofile -> FogSdk.Models.IRegprofile
     -Name
     -NextNumber
     -ProductKey
+    -Shutdown
     -Slug
 Update-FgRole -> FogSdk.Models.IRole
     -AdditionalProperties
