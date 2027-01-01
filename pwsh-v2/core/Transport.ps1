@@ -566,10 +566,14 @@ function Send-FgCall {
     # A $null that was given raises here: the write would lose its guard.
     if ($option.ContainsKey('IfMatch')) { Add-FgHeader $headers 'If-Match' @{ Value = $option['IfMatch'] } }
     if ($option.ContainsKey('IfNoneMatch')) { Add-FgHeader $headers 'If-None-Match' @{ Value = $option['IfNoneMatch'] } }
+    if ($option.ContainsKey('TaskConfirmation')) {
+        Add-FgHeader $headers 'FOG-Task-Confirmation' @{ Value = $option['TaskConfirmation'] }
+    }
     # The server reads a blank one as none, so the write would have no guard.
-    foreach ($name in 'If-Match', 'If-None-Match') {
+    foreach ($name in 'If-Match', 'If-None-Match', 'FOG-Task-Confirmation') {
         if ($headers.ContainsKey($name) -and $headers[$name] -ceq '') {
-            throw (Get-FgError "$name is empty. Give an ETag, or leave it out.")
+            $give = if ($name -like 'If-*') { 'an ETag' } else { 'its value' }
+            throw (Get-FgError "$name is empty. Give $give, or leave it out.")
         }
     }
 

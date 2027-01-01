@@ -54,6 +54,8 @@
     { "match": "snapintransfer.*", "class": "FogConflictError" },
     { "match": "storage_pool.conflict", "class": "FogConflictError" },
     { "match": "storage_pool.invalid", "class": "FogRequestError" },
+    { "match": "task.active_conflict", "class": "FogConflictError" },
+    { "match": "task.confirmation_changed", "class": "FogConflictError" },
     { "match": "idempotency.*", "class": "FogIdempotencyError" },
     { "match": "rate_limit.*", "class": "FogRateLimitError" },
     { "match": "server.*", "class": "FogServerError" },

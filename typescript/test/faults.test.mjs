@@ -291,6 +291,29 @@ test('DT-3 an ifMatch that is null raises, and nothing is sent', async (t) => {
   assert.equal(server.requests[0].headers['if-match'], undefined);
 });
 
+test('DT-3 taskConfirmation is sent as FOG-Task-Confirmation, and a null or blank one raises', async (t) => {
+  const server = await stub(t, { status: 204, headers: {}, body: '' });
+  const fog = client(server);
+  for (const taskConfirmation of [null, '', '  ']) {
+    const error = await caught(fog.tasks.cancel(5, { taskConfirmation }));
+    assert.match(error.message, /(FOG-Task-Confirmation|fog-task-confirmation) is (null|empty)/);
+  }
+  assert.equal(server.requests.length, 0);
+  await fog.tasks.cancel(5, { taskConfirmation: 'abc123' });
+  await fog.tasks.cancel(5);
+  assert.deepEqual(server.requests.map((request) => request.headers['fog-task-confirmation']), ['abc123', undefined]);
+});
+
+test('ER-1 the extra members of a task conflict are in the body of the error', async (t) => {
+  const extra = { requestedTask: { typeId: 1 }, conflicts: [{ host: { id: 5 } }], targetHostIds: [5], otherConflicts: true };
+  const server = await stub(t, problem(409, 'task.active_conflict', {}, extra));
+  const error = await caught(client(server).hosts.startTask(5, { taskTypeId: 1, reportTaskConflicts: true }));
+  assert.equal(error.constructor.name, 'FogConflictError');
+  assert.equal(error.code, 'task.active_conflict');
+  const { requestedTask, conflicts, targetHostIds, otherConflicts } = JSON.parse(error.body);
+  assert.deepEqual({ requestedTask, conflicts, targetHostIds, otherConflicts }, extra);
+});
+
 for (const [bytes, secret, character] of [[2, 'p\u00e4ssw\u00f6rd-x', '\u00f6'], [4, 'p\u00e4ssw\u{1f511}rd-x', '\u{1f511}']]) {
   test(`CL-11 a secret cut inside a character of ${bytes} bytes is redacted`, async (t) => {
     // Half of the bytes of the character arrive.

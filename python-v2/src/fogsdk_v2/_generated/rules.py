@@ -47,6 +47,8 @@ ERROR_FAMILIES: tuple[tuple[str, int | None, str], ...] = (
     ("snapintransfer.*", None, "FogConflictError"),
     ("storage_pool.conflict", None, "FogConflictError"),
     ("storage_pool.invalid", None, "FogRequestError"),
+    ("task.active_conflict", None, "FogConflictError"),
+    ("task.confirmation_changed", None, "FogConflictError"),
     ("idempotency.*", None, "FogIdempotencyError"),
     ("rate_limit.*", None, "FogRateLimitError"),
     ("server.*", None, "FogServerError"),

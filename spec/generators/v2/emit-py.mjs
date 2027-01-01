@@ -293,6 +293,7 @@ export function emit(model) {
           ['headers', 'Mapping[str, str] | None'],
         ];
         if (post) typing.add('Literal');
+        if (op.taskConfirmation) options.unshift(['task_confirmation', 'str | None']);
         const args = [
           'self',
           ...(op.hasId ? ['id: int'] : []),

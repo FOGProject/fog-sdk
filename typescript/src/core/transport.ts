@@ -83,6 +83,7 @@ export interface SendOptions extends CallOptions, PostOptions {
   form?: Record<string, unknown> | undefined;
   ifMatch?: string | undefined;
   ifNoneMatch?: string | undefined;
+  taskConfirmation?: string | undefined;
 }
 
 export interface Answer {
@@ -289,14 +290,16 @@ export class Transport {
     // After the caller's headers, so the option wins.
     if (options.ifMatch !== undefined) entries.push(['if-match', options.ifMatch]);
     if (options.ifNoneMatch !== undefined) entries.push(['if-none-match', options.ifNoneMatch]);
+    if (options.taskConfirmation !== undefined) entries.push(['fog-task-confirmation', options.taskConfirmation]);
     // Headers would send null as the text "null". Undefined is not given (DT-3).
-    const conditional = ([name]: [string, unknown]) => /^if-(none-)?match$/i.test(name);
+    const conditional = ([name]: [string, unknown]) => /^(if-(none-)?match|fog-task-confirmation)$/i.test(name);
     const refused = entries.find((entry) => conditional(entry) && (entry[1] as unknown) === null);
-    if (refused) throw new FogError(`${refused[0]} is null. Give an ETag, or leave it out.`);
+    const give = (name: string) => (/^if-/i.test(name) ? 'an ETag' : 'its value');
+    if (refused) throw new FogError(`${refused[0]} is null. Give ${give(refused[0])}, or leave it out.`);
     const base = headerSet(entries.filter((entry) => !conditional(entry) || (entry[1] as unknown) !== undefined));
     // The server reads a blank one as none, so the write would have no guard (DT-3).
-    for (const name of ['If-Match', 'If-None-Match']) {
-      if (base.get(name)?.trim() === '') throw new FogError(`${name} is empty. Give an ETag, or leave it out.`);
+    for (const name of ['If-Match', 'If-None-Match', 'FOG-Task-Confirmation']) {
+      if (base.get(name)?.trim() === '') throw new FogError(`${name} is empty. Give ${give(name)}, or leave it out.`);
     }
     // The path under /api/v2 that is sent, with its dots resolved and its escapes
     // decoded, as the server reads it.

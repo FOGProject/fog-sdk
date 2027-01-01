@@ -119,8 +119,8 @@ function Assert-FgPiped {
 function Get-FgOption {
     param([System.Collections.IDictionary] $Bound)
     $option = @{}
-    foreach ($name in 'IfMatch', 'IfNoneMatch', 'IdempotencyKey', 'NoIdempotencyKey', 'Header', 'TimeoutSeconds',
-        'MaxRetries') {
+    foreach ($name in 'IfMatch', 'IfNoneMatch', 'TaskConfirmation', 'IdempotencyKey', 'NoIdempotencyKey', 'Header',
+        'TimeoutSeconds', 'MaxRetries') {
         if ($Bound.ContainsKey($name)) { $option[$name] = $Bound[$name] }
     }
     $option

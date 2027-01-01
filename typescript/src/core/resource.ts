@@ -62,6 +62,11 @@ export interface MatchOptions extends CallOptions {
   ifMatch?: string | undefined;
 }
 
+export interface ConfirmOptions extends CallOptions {
+  /** The cancelConfirmation of the task conflict that was reviewed. */
+  taskConfirmation?: string | undefined;
+}
+
 export interface ModifyOptions extends CallOptions {
   /** How many times `change` is called again after a 412. The default is 0. */
   preconditionRetries?: number | undefined;

@@ -325,7 +325,8 @@ sent" means that no request leaves the client.
   and nothing is sent: the server reads a blank one as none, so a write would
   have no guard. `null` in TypeScript and PowerShell raises too. A value that
   says "not given" (`undefined` in TypeScript, `None` in Python) sends no
-  header.
+  header. The cancel of a task takes `taskConfirmation`, which is sent as
+  `FOG-Task-Confirmation`, by the same rules.
 - **DT-4** `modify(id, change, {preconditionRetries})` changes an object safely.
   1. A caller's `If-Match` or `If-None-Match` header, in any letter case,
      raises and nothing is sent: `modify` owns them. Read the object. Call
@@ -446,8 +447,8 @@ Package `fogsdk-v2`, import `fogsdk_v2`. A sync client.
 - Every method, option and argument name is the TypeScript name in
   `snake_case`: `FogClient(base_url=, credential=, timeout=, connect_timeout=,
   max_retries=, ca=, app_id=, allow_http=)`, `fog.storage_groups`,
-  `start_task`, `if_match`, `if_none_match`, `idempotency_key` (`False` turns
-  it off), `precondition_retries`, `verify_webhook`, `is_known_event`,
+  `start_task`, `if_match`, `if_none_match`, `task_confirmation`,
+  `idempotency_key` (`False` turns it off), `precondition_retries`, `verify_webhook`, `is_known_event`,
   `by_page()`.
 - `StaticToken(token)`, `ClientCredentials(client_id, client_secret, scope=None)`.
   The error classes have the names in ER-4.
@@ -494,8 +495,8 @@ Module `FogSdk.V2`, noun prefix `FgV2`.
   gives a cmdlet without that option.
 - `Edit-FgV2<Noun> -Id <n> -Change { param($current) @{ description = 'x' } }`
   takes a script block that returns a hashtable, and `-PreconditionRetries`.
-- Other options: `-IfMatch`, `-IfNoneMatch`, `-IdempotencyKey`,
-  `-NoIdempotencyKey`, `-TimeoutSeconds`, `-MaxRetries`, `-Header`.
+- Other options: `-IfMatch`, `-IfNoneMatch`, `-TaskConfirmation`,
+  `-IdempotencyKey`, `-NoIdempotencyKey`, `-TimeoutSeconds`, `-MaxRetries`, `-Header`.
 - An error is a terminating error whose exception has the class name in ER-4.
 - The connection has `LastIdempotencyKey`, the key of the last `POST`, to resume
   with after Ctrl+C. A `POST` that sends no key sets it to `$null`.

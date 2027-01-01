@@ -211,6 +211,32 @@ test('a PUT of a part of one object is a method of its resource, with If-Match w
     `${where}/requestBody`, /optional request body/);
 });
 
+const confirmed = (name) => (d, p) => {
+  d.components.parameters.Confirm = { name, in: 'header', schema: { type: 'string' } };
+  p['/widgets/{id}/actions/spin'].post.parameters = [id, once, { $ref: '#/components/parameters/Confirm' }];
+};
+
+test('FOG-Task-Confirmation on an action is an option of each client', () => {
+  const model = broken(confirmed('FOG-Task-Confirmation'))();
+  assert.equal(model.resources[0].operations.at(-1).taskConfirmation, true);
+  assert.match(emitters.ts.emit(model).get('resources.ts'),
+    /spin\(id: number, options\?: ConfirmOptions & PostOptions\)/);
+  assert.match(emitters.py.emit(model).get('resources.py'),
+    /def spin\([^)]*task_confirmation: str \| None = None,[^]*?task_confirmation=task_confirmation,/);
+  const ps = emitters.ps.emit(model).get('Cmdlets.ps1');
+  assert.match(ps.slice(ps.indexOf('function Invoke-FgV2WidgetSpin')), /^ {8}\$TaskConfirmation,$/m);
+  // An action without it offers none.
+  assert.doesNotMatch(emitters.py.emit(broken(() => {})()).get('resources.py'), /task_confirmation/);
+});
+
+test('a header the clients do not know fails, and FOG-Task-Confirmation off an action', () => {
+  fails(confirmed('FOG-Other'), '#/components/parameters/Confirm', /unknown parameter header FOG-Other/);
+  fails((d, p, s) => {
+    confirmed('FOG-Task-Confirmation')(d, p, s);
+    p['/widgets/{id}'].patch.parameters = [id, match, { $ref: '#/components/parameters/Confirm' }];
+  }, '/widgets/{id}/patch/parameters', /do not handle the parameter header FOG-Task-Confirmation/);
+});
+
 // A list that belongs to one object, of rows with no id.
 const listed = (d, p, s) => {
   s.LogFile = object({ path: { type: 'string' }, name: { type: 'string' } }, ['path']);

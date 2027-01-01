@@ -16,6 +16,7 @@ from stub import Answer, Drop, FakeClock, Request, Stub, problem
 from fogsdk_v2 import (
     FogApiError,
     FogClient,
+    FogConflictError,
     FogError,
     FogPreconditionFailedError,
     NotModified,
@@ -118,6 +119,36 @@ def test_dt_3_a_blank_etag_raises_and_nothing_is_sent(
     with pytest.raises(FogError, match="is empty"):
         call(fog)
     assert not stub.requests
+
+
+# Through the transport: the generated cancel has the keyword when the pinned document does.
+def test_dt_3_task_confirmation_is_sent_as_its_header(fog: FogClient, stub: Stub) -> None:
+    path = "/tasks/5/actions/cancel"
+    for blank in ("", "  "):
+        with pytest.raises(FogError, match="FOG-Task-Confirmation is empty"):
+            fog._transport.send("POST", path, task_confirmation=blank)
+    assert not stub.requests
+    stub.script(Answer(204), Answer(204))
+    fog._transport.send("POST", path, task_confirmation="abc123")
+    fog._transport.send("POST", path)
+    assert [r.headers.get("FOG-Task-Confirmation") for r in stub.requests] == ["abc123", None]
+
+
+def test_er_1_the_extra_members_of_a_task_conflict_are_in_the_body(
+    fog: FogClient, stub: Stub
+) -> None:
+    extra = {
+        "requestedTask": {"typeId": 1},
+        "conflicts": [{"host": {"id": 5}}],
+        "targetHostIds": [5],
+        "otherConflicts": True,
+    }
+    stub.script(problem(409, "task.active_conflict", **extra))
+    with pytest.raises(FogConflictError) as raised:
+        fog.hosts.start_task(5, {"taskTypeId": 1})
+    assert raised.value.code == "task.active_conflict"
+    body = json.loads(raised.value.body)
+    assert {name: body[name] for name in extra} == extra
 
 
 def test_dt_3_a_get_that_changed(fog: FogClient, stub: Stub) -> None:
